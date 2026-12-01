@@ -9,7 +9,7 @@ interface TouchButton {
 }
 
 /**
- * Unified input layer combining keyboard, gamepad, and 6 multi-touch virtual buttons.
+ * Unified input layer combining keyboard, gamepad, and 6 multi-touch virtual buttons (960x540 HUD).
  */
 export class InputController {
   private readonly scene: Phaser.Scene;
@@ -87,12 +87,12 @@ export class InputController {
     const h = this.scene.scale.height;
     const w = this.scene.scale.width;
 
-    this.touchLeft = this.createTouchButton(34, h - 32, 20, '◀');
-    this.touchRight = this.createTouchButton(82, h - 32, 20, '▶');
-    this.touchJump = this.createTouchButton(w - 34, h - 32, 20, '▲');
-    this.touchAttack = this.createTouchButton(w - 82, h - 32, 20, '⚔');
-    this.touchDash = this.createTouchButton(w - 34, h - 78, 18, '⚡');
-    this.touchPower = this.createTouchButton(w - 82, h - 78, 18, '✦');
+    this.touchLeft = this.createTouchButton(68, h - 64, 38, '◀');
+    this.touchRight = this.createTouchButton(164, h - 64, 38, '▶');
+    this.touchJump = this.createTouchButton(w - 68, h - 64, 38, '▲');
+    this.touchAttack = this.createTouchButton(w - 164, h - 64, 38, '⚔');
+    this.touchDash = this.createTouchButton(w - 68, h - 154, 34, '⚡');
+    this.touchPower = this.createTouchButton(w - 164, h - 154, 34, '✦');
 
     const showTouch = this.scene.sys.game.device.input.touch;
     this.setTouchVisible(showTouch);
@@ -123,8 +123,8 @@ export class InputController {
 
   private createTouchButton(x: number, y: number, radius: number, text: string): TouchButton {
     const bg = this.scene.add
-      .circle(x, y, radius, 0x1e293b, 0.55)
-      .setStrokeStyle(1.5, 0x38bdf8, 0.7)
+      .circle(x, y, radius, 0x0f172a, 0.6)
+      .setStrokeStyle(2, 0x38bdf8, 0.75)
       .setScrollFactor(0)
       .setDepth(100)
       .setInteractive();
@@ -132,7 +132,7 @@ export class InputController {
     const label = this.scene.add
       .text(x, y, text, {
         fontFamily: 'monospace',
-        fontSize: '12px',
+        fontSize: '20px',
         color: '#e2e8f0'
       })
       .setOrigin(0.5)
@@ -151,7 +151,7 @@ export class InputController {
       if (btn.pointerId === pointer.id) {
         btn.isDown = false;
         btn.pointerId = null;
-        bg.setFillStyle(0x1e293b, 0.55);
+        bg.setFillStyle(0x0f172a, 0.6);
       }
     });
 
@@ -171,6 +171,23 @@ export class InputController {
       btn.bg.setVisible(visible);
       btn.label.setVisible(visible);
     }
+  }
+
+  getHudObjects(): Phaser.GameObjects.GameObject[] {
+    return [
+      this.touchLeft.bg,
+      this.touchLeft.label,
+      this.touchRight.bg,
+      this.touchRight.label,
+      this.touchJump.bg,
+      this.touchJump.label,
+      this.touchAttack.bg,
+      this.touchAttack.label,
+      this.touchDash.bg,
+      this.touchDash.label,
+      this.touchPower.bg,
+      this.touchPower.label
+    ];
   }
 
   poll(): ActionInput {

@@ -5,9 +5,11 @@ import { TitleScene } from './game/TitleScene';
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'app',
-  width: 480,
-  height: 270,
-  backgroundColor: '#0b0d14',
+  width: 960,
+  height: 540,
+  backgroundColor: '#040711',
+  antialias: true,
+  pixelArt: false,
   input: {
     gamepad: true,
     activePointers: 3

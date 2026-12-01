@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { LocalSaveStore } from './LocalSaveStore';
+import { initVisualAssets, preloadBlenderSprites } from './VisualAssets';
 
 export class TitleScene extends Phaser.Scene {
   private saveStore = new LocalSaveStore();
@@ -7,38 +8,82 @@ export class TitleScene extends Phaser.Scene {
   private selectedIndex = 0;
   private continueText!: Phaser.GameObjects.Text;
   private newGameText!: Phaser.GameObjects.Text;
-  private gfx!: Phaser.GameObjects.Graphics;
+  private bgMid!: Phaser.GameObjects.TileSprite;
+  private heroSprite!: Phaser.GameObjects.Sprite;
 
   constructor() {
     super('TitleScene');
   }
 
+  preload(): void {
+    preloadBlenderSprites(this);
+  }
+
   create(): void {
+    initVisualAssets(this);
     this.hasSave = this.saveStore.hasSave();
     this.selectedIndex = this.hasSave ? 0 : 1;
 
-    this.gfx = this.add.graphics();
+    this.add.image(480, 270, 'bg-far');
+    this.bgMid = this.add.tileSprite(480, 270, 960, 540, 'bg-mid').setAlpha(0.75);
+
+    this.add.particles(480, 270, 'particle-spark', {
+      x: { min: -460, max: 460 },
+      y: { min: -250, max: 250 },
+      speedY: { min: -16, max: -4 },
+      speedX: { min: -6, max: 6 },
+      scale: { start: 0.45, end: 0 },
+      alpha: { start: 0.45, end: 0 },
+      tint: [0x38bdf8, 0xfde047],
+      lifespan: 3600,
+      frequency: 120
+    });
+
+    const ring = this.add.circle(480, 222, 66, 0x38bdf8, 0.08).setStrokeStyle(1.5, 0x38bdf8, 0.35);
+    this.tweens.add({
+      targets: ring,
+      scale: { from: 0.96, to: 1.06 },
+      alpha: { from: 0.25, to: 0.55 },
+      duration: 1800,
+      yoyo: true,
+      repeat: -1
+    });
+
+    this.heroSprite = this.add.sprite(480, 222, 'hero-x').setScale(2.3).play('x-idle');
+
+    if (this.game.renderer.type === Phaser.WEBGL) {
+      this.heroSprite.enableFilters();
+      this.heroSprite.filters?.internal.addGlow(0x38bdf8, 2.5, 0, 1);
+      Phaser.Actions.AddEffectBloom(this.cameras.main, {
+        threshold: 0.78,
+        blurRadius: 2,
+        blurSteps: 3,
+        blurQuality: 1,
+        blendAmount: 0.35
+      });
+      this.cameras.main.filters.external.addVignette(0.5, 0.5, 0.48, 0.36);
+    }
 
     this.add
-      .text(240, 56, 'PROJET X', {
+      .text(480, 82, 'PROJET X', {
         fontFamily: 'monospace',
-        fontSize: '26px',
-        color: '#38bdf8'
+        fontSize: '46px',
+        color: '#e0f2fe'
       })
       .setOrigin(0.5);
 
     this.add
-      .text(240, 84, 'Metroidvania mathématique', {
+      .text(480, 126, 'METROIDVANIA MATHÉMATIQUE · RUINES GÉOMÉTRIQUES', {
         fontFamily: 'monospace',
-        fontSize: '10px',
+        fontSize: '13px',
         color: '#94a3b8'
       })
       .setOrigin(0.5);
 
     this.continueText = this.add
-      .text(240, 152, 'Continuer', {
+      .text(480, 336, 'Continuer', {
         fontFamily: 'monospace',
-        fontSize: '13px',
+        fontSize: '20px',
         color: this.hasSave ? '#e2e8f0' : '#475569'
       })
       .setOrigin(0.5);
@@ -50,9 +95,9 @@ export class TitleScene extends Phaser.Scene {
     }
 
     this.newGameText = this.add
-      .text(240, 182, 'Nouvelle Partie', {
+      .text(480, 382, 'Nouvelle Partie', {
         fontFamily: 'monospace',
-        fontSize: '13px',
+        fontSize: '20px',
         color: '#e2e8f0'
       })
       .setOrigin(0.5)
@@ -62,9 +107,9 @@ export class TitleScene extends Phaser.Scene {
       });
 
     this.add
-      .text(240, 236, 'Entrée / Espace : Valider · ↑ ↓ : Choisir', {
+      .text(480, 492, 'Entrée / Espace : Valider · ↑ ↓ : Choisir', {
         fontFamily: 'monospace',
-        fontSize: '9px',
+        fontSize: '13px',
         color: '#64748b'
       })
       .setOrigin(0.5);
@@ -119,29 +164,7 @@ export class TitleScene extends Phaser.Scene {
     this.newGameText.setColor(this.selectedIndex === 1 ? '#fde047' : '#e2e8f0');
   }
 
-  update(time: number): void {
-    const g = this.gfx;
-    g.clear();
-
-    // Decorative geometric rotating X emblem
-    const cx = 240;
-    const cy = 114;
-    const angle = time * 0.0012;
-    const r = 14;
-    g.lineStyle(1.2, 0x1e293b, 0.9);
-    g.strokeCircle(cx, cy, 20);
-    g.lineStyle(2.2, 0x38bdf8, 0.9);
-    g.lineBetween(
-      cx + Math.cos(angle) * r,
-      cy + Math.sin(angle) * r,
-      cx - Math.cos(angle) * r,
-      cy - Math.sin(angle) * r
-    );
-    g.lineBetween(
-      cx + Math.cos(angle + Math.PI / 2) * r,
-      cy + Math.sin(angle + Math.PI / 2) * r,
-      cx - Math.cos(angle + Math.PI / 2) * r,
-      cy - Math.sin(angle + Math.PI / 2) * r
-    );
+  update(_time: number, delta: number): void {
+    this.bgMid.tilePositionX += delta * 0.015;
   }
 }

@@ -1,6 +1,6 @@
 {
   "id": "hub-origin",
-  "name": "0 — L'Origine (Hub V1)",
+  "name": "0 — L'Origine (Vitrine Zone 1)",
   "zone": "hub",
   "mapPos": { "gx": 2, "gy": 2 },
   "width": 720,
@@ -13,36 +13,9 @@
     "height": 36,
     "targetRoomId": "room-01-origin",
     "targetSpawn": { "x": 48, "y": 200 },
-    "label": "I. Géométrie"
+    "label": "I. Ruines géométriques"
   },
   "extraPortals": [
-    {
-      "x": 196,
-      "y": 194,
-      "width": 28,
-      "height": 36,
-      "targetRoomId": "seq-01-fibonacci",
-      "targetSpawn": { "x": 48, "y": 200 },
-      "label": "II. Suites"
-    },
-    {
-      "x": 496,
-      "y": 194,
-      "width": 28,
-      "height": 36,
-      "targetRoomId": "prob-01-tiles",
-      "targetSpawn": { "x": 48, "y": 200 },
-      "label": "III. Probas"
-    },
-    {
-      "x": 628,
-      "y": 194,
-      "width": 28,
-      "height": 36,
-      "targetRoomId": "func-01-scale",
-      "targetSpawn": { "x": 48, "y": 200 },
-      "label": "IV. Fonctions"
-    },
     {
       "x": 346,
       "y": 104,
@@ -50,8 +23,8 @@
       "height": 36,
       "targetRoomId": "end-revelation",
       "targetSpawn": { "x": 64, "y": 200 },
-      "label": "Fin V1 (4 Boss)",
-      "requiresAllV1Bosses": true
+      "label": "Fin Vitrine (Le Miroir)",
+      "requiresBossId": "mirror-boss"
     }
   ],
   "altars": [

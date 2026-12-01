@@ -11,16 +11,15 @@ Feuille de route structurée en **4 jalons stricts**. On ne passe au jalon suiva
 - [x] **Boucle Metroidvania** : X démarre sans pouvoir (`unlockedAbilities: []`), déblocage via **Stèles de Règle**, **Autels de sauvegarde**, **portes bidirectionnelles**, **mini-carte (`M`)** et **écran titre** (*Continuer / Nouvelle partie*)
 - [x] **Correction HUD** : barre de vie de X et barre de vie du boss fixées à l'écran (`scrollFactor(0)`), suppression du bandeau de touches permanent
 
-## Jalon B — Direction Artistique Procédurale & *Game Feel*
-- [ ] Passage à une résolution nette (`960×540`)
-- [ ] Rendu riche Phaser 4 (effets *Glow/Bloom* WebGL, particules de saut/dash/impact/portails, parallaxe géométrique)
-- [ ] Palette et ambiance visuelle propres à chaque zone
-- [ ] Héros `X` évolutif visuellement à chaque capacité acquise
+## Jalon B — Direction Artistique Hybride (`Blender 3D→Pixel` + `Phaser 4 WebGL 960×540`)
+- [x] Pipeline **Blender 5.3.0** (`tools/blender/render_sprites.py`) : spritesheets 3D pré-rendues façon *Dead Cells* pour `X`, `Miroir`, `Sentinelle` et `Boss Le Miroir`
+- [x] Passage à une résolution nette (`960×540`) avec double caméra (`mainCam` zoom 2 + `hudCam` HD)
+- [x] Rendu riche Phaser 4 (Bloom & Vignette WebGL, textures de ruines ciselées, parallaxe 3 couches, particules d'action et d'ambiance)
+- [x] Héros `X` animé et évolutif visuellement à chaque capacité acquise (anneau Symétrie, cadre orbital Rotation)
 
-## Jalon C — Zone 1 « Ruines géométriques » à niveau de qualité final
-- [ ] 6 à 8 salles interconnectées avec retours en arrière et tutoriel invisible sans danger avant chaque piège
-- [ ] Ennemis télégraphiés et boss **Le Miroir** complet et équilibré
-- [ ] Validation manuelle clavier / manette / mobile avant d'étendre aux zones 2–4
+## Jalon C — Vitrine Zone 1 « Ruines géométriques » à niveau de qualité final
+- [x] Périmètre focalisé sur **L'Origine + 6 salles Ruines géométriques + Boss Le Miroir + Fin de Vitrine** (zones 2–4 conservées pour le Jalon D)
+- [ ] Équilibrage fin & validation manuelle clavier / manette / mobile avant d'étendre aux zones 2–4
 
 ## Jalon D — Zones 2, 3, 4 & Fin V1
 - [ ] **Forêt des suites** : plateformes en suite logique + Stèle Translation + Gardien de la Suite télégraphié

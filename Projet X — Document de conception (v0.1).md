@@ -119,7 +119,8 @@ Ce document rassemble tout ce qui a été décidé jusqu'ici, et liste tout ce q
 
 ## 8. Direction artistique
 
-- **Style visuel retenu au départ : géométrique / procédural généré par code** (formes, vecteurs, shaders, particules). Cohérent avec un monde mathématique, léger sur mobile et 100 % maîtrisable en code par l'IA. Évolution possible plus tard vers des packs d'assets libres (CC0) ou des sprites 3D pré-rendus (ex. via Blender MCP) une fois le gameplay validé.
+- **Style visuel retenu : Hybride (décors WebGL procéduraux + personnages/boss 3D pré-rendus en pixel art façon *Dead Cells*).** Les décors, lumières (*Bloom/Glow*, *Vignette*), parallaxes et particules sont rendus en temps réel par Phaser 4 WebGL (`960×540`), tandis que `X`, les monstres et les boss sont générés en spritesheets RGBA par un pipeline Blender Python automatisé (`tools/blender/render_sprites.py`).
+- **Périmètre vitrine actif :** focalisation sur **L'Origine + Zone 1 (Ruines géométriques) + Boss Le Miroir** jusqu'à obtenir un rendu et des sensations impeccables avant d'ouvrir les zones 2–4.
 - **Identité par zone.** Une palette et une forme dominante par zone (angles pour la géométrie, courbes pour les fonctions, fractales pour les suites).
 - **Évolution du héros.** Le design de X change à chaque capacité obtenue.
 - **Animation.** Fluide et expressive, avec priorité aux animations clés (héros, boss, capacités). Le reste reste simple.

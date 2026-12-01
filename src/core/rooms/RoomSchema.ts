@@ -44,6 +44,7 @@ export interface RoomExit {
   targetSpawn?: Vec2;
   label?: string;
   requiresBossDefeated?: boolean;
+  requiresBossId?: string;
   requiresAllV1Bosses?: boolean;
 }
 
