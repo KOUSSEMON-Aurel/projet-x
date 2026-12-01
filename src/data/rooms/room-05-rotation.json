@@ -21,8 +21,7 @@
       "width": 22,
       "height": 36,
       "targetRoomId": "room-04-horizontal-flip",
-      "targetSpawn": { "x": 520, "y": 66 },
-      "label": "← Retour"
+      "targetSpawn": { "x": 520, "y": 66 }
     }
   ],
   "requiredAbility": "rotation",

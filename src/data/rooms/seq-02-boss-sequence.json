@@ -1,31 +1,35 @@
 {
   "id": "seq-02-boss-sequence",
-  "name": "Forêt des Suites — Gardien",
+  "name": "Forêt des Suites — Le Gardien",
   "zone": "sequences",
   "mapPos": { "gx": 2, "gy": 4 },
   "width": 640,
   "height": 270,
-  "spawn": { "x": 48, "y": 200 },
+  "spawn": { "x": 52, "y": 200 },
   "exit": {
     "x": 584,
-    "y": 194,
-    "width": 28,
-    "height": 36,
+    "y": 184,
+    "width": 32,
+    "height": 46,
     "targetRoomId": "hub-origin",
-    "targetSpawn": { "x": 248, "y": 200 },
-    "label": "Origine",
+    "targetSpawn": { "x": 770, "y": 304 },
     "requiresBossDefeated": true
   },
   "extraPortals": [
     {
       "x": 8,
-      "y": 194,
-      "width": 22,
-      "height": 36,
+      "y": 184,
+      "width": 26,
+      "height": 46,
       "targetRoomId": "seq-01-fibonacci",
-      "targetSpawn": { "x": 550, "y": 166 },
-      "label": "← Retour"
+      "targetSpawn": { "x": 616, "y": 184 }
     }
+  ],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 170, "y": 136 },
+    { "x": 320, "y": 116 },
+    { "x": 470, "y": 136 }
   ],
   "platforms": [
     { "id": "arena", "x": 0, "y": 230, "width": 640, "height": 40, "kind": "solid" },
@@ -34,6 +38,6 @@
     { "id": "p3", "x": 436, "y": 182, "width": 64, "height": 12, "kind": "solid" }
   ],
   "enemies": [
-    { "id": "boss-seq", "kind": "boss-sequence", "x": 490, "y": 215, "patrolMinX": 40, "patrolMaxX": 600 }
+    { "id": "boss-seq", "kind": "boss-sequence", "x": 490, "y": 212, "patrolMinX": 44, "patrolMaxX": 596 }
   ]
 }

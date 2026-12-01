@@ -2,8 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { isProbTileSafe, probTileToRect } from '../src/core/abilities/probability';
 import { scalableToRect, tryScaleNearest } from '../src/core/abilities/scale';
 import { translatableToRect, tryTranslateNearest } from '../src/core/abilities/translation';
-import { applyPlayerSlash, createEnemyState, isBossKind, stepEnemy } from '../src/core/entities/Enemy';
-import { createPlayerState } from '../src/core/physics/PlayerController';
+import {
+  applyPlayerSlash,
+  buildBossGraphArenaCurves,
+  createEnemyState,
+  isBossKind,
+  playerTouchesProjectile,
+  spawnBossWaveProjectiles,
+  stepEnemy,
+  stepProjectiles
+} from '../src/core/entities/Enemy';
+import { createPlayerState, damagePlayer, gainAxiomOnHit } from '../src/core/physics/PlayerController';
 
 describe('V1 Abilities & Bosses', () => {
   it('translates a block step by step and cycles back', () => {
@@ -58,5 +67,45 @@ describe('V1 Abilities & Bosses', () => {
       expect(slash.hitCount).toBe(1);
       expect(slash.enemies[0].hp).toBe(5);
     }
+  });
+
+  it('heals 1 HP every 4 Axiom hits when X is damaged', () => {
+    let p = damagePlayer(createPlayerState(100, 200), 2, 140);
+    expect(p.hp).toBe(3);
+
+    let res = gainAxiomOnHit(p, 3);
+    expect(res.healed).toBe(false);
+    expect(res.state.axiom).toBe(3);
+
+    res = gainAxiomOnHit(res.state, 1);
+    expect(res.healed).toBe(true);
+    expect(res.state.hp).toBe(4);
+    expect(res.state.axiom).toBe(0);
+  });
+
+  it('morphs Le Grand Graphe arena curves across phases 1..3 and spawns boss shockwaves', () => {
+    const c1 = buildBossGraphArenaCurves(1, 0.2);
+    const c2 = buildBossGraphArenaCurves(2, 0.8);
+    const c3 = buildBossGraphArenaCurves(3, 0.5);
+    expect(c1.length).toBe(26);
+    expect(c2.length).toBe(26);
+    expect(c3.length).toBe(28);
+    expect(c2[13].p0.y).not.toBe(c1[13].p0.y);
+
+    const player = createPlayerState(200, 220);
+    const boss = { ...createEnemyState({ id: 'b', kind: 'boss-croupier', x: 210, y: 212 }), justTriggeredWave: true };
+    let projs = spawnBossWaveProjectiles(boss);
+    expect(projs.length).toBe(2);
+    projs = stepProjectiles(projs, 0.016, 640);
+    expect(projs.some((pr) => playerTouchesProjectile(player, pr))).toBe(true);
+  });
+
+  it('glides boss-sequence smoothly via burstTimer instead of teleporting instantaneously', () => {
+    const player = createPlayerState(500, 212);
+    let seq = createEnemyState({ id: 'seq', kind: 'boss-sequence', x: 200, y: 212, patrolMinX: 40, patrolMaxX: 580 });
+    seq = { ...seq, dashTimer: 0.01 };
+    const next = stepEnemy(seq, player, 0.02);
+    expect(next.burstTimer).toBeGreaterThan(0);
+    expect(Math.abs(next.x - 200)).toBeLessThan(15);
   });
 });

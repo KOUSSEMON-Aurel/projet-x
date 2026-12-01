@@ -1,31 +1,35 @@
 {
   "id": "prob-02-boss-croupier",
-  "name": "Cavernes des Probas — Le Croupier",
+  "name": "Cavernes des Probabilités — Le Croupier",
   "zone": "probability",
   "mapPos": { "gx": 4, "gy": 2 },
   "width": 640,
   "height": 270,
-  "spawn": { "x": 48, "y": 200 },
+  "spawn": { "x": 52, "y": 200 },
   "exit": {
     "x": 584,
-    "y": 194,
-    "width": 28,
-    "height": 36,
+    "y": 184,
+    "width": 32,
+    "height": 46,
     "targetRoomId": "hub-origin",
-    "targetSpawn": { "x": 462, "y": 200 },
-    "label": "Origine",
+    "targetSpawn": { "x": 108, "y": 144 },
     "requiresBossDefeated": true
   },
   "extraPortals": [
     {
       "x": 8,
-      "y": 194,
-      "width": 22,
-      "height": 36,
+      "y": 184,
+      "width": 26,
+      "height": 46,
       "targetRoomId": "prob-01-tiles",
-      "targetSpawn": { "x": 550, "y": 186 },
-      "label": "← Retour"
+      "targetSpawn": { "x": 580, "y": 184 }
     }
+  ],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 152, "y": 132 },
+    { "x": 320, "y": 116 },
+    { "x": 488, "y": 132 }
   ],
   "platforms": [
     { "id": "arena", "x": 0, "y": 230, "width": 640, "height": 40, "kind": "solid" },
@@ -33,6 +37,6 @@
     { "id": "safe-r", "x": 446, "y": 176, "width": 84, "height": 12, "kind": "solid" }
   ],
   "enemies": [
-    { "id": "boss-croupier", "kind": "boss-croupier", "x": 480, "y": 215, "patrolMinX": 40, "patrolMaxX": 604 }
+    { "id": "boss-croupier", "kind": "boss-croupier", "x": 480, "y": 212, "patrolMinX": 44, "patrolMaxX": 596 }
   ]
 }

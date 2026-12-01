@@ -1,42 +1,47 @@
 {
   "id": "room-01-origin",
-  "name": "I — L'Origine",
+  "name": "Ruines Géométriques — Seuil",
   "zone": "geometry",
   "mapPos": { "gx": 1, "gy": 2 },
-  "width": 640,
-  "height": 270,
-  "spawn": { "x": 48, "y": 200 },
+  "width": 760,
+  "height": 360,
+  "spawn": { "x": 56, "y": 296 },
   "exit": {
-    "x": 584,
-    "y": 152,
-    "width": 28,
-    "height": 36,
+    "x": 706,
+    "y": 190,
+    "width": 32,
+    "height": 46,
     "targetRoomId": "room-02-mirror-gap",
-    "targetSpawn": { "x": 48, "y": 200 }
+    "targetSpawn": { "x": 52, "y": 200 }
   },
   "extraPortals": [
     {
       "x": 8,
-      "y": 194,
-      "width": 22,
-      "height": 36,
+      "y": 284,
+      "width": 26,
+      "height": 46,
       "targetRoomId": "hub-origin",
-      "targetSpawn": { "x": 112, "y": 200 },
-      "label": "← Origine"
+      "targetSpawn": { "x": 96, "y": 304 }
     }
   ],
-  "platforms": [
-    { "id": "floor-left", "x": 0, "y": 230, "width": 220, "height": 40, "kind": "solid" },
-    { "id": "step-mid", "x": 250, "y": 206, "width": 90, "height": 18, "kind": "solid" },
-    { "id": "floor-right", "x": 380, "y": 188, "width": 260, "height": 82, "kind": "solid" },
-    { "id": "pit-hazard", "x": 220, "y": 256, "width": 160, "height": 14, "kind": "hazard" }
-  ],
-  "curves": [],
-  "symmetryAxes": [],
   "hasCeiling": true,
   "torches": [
-    { "x": 115, "y": 176 },
-    { "x": 295, "y": 152 },
-    { "x": 510, "y": 134 }
+    { "x": 135, "y": 286 },
+    { "x": 355, "y": 244 },
+    { "x": 530, "y": 204 },
+    { "x": 665, "y": 192 }
+  ],
+  "platforms": [
+    { "id": "floor-left", "x": 0, "y": 330, "width": 240, "height": 30, "kind": "solid" },
+    { "id": "step-1", "x": 276, "y": 292, "width": 120, "height": 68, "kind": "solid" },
+    { "id": "step-2", "x": 436, "y": 258, "width": 110, "height": 102, "kind": "solid" },
+    { "id": "floor-right", "x": 584, "y": 236, "width": 176, "height": 124, "kind": "solid" },
+    { "id": "upper-ledge", "x": 160, "y": 212, "width": 96, "height": 16, "kind": "solid" },
+    { "id": "pit-1", "x": 240, "y": 346, "width": 36, "height": 14, "kind": "hazard" },
+    { "id": "pit-2", "x": 396, "y": 346, "width": 40, "height": 14, "kind": "hazard" },
+    { "id": "pit-3", "x": 546, "y": 346, "width": 38, "height": 14, "kind": "hazard" }
+  ],
+  "enemies": [
+    { "id": "sentinel-entry", "kind": "sentinel", "x": 490, "y": 248, "patrolMinX": 448, "patrolMaxX": 534 }
   ]
 }

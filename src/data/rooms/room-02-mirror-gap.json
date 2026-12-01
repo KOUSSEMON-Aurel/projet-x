@@ -21,8 +21,7 @@
       "width": 22,
       "height": 36,
       "targetRoomId": "room-01-origin",
-      "targetSpawn": { "x": 550, "y": 168 },
-      "label": "← Retour"
+      "targetSpawn": { "x": 664, "y": 212 }
     }
   ],
   "requiredAbility": "symmetry",

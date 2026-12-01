@@ -21,8 +21,7 @@
       "width": 22,
       "height": 36,
       "targetRoomId": "room-02-mirror-gap",
-      "targetSpawn": { "x": 550, "y": 200 },
-      "label": "← Retour"
+      "targetSpawn": { "x": 550, "y": 200 }
     }
   ],
   "requiredAbility": "symmetry",

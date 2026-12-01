@@ -21,8 +21,7 @@
       "width": 22,
       "height": 36,
       "targetRoomId": "room-03-parabola",
-      "targetSpawn": { "x": 630, "y": 170 },
-      "label": "← Retour"
+      "targetSpawn": { "x": 630, "y": 170 }
     }
   ],
   "requiredAbility": "symmetry",

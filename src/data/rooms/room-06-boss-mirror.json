@@ -12,8 +12,7 @@
     "width": 28,
     "height": 36,
     "targetRoomId": "hub-origin",
-    "targetSpawn": { "x": 112, "y": 200 },
-    "label": "Retour Origine",
+    "targetSpawn": { "x": 96, "y": 304 },
     "requiresBossDefeated": true
   },
   "extraPortals": [
@@ -23,8 +22,7 @@
       "width": 22,
       "height": 36,
       "targetRoomId": "room-05-rotation",
-      "targetSpawn": { "x": 550, "y": 164 },
-      "label": "← Retour"
+      "targetSpawn": { "x": 550, "y": 164 }
     }
   ],
   "requiredAbility": "symmetry",

@@ -1,45 +1,50 @@
 {
   "id": "prob-01-tiles",
-  "name": "Cavernes des Probas — Dalles",
+  "name": "Cavernes des Probabilités — Loi des Dés",
   "zone": "probability",
   "mapPos": { "gx": 3, "gy": 2 },
-  "width": 640,
-  "height": 270,
-  "spawn": { "x": 48, "y": 200 },
+  "width": 680,
+  "height": 320,
+  "spawn": { "x": 52, "y": 200 },
   "exit": {
-    "x": 584,
-    "y": 174,
-    "width": 28,
-    "height": 36,
+    "x": 618,
+    "y": 164,
+    "width": 32,
+    "height": 46,
     "targetRoomId": "prob-02-boss-croupier",
-    "targetSpawn": { "x": 48, "y": 200 }
+    "targetSpawn": { "x": 52, "y": 200 }
   },
   "extraPortals": [
     {
       "x": 8,
-      "y": 194,
-      "width": 22,
-      "height": 36,
+      "y": 184,
+      "width": 26,
+      "height": 46,
       "targetRoomId": "hub-origin",
-      "targetSpawn": { "x": 462, "y": 200 },
-      "label": "← Origine"
+      "targetSpawn": { "x": 108, "y": 144 }
     }
   ],
   "requiredAbility": "probability",
   "steles": [
-    { "id": "stele-prob", "x": 106, "y": 216, "ability": "probability", "label": "Stèle : Probabilités" }
+    { "id": "stele-prob", "x": 110, "y": 214, "ability": "probability", "label": "Lecture des Chances" }
+  ],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 86, "y": 182 },
+    { "x": 340, "y": 172 },
+    { "x": 575, "y": 166 }
   ],
   "platforms": [
-    { "id": "p-start", "x": 0, "y": 230, "width": 150, "height": 40, "kind": "solid" },
-    { "id": "p-mid", "x": 290, "y": 216, "width": 90, "height": 54, "kind": "solid" },
-    { "id": "p-end", "x": 510, "y": 210, "width": 130, "height": 60, "kind": "solid" },
-    { "id": "pit-bottom", "x": 150, "y": 256, "width": 360, "height": 14, "kind": "hazard" }
+    { "id": "p-start", "x": 0, "y": 230, "width": 160, "height": 90, "kind": "solid" },
+    { "id": "p-mid", "x": 300, "y": 216, "width": 96, "height": 104, "kind": "solid" },
+    { "id": "p-end", "x": 540, "y": 210, "width": 140, "height": 110, "kind": "solid" },
+    { "id": "pit-bottom", "x": 160, "y": 304, "width": 380, "height": 16, "kind": "hazard" }
   ],
   "probabilisticTiles": [
-    { "id": "pt-1", "x": 175, "y": 222, "width": 90, "height": 14, "safeChance": 0.72, "phaseOffset": 0 },
-    { "id": "pt-2", "x": 400, "y": 212, "width": 90, "height": 14, "safeChance": 0.6, "phaseOffset": 1.2 }
+    { "id": "pt-1", "x": 185, "y": 222, "width": 92, "height": 14, "safeChance": 0.72, "phaseOffset": 0 },
+    { "id": "pt-2", "x": 420, "y": 212, "width": 96, "height": 14, "safeChance": 0.62, "phaseOffset": 1.2 }
   ],
   "enemies": [
-    { "id": "dice-1", "kind": "dice", "x": 335, "y": 206, "patrolMinX": 300, "patrolMaxX": 370 }
+    { "id": "dice-1", "kind": "dice", "x": 348, "y": 206, "patrolMinX": 310, "patrolMaxX": 384 }
   ]
 }

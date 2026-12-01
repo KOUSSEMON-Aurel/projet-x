@@ -1,45 +1,50 @@
 {
   "id": "func-01-scale",
-  "name": "Cité des Fonctions — Échelle",
+  "name": "Cité des Fonctions — Homothétie",
   "zone": "functions",
   "mapPos": { "gx": 3, "gy": 1 },
-  "width": 680,
-  "height": 270,
-  "spawn": { "x": 48, "y": 200 },
+  "width": 700,
+  "height": 320,
+  "spawn": { "x": 52, "y": 200 },
   "exit": {
-    "x": 624,
-    "y": 154,
-    "width": 28,
-    "height": 36,
+    "x": 636,
+    "y": 144,
+    "width": 32,
+    "height": 46,
     "targetRoomId": "func-02-boss-graph",
-    "targetSpawn": { "x": 48, "y": 200 }
+    "targetSpawn": { "x": 52, "y": 200 }
   },
   "extraPortals": [
     {
       "x": 8,
-      "y": 194,
-      "width": 22,
-      "height": 36,
+      "y": 184,
+      "width": 26,
+      "height": 46,
       "targetRoomId": "hub-origin",
-      "targetSpawn": { "x": 594, "y": 200 },
-      "label": "← Origine"
+      "targetSpawn": { "x": 766, "y": 144 }
     }
   ],
   "requiredAbility": "scale",
   "steles": [
-    { "id": "stele-scale", "x": 112, "y": 216, "ability": "scale", "label": "Stèle : Échelle" }
+    { "id": "stele-scale", "x": 114, "y": 214, "ability": "scale", "label": "Échelle" }
+  ],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 88, "y": 182 },
+    { "x": 300, "y": 142 },
+    { "x": 590, "y": 148 }
   ],
   "platforms": [
-    { "id": "f-start", "x": 0, "y": 230, "width": 170, "height": 40, "kind": "solid" },
-    { "id": "f-high", "x": 232, "y": 184, "width": 128, "height": 86, "kind": "solid" },
-    { "id": "f-end", "x": 540, "y": 190, "width": 140, "height": 80, "kind": "solid" },
-    { "id": "f-pit", "x": 360, "y": 256, "width": 180, "height": 14, "kind": "hazard" }
+    { "id": "f-start", "x": 0, "y": 230, "width": 170, "height": 90, "kind": "solid" },
+    { "id": "f-high", "x": 232, "y": 184, "width": 128, "height": 136, "kind": "solid" },
+    { "id": "f-end", "x": 550, "y": 190, "width": 150, "height": 130, "kind": "solid" },
+    { "id": "f-pit", "x": 360, "y": 304, "width": 190, "height": 16, "kind": "hazard" }
   ],
   "scalableBlocks": [
-    { "id": "scale-1", "cx": 196, "cy": 214, "baseWidth": 28, "baseHeight": 20, "scale": 1, "range": 120 }
+    { "id": "scale-1", "cx": 198, "cy": 214, "baseWidth": 28, "baseHeight": 20, "scale": 1, "range": 120 }
   ],
   "curves": [
-    { "id": "func-curve", "kind": "parabola", "xStart": 355, "xEnd": 545, "yBase": 190, "amplitude": 46, "steps": 18 }
+    { "id": "func-curve", "kind": "parabola", "xStart": 355, "xEnd": 555, "yBase": 190, "amplitude": 46, "steps": 20 }
   ],
   "enemies": [
     { "id": "tangent-1", "kind": "tangent", "x": 300, "y": 174, "patrolMinX": 244, "patrolMaxX": 348 }

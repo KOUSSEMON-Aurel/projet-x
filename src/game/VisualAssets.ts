@@ -1,16 +1,30 @@
 import Phaser from 'phaser';
 
 export function preloadPaintedAssets(scene: Phaser.Scene): void {
+  const loadPlain = (key: string, base: string): void => {
+    if (!scene.textures.exists(key)) {
+      scene.load.image(key, `./assets/game/${base}.png`);
+    }
+  };
   const loadLit = (key: string, base: string): void => {
     if (!scene.textures.exists(key)) {
       scene.load.image(key, [`./assets/game/${base}.png`, `./assets/game/${base}_n.png`]);
     }
   };
 
-  loadLit('bg-cathedral', 'bg-cathedral');
+  // Backdrop stays unlit so its rich painted light shafts never get a point-light oval artifact
+  loadPlain('bg-cathedral', 'bg-cathedral');
+
+  // World stone, props, hero & bosses include tangent-space Sobel normal maps
   loadLit('tile-stone', 'tile-stone');
   loadLit('hero-x-art', 'hero-x');
+  loadLit('portal-arch', 'portal-arch');
+  loadLit('stele-obelisk', 'stele-obelisk');
+  loadLit('altar-shrine', 'altar-shrine');
   loadLit('boss-mirror-art', 'boss-mirror');
+  loadLit('boss-sequence-art', 'boss-sequence');
+  loadLit('boss-croupier-art', 'boss-croupier');
+  loadLit('boss-graph-art', 'boss-graph');
   loadLit('enemy-mirror-art', 'enemy-mirror');
   loadLit('enemy-sentinel-art', 'enemy-sentinel');
 }
@@ -40,7 +54,7 @@ function buildAtmosphericTextures(scene: Phaser.Scene): void {
     const tex = scene.textures.createCanvas('tile-hazard', 32, 16);
     if (tex) {
       const ctx = tex.getContext();
-      ctx.fillStyle = 'rgba(225, 29, 72, 0.25)';
+      ctx.fillStyle = 'rgba(225, 29, 72, 0.22)';
       ctx.fillRect(0, 11, 32, 5);
       for (let x = 0; x < 32; x += 8) {
         ctx.fillStyle = '#9f1239';
@@ -51,7 +65,7 @@ function buildAtmosphericTextures(scene: Phaser.Scene): void {
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = '#fb7185';
+        ctx.fillStyle = '#fda4af';
         ctx.beginPath();
         ctx.moveTo(x + 2, 16);
         ctx.lineTo(x + 4, 3);
@@ -63,21 +77,17 @@ function buildAtmosphericTextures(scene: Phaser.Scene): void {
     }
   }
 
-  // 3. Soft drifting ground mist band (512x128, tileable horizontally)
+  // 3. Smooth horizontal ground mist (ZERO circular/oval blobs!)
   if (!scene.textures.exists('fog-band')) {
     const tex = scene.textures.createCanvas('fog-band', 512, 128);
     if (tex) {
       const ctx = tex.getContext();
-      for (let i = 0; i < 6; i++) {
-        const cx = i * 96 + 32;
-        const cy = 96 + (i % 2) * 12;
-        const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 110);
-        grad.addColorStop(0, 'rgba(125, 211, 252, 0.22)');
-        grad.addColorStop(0.55, 'rgba(56, 189, 248, 0.08)');
-        grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 512, 128);
-      }
+      const grad = ctx.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      grad.addColorStop(0.55, 'rgba(56, 189, 248, 0.06)');
+      grad.addColorStop(1, 'rgba(125, 211, 252, 0.18)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 128);
       tex.refresh();
     }
   }
@@ -89,16 +99,15 @@ function buildAtmosphericTextures(scene: Phaser.Scene): void {
       const ctx = tex.getContext();
       const grad = ctx.createLinearGradient(0, 0, 180, 0);
       grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-      grad.addColorStop(0.5, 'rgba(186, 230, 253, 0.35)');
+      grad.addColorStop(0.5, 'rgba(224, 242, 254, 0.34)');
       grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 180, 540);
 
-      // Fade out near bottom
       ctx.globalCompositeOperation = 'destination-in';
       const vgrad = ctx.createLinearGradient(0, 0, 0, 540);
       vgrad.addColorStop(0, 'rgba(255,255,255,0.95)');
-      vgrad.addColorStop(0.7, 'rgba(255,255,255,0.4)');
+      vgrad.addColorStop(0.75, 'rgba(255,255,255,0.35)');
       vgrad.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = vgrad;
       ctx.fillRect(0, 0, 180, 540);
@@ -106,7 +115,7 @@ function buildAtmosphericTextures(scene: Phaser.Scene): void {
     }
   }
 
-  // 5. Dark gothic foreground pillar silhouette (Hollow Knight depth cue)
+  // 5. Dark gothic foreground pillar silhouette
   if (!scene.textures.exists('fg-pillar')) {
     const tex = scene.textures.createCanvas('fg-pillar', 96, 540);
     if (tex) {

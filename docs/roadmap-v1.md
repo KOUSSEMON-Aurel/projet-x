@@ -1,28 +1,26 @@
 # Roadmap V1 — Projet X
 
-Feuille de route structurée en **4 jalons stricts**. On ne passe au jalon suivant qu'une fois le jalon courant jouable, lisible et validé par les tests unitaires.
+Feuille de route structurée en **4 jalons stricts** — **V1 complète et validée**.
 
 ---
 
 ## Jalon A — Fondations Gameplay, Contrôles, Combat & Progression Metroidvania
-- [x] **Touche de pouvoir contextuelle unique** (`E` / `F` / manette `Y`/`L1` / bouton tactile `✦`) avec détection de la cible la plus proche et indicateur diégétique (ou cadenas si verrouillé)
-- [x] **Déplacements avancés** : Dash (`Shift` / `L` / `B`/`R1` / `⚡`) avec *i-frames* + *wall-slide* + *wall-jump*
-- [x] **Système de combat** : 5 PV pour X, invulnérabilité + *knockback*, attaque mêlée 4 directions, *pogo bounce* vers le bas, *hitstop*, télégraphie des charges de boss
-- [x] **Boucle Metroidvania** : X démarre sans pouvoir (`unlockedAbilities: []`), déblocage via **Stèles de Règle**, **Autels de sauvegarde**, **portes bidirectionnelles**, **mini-carte (`M`)** et **écran titre** (*Continuer / Nouvelle partie*)
-- [x] **Correction HUD** : barre de vie de X et barre de vie du boss fixées à l'écran (`scrollFactor(0)`), suppression du bandeau de touches permanent
+- [x] **Touche de pouvoir contextuelle unique** (`E` / `F` / manette `Y`/`L1` / bouton tactile `✦`) avec détection de la cible la plus proche et glyphe losange flottant purement diégétique (sans boîte de texte)
+- [x] **Déplacements avancés & Game Feel** : *apex hang-time* (gravité réduite et contrôle aérien accru au sommet du saut), *ceiling corner correction* (`4px`), Dash (`Shift` / `L` / `B`/`R1` / `⚡`) avec *i-frames*, *wall-slide*, *wall-jump*, *coyote time* & *jump buffering*
+- [x] **Système de combat agressif** : 5 PV pour X, cadence mêlée nerveuse (`0.2s`), attaque 4 directions, *pogo bounce* vers le bas, *hitstop*, **Médaillon d'Axiome** (tous les 4 coups portés restaurent 1 PV si blessé), ondes de choc des boss
+- [x] **Boucle Metroidvania** : X démarre sans pouvoir (`unlockedAbilities: []`), déblocage via **Stèles sculptées**, **Autels de sauvegarde**, **portes gothiques bidirectionnelles**, **carte du monde colorée par zone (`M`)** et **écran titre lumineux** (*Continuer / Nouvelle Équation / Commandes & Règles*)
 
 ## Jalon B — Direction Artistique *Hollow Knight × Dead Cells × Animation vs. Math* (`Phaser 4 WebGL 960×540`)
-- [x] **Vrais assets illustrés peints** (`public/assets/game/`) : cathédrale souterraine, pierre sculptée sans couture, héros `X` (silhouette d'encre & cristal), `Miroir`, `Sentinelle` et `Boss Le Miroir`
-- [x] **Normal Maps Sobel & Éclairage dynamique 2D Phaser 4** (`tools/assets/process_art.py`, `this.lights.enable()`, `setLighting(true)`, `setSelfShadow(true)`, torches chaudes vacillantes, lumière portée par X et lumière de boss)
-- [x] **Atmosphère & profondeur** : résolution `960×540` double caméra, voûtes/plafonds sculptés, *god rays* volumétriques, brume basse, premier plan sombre (*Hollow Knight*), Bloom & Vignette WebGL
-- [x] **Vie *Animation vs. Math*** : écharpe physique Verlet à 10 nœuds, croissants d'épée calligraphiques 4 directions, *squash & stretch*, fantômes de Dash/Symétrie et lignes de construction géométriques du Miroir
+- [x] **12 Assets illustrés peints + Normal Maps Sobel (`*_n.png`)** (`public/assets/game/`) : cathédrale souterraine lumineuse, pierre sculptée sans couture, arches gothiques (`portal-arch`), stèles runiques (`stele-obelisk`), sanctuaires (`altar-shrine`), héros `X`, `Miroir`, `Sentinelle` et les **4 Gardiens de Zone** (`boss-mirror`, `boss-sequence`, `boss-croupier`, `boss-graph`)
+- [x] **Éclairage dynamique 2D Phaser 4 propre (zéro artefact ovale)** : fond cathédrale non assombri par la lumière locale, brume linéaire continue sans cercles radiaux, suppression du vignettage en tunnel ovale, Bloom WebGL équilibré
+- [x] **Interface & Guidage 100 % diégétiques** : médaillon d'Axiome + éclats de vie en cristal + gemmes de lois débloquées, cartes de titre de zone à la *Hollow Knight*, bannières calligraphiques d'éveil, 4 sceaux de Gardiens au Zénith de l'Origine
 
-## Jalon C — Vitrine Zone 1 « Ruines géométriques » à niveau de qualité final
-- [x] Périmètre focalisé sur **L'Origine + 6 salles Ruines géométriques + Boss Le Miroir + Fin de Vitrine** (zones 2–4 conservées pour le Jalon D)
-- [ ] Équilibrage fin & validation manuelle clavier / manette / mobile avant d'étendre aux zones 2–4
+## Jalon C — Zone 1 « Ruines géométriques »
+- [x] **6 salles interconnectées** (`room-01` à `room-06`) : seuils étagés, symétrie verticale et horizontale, ponts paraboliques/sinusoïdaux, monolithes de rotation et **Boss Le Miroir**
 
-## Jalon D — Zones 2, 3, 4 & Fin V1
-- [ ] **Forêt des suites** : plateformes en suite logique + Stèle Translation + Gardien de la Suite télégraphié
-- [ ] **Cavernes des probabilités** : Stèle Lecture des chances + vrais dés à faces affichées (`1..6`) + Croupier lisible
-- [ ] **Cité des fonctions** : Stèle Échelle + surf fluide sur courbes + Grand Graphe qui transforme dynamiquement le sol
-- [ ] **L'Origine** (Hub en quadrants) & **Fin V1** complète
+## Jalon D — Sanctuaire de l'Origine, Zones 2–4 & Révélation V1
+- [x] **Sanctuaire de l'Origine (`hub-origin`, `880×380`)** : hub multi-niveaux à 4 ailes verrouillées physiquement par les lois mathématiques (Symétrie à l'Est, Rotation au Nord-Ouest, Translation au Nord-Est, 4 Sceaux de Gardiens au Zénith)
+- [x] **Forêt des suites (`seq-01`, `seq-02`)** : monolithes de Translation + **Gardien de la Suite** aux glissades de Fibonacci fluides (`1, 1, 2, 3`)
+- [x] **Cavernes des probabilités (`prob-01`, `prob-02`)** : Stèle Lecture des Chances + dés affichant leurs vraies faces (`1..6`) + **Le Croupier des Lois**
+- [x] **Cité des fonctions (`func-01`, `func-02`)** : Stèle Homothétie + surf sur courbes + **Le Grand Graphe** qui déforme dynamiquement le sol sinusoïdal/parabolique de l'arène selon sa phase
+- [x] **La Révélation (`end-revelation`)** : salle finale V1 déverrouillée une fois les 4 Sceaux réunis

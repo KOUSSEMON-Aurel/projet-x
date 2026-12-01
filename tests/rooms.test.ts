@@ -5,8 +5,10 @@ import { ROOMS } from '../src/data/rooms';
 describe('Room JSON validation', () => {
   const allIds = new Set(ROOMS.map((r) => r.id));
 
-  it('has at least 4 Phase 1 rooms', () => {
-    expect(ROOMS.length).toBeGreaterThanOrEqual(4);
+  it('includes all 14 interconnected V1 rooms with unique world-map coordinates', () => {
+    expect(ROOMS.length).toBe(14);
+    const coords = new Set(ROOMS.map((r) => `${r.mapPos?.gx},${r.mapPos?.gy}`));
+    expect(coords.size).toBe(ROOMS.length);
   });
 
   for (const room of ROOMS) {
