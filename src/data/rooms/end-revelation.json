@@ -17,5 +17,11 @@
   },
   "platforms": [
     { "id": "end-floor", "x": 0, "y": 230, "width": 480, "height": 40, "kind": "solid" }
+  ],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 120, "y": 172 },
+    { "x": 240, "y": 156 },
+    { "x": 360, "y": 172 }
   ]
 }

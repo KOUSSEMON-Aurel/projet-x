@@ -11,11 +11,11 @@ Feuille de route structurée en **4 jalons stricts**. On ne passe au jalon suiva
 - [x] **Boucle Metroidvania** : X démarre sans pouvoir (`unlockedAbilities: []`), déblocage via **Stèles de Règle**, **Autels de sauvegarde**, **portes bidirectionnelles**, **mini-carte (`M`)** et **écran titre** (*Continuer / Nouvelle partie*)
 - [x] **Correction HUD** : barre de vie de X et barre de vie du boss fixées à l'écran (`scrollFactor(0)`), suppression du bandeau de touches permanent
 
-## Jalon B — Direction Artistique Hybride (`Blender 3D→Pixel` + `Phaser 4 WebGL 960×540`)
-- [x] Pipeline **Blender 5.3.0** (`tools/blender/render_sprites.py`) : spritesheets 3D pré-rendues façon *Dead Cells* pour `X`, `Miroir`, `Sentinelle` et `Boss Le Miroir`
-- [x] Passage à une résolution nette (`960×540`) avec double caméra (`mainCam` zoom 2 + `hudCam` HD)
-- [x] Rendu riche Phaser 4 (Bloom & Vignette WebGL, textures de ruines ciselées, parallaxe 3 couches, particules d'action et d'ambiance)
-- [x] Héros `X` animé et évolutif visuellement à chaque capacité acquise (anneau Symétrie, cadre orbital Rotation)
+## Jalon B — Direction Artistique *Hollow Knight × Dead Cells × Animation vs. Math* (`Phaser 4 WebGL 960×540`)
+- [x] **Vrais assets illustrés peints** (`public/assets/game/`) : cathédrale souterraine, pierre sculptée sans couture, héros `X` (silhouette d'encre & cristal), `Miroir`, `Sentinelle` et `Boss Le Miroir`
+- [x] **Normal Maps Sobel & Éclairage dynamique 2D Phaser 4** (`tools/assets/process_art.py`, `this.lights.enable()`, `setLighting(true)`, `setSelfShadow(true)`, torches chaudes vacillantes, lumière portée par X et lumière de boss)
+- [x] **Atmosphère & profondeur** : résolution `960×540` double caméra, voûtes/plafonds sculptés, *god rays* volumétriques, brume basse, premier plan sombre (*Hollow Knight*), Bloom & Vignette WebGL
+- [x] **Vie *Animation vs. Math*** : écharpe physique Verlet à 10 nœuds, croissants d'épée calligraphiques 4 directions, *squash & stretch*, fantômes de Dash/Symétrie et lignes de construction géométriques du Miroir
 
 ## Jalon C — Vitrine Zone 1 « Ruines géométriques » à niveau de qualité final
 - [x] Périmètre focalisé sur **L'Origine + 6 salles Ruines géométriques + Boss Le Miroir + Fin de Vitrine** (zones 2–4 conservées pour le Jalon D)

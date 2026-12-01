@@ -35,6 +35,11 @@ export interface AltarSpec {
   y: number;
 }
 
+export interface TorchSpec {
+  x: number;
+  y: number;
+}
+
 export interface RoomExit {
   x: number;
   y: number;
@@ -68,6 +73,8 @@ export interface RoomDefinition {
   probabilisticTiles?: ProbabilisticTileSpec[];
   steles?: RuleSteleSpec[];
   altars?: AltarSpec[];
+  torches?: TorchSpec[];
+  hasCeiling?: boolean;
   enemies?: EnemySpec[];
 }
 

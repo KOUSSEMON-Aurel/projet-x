@@ -37,5 +37,11 @@
   "curves": [],
   "symmetryAxes": [
     { "id": "axis-horizontal", "kind": "horizontal", "value": 145, "range": 140 }
+  ],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 96, "y": 178 },
+    { "x": 260, "y": 64 },
+    { "x": 470, "y": 64 }
   ]
 }

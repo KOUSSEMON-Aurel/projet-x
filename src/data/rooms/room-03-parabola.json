@@ -55,5 +55,11 @@
   ],
   "symmetryAxes": [
     { "id": "axis-optional", "kind": "vertical", "value": 485, "range": 140 }
+  ],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 80, "y": 170 },
+    { "x": 370, "y": 138 },
+    { "x": 630, "y": 142 }
   ]
 }

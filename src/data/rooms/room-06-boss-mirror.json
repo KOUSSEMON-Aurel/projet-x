@@ -46,5 +46,11 @@
       "patrolMinX": 36,
       "patrolMaxX": 608
     }
+  ],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 138, "y": 124 },
+    { "x": 320, "y": 110 },
+    { "x": 502, "y": 124 }
   ]
 }

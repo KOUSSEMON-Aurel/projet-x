@@ -32,5 +32,11 @@
     { "id": "pit-hazard", "x": 220, "y": 256, "width": 160, "height": 14, "kind": "hazard" }
   ],
   "curves": [],
-  "symmetryAxes": []
+  "symmetryAxes": [],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 115, "y": 176 },
+    { "x": 295, "y": 152 },
+    { "x": 510, "y": 134 }
+  ]
 }

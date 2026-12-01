@@ -25,7 +25,7 @@ Ce document rassemble tout ce qui a été décidé jusqu'ici, et liste tout ce q
 
 ## 3. Le héros : X
 
-**Identité retenue : l'Inconnue (`x`).** X commence sans valeur ni apparence figée — une silhouette minimaliste et neutre (fil de fer / pointillés). Chaque zone et capacité lui apporte une « valeur » et transforme concrètement son design géométrique (reflet miroir pour la Symétrie, axes orbitaux pour la Rotation, aura orthogonale pour la Dimension imaginaire…). À la fin, X découvre qu'il est la solution qui équilibre l'équation du monde, et sa « valeur » finale reflète ce que le joueur a compris dans son carnet.
+**Identité retenue : l'Inconnue (`x`).** X n'est ni un chevalier humain générique ni deux bâtons nus : c'est une **silhouette spectrale d'encre et de brume** traversée par un noyau cristallin cyan lumineux, des éclats géométriques d'obsidienne et d'or, et une écharpe calligraphique fluide (physique Verlet). Chaque capacité acquise sculpte concrètement son apparence (halo miroir de Symétrie, astrolabe doré de Rotation…). À la fin, X découvre qu'il est la solution qui équilibre le monde.
 
 **Déplacements de base.** Marche, saut à hauteur variable, esquive, attaque de base, accroche murale à débloquer. Le « game feel » doit être excellent dès le prototype.
 
@@ -119,7 +119,7 @@ Ce document rassemble tout ce qui a été décidé jusqu'ici, et liste tout ce q
 
 ## 8. Direction artistique
 
-- **Style visuel retenu : Hybride (décors WebGL procéduraux + personnages/boss 3D pré-rendus en pixel art façon *Dead Cells*).** Les décors, lumières (*Bloom/Glow*, *Vignette*), parallaxes et particules sont rendus en temps réel par Phaser 4 WebGL (`960×540`), tandis que `X`, les monstres et les boss sont générés en spritesheets RGBA par un pipeline Blender Python automatisé (`tools/blender/render_sprites.py`).
+- **Style visuel retenu : Art peint dark-fantasy × Géométrie vivante (*Hollow Knight* × *Dead Cells* × *Animation vs. Math*).** Les décors de cathédrales/ruines, pierres sculptées, héros `X`, monstres et boss sont des **assets illustrés peints** accompagnés de **Normal Maps Sobel** (`tools/assets/process_art.py`), sublimés en temps réel par **Phaser 4 WebGL (`960×540`)** : éclairage dynamique 2D (`setLighting` + `setSelfShadow`), torches vacillantes, *god rays* additifs, brume basse, colonnes sombres au premier plan, écharpe Verlet, croissants d'épée calligraphiques et lignes de construction mathématiques vivantes.
 - **Périmètre vitrine actif :** focalisation sur **L'Origine + Zone 1 (Ruines géométriques) + Boss Le Miroir** jusqu'à obtenir un rendu et des sensations impeccables avant d'ouvrir les zones 2–4.
 - **Identité par zone.** Une palette et une forme dominante par zone (angles pour la géométrie, courbes pour les fonctions, fractales pour les suites).
 - **Évolution du héros.** Le design de X change à chaque capacité obtenue.

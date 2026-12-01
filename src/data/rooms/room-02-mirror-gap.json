@@ -42,5 +42,12 @@
   ],
   "enemies": [
     { "id": "mirror-1", "kind": "mirror", "x": 510, "y": 220, "mirrorAxisX": 520, "patrolMinX": 472, "patrolMaxX": 570 }
+  ],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 85, "y": 176 },
+    { "x": 270, "y": 140 },
+    { "x": 370, "y": 140 },
+    { "x": 540, "y": 176 }
   ]
 }

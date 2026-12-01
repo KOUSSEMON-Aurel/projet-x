@@ -30,6 +30,13 @@
   "altars": [
     { "id": "altar-hub", "x": 360, "y": 216 }
   ],
+  "hasCeiling": true,
+  "torches": [
+    { "x": 140, "y": 176 },
+    { "x": 300, "y": 176 },
+    { "x": 420, "y": 176 },
+    { "x": 580, "y": 176 }
+  ],
   "platforms": [
     { "id": "hub-floor", "x": 0, "y": 230, "width": 720, "height": 40, "kind": "solid" },
     { "id": "step-l", "x": 230, "y": 186, "width": 70, "height": 12, "kind": "solid" },
