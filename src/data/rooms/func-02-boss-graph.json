@@ -1,0 +1,39 @@
+{
+  "id": "func-02-boss-graph",
+  "name": "Cité des Fonctions — Grand Graphe",
+  "zone": "functions",
+  "mapPos": { "gx": 4, "gy": 1 },
+  "width": 640,
+  "height": 270,
+  "spawn": { "x": 48, "y": 200 },
+  "exit": {
+    "x": 584,
+    "y": 194,
+    "width": 28,
+    "height": 36,
+    "targetRoomId": "hub-origin",
+    "targetSpawn": { "x": 594, "y": 200 },
+    "label": "Origine",
+    "requiresBossDefeated": true
+  },
+  "extraPortals": [
+    {
+      "x": 8,
+      "y": 194,
+      "width": 22,
+      "height": 36,
+      "targetRoomId": "func-01-scale",
+      "targetSpawn": { "x": 590, "y": 166 },
+      "label": "← Retour"
+    }
+  ],
+  "platforms": [
+    { "id": "arena", "x": 0, "y": 230, "width": 640, "height": 40, "kind": "solid" }
+  ],
+  "curves": [
+    { "id": "arena-wave", "kind": "sine", "xStart": 120, "xEnd": 520, "yBase": 190, "amplitude": 26, "period": 200, "steps": 24 }
+  ],
+  "enemies": [
+    { "id": "boss-graph", "kind": "boss-graph", "x": 480, "y": 200, "patrolMinX": 48, "patrolMaxX": 592 }
+  ]
+}

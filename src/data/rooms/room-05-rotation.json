@@ -1,0 +1,46 @@
+{
+  "id": "room-05-rotation",
+  "name": "V — Chambre de Rotation",
+  "zone": "geometry",
+  "mapPos": { "gx": 1, "gy": 0 },
+  "width": 640,
+  "height": 270,
+  "spawn": { "x": 48, "y": 200 },
+  "exit": {
+    "x": 584,
+    "y": 152,
+    "width": 28,
+    "height": 36,
+    "targetRoomId": "room-06-boss-mirror",
+    "targetSpawn": { "x": 52, "y": 200 }
+  },
+  "extraPortals": [
+    {
+      "x": 8,
+      "y": 194,
+      "width": 22,
+      "height": 36,
+      "targetRoomId": "room-04-horizontal-flip",
+      "targetSpawn": { "x": 520, "y": 66 },
+      "label": "← Retour"
+    }
+  ],
+  "requiredAbility": "rotation",
+  "steles": [
+    { "id": "stele-rot", "x": 108, "y": 216, "ability": "rotation", "label": "Stèle : Rotation" }
+  ],
+  "platforms": [
+    { "id": "floor-start", "x": 0, "y": 230, "width": 160, "height": 40, "kind": "solid" },
+    { "id": "floor-mid", "x": 280, "y": 210, "width": 120, "height": 60, "kind": "solid" },
+    { "id": "floor-end", "x": 490, "y": 188, "width": 150, "height": 82, "kind": "solid" },
+    { "id": "pit-1", "x": 160, "y": 256, "width": 120, "height": 14, "kind": "hazard" },
+    { "id": "pit-2", "x": 400, "y": 256, "width": 90, "height": 14, "kind": "hazard" }
+  ],
+  "rotatableBlocks": [
+    { "id": "rot-bridge-1", "cx": 220, "cy": 216, "width": 18, "height": 88, "quarterTurns": 0, "range": 130 },
+    { "id": "rot-bridge-2", "cx": 445, "cy": 196, "width": 18, "height": 84, "quarterTurns": 0, "range": 130 }
+  ],
+  "enemies": [
+    { "id": "sentinel-1", "kind": "sentinel", "x": 340, "y": 200, "patrolMinX": 292, "patrolMaxX": 388 }
+  ]
+}

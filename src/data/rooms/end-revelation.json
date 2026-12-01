@@ -1,0 +1,21 @@
+{
+  "id": "end-revelation",
+  "name": "Révélation V1 — La Solution",
+  "zone": "ending",
+  "mapPos": { "gx": 2, "gy": 1 },
+  "width": 480,
+  "height": 270,
+  "spawn": { "x": 64, "y": 200 },
+  "exit": {
+    "x": 416,
+    "y": 194,
+    "width": 28,
+    "height": 36,
+    "targetRoomId": "hub-origin",
+    "targetSpawn": { "x": 360, "y": 200 },
+    "label": "Rejouer"
+  },
+  "platforms": [
+    { "id": "end-floor", "x": 0, "y": 230, "width": 480, "height": 40, "kind": "solid" }
+  ]
+}

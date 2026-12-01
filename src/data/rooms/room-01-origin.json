@@ -1,0 +1,36 @@
+{
+  "id": "room-01-origin",
+  "name": "I — L'Origine",
+  "zone": "geometry",
+  "mapPos": { "gx": 1, "gy": 2 },
+  "width": 640,
+  "height": 270,
+  "spawn": { "x": 48, "y": 200 },
+  "exit": {
+    "x": 584,
+    "y": 152,
+    "width": 28,
+    "height": 36,
+    "targetRoomId": "room-02-mirror-gap",
+    "targetSpawn": { "x": 48, "y": 200 }
+  },
+  "extraPortals": [
+    {
+      "x": 8,
+      "y": 194,
+      "width": 22,
+      "height": 36,
+      "targetRoomId": "hub-origin",
+      "targetSpawn": { "x": 112, "y": 200 },
+      "label": "← Origine"
+    }
+  ],
+  "platforms": [
+    { "id": "floor-left", "x": 0, "y": 230, "width": 220, "height": 40, "kind": "solid" },
+    { "id": "step-mid", "x": 250, "y": 206, "width": 90, "height": 18, "kind": "solid" },
+    { "id": "floor-right", "x": 380, "y": 188, "width": 260, "height": 82, "kind": "solid" },
+    { "id": "pit-hazard", "x": 220, "y": 256, "width": 160, "height": 14, "kind": "hazard" }
+  ],
+  "curves": [],
+  "symmetryAxes": []
+}

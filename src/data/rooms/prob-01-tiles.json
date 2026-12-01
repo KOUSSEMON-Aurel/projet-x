@@ -1,0 +1,45 @@
+{
+  "id": "prob-01-tiles",
+  "name": "Cavernes des Probas — Dalles",
+  "zone": "probability",
+  "mapPos": { "gx": 3, "gy": 2 },
+  "width": 640,
+  "height": 270,
+  "spawn": { "x": 48, "y": 200 },
+  "exit": {
+    "x": 584,
+    "y": 174,
+    "width": 28,
+    "height": 36,
+    "targetRoomId": "prob-02-boss-croupier",
+    "targetSpawn": { "x": 48, "y": 200 }
+  },
+  "extraPortals": [
+    {
+      "x": 8,
+      "y": 194,
+      "width": 22,
+      "height": 36,
+      "targetRoomId": "hub-origin",
+      "targetSpawn": { "x": 462, "y": 200 },
+      "label": "← Origine"
+    }
+  ],
+  "requiredAbility": "probability",
+  "steles": [
+    { "id": "stele-prob", "x": 106, "y": 216, "ability": "probability", "label": "Stèle : Probabilités" }
+  ],
+  "platforms": [
+    { "id": "p-start", "x": 0, "y": 230, "width": 150, "height": 40, "kind": "solid" },
+    { "id": "p-mid", "x": 290, "y": 216, "width": 90, "height": 54, "kind": "solid" },
+    { "id": "p-end", "x": 510, "y": 210, "width": 130, "height": 60, "kind": "solid" },
+    { "id": "pit-bottom", "x": 150, "y": 256, "width": 360, "height": 14, "kind": "hazard" }
+  ],
+  "probabilisticTiles": [
+    { "id": "pt-1", "x": 175, "y": 222, "width": 90, "height": 14, "safeChance": 0.72, "phaseOffset": 0 },
+    { "id": "pt-2", "x": 400, "y": 212, "width": 90, "height": 14, "safeChance": 0.6, "phaseOffset": 1.2 }
+  ],
+  "enemies": [
+    { "id": "dice-1", "kind": "dice", "x": 335, "y": 206, "patrolMinX": 300, "patrolMaxX": 370 }
+  ]
+}

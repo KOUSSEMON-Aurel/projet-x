@@ -1,0 +1,66 @@
+{
+  "id": "hub-origin",
+  "name": "0 — L'Origine (Hub V1)",
+  "zone": "hub",
+  "mapPos": { "gx": 2, "gy": 2 },
+  "width": 720,
+  "height": 270,
+  "spawn": { "x": 360, "y": 200 },
+  "exit": {
+    "x": 64,
+    "y": 194,
+    "width": 28,
+    "height": 36,
+    "targetRoomId": "room-01-origin",
+    "targetSpawn": { "x": 48, "y": 200 },
+    "label": "I. Géométrie"
+  },
+  "extraPortals": [
+    {
+      "x": 196,
+      "y": 194,
+      "width": 28,
+      "height": 36,
+      "targetRoomId": "seq-01-fibonacci",
+      "targetSpawn": { "x": 48, "y": 200 },
+      "label": "II. Suites"
+    },
+    {
+      "x": 496,
+      "y": 194,
+      "width": 28,
+      "height": 36,
+      "targetRoomId": "prob-01-tiles",
+      "targetSpawn": { "x": 48, "y": 200 },
+      "label": "III. Probas"
+    },
+    {
+      "x": 628,
+      "y": 194,
+      "width": 28,
+      "height": 36,
+      "targetRoomId": "func-01-scale",
+      "targetSpawn": { "x": 48, "y": 200 },
+      "label": "IV. Fonctions"
+    },
+    {
+      "x": 346,
+      "y": 104,
+      "width": 28,
+      "height": 36,
+      "targetRoomId": "end-revelation",
+      "targetSpawn": { "x": 64, "y": 200 },
+      "label": "Fin V1 (4 Boss)",
+      "requiresAllV1Bosses": true
+    }
+  ],
+  "altars": [
+    { "id": "altar-hub", "x": 360, "y": 216 }
+  ],
+  "platforms": [
+    { "id": "hub-floor", "x": 0, "y": 230, "width": 720, "height": 40, "kind": "solid" },
+    { "id": "step-l", "x": 230, "y": 186, "width": 70, "height": 12, "kind": "solid" },
+    { "id": "step-r", "x": 420, "y": 186, "width": 70, "height": 12, "kind": "solid" },
+    { "id": "top-altar", "x": 305, "y": 140, "width": 110, "height": 14, "kind": "solid" }
+  ]
+}
