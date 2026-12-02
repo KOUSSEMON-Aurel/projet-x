@@ -1,0 +1,41 @@
+{
+  "id": "alg-01",
+  "name": "Seuil d’Algèbre",
+  "domain": "algebra",
+  "mapPos": { "gx": 3, "gy": 1 },
+  "width": 720,
+  "height": 340,
+  "defaultSpawn": { "x": 660, "y": 266 },
+  "edges": [
+    {
+      "edge": "east",
+      "targetScreenId": "origin-core",
+      "targetSpawn": { "x": 44, "y": 266 },
+      "minCoord": 180,
+      "maxCoord": 295
+    },
+    {
+      "edge": "west",
+      "targetScreenId": "alg-02",
+      "targetSpawn": { "x": 716, "y": 210 },
+      "minCoord": 140,
+      "maxCoord": 240
+    }
+  ],
+  "platforms": [
+    { "id": "alg01-east", "x": 540, "y": 290, "width": 180, "height": 50, "kind": "solid" },
+    { "id": "alg01-basin", "x": 180, "y": 314, "width": 360, "height": 26, "kind": "solid" },
+    { "id": "alg01-step", "x": 484, "y": 272, "width": 56, "height": 12, "kind": "solid" },
+    { "id": "alg01-west", "x": 0, "y": 234, "width": 180, "height": 106, "kind": "solid" }
+  ],
+  "mechanisms": [
+    {
+      "id": "eq-intro",
+      "initialMode": "inverted",
+      "platformA": { "x": 388, "baseY": 256, "width": 92, "height": 12 },
+      "platformB": { "x": 216, "baseY": 256, "width": 92, "height": 12 },
+      "travelY": 30,
+      "initialOffset": -0.9
+    }
+  ]
+}

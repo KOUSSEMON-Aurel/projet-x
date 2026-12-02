@@ -1,159 +1,73 @@
 import Phaser from 'phaser';
-import { LocalSaveStore } from './LocalSaveStore';
-import { SoundFX } from './SoundFX';
-import { initVisualAssets, preloadPaintedAssets } from './VisualAssets';
+import {
+  CHALK_WHITE_CSS,
+  CHALK_WHITE_HEX,
+  DOMAIN_REGISTRY,
+  INK_BG_HEX
+} from '../core/domains/DomainTypes';
+import { MathAudioEngine } from './audio/MathAudioEngine';
+import { ContinuumSaveStore } from './LocalSaveStore';
 
-interface MenuOption {
+interface MenuItem {
   label: string;
   enabled: boolean;
   action: () => void;
   textObj?: Phaser.GameObjects.Text;
 }
 
+/**
+ * V2 Minimalist Vector Title Scene (1C — Encre, Craie & Focus)
+ * Zero painted PNGs, zero cathedral clutter, pure matte obsidian #07090F + chalk white + pale gold accent.
+ */
 export class TitleScene extends Phaser.Scene {
-  private saveStore = new LocalSaveStore();
-  private sfx = new SoundFX();
+  private readonly saveStore = new ContinuumSaveStore();
+  private readonly audio = new MathAudioEngine();
   private hasSave = false;
   private selectedIndex = 0;
-  private options: MenuOption[] = [];
+  private options: MenuItem[] = [];
+  private showingControls = false;
 
-  private heroSprite!: Phaser.GameObjects.Image;
-  private portalLeft!: Phaser.GameObjects.Image;
-  private portalRight!: Phaser.GameObjects.Image;
-  private fogBand!: Phaser.GameObjects.TileSprite;
-  private crestGfx!: Phaser.GameObjects.Graphics;
+  private bgGfx!: Phaser.GameObjects.Graphics;
   private menuGfx!: Phaser.GameObjects.Graphics;
   private controlsModal!: Phaser.GameObjects.Container;
-  private showingControls = false;
 
   constructor() {
     super('TitleScene');
   }
 
-  preload(): void {
-    preloadPaintedAssets(this);
-  }
-
   create(): void {
-    initVisualAssets(this);
+    this.cameras.main.setBackgroundColor(INK_BG_HEX);
+    this.audio.setDomain('algebra');
     this.hasSave = this.saveStore.hasSave();
-    const saveSummary = this.hasSave ? this.saveStore.load() : null;
+    const save = this.hasSave ? this.saveStore.load() : null;
 
-    this.input.keyboard?.on('keydown', () => this.sfx.unlock());
-    this.input.on('pointerdown', () => this.sfx.unlock());
+    this.input.keyboard?.on('keydown', () => this.audio.unlock());
+    this.input.on('pointerdown', () => this.audio.unlock());
 
-    const isWebGL = this.game.renderer.type === Phaser.WEBGL;
-    if (isWebGL) {
-      this.lights.enable().setAmbientColor(0x9fb3d9);
-      this.lights.addLight(480, 224, 340, 0x38bdf8, 2.2);
-      this.lights.addLight(185, 390, 260, 0xfbbf24, 1.8);
-      this.lights.addLight(775, 390, 260, 0xfbbf24, 1.8);
-    }
+    this.bgGfx = this.add.graphics().setDepth(0);
+    this.menuGfx = this.add.graphics().setDepth(5);
 
-    // Full-luminosity painted gothic cathedral backdrop
-    this.add.image(480, 270, 'bg-cathedral').setTint(0xdbeafe);
-
-    // Ornate flanking painted gothic portals & sanctuary pedestals
-    this.portalLeft = this.add.image(155, 395, 'portal-arch').setScale(1.05).setAlpha(0.88);
-    this.portalRight = this.add.image(805, 395, 'portal-arch').setScale(1.05).setAlpha(0.88);
-    if (isWebGL) {
-      this.portalLeft.setLighting(true);
-      this.portalRight.setLighting(true);
-    }
-
-    // Luminous diagonal volumetric god rays
-    const ray1 = this.add
-      .image(330, 230, 'god-ray')
-      .setAngle(20)
-      .setScale(1.3, 1)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0.32);
-    const ray2 = this.add
-      .image(610, 220, 'god-ray')
-      .setAngle(20)
-      .setScale(1.5, 1)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0.26);
-    this.tweens.add({
-      targets: [ray1, ray2],
-      alpha: { from: 0.18, to: 0.36 },
-      duration: 2800,
-      yoyo: true,
-      repeat: -1
-    });
-
-    // Smooth ground mist (zero oval artifacts)
-    this.fogBand = this.add
-      .tileSprite(480, 486, 960, 128, 'fog-band')
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0.65);
-
-    // Luminous floating embers & cyan runes
-    this.add.particles(480, 270, 'particle-spark', {
-      x: { min: -470, max: 470 },
-      y: { min: -260, max: 260 },
-      speedY: { min: -24, max: -6 },
-      speedX: { min: -10, max: 10 },
-      scale: { start: 0.7, end: 0 },
-      alpha: { start: 0.85, end: 0 },
-      tint: [0x38bdf8, 0xfde047, 0xe0f2fe],
-      lifespan: 4000,
-      frequency: 70,
-      blendMode: Phaser.BlendModes.ADD
-    });
-
-    this.crestGfx = this.add.graphics();
-    this.menuGfx = this.add.graphics();
-
-    // Central luminous Hero X centerpiece
-    this.heroSprite = this.add.image(480, 222, 'hero-x-art').setScale(1.25);
-    if (isWebGL) {
-      this.heroSprite.setLighting(true);
-      this.heroSprite.enableFilters();
-      this.heroSprite.filters?.internal.addGlow(0x38bdf8, 3.2, 0, 1);
-      Phaser.Actions.AddEffectBloom(this.cameras.main, {
-        threshold: 0.75,
-        blurRadius: 2,
-        blurSteps: 3,
-        blurQuality: 1,
-        blendAmount: 0.45
-      });
-    }
-
-    this.tweens.add({
-      targets: this.heroSprite,
-      y: 210,
-      duration: 2000,
-      ease: 'Sine.easeInOut',
-      yoyo: true,
-      repeat: -1
-    });
-
-    // Ornate Title Crest Typography
     this.add
-      .text(480, 68, 'PROJET  X', {
+      .text(480, 74, 'PROJET  X', {
         fontFamily: 'Georgia, "Times New Roman", serif',
-        fontSize: '58px',
-        color: '#f8fafc',
-        stroke: '#091224',
-        strokeThickness: 7
+        fontSize: '54px',
+        color: CHALK_WHITE_CSS
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setDepth(10);
 
     this.add
-      .text(480, 118, '✦   L’ÉQUATION  DES  RUINES   ✦', {
+      .text(480, 122, 'É V E I L   ·   A L G È B R E', {
         fontFamily: 'Georgia, serif',
-        fontSize: '15px',
-        color: '#fde047',
-        stroke: '#091224',
-        strokeThickness: 3
+        fontSize: '13px',
+        color: DOMAIN_REGISTRY.algebra.accentCss
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setDepth(10);
 
-    // Build interactive menu options
     this.options = [
       {
-        label: 'Continuer le Voyage',
+        label: 'Continuer',
         enabled: this.hasSave,
         action: () => this.scene.start('PlayScene')
       },
@@ -166,7 +80,7 @@ export class TitleScene extends Phaser.Scene {
         }
       },
       {
-        label: 'Commandes & Règles',
+        label: 'Commandes',
         enabled: true,
         action: () => this.toggleControls(true)
       }
@@ -174,17 +88,15 @@ export class TitleScene extends Phaser.Scene {
     this.selectedIndex = this.hasSave ? 0 : 1;
 
     this.options.forEach((opt, idx) => {
-      const y = 342 + idx * 46;
+      const y = 342 + idx * 44;
       const txt = this.add
         .text(480, y, opt.label, {
           fontFamily: 'Georgia, serif',
-          fontSize: '22px',
-          color: opt.enabled ? '#f8fafc' : '#64748b',
-          stroke: '#060b16',
-          strokeThickness: 4
+          fontSize: '20px',
+          color: opt.enabled ? CHALK_WHITE_CSS : '#475569'
         })
         .setOrigin(0.5)
-        .setDepth(10);
+        .setDepth(12);
 
       if (opt.enabled) {
         txt
@@ -192,45 +104,31 @@ export class TitleScene extends Phaser.Scene {
           .on('pointerover', () => {
             if (this.showingControls) return;
             this.selectedIndex = idx;
-            this.sfx.rotate();
+            this.audio.uiTick();
             this.refreshMenu();
           })
           .on('pointerdown', () => {
             if (this.showingControls) return;
             this.selectedIndex = idx;
-            this.sfx.portal();
+            this.audio.parryAbsorb();
             opt.action();
           });
       }
       opt.textObj = txt;
     });
 
-    if (saveSummary) {
-      this.add
-        .text(
-          480,
-          496,
-          `Sauvegarde active · Pouvoirs : ${saveSummary.unlockedAbilities.length}/5 · Gardiens : ${saveSummary.defeatedBosses.length}/4 · Carnet : ${saveSummary.discoveredJournal.length}/11`,
-          {
-            fontFamily: 'Georgia, serif',
-            fontSize: '13px',
-            color: '#bae6fd',
-            stroke: '#060b16',
-            strokeThickness: 3
-          }
-        )
-        .setOrigin(0.5);
-    } else {
-      this.add
-        .text(480, 496, 'Explorez par l’observation · Aucune explication imposée', {
-          fontFamily: 'Georgia, serif',
-          fontSize: '13px',
-          color: '#cbd5e1',
-          stroke: '#060b16',
-          strokeThickness: 3
-        })
-        .setOrigin(0.5);
-    }
+    const footerText = save
+      ? `Sceaux éveillés : ${save.awakenedDomains.length} / 4   ·   Carnet : ${save.discoveredNotebook.length}   ·   Salles : ${save.visitedScreens.length} / 5`
+      : 'Démo Phase 0 · 5 écrans continus · Zéro tutoriel textuel';
+
+    this.add
+      .text(480, 496, footerText, {
+        fontFamily: 'Georgia, serif',
+        fontSize: '12px',
+        color: '#94A3B8'
+      })
+      .setOrigin(0.5)
+      .setDepth(10);
 
     this.createControlsModal();
 
@@ -251,17 +149,17 @@ export class TitleScene extends Phaser.Scene {
 
   private createControlsModal(): void {
     const shade = this.add
-      .rectangle(480, 270, 960, 540, 0x030610, 0.78)
+      .rectangle(480, 270, 960, 540, INK_BG_HEX, 0.86)
       .setInteractive()
       .on('pointerdown', () => this.toggleControls(false));
     const card = this.add
-      .rectangle(480, 270, 640, 360, 0x0b1326, 0.97)
-      .setStrokeStyle(2, 0xfbbf24, 0.85);
+      .rectangle(480, 270, 740, 360, INK_BG_HEX, 0.98)
+      .setStrokeStyle(1.5, CHALK_WHITE_HEX, 0.85);
     const title = this.add
-      .text(480, 120, '✦  COMMANDES & ESPRIT DU MONDE  ✦', {
+      .text(480, 122, 'COMMANDES  ·  4 VERBES DÉDIÉS', {
         fontFamily: 'Georgia, serif',
-        fontSize: '20px',
-        color: '#fde047'
+        fontSize: '18px',
+        color: DOMAIN_REGISTRY.algebra.accentCss
       })
       .setOrigin(0.5);
     const body = this.add
@@ -269,30 +167,30 @@ export class TitleScene extends Phaser.Scene {
         480,
         274,
         [
-          'Déplacement & Visée     ← → ↑ ↓   ou   Q D Z S / A D W S',
-          'Saut (hauteur variable)  Espace / K        (Manette : A)',
-          'Esquive (Dash spectral)  Shift / L         (Manette : B / R1)',
-          'Attaque (4 directions)   X / J / Entrée    (Manette : X)',
-          'Pouvoir contextuel       E / F             (Manette : Y / L1)',
-          'Carte / Carnet / Menu    M  ·  Tab / C  ·  Échap',
-          '',
-          'Observez les motifs du monde : chaque Stèle découverte',
-          'éveille un pouvoir qui ouvre de nouveaux passages à l’Origine.'
+          'ACTION                 CLAVIER + SOURIS       100 % CLAVIER       MANETTE',
+          '─────────────────────────────────────────────────────────────────────────',
+          'Déplacement / Visée    Z Q S D / W A S D      Flèches             Stick / D-Pad',
+          'Saut / Pogo            Espace                 Espace / W          A / Croix',
+          'Dash (i-frames)        Shift                  Shift / L           B / R1',
+          'Attaque (Combo 3)      Clic Gauche            J / X               X / Carré',
+          'Parade / Absorption    Clic Droit             K / C               LB / L1',
+          'Impulsion              E (ou pouce souris)    U / V               Y / Triangle',
+          'Construction (100 %)   F / A (AZERTY)         I / F               RT / R2',
+          'Carnet & Carte         Tab / M                Tab / M             Select'
         ].join('\n'),
         {
           fontFamily: 'monospace',
-          fontSize: '13.5px',
-          color: '#e2e8f0',
-          lineSpacing: 7,
-          align: 'center'
+          fontSize: '12.5px',
+          color: CHALK_WHITE_CSS,
+          lineSpacing: 8
         }
       )
       .setOrigin(0.5);
     const closeHint = this.add
-      .text(480, 422, 'Cliquez ou appuyez sur Entrée / Échap pour revenir', {
+      .text(480, 424, 'Cliquez ou appuyez sur Échap / Entrée', {
         fontFamily: 'Georgia, serif',
-        fontSize: '13px',
-        color: '#7dd3fc'
+        fontSize: '12px',
+        color: '#94A3B8'
       })
       .setOrigin(0.5);
 
@@ -305,16 +203,16 @@ export class TitleScene extends Phaser.Scene {
   private toggleControls(show: boolean): void {
     this.showingControls = show;
     this.controlsModal.setVisible(show);
-    this.sfx.rotate();
+    this.audio.uiTick();
   }
 
   private moveSelection(delta: number): void {
     if (this.showingControls) return;
-    for (let step = 0; step < this.options.length; step++) {
+    for (let i = 0; i < this.options.length; i++) {
       this.selectedIndex = (this.selectedIndex + delta + this.options.length) % this.options.length;
       if (this.options[this.selectedIndex].enabled) break;
     }
-    this.sfx.rotate();
+    this.audio.uiTick();
     this.refreshMenu();
   }
 
@@ -325,7 +223,7 @@ export class TitleScene extends Phaser.Scene {
     }
     const opt = this.options[this.selectedIndex];
     if (opt && opt.enabled) {
-      this.sfx.portal();
+      this.audio.parryAbsorb();
       opt.action();
     }
   }
@@ -333,68 +231,110 @@ export class TitleScene extends Phaser.Scene {
   private refreshMenu(): void {
     const g = this.menuGfx;
     g.clear();
-
-    // Ornate divider lines under title
-    g.lineStyle(1.5, 0xfbbf24, 0.65);
-    g.lineBetween(270, 140, 456, 140);
-    g.lineBetween(504, 140, 690, 140);
-    g.fillStyle(0x38bdf8, 0.95);
-    g.fillCircle(480, 140, 4);
+    const gold = DOMAIN_REGISTRY.algebra.accentHex;
 
     this.options.forEach((opt, idx) => {
-      const y = 342 + idx * 46;
+      const y = 342 + idx * 44;
       const selected = idx === this.selectedIndex;
       if (selected) {
-        // Luminous ornate selection plaque
-        g.fillStyle(0x0f1d3a, 0.82);
-        g.fillRoundedRect(320, y - 18, 320, 36, 6);
-        g.lineStyle(1.8, 0xfde047, 0.95);
-        g.strokeRoundedRect(320, y - 18, 320, 36, 6);
-        // Diamond filigree tips
-        g.fillStyle(0x38bdf8, 1);
-        g.fillCircle(336, y, 3.5);
-        g.fillCircle(624, y, 3.5);
-      } else {
-        g.fillStyle(0x070d1c, 0.52);
-        g.fillRoundedRect(340, y - 16, 280, 32, 6);
-        g.lineStyle(1, 0x334155, 0.6);
-        g.strokeRoundedRect(340, y - 16, 280, 32, 6);
+        g.lineStyle(1.4, gold, 0.9);
+        g.lineBetween(350, y + 15, 610, y + 15);
+        // Minimalist hollow diamond selector tips
+        g.lineStyle(1.4, CHALK_WHITE_HEX, 0.95);
+        for (const sx of [340, 620]) {
+          g.beginPath();
+          g.moveTo(sx, y - 4);
+          g.lineTo(sx + 4, y);
+          g.lineTo(sx, y + 4);
+          g.lineTo(sx - 4, y);
+          g.closePath();
+          g.strokePath();
+        }
       }
-
       if (opt.textObj) {
-        opt.textObj.setColor(!opt.enabled ? '#475569' : selected ? '#fef08a' : '#e2e8f0');
-        opt.textObj.setScale(selected ? 1.05 : 1.0);
+        opt.textObj.setColor(
+          !opt.enabled ? '#475569' : selected ? DOMAIN_REGISTRY.algebra.accentCss : CHALK_WHITE_CSS
+        );
       }
     });
   }
 
-  update(time: number, delta: number): void {
-    this.fogBand.tilePositionX += delta * 0.022;
-
-    // Luminous double astrolabe rings behind Hero X
-    const g = this.crestGfx;
+  update(time: number): void {
+    const g = this.bgGfx;
     g.clear();
+
+    const t = time * 0.001;
     const cx = 480;
-    const cy = this.heroSprite.y;
-    const t = time * 0.0007;
+    const cy = 226;
+    const gold = DOMAIN_REGISTRY.algebra.accentHex;
 
-    g.fillStyle(0x38bdf8, 0.08 + Math.sin(time * 0.003) * 0.02);
-    g.fillCircle(cx, cy, 98);
+    // Monumental 1B/1C subtle geometric parallax compass & balance arcs (14% opacity)
+    g.lineStyle(1.2, CHALK_WHITE_HEX, 0.14);
+    g.strokeCircle(cx, cy, 170);
+    g.strokeCircle(cx, cy, 92);
+    g.lineBetween(110, cy, 850, cy);
+    g.lineBetween(cx, 136, cx, 316);
 
-    g.lineStyle(1.6, 0xfbbf24, 0.5);
-    g.strokeCircle(cx, cy, 88);
-    g.lineStyle(1.2, 0x38bdf8, 0.45);
-    g.strokeCircle(cx, cy, 68);
-
-    for (let i = 0; i < 8; i++) {
-      const a = t + (i * Math.PI) / 4;
-      g.lineStyle(1.3, 0xfde047, 0.45);
+    g.lineStyle(1.2, gold, 0.18);
+    g.strokeCircle(cx, cy, 130);
+    const rot = t * 0.22;
+    for (let i = 0; i < 4; i++) {
+      const a = rot + (i * Math.PI) / 2;
       g.lineBetween(
-        cx + Math.cos(a) * 68,
-        cy + Math.sin(a) * 68,
-        cx + Math.cos(a) * 88,
-        cy + Math.sin(a) * 88
+        cx + Math.cos(a) * 92,
+        cy + Math.sin(a) * 92,
+        cx + Math.cos(a) * 130,
+        cy + Math.sin(a) * 130
       );
     }
+
+    // Centerpiece: Procedural Hero 2B Silhouette + Hollow Diamond Core (◇)
+    const bob = Math.sin(t * 2.4) * 5;
+    const hy = cy + bob;
+
+    // Ink body outline
+    g.fillStyle(0x03050a, 1);
+    g.beginPath();
+    g.moveTo(cx - 12, hy - 4);
+    g.lineTo(cx + 12, hy - 4);
+    g.lineTo(cx + 9, hy + 18);
+    g.lineTo(cx + 14, hy + 42);
+    g.lineTo(cx, hy + 24);
+    g.lineTo(cx - 14, hy + 42);
+    g.lineTo(cx - 9, hy + 18);
+    g.closePath();
+    g.fillPath();
+    g.lineStyle(1.6, CHALK_WHITE_HEX, 0.85);
+    g.strokePath();
+
+    // Floating [ ] algebra hints gently breathing around torso
+    const bSpread = 28 + Math.sin(t * 2) * 2;
+    g.lineStyle(1.5, gold, 0.55);
+    g.lineBetween(cx - bSpread, hy - 6, cx - bSpread - 6, hy - 6);
+    g.lineBetween(cx - bSpread - 6, hy - 6, cx - bSpread - 6, hy + 14);
+    g.lineBetween(cx - bSpread - 6, hy + 14, cx - bSpread, hy + 14);
+    g.lineBetween(cx + bSpread, hy - 6, cx + bSpread + 6, hy - 6);
+    g.lineBetween(cx + bSpread + 6, hy - 6, cx + bSpread + 6, hy + 14);
+    g.lineBetween(cx + bSpread + 6, hy + 14, cx + bSpread, hy + 14);
+
+    // Iconic Hollow Diamond Core (◇)
+    g.fillStyle(INK_BG_HEX, 1);
+    g.beginPath();
+    g.moveTo(cx, hy - 34);
+    g.lineTo(cx + 14, hy - 18);
+    g.lineTo(cx, hy - 2);
+    g.lineTo(cx - 14, hy - 18);
+    g.closePath();
+    g.fillPath();
+    g.lineStyle(2.4, CHALK_WHITE_HEX, 1);
+    g.strokePath();
+    g.lineStyle(1, gold, 0.65);
+    g.beginPath();
+    g.moveTo(cx, hy - 26);
+    g.lineTo(cx + 8, hy - 18);
+    g.lineTo(cx, hy - 10);
+    g.lineTo(cx - 8, hy - 18);
+    g.closePath();
+    g.strokePath();
   }
 }

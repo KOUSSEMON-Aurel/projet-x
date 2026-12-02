@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { CHALK_WHITE_HEX, INK_BG_HEX } from '../core/domains/DomainTypes';
 import { createEmptyInput, type ActionInput } from '../core/input/InputState';
 
 interface TouchButton {
@@ -9,90 +10,133 @@ interface TouchButton {
 }
 
 /**
- * Unified input layer combining keyboard, gamepad, and 6 multi-touch virtual buttons (960x540 HUD).
+ * Unified V2 Input Layer supporting:
+ * - PC Clavier + Souris (physical WASD/ZQSD, Space, Shift, LMB Attack, RMB Parry, E/Side Impulse, F/A(AZERTY) Construct)
+ * - PC 100% Clavier (Arrows, Space/W(AZERTY), Shift/L, J/X, K/C, U/V, I/F, Tab/M)
+ * - Gamepad (Stick/D-Pad, A Jump, B/R1 Dash, X Attack, LB/L1 Parry, Y Impulse, RT/R2 Construct, Select Carnet)
+ * - Multi-touch crisp monochrome buttons (auto-shown on touch devices)
+ * Zero latency (0 ms) between Impulse (3C) and Construction (3B).
  */
 export class InputController {
   private readonly scene: Phaser.Scene;
-  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private keyQ!: Phaser.Input.Keyboard.Key;
-  private keyA!: Phaser.Input.Keyboard.Key;
-  private keyD!: Phaser.Input.Keyboard.Key;
-  private keyW!: Phaser.Input.Keyboard.Key;
-  private keyZ!: Phaser.Input.Keyboard.Key;
-  private keyS!: Phaser.Input.Keyboard.Key;
-  private keyK!: Phaser.Input.Keyboard.Key;
-  private keyL!: Phaser.Input.Keyboard.Key;
-  private keyE!: Phaser.Input.Keyboard.Key;
-  private keyF!: Phaser.Input.Keyboard.Key;
-  private keyX!: Phaser.Input.Keyboard.Key;
-  private keyJ!: Phaser.Input.Keyboard.Key;
-  private keyEnter!: Phaser.Input.Keyboard.Key;
-  private keyC!: Phaser.Input.Keyboard.Key;
-  private keyI!: Phaser.Input.Keyboard.Key;
-  private keyTab!: Phaser.Input.Keyboard.Key;
-  private keyM!: Phaser.Input.Keyboard.Key;
-  private keyEsc!: Phaser.Input.Keyboard.Key;
-  private keyF3!: Phaser.Input.Keyboard.Key;
+  private readonly codesDown = new Set<string>();
+  private mouseLeftDown = false;
+  private mouseRightDown = false;
+  private mouseSideDown = false;
 
   private prevJump = false;
   private prevDash = false;
-  private prevPower = false;
   private prevAttack = false;
+  private prevParry = false;
+  private prevImpulse = false;
+  private prevConstruct = false;
   private prevJournal = false;
   private prevMap = false;
   private prevMenu = false;
   private prevDebug = false;
 
+  private touchButtons: TouchButton[] = [];
   private touchLeft!: TouchButton;
   private touchRight!: TouchButton;
   private touchJump!: TouchButton;
   private touchAttack!: TouchButton;
+  private touchParry!: TouchButton;
+  private touchImpulse!: TouchButton;
+  private touchConstruct!: TouchButton;
   private touchDash!: TouchButton;
-  private touchPower!: TouchButton;
   private touchVisible = false;
+
+  private readonly onKeyDown: (e: KeyboardEvent) => void;
+  private readonly onKeyUp: (e: KeyboardEvent) => void;
+  private readonly onMouseDown: (e: MouseEvent) => void;
+  private readonly onMouseUp: (e: MouseEvent) => void;
+  private readonly onContextMenu: (e: MouseEvent) => void;
+  private readonly onBlur: () => void;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    this.setupKeyboard();
+
+    this.onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) {
+        e.preventDefault();
+      }
+      this.codesDown.add(e.code);
+    };
+    this.onKeyUp = (e: KeyboardEvent) => {
+      this.codesDown.delete(e.code);
+    };
+    this.onMouseDown = (e: MouseEvent) => {
+      if (this.touchVisible) return;
+      if (e.button === 0) this.mouseLeftDown = true;
+      if (e.button === 2) this.mouseRightDown = true;
+      if (e.button === 3 || e.button === 4) this.mouseSideDown = true;
+    };
+    this.onMouseUp = (e: MouseEvent) => {
+      if (e.button === 0) this.mouseLeftDown = false;
+      if (e.button === 2) this.mouseRightDown = false;
+      if (e.button === 3 || e.button === 4) this.mouseSideDown = false;
+    };
+    this.onContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+    };
+    this.onBlur = () => {
+      this.codesDown.clear();
+      this.mouseLeftDown = false;
+      this.mouseRightDown = false;
+      this.mouseSideDown = false;
+    };
+
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur);
+
+    const canvas = scene.game.canvas;
+    canvas.addEventListener('mousedown', this.onMouseDown);
+    window.addEventListener('mouseup', this.onMouseUp);
+    canvas.addEventListener('contextmenu', this.onContextMenu);
+
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
+    scene.events.once(Phaser.Scenes.Events.DESTROY, () => this.destroy());
+
     this.setupTouchControls();
   }
 
-  private setupKeyboard(): void {
-    const kb = this.scene.input.keyboard;
-    if (!kb) return;
-    this.cursors = kb.createCursorKeys();
-    this.keyQ = kb.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
-    this.keyA = kb.addKey(Phaser.Input.Keyboard.KeyCodes.A);
-    this.keyD = kb.addKey(Phaser.Input.Keyboard.KeyCodes.D);
-    this.keyW = kb.addKey(Phaser.Input.Keyboard.KeyCodes.W);
-    this.keyZ = kb.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
-    this.keyS = kb.addKey(Phaser.Input.Keyboard.KeyCodes.S);
-    this.keyK = kb.addKey(Phaser.Input.Keyboard.KeyCodes.K);
-    this.keyL = kb.addKey(Phaser.Input.Keyboard.KeyCodes.L);
-    this.keyE = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E);
-    this.keyF = kb.addKey(Phaser.Input.Keyboard.KeyCodes.F);
-    this.keyX = kb.addKey(Phaser.Input.Keyboard.KeyCodes.X);
-    this.keyJ = kb.addKey(Phaser.Input.Keyboard.KeyCodes.J);
-    this.keyEnter = kb.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
-    this.keyC = kb.addKey(Phaser.Input.Keyboard.KeyCodes.C);
-    this.keyI = kb.addKey(Phaser.Input.Keyboard.KeyCodes.I);
-    this.keyTab = kb.addKey(Phaser.Input.Keyboard.KeyCodes.TAB);
-    this.keyM = kb.addKey(Phaser.Input.Keyboard.KeyCodes.M);
-    this.keyEsc = kb.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
-    this.keyF3 = kb.addKey(Phaser.Input.Keyboard.KeyCodes.F3);
+  destroy(): void {
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onBlur);
+    window.removeEventListener('mouseup', this.onMouseUp);
+    const canvas = this.scene.game?.canvas;
+    if (canvas) {
+      canvas.removeEventListener('mousedown', this.onMouseDown);
+      canvas.removeEventListener('contextmenu', this.onContextMenu);
+    }
   }
 
   private setupTouchControls(): void {
-    this.scene.input.addPointer(2);
+    this.scene.input.addPointer(3);
     const h = this.scene.scale.height;
     const w = this.scene.scale.width;
 
-    this.touchLeft = this.createTouchButton(68, h - 64, 38, '◀');
-    this.touchRight = this.createTouchButton(164, h - 64, 38, '▶');
-    this.touchJump = this.createTouchButton(w - 68, h - 64, 38, '▲');
-    this.touchAttack = this.createTouchButton(w - 164, h - 64, 38, '⚔');
-    this.touchDash = this.createTouchButton(w - 68, h - 154, 34, '⚡');
-    this.touchPower = this.createTouchButton(w - 164, h - 154, 34, '✦');
+    this.touchLeft = this.createTouchButton(62, h - 62, 34, '◀');
+    this.touchRight = this.createTouchButton(148, h - 62, 34, '▶');
+    this.touchJump = this.createTouchButton(w - 62, h - 62, 34, '▲');
+    this.touchAttack = this.createTouchButton(w - 146, h - 62, 34, '/');
+    this.touchParry = this.createTouchButton(w - 226, h - 62, 30, '◇');
+    this.touchDash = this.createTouchButton(w - 62, h - 144, 28, '»');
+    this.touchImpulse = this.createTouchButton(w - 140, h - 144, 28, '−');
+    this.touchConstruct = this.createTouchButton(w - 216, h - 144, 28, '=');
+
+    this.touchButtons = [
+      this.touchLeft,
+      this.touchRight,
+      this.touchJump,
+      this.touchAttack,
+      this.touchParry,
+      this.touchDash,
+      this.touchImpulse,
+      this.touchConstruct
+    ];
 
     const showTouch = this.scene.sys.game.device.input.touch;
     this.setTouchVisible(showTouch);
@@ -104,18 +148,11 @@ export class InputController {
     });
 
     this.scene.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      for (const btn of [
-        this.touchLeft,
-        this.touchRight,
-        this.touchJump,
-        this.touchAttack,
-        this.touchDash,
-        this.touchPower
-      ]) {
+      for (const btn of this.touchButtons) {
         if (btn.pointerId === pointer.id) {
           btn.isDown = false;
           btn.pointerId = null;
-          btn.bg.setFillStyle(0x1e293b, 0.55);
+          btn.bg.setFillStyle(INK_BG_HEX, 0.6);
         }
       }
     });
@@ -123,17 +160,17 @@ export class InputController {
 
   private createTouchButton(x: number, y: number, radius: number, text: string): TouchButton {
     const bg = this.scene.add
-      .circle(x, y, radius, 0x0f172a, 0.6)
-      .setStrokeStyle(2, 0x38bdf8, 0.75)
+      .circle(x, y, radius, INK_BG_HEX, 0.6)
+      .setStrokeStyle(1.5, CHALK_WHITE_HEX, 0.72)
       .setScrollFactor(0)
       .setDepth(100)
       .setInteractive();
 
     const label = this.scene.add
       .text(x, y, text, {
-        fontFamily: 'monospace',
-        fontSize: '20px',
-        color: '#e2e8f0'
+        fontFamily: 'Georgia, serif',
+        fontSize: '18px',
+        color: '#F2F5FA'
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
@@ -144,14 +181,14 @@ export class InputController {
     bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       btn.isDown = true;
       btn.pointerId = pointer.id;
-      bg.setFillStyle(0x38bdf8, 0.45);
+      bg.setFillStyle(0xe6c67a, 0.35);
     });
 
     bg.on('pointerout', (pointer: Phaser.Input.Pointer) => {
       if (btn.pointerId === pointer.id) {
         btn.isDown = false;
         btn.pointerId = null;
-        bg.setFillStyle(0x0f172a, 0.6);
+        bg.setFillStyle(INK_BG_HEX, 0.6);
       }
     });
 
@@ -160,61 +197,55 @@ export class InputController {
 
   private setTouchVisible(visible: boolean): void {
     this.touchVisible = visible;
-    for (const btn of [
-      this.touchLeft,
-      this.touchRight,
-      this.touchJump,
-      this.touchAttack,
-      this.touchDash,
-      this.touchPower
-    ]) {
+    for (const btn of this.touchButtons) {
       btn.bg.setVisible(visible);
       btn.label.setVisible(visible);
     }
   }
 
   getHudObjects(): Phaser.GameObjects.GameObject[] {
-    return [
-      this.touchLeft.bg,
-      this.touchLeft.label,
-      this.touchRight.bg,
-      this.touchRight.label,
-      this.touchJump.bg,
-      this.touchJump.label,
-      this.touchAttack.bg,
-      this.touchAttack.label,
-      this.touchDash.bg,
-      this.touchDash.label,
-      this.touchPower.bg,
-      this.touchPower.label
-    ];
+    const objs: Phaser.GameObjects.GameObject[] = [];
+    for (const btn of this.touchButtons) {
+      objs.push(btn.bg, btn.label);
+    }
+    return objs;
+  }
+
+  private has(code: string): boolean {
+    return this.codesDown.has(code);
   }
 
   poll(): ActionInput {
     const out = createEmptyInput();
     const pad = this.scene.input.gamepad?.pad1;
 
-    const kbLeft = Boolean(this.cursors?.left?.isDown || this.keyQ?.isDown || this.keyA?.isDown);
-    const kbRight = Boolean(this.cursors?.right?.isDown || this.keyD?.isDown);
-    const kbUp = Boolean(this.cursors?.up?.isDown || this.keyZ?.isDown || this.keyW?.isDown);
-    const kbDown = Boolean(this.cursors?.down?.isDown || this.keyS?.isDown);
-    const kbJump = Boolean(this.cursors?.space?.isDown || this.keyK?.isDown || kbUp);
-    const kbDash = Boolean(this.cursors?.shift?.isDown || this.keyL?.isDown);
-    const kbPower = Boolean(this.keyE?.isDown || this.keyF?.isDown);
-    const kbAttack = Boolean(this.keyX?.isDown || this.keyJ?.isDown || this.keyEnter?.isDown);
-    const kbJournal = Boolean(this.keyC?.isDown || this.keyI?.isDown || this.keyTab?.isDown);
-    const kbMap = Boolean(this.keyM?.isDown);
-    const kbMenu = Boolean(this.keyEsc?.isDown);
-    const kbDebug = Boolean(this.keyF3?.isDown);
+    // Physical codes make ZQSD (AZERTY) and WASD (QWERTY) work identically with zero conflicts!
+    const kbLeft = this.has('ArrowLeft') || this.has('KeyA');
+    const kbRight = this.has('ArrowRight') || this.has('KeyD');
+    const kbUp = this.has('ArrowUp') || this.has('KeyW');
+    const kbDown = this.has('ArrowDown') || this.has('KeyS');
+    const kbJump = this.has('Space') || this.has('KeyZ'); // KeyZ = 'W' on AZERTY!
+    const kbDash = this.has('ShiftLeft') || this.has('ShiftRight') || this.has('KeyL');
+    const kbAttack = this.has('KeyJ') || this.has('KeyX') || this.mouseLeftDown;
+    const kbParry = this.has('KeyK') || this.has('KeyC') || this.mouseRightDown;
+    const kbImpulse = this.has('KeyE') || this.has('KeyU') || this.has('KeyV') || this.mouseSideDown;
+    const kbConstruct = this.has('KeyF') || this.has('KeyQ') || this.has('KeyI'); // KeyQ = 'A' on AZERTY!
+    const kbJournal = this.has('Tab');
+    const kbMap = this.has('KeyM');
+    const kbMenu = this.has('Escape');
+    const kbDebug = this.has('F3');
 
     const padLeft = Boolean(pad && (pad.left || pad.leftStick.x < -0.35));
     const padRight = Boolean(pad && (pad.right || pad.leftStick.x > 0.35));
     const padUp = Boolean(pad && (pad.up || pad.leftStick.y < -0.5));
     const padDown = Boolean(pad && (pad.down || pad.leftStick.y > 0.5));
     const padJump = Boolean(pad && pad.A);
-    const padAttack = Boolean(pad && pad.X);
     const padDash = Boolean(pad && (pad.B || pad.R1));
-    const padPower = Boolean(pad && (pad.Y || pad.L1));
+    const padAttack = Boolean(pad && pad.X);
+    const padParry = Boolean(pad && pad.L1);
+    const padImpulse = Boolean(pad && pad.Y);
+    const padConstruct = Boolean(pad && pad.R2 > 0.35);
+    const padJournal = Boolean(pad && pad.buttons[8]?.pressed);
 
     out.left = kbLeft || padLeft || this.touchLeft.isDown;
     out.right = kbRight || padRight || this.touchRight.isDown;
@@ -223,23 +254,31 @@ export class InputController {
     out.jumpHeld = kbJump || padJump || this.touchJump.isDown;
 
     const dashHeld = kbDash || padDash || this.touchDash.isDown;
-    const powerHeld = kbPower || padPower || this.touchPower.isDown;
     const attackHeld = kbAttack || padAttack || this.touchAttack.isDown;
+    const parryHeld = kbParry || padParry || this.touchParry.isDown;
+    const impulseHeld = kbImpulse || padImpulse || this.touchImpulse.isDown;
+    const constructHeld = kbConstruct || padConstruct || this.touchConstruct.isDown;
+    const journalHeld = kbJournal || padJournal;
 
     out.jumpJustPressed = out.jumpHeld && !this.prevJump;
     out.dashJustPressed = dashHeld && !this.prevDash;
-    out.powerJustPressed = powerHeld && !this.prevPower;
     out.attackJustPressed = attackHeld && !this.prevAttack;
-    out.journalJustPressed = kbJournal && !this.prevJournal;
+    out.parryJustPressed = parryHeld && !this.prevParry;
+    out.impulseJustPressed = impulseHeld && !this.prevImpulse;
+    out.constructJustPressed = constructHeld && !this.prevConstruct;
+    out.powerJustPressed = out.impulseJustPressed;
+    out.journalJustPressed = journalHeld && !this.prevJournal;
     out.mapJustPressed = kbMap && !this.prevMap;
     out.menuJustPressed = kbMenu && !this.prevMenu;
     out.debugJustPressed = kbDebug && !this.prevDebug;
 
     this.prevJump = out.jumpHeld;
     this.prevDash = dashHeld;
-    this.prevPower = powerHeld;
     this.prevAttack = attackHeld;
-    this.prevJournal = kbJournal;
+    this.prevParry = parryHeld;
+    this.prevImpulse = impulseHeld;
+    this.prevConstruct = constructHeld;
+    this.prevJournal = journalHeld;
     this.prevMap = kbMap;
     this.prevMenu = kbMenu;
     this.prevDebug = kbDebug;

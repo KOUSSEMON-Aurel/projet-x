@@ -1,0 +1,48 @@
+{
+  "id": "origin-core",
+  "name": "L’Origine",
+  "domain": "origin",
+  "mapPos": { "gx": 4, "gy": 1 },
+  "width": 720,
+  "height": 340,
+  "defaultSpawn": { "x": 360, "y": 266 },
+  "hasOriginSealCore": true,
+  "edges": [
+    {
+      "edge": "west",
+      "targetScreenId": "alg-01",
+      "targetSpawn": { "x": 676, "y": 266 },
+      "minCoord": 180,
+      "maxCoord": 295
+    }
+  ],
+  "platforms": [
+    { "id": "origin-floor", "x": 0, "y": 290, "width": 720, "height": 50, "kind": "solid" },
+    { "id": "origin-ledge-low", "x": 540, "y": 244, "width": 112, "height": 12, "kind": "solid" },
+    { "id": "origin-belvedere", "x": 540, "y": 98, "width": 156, "height": 14, "kind": "solid" }
+  ],
+  "superpositionNodes": [
+    {
+      "id": "sup-origin-alg-1",
+      "requiredDomain": "algebra",
+      "dormantVisual": "dashed",
+      "effect": "platform",
+      "rect": { "id": "sup-origin-alg-1-rect", "x": 424, "y": 196, "width": 96, "height": 12, "kind": "solid" }
+    },
+    {
+      "id": "sup-origin-alg-2",
+      "requiredDomain": "algebra",
+      "dormantVisual": "dashed",
+      "effect": "bridge",
+      "rect": { "id": "sup-origin-alg-2-rect", "x": 462, "y": 146, "width": 96, "height": 12, "kind": "solid" },
+      "rewardTag": "demo-belvedere"
+    }
+  ],
+  "belvedereZone": {
+    "x": 560,
+    "y": 54,
+    "width": 110,
+    "height": 44,
+    "requiredDomain": "algebra"
+  }
+}

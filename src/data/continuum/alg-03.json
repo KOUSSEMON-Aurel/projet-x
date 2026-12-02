@@ -1,0 +1,61 @@
+{
+  "id": "alg-03",
+  "name": "Chambre des Signes",
+  "domain": "algebra",
+  "mapPos": { "gx": 1, "gy": 1 },
+  "width": 720,
+  "height": 340,
+  "defaultSpawn": { "x": 660, "y": 266 },
+  "edges": [
+    {
+      "edge": "east",
+      "targetScreenId": "alg-02",
+      "targetSpawn": { "x": 44, "y": 266 },
+      "minCoord": 180,
+      "maxCoord": 295
+    },
+    {
+      "edge": "west",
+      "targetScreenId": "alg-boss",
+      "targetSpawn": { "x": 676, "y": 266 },
+      "minCoord": 180,
+      "maxCoord": 295
+    }
+  ],
+  "platforms": [
+    { "id": "alg03-floor", "x": 0, "y": 290, "width": 720, "height": 50, "kind": "solid" },
+    { "id": "alg03-step-1", "x": 540, "y": 242, "width": 84, "height": 12, "kind": "solid" },
+    { "id": "alg03-upper-e", "x": 436, "y": 192, "width": 98, "height": 12, "kind": "solid" },
+    { "id": "alg03-upper-w", "x": 54, "y": 192, "width": 124, "height": 12, "kind": "solid" }
+  ],
+  "mechanisms": [
+    {
+      "id": "eq-systemic",
+      "initialMode": "inverted",
+      "platformA": { "x": 322, "baseY": 192, "width": 84, "height": 12 },
+      "platformB": { "x": 204, "baseY": 192, "width": 84, "height": 12 },
+      "travelY": 34,
+      "initialOffset": 1
+    }
+  ],
+  "emitters": [
+    {
+      "id": "emit-minus",
+      "x": 500,
+      "y": 168,
+      "dir": -1,
+      "property": "invert",
+      "interval": 2.4
+    }
+  ],
+  "enemies": [
+    {
+      "id": "alg03-plus",
+      "archetype": "term-plus",
+      "x": 290,
+      "y": 272,
+      "patrolMinX": 140,
+      "patrolMaxX": 460
+    }
+  ]
+}

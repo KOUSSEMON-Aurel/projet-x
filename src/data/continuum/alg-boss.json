@@ -1,0 +1,34 @@
+{
+  "id": "alg-boss",
+  "name": "L’Équation Souveraine",
+  "domain": "algebra",
+  "mapPos": { "gx": 0, "gy": 1 },
+  "width": 720,
+  "height": 340,
+  "defaultSpawn": { "x": 640, "y": 266 },
+  "isCombatZone": true,
+  "edges": [
+    {
+      "edge": "east",
+      "targetScreenId": "alg-03",
+      "targetSpawn": { "x": 44, "y": 266 },
+      "minCoord": 180,
+      "maxCoord": 295
+    }
+  ],
+  "platforms": [
+    { "id": "boss-floor", "x": 0, "y": 290, "width": 720, "height": 50, "kind": "solid" },
+    { "id": "boss-perch-l", "x": 106, "y": 224, "width": 98, "height": 12, "kind": "solid" },
+    { "id": "boss-perch-r", "x": 516, "y": 224, "width": 98, "height": 12, "kind": "solid" }
+  ],
+  "enemies": [
+    {
+      "id": "boss-sovereign-equation",
+      "archetype": "sovereign-equation",
+      "x": 360,
+      "y": 214,
+      "patrolMinX": 120,
+      "patrolMaxX": 600
+    }
+  ]
+}

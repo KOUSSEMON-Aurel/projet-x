@@ -7,7 +7,7 @@ new Phaser.Game({
   parent: 'app',
   width: 960,
   height: 540,
-  backgroundColor: '#040711',
+  backgroundColor: '#07090F',
   antialias: true,
   pixelArt: false,
   input: {

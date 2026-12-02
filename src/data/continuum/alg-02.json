@@ -1,0 +1,51 @@
+{
+  "id": "alg-02",
+  "name": "Couloir d’Équilibre",
+  "domain": "algebra",
+  "mapPos": { "gx": 2, "gy": 1 },
+  "width": 760,
+  "height": 340,
+  "defaultSpawn": { "x": 700, "y": 210 },
+  "isCombatZone": true,
+  "edges": [
+    {
+      "edge": "east",
+      "targetScreenId": "alg-01",
+      "targetSpawn": { "x": 44, "y": 210 },
+      "minCoord": 140,
+      "maxCoord": 240
+    },
+    {
+      "edge": "west",
+      "targetScreenId": "alg-03",
+      "targetSpawn": { "x": 676, "y": 266 },
+      "minCoord": 180,
+      "maxCoord": 295
+    }
+  ],
+  "platforms": [
+    { "id": "alg02-floor", "x": 0, "y": 290, "width": 760, "height": 50, "kind": "solid" },
+    { "id": "alg02-east-terrace", "x": 644, "y": 234, "width": 116, "height": 56, "kind": "solid" },
+    { "id": "alg02-step-east", "x": 576, "y": 262, "width": 54, "height": 12, "kind": "solid" },
+    { "id": "alg02-perch-r", "x": 438, "y": 224, "width": 96, "height": 12, "kind": "solid" },
+    { "id": "alg02-perch-l", "x": 200, "y": 224, "width": 96, "height": 12, "kind": "solid" }
+  ],
+  "enemies": [
+    {
+      "id": "alg02-plus",
+      "archetype": "term-plus",
+      "x": 440,
+      "y": 272,
+      "patrolMinX": 260,
+      "patrolMaxX": 560
+    },
+    {
+      "id": "alg02-minus",
+      "archetype": "inverter-minus",
+      "x": 195,
+      "y": 246,
+      "patrolMinX": 88,
+      "patrolMaxX": 290
+    }
+  ]
+}
