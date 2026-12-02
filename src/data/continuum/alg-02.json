@@ -3,49 +3,69 @@
   "name": "Couloir d’Équilibre",
   "domain": "algebra",
   "mapPos": { "gx": 2, "gy": 1 },
-  "width": 760,
-  "height": 340,
-  "defaultSpawn": { "x": 700, "y": 210 },
+  "width": 880,
+  "height": 360,
+  "defaultSpawn": { "x": 820, "y": 212 },
   "isCombatZone": true,
   "edges": [
     {
       "edge": "east",
       "targetScreenId": "alg-01",
-      "targetSpawn": { "x": 44, "y": 210 },
+      "targetSpawn": { "x": 46, "y": 212 },
       "minCoord": 140,
-      "maxCoord": 240
+      "maxCoord": 250
     },
     {
       "edge": "west",
       "targetScreenId": "alg-03",
-      "targetSpawn": { "x": 676, "y": 266 },
+      "targetSpawn": { "x": 752, "y": 268 },
       "minCoord": 180,
-      "maxCoord": 295
+      "maxCoord": 310
     }
   ],
   "platforms": [
-    { "id": "alg02-floor", "x": 0, "y": 290, "width": 760, "height": 50, "kind": "solid" },
-    { "id": "alg02-east-terrace", "x": 644, "y": 234, "width": 116, "height": 56, "kind": "solid" },
-    { "id": "alg02-step-east", "x": 576, "y": 262, "width": 54, "height": 12, "kind": "solid" },
-    { "id": "alg02-perch-r", "x": 438, "y": 224, "width": 96, "height": 12, "kind": "solid" },
-    { "id": "alg02-perch-l", "x": 200, "y": 224, "width": 96, "height": 12, "kind": "solid" }
+    { "id": "alg02-floor", "x": 0, "y": 292, "width": 880, "height": 68, "kind": "solid" },
+    { "id": "alg02-east-terrace", "x": 754, "y": 236, "width": 126, "height": 56, "kind": "solid" },
+    { "id": "alg02-step-east", "x": 684, "y": 264, "width": 56, "height": 12, "kind": "solid" },
+    { "id": "alg02-perch-r", "x": 546, "y": 228, "width": 102, "height": 12, "kind": "solid" },
+    { "id": "alg02-perch-l", "x": 196, "y": 228, "width": 102, "height": 12, "kind": "solid" }
+  ],
+  "curves": [
+    {
+      "id": "alg02-wave-bridge",
+      "kind": "sine",
+      "xStart": 302,
+      "xEnd": 542,
+      "yBase": 232,
+      "amplitude": 12,
+      "period": 240,
+      "steps": 22
+    }
   ],
   "enemies": [
     {
-      "id": "alg02-plus",
+      "id": "alg02-plus-1",
       "archetype": "term-plus",
-      "x": 440,
+      "x": 575,
       "y": 272,
-      "patrolMinX": 260,
-      "patrolMaxX": 560
+      "patrolMinX": 420,
+      "patrolMaxX": 670
     },
     {
-      "id": "alg02-minus",
+      "id": "alg02-minus-1",
       "archetype": "inverter-minus",
-      "x": 195,
-      "y": 246,
-      "patrolMinX": 88,
-      "patrolMaxX": 290
+      "x": 360,
+      "y": 252,
+      "patrolMinX": 230,
+      "patrolMaxX": 480
+    },
+    {
+      "id": "alg02-plus-2",
+      "archetype": "term-plus",
+      "x": 150,
+      "y": 272,
+      "patrolMinX": 70,
+      "patrolMaxX": 270
     }
   ]
 }

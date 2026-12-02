@@ -3,39 +3,51 @@
   "name": "Seuil d’Algèbre",
   "domain": "algebra",
   "mapPos": { "gx": 3, "gy": 1 },
-  "width": 720,
-  "height": 340,
-  "defaultSpawn": { "x": 660, "y": 266 },
+  "width": 840,
+  "height": 360,
+  "defaultSpawn": { "x": 780, "y": 268 },
   "edges": [
     {
       "edge": "east",
       "targetScreenId": "origin-core",
-      "targetSpawn": { "x": 44, "y": 266 },
+      "targetSpawn": { "x": 46, "y": 268 },
       "minCoord": 180,
-      "maxCoord": 295
+      "maxCoord": 310
     },
     {
       "edge": "west",
       "targetScreenId": "alg-02",
-      "targetSpawn": { "x": 716, "y": 210 },
+      "targetSpawn": { "x": 832, "y": 212 },
       "minCoord": 140,
-      "maxCoord": 240
+      "maxCoord": 250
     }
   ],
   "platforms": [
-    { "id": "alg01-east", "x": 540, "y": 290, "width": 180, "height": 50, "kind": "solid" },
-    { "id": "alg01-basin", "x": 180, "y": 314, "width": 360, "height": 26, "kind": "solid" },
-    { "id": "alg01-step", "x": 484, "y": 272, "width": 56, "height": 12, "kind": "solid" },
-    { "id": "alg01-west", "x": 0, "y": 234, "width": 180, "height": 106, "kind": "solid" }
+    { "id": "alg01-east", "x": 660, "y": 292, "width": 180, "height": 68, "kind": "solid" },
+    { "id": "alg01-basin", "x": 180, "y": 324, "width": 480, "height": 36, "kind": "solid" },
+    { "id": "alg01-step-e", "x": 598, "y": 272, "width": 62, "height": 12, "kind": "solid" },
+    { "id": "alg01-mid-pillar", "x": 348, "y": 266, "width": 72, "height": 94, "kind": "solid" },
+    { "id": "alg01-west", "x": 0, "y": 236, "width": 180, "height": 124, "kind": "solid" }
+  ],
+  "curves": [
+    {
+      "id": "alg01-basin-curve",
+      "kind": "parabola",
+      "xStart": 420,
+      "xEnd": 600,
+      "yBase": 320,
+      "amplitude": -12,
+      "steps": 18
+    }
   ],
   "mechanisms": [
     {
-      "id": "eq-intro",
+      "id": "eq-intro-1",
       "initialMode": "inverted",
-      "platformA": { "x": 388, "baseY": 256, "width": 92, "height": 12 },
-      "platformB": { "x": 216, "baseY": 256, "width": 92, "height": 12 },
-      "travelY": 30,
-      "initialOffset": -0.9
+      "platformA": { "x": 496, "baseY": 258, "width": 88, "height": 12 },
+      "platformB": { "x": 232, "baseY": 254, "width": 94, "height": 12 },
+      "travelY": 26,
+      "initialOffset": -0.85
     }
   ]
 }

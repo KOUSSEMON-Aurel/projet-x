@@ -57,7 +57,7 @@ export const PLAYER_CONSTANTS = {
   curveSnapDistance: 8,
   maxHp: 5,
   maxAxiom: 4,
-  attackCooldownTime: 0.2,
+  attackCooldownTime: 0.14,
   dashSpeed: 350,
   dashDuration: 0.14,
   dashCooldown: 0.36,

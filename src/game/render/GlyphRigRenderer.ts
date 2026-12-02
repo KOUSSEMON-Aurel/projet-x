@@ -11,45 +11,40 @@ import {
 } from '../../core/rig/GlyphRig';
 
 /**
- * 4C & 5B Procedural GlyphRig Renderer
- * Renders all mobs and bosses (L'Équation Souveraine) purely via crisp vector geometry,
- * spring-animated glyph parts, 2-frame white hit flash, squash & stretch, and 0.45s dashed telegraphs.
+ * 4C & 5B Procedural Pure-Vector GlyphRig Renderer
+ * ZERO HTML text boxes, ZERO rounded-rect UI buttons!
+ * Every mob and boss (L'Équation Souveraine) is constructed 100% from multi-pass luminous chalk strokes
+ * that bend, rotate, squash, stretch, and rewrite their signs live in real time.
  */
 export class GlyphRigRenderer {
-  private readonly scene: Phaser.Scene;
-  private readonly hudCam: Phaser.Cameras.Scene2D.Camera;
   private readonly gfx: Phaser.GameObjects.Graphics;
-  private readonly labels = new Map<string, Phaser.GameObjects.Text>();
 
   constructor(scene: Phaser.Scene, hudCam: Phaser.Cameras.Scene2D.Camera) {
-    this.scene = scene;
-    this.hudCam = hudCam;
     this.gfx = scene.add.graphics().setDepth(15);
     hudCam.ignore(this.gfx);
   }
 
   clearLabels(): void {
-    for (const t of this.labels.values()) t.destroy();
-    this.labels.clear();
+    // Pure vector renderer — zero text DOM/canvas objects needed!
   }
 
-  private getLabel(key: string, fontSize: number): Phaser.GameObjects.Text {
-    let txt = this.labels.get(key);
-    if (!txt) {
-      txt = this.scene.add
-        .text(0, 0, '', {
-          fontFamily: 'Georgia, "Times New Roman", serif',
-          fontSize: `${fontSize}px`,
-          color: '#F2F5FA',
-          fontStyle: 'bold'
-        })
-        .setOrigin(0.5)
-        .setResolution(2)
-        .setDepth(17);
-      this.hudCam.ignore(txt);
-      this.labels.set(key, txt);
-    }
-    return txt;
+  private strokeLuminousLine(
+    g: Phaser.GameObjects.Graphics,
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    coreWidth: number,
+    coreColor: number,
+    glowColor: number,
+    alpha = 1
+  ): void {
+    g.lineStyle(coreWidth * 3.4, glowColor, alpha * 0.14);
+    g.lineBetween(x0, y0, x1, y1);
+    g.lineStyle(coreWidth * 1.8, glowColor, alpha * 0.34);
+    g.lineBetween(x0, y0, x1, y1);
+    g.lineStyle(coreWidth, coreColor, alpha);
+    g.lineBetween(x0, y0, x1, y1);
   }
 
   private drawDashedLine(
@@ -73,11 +68,44 @@ export class GlyphRigRenderer {
     }
   }
 
+  private drawSignVector(
+    g: Phaser.GameObjects.Graphics,
+    cx: number,
+    cy: number,
+    polarity: 1 | -1 | 0,
+    size: number,
+    coreCol: number,
+    glowCol: number
+  ): void {
+    this.strokeLuminousLine(g, cx - size, cy, cx + size, cy, 2.2, coreCol, glowCol, 1);
+    if (polarity === 1) {
+      this.strokeLuminousLine(g, cx, cy - size, cx, cy + size, 2.2, coreCol, glowCol, 1);
+    }
+  }
+
+  private drawBracketPair(
+    g: Phaser.GameObjects.Graphics,
+    cx: number,
+    cy: number,
+    halfW: number,
+    halfH: number,
+    col: number,
+    alpha = 0.85
+  ): void {
+    g.lineStyle(1.5, col, alpha);
+    // Left '['
+    g.lineBetween(cx - halfW + 5, cy - halfH, cx - halfW, cy - halfH);
+    g.lineBetween(cx - halfW, cy - halfH, cx - halfW, cy + halfH);
+    g.lineBetween(cx - halfW, cy + halfH, cx - halfW + 5, cy + halfH);
+    // Right ']'
+    g.lineBetween(cx + halfW - 5, cy - halfH, cx + halfW, cy - halfH);
+    g.lineBetween(cx + halfW, cy - halfH, cx + halfW, cy + halfH);
+    g.lineBetween(cx + halfW, cy + halfH, cx + halfW - 5, cy + halfH);
+  }
+
   render(rigs: GlyphRigEntity[], projectiles: RigProjectile[], elapsed: number): void {
     const g = this.gfx;
     g.clear();
-
-    const activeLabelKeys = new Set<string>();
 
     for (const rig of rigs) {
       if (!rig.alive) continue;
@@ -88,194 +116,319 @@ export class GlyphRigRenderer {
       // 1. 5B Dashed Geometric Telegraph (0.45s crisp visual warning)
       if (rig.telegraph) {
         const tl = rig.telegraph;
-        const alpha = 0.35 + tl.progress * 0.65;
+        const alpha = 0.4 + tl.progress * 0.6;
         const col = tl.progress > 0.78 ? CHALK_WHITE_HEX : accent;
-        g.lineStyle(1.6, col, alpha);
 
+        g.lineStyle(4, accent, alpha * 0.16);
+        g.lineBetween(tl.x0, tl.y0, tl.x1, tl.y1);
+
+        g.lineStyle(1.6, col, alpha);
         if (tl.kind === 'line' || tl.kind === 'wave') {
-          this.drawDashedLine(g, tl.x0, tl.y0, tl.x1, tl.y1, 6, 5);
-          g.strokeCircle(tl.x1, tl.y1, 5 + (1 - tl.progress) * 7);
+          this.drawDashedLine(g, tl.x0, tl.y0, tl.x1, tl.y1, 7, 5);
+          const targetR = 6 + (1 - tl.progress) * 9;
+          g.strokeCircle(tl.x1, tl.y1, targetR);
+          g.lineBetween(tl.x1 - 4, tl.y1, tl.x1 + 4, tl.y1);
+          g.lineBetween(tl.x1, tl.y1 - 4, tl.x1, tl.y1 + 4);
         } else if (tl.kind === 'column') {
-          this.drawDashedLine(g, tl.x0 - 12, tl.y0, tl.x1 - 12, tl.y1, 5, 4);
-          this.drawDashedLine(g, tl.x0 + 12, tl.y0, tl.x1 + 12, tl.y1, 5, 4);
-          g.lineStyle(1.2, CHALK_WHITE_HEX, alpha * 0.8);
-          g.lineBetween(tl.x0 - 16, tl.y1, tl.x0 + 16, tl.y1);
+          this.drawDashedLine(g, tl.x0 - 14, tl.y0, tl.x1 - 14, tl.y1, 6, 4);
+          this.drawDashedLine(g, tl.x0 + 14, tl.y0, tl.x1 + 14, tl.y1, 6, 4);
+          g.lineStyle(1.5, CHALK_WHITE_HEX, alpha * 0.9);
+          g.lineBetween(tl.x0 - 20, tl.y1, tl.x0 + 20, tl.y1);
         } else if (tl.kind === 'transpose-arc') {
-          // Dashed semicircular transposition trajectory over central =
           const midX = (tl.x0 + tl.x1) / 2;
           const midY = tl.y0;
           const rad = Math.abs(tl.x1 - tl.x0) / 2;
-          const segs = 16;
+          const segs = 20;
           for (let i = 0; i < segs; i += 2) {
             const a0 = Math.PI + (i / segs) * Math.PI;
             const a1 = Math.PI + ((i + 1) / segs) * Math.PI;
             g.lineBetween(
               midX + Math.cos(a0) * rad,
-              midY + Math.sin(a0) * rad * 0.9,
+              midY + Math.sin(a0) * rad * 0.85,
               midX + Math.cos(a1) * rad,
-              midY + Math.sin(a1) * rad * 0.9
+              midY + Math.sin(a1) * rad * 0.85
             );
           }
         }
       }
 
-      // 2. Boss 4C Minimalist Balance Beam joining Left & Right Terms across Central =
+      // 2. Boss 4C Minimalist Celestial Scale Architecture around Central '='
       if (boss) {
         const left = rig.parts.find((p) => p.id === 'term-left');
         const right = rig.parts.find((p) => p.id === 'term-right');
         const core = rig.parts.find((p) => p.id === 'eq-core');
+        const aux = rig.parts.find((p) => p.id === 'term-aux');
+
         if (left && right && core) {
-          g.lineStyle(1.1, flash ? CHALK_WHITE_HEX : accent, 0.42);
-          g.lineBetween(rig.x + left.x, rig.y + left.y, rig.x + core.x, rig.y + core.y);
-          g.lineBetween(rig.x + core.x, rig.y + core.y, rig.x + right.x, rig.y + right.y);
-          // Delicate central vertical equilibrium plumb
-          g.lineStyle(1, CHALK_WHITE_HEX, 0.2);
-          g.lineBetween(rig.x, rig.y - 68, rig.x, rig.y + 42);
+          const cx = rig.x + core.x;
+          const cy = rig.y + core.y;
+
+          // Subtle background compass ring framing the Sovereign Equation
+          g.lineStyle(1, CHALK_WHITE_HEX, 0.16);
+          g.strokeCircle(cx, cy, 56);
+          g.lineStyle(1, accent, 0.22);
+          g.strokeCircle(cx, cy, 96);
+
+          // Vertical equilibrium plumb line (shows balance deviation clearly!)
+          g.lineStyle(1, CHALK_WHITE_HEX, 0.26);
+          this.drawDashedLine(g, cx, cy - 82, cx, cy + 56, 4, 4);
+
+          // Taut balance tethers from '=' fulcrum out to the Left & Right modules
+          g.lineStyle(1.3, flash ? CHALK_WHITE_HEX : accent, 0.52);
+          g.lineBetween(rig.x + left.x + 22, rig.y + left.y, cx - 28, cy);
+          g.lineBetween(cx + 28, cy, rig.x + right.x - 22, rig.y + right.y);
+
+          if (aux) {
+            g.lineStyle(1, accent, 0.35);
+            g.lineBetween(cx, cy - 22, rig.x + aux.x, rig.y + aux.y + 12);
+          }
         }
       }
 
-      // 3. Render each spring-animated GlyphPart
+      // 3. Render every articulated pure-vector GlyphPart
       for (const part of rig.parts) {
         const wx = rig.x + part.x;
         const wy = rig.y + part.y;
-        const strokeColor = flash
-          ? CHALK_WHITE_HEX
-          : part.polarity === -1
-            ? accent
-            : CHALK_WHITE_HEX;
-        const rimColor = flash ? CHALK_WHITE_HEX : rig.aiState === 'staggered' ? accent : strokeColor;
+        const coreCol = flash ? 0xffffff : CHALK_WHITE_HEX;
+        const glowCol = flash ? CHALK_WHITE_HEX : part.polarity === -1 ? accent : CHALK_WHITE_HEX;
 
         if (part.id === 'eq-core') {
-          // Monumental central '=' of L'Équation Souveraine
-          const len = 24 * part.scaleX;
-          const gap = 7 * part.scaleY;
+          // Monumental central '=' of L'Équation Souveraine (58px wide double beam!)
+          const len = 30 * part.scaleX;
+          const gap = 8.5 * part.scaleY;
           const cos = Math.cos(part.rotation);
           const sin = Math.sin(part.rotation);
 
-          g.fillStyle(INK_BG_HEX, 0.92);
-          g.fillCircle(wx, wy, 22);
-          g.lineStyle(1.2, accent, flash ? 1 : 0.65);
-          g.strokeCircle(wx, wy, 22);
+          // Central obsidian fulcrum disc + Pale Gold compass ring
+          g.fillStyle(INK_BG_HEX, 0.94);
+          g.fillCircle(wx, wy, 24);
+          g.lineStyle(1.5, accent, flash ? 1 : 0.78);
+          g.strokeCircle(wx, wy, 24);
+          g.fillStyle(accent, 0.9);
+          g.fillCircle(wx, wy, 2.6);
 
-          g.lineStyle(3.2, flash ? CHALK_WHITE_HEX : CHALK_WHITE_HEX, 1);
-          // Upper bar of =
-          g.lineBetween(
+          // Upper & lower monumental '=' chalk beams
+          this.strokeLuminousLine(
+            g,
             wx - cos * len + sin * gap,
             wy - sin * len - cos * gap,
             wx + cos * len + sin * gap,
-            wy + sin * len - cos * gap
+            wy + sin * len - cos * gap,
+            3.6,
+            coreCol,
+            accent,
+            1
           );
-          // Lower bar of =
-          g.lineBetween(
+          this.strokeLuminousLine(
+            g,
             wx - cos * len - sin * gap,
             wy - sin * len + cos * gap,
             wx + cos * len - sin * gap,
-            wy + sin * len + cos * gap
+            wy + sin * len + cos * gap,
+            3.6,
+            coreCol,
+            accent,
+            1
           );
           continue;
         }
 
         if (part.shape === 'bracket') {
-          const h = 11 * part.scaleY;
+          const h = 13 * part.scaleY;
           const dir = part.glyph === '[' ? 1 : -1;
-          g.lineStyle(1.6, flash ? CHALK_WHITE_HEX : accent, 0.85);
-          g.lineBetween(wx, wy - h, wx + dir * 4, wy - h);
-          g.lineBetween(wx, wy - h, wx, wy + h);
-          g.lineBetween(wx, wy + h, wx + dir * 4, wy + h);
+          this.strokeLuminousLine(g, wx, wy - h, wx, wy + h, 1.8, coreCol, accent, 0.92);
+          g.lineStyle(1.8, flash ? 0xffffff : accent, 0.92);
+          g.lineBetween(wx, wy - h, wx + dir * 5, wy - h);
+          g.lineBetween(wx, wy + h, wx + dir * 5, wy + h);
           continue;
         }
 
         if (part.shape === 'diamond') {
           const r = part.radius;
-          g.lineStyle(1.4, rimColor, 0.9);
+          g.fillStyle(INK_BG_HEX, 0.95);
           g.beginPath();
           g.moveTo(wx, wy - r);
           g.lineTo(wx + r, wy);
           g.lineTo(wx, wy + r);
           g.lineTo(wx - r, wy);
           g.closePath();
+          g.fillPath();
+          g.lineStyle(1.6, flash ? 0xffffff : accent, 0.95);
           g.strokePath();
           continue;
         }
 
-        if (part.shape === 'bar') {
-          const hw = 13 * part.scaleX;
-          g.fillStyle(INK_BG_HEX, 0.9);
-          g.fillCircle(wx, wy, part.radius);
-          g.lineStyle(1.3, rimColor, 0.72);
-          g.strokeCircle(wx, wy, part.radius);
-          g.lineStyle(3, strokeColor, 1);
-          g.lineBetween(wx - hw, wy, wx + hw, wy);
-          if (part.glyph === '+') {
-            g.lineBetween(wx, wy - hw * 0.85, wx, wy + hw * 0.85);
+        if (part.shape === 'plus-blade') {
+          // Kinetic living '+' construct (collapses vertical blade if inverted to '−'!)
+          const arm = 13 * part.scaleX;
+          const vArm = part.polarity === 1 ? 13 * part.scaleY : 0;
+          const cos = Math.cos(part.rotation);
+          const sin = Math.sin(part.rotation);
+
+          g.lineStyle(1, accent, 0.38);
+          g.strokeCircle(wx, wy, 14);
+
+          this.strokeLuminousLine(
+            g,
+            wx - cos * arm,
+            wy - sin * arm,
+            wx + cos * arm,
+            wy + sin * arm,
+            2.8,
+            coreCol,
+            glowCol,
+            1
+          );
+          if (vArm > 1) {
+            this.strokeLuminousLine(
+              g,
+              wx + sin * vArm,
+              wy - cos * vArm,
+              wx - sin * vArm,
+              wy + cos * vArm,
+              2.8,
+              coreCol,
+              glowCol,
+              1
+            );
+          }
+          // Sharp center diamond rivet
+          g.fillStyle(accent, 1);
+          g.fillCircle(wx, wy, 2.2);
+          continue;
+        }
+
+        if (part.shape === 'minus-blade') {
+          // Levitating '−' negation blade inside orbital compass ring
+          const hw = 15 * part.scaleX;
+          g.lineStyle(1.1, accent, 0.42);
+          g.strokeEllipse(wx, wy, 36, 16);
+
+          this.strokeLuminousLine(g, wx - hw, wy, wx + hw, wy, 3.2, coreCol, accent, 1);
+          if (part.polarity === 1) {
+            this.strokeLuminousLine(g, wx, wy - 11, wx, wy + 11, 2.8, coreCol, CHALK_WHITE_HEX, 1);
           }
           continue;
         }
 
-        // Clean framed vector glyph module (e.g. '+', '+x', '−a', '+2')
-        const r = part.radius;
-        g.fillStyle(INK_BG_HEX, 0.95);
-        g.fillRoundedRect(wx - r * part.scaleX, wy - r * part.scaleY, r * 2 * part.scaleX, r * 2 * part.scaleY, 3);
-        g.lineStyle(boss ? 1.8 : 1.5, rimColor, flash ? 1 : 0.92);
-        g.strokeRoundedRect(wx - r * part.scaleX, wy - r * part.scaleY, r * 2 * part.scaleX, r * 2 * part.scaleY, 3);
+        if (part.shape === 'var-x') {
+          // Boss Left Module: Pure vector '[ + x ]' or '[ − x ]' (ZERO text box!)
+          const sx = part.scaleX;
+          const sy = part.scaleY;
+          this.drawBracketPair(g, wx, wy, 24 * sx, 16 * sy, flash ? 0xffffff : accent, 0.85);
 
-        // Minimalist corner ticks on boss modules
-        if (boss) {
-          g.lineStyle(1, accent, 0.55);
-          g.lineBetween(wx - r - 4, wy, wx - r, wy);
-          g.lineBetween(wx + r, wy, wx + r + 4, wy);
+          // Operator (+ or −) on left half of module
+          this.drawSignVector(
+            g,
+            wx - 10 * sx,
+            wy,
+            part.polarity,
+            5.5 * sx,
+            part.polarity === -1 ? accent : coreCol,
+            accent
+          );
+
+          // Pure vector calligraphic 'x' on right half of module
+          const xcx = wx + 8 * sx;
+          const xw = 6.5 * sx;
+          const xh = 8 * sy;
+          this.strokeLuminousLine(g, xcx - xw, wy - xh, xcx + xw, wy + xh, 2.4, coreCol, glowCol, 1);
+          this.strokeLuminousLine(g, xcx + xw, wy - xh, xcx - xw, wy + xh, 2.0, coreCol, glowCol, 0.95);
+          // Delicate serif end-ticks on 'x'
+          g.lineStyle(1.4, coreCol, 0.9);
+          g.lineBetween(xcx - xw - 2, wy - xh, xcx - xw + 2, wy - xh);
+          g.lineBetween(xcx + xw - 2, wy + xh, xcx + xw + 2, wy + xh);
+          continue;
         }
 
-        const key = `${rig.id}:${part.id}`;
-        activeLabelKeys.add(key);
-        const lbl = this.getLabel(key, boss ? 15 : 16);
-        lbl
-          .setText(part.glyph)
-          .setPosition(wx, wy - 1)
-          .setScale(part.scaleX, part.scaleY)
-          .setRotation(part.rotation)
-          .setColor(flash ? '#FFFFFF' : part.polarity === -1 ? '#E6C67A' : '#F2F5FA')
-          .setVisible(true);
+        if (part.shape === 'var-a') {
+          // Boss Right Module: Pure vector '[ − ◇ ]' / '[ + ◇ ]' constant term (ZERO text box!)
+          const sx = part.scaleX;
+          const sy = part.scaleY;
+          this.drawBracketPair(g, wx, wy, 24 * sx, 16 * sy, flash ? 0xffffff : accent, 0.85);
+
+          // Operator (− or +)
+          this.drawSignVector(
+            g,
+            wx - 10 * sx,
+            wy,
+            part.polarity,
+            5.5 * sx,
+            part.polarity === -1 ? accent : coreCol,
+            accent
+          );
+
+          // Sculpted vector constant glyph (inscribed triangle/A-prism)
+          const acx = wx + 8 * sx;
+          const aw = 7 * sx;
+          const ah = 8.5 * sy;
+          this.strokeLuminousLine(g, acx, wy - ah, acx - aw, wy + ah, 2.2, coreCol, glowCol, 1);
+          this.strokeLuminousLine(g, acx, wy - ah, acx + aw, wy + ah, 2.2, coreCol, glowCol, 1);
+          g.lineStyle(1.8, accent, 0.95);
+          g.lineBetween(acx - aw * 0.62, wy + 2, acx + aw * 0.62, wy + 2);
+          continue;
+        }
+
+        if (part.shape === 'crown-apex') {
+          // Boss Astrolabe Crown above '=' (blooms wider in Phase 2!)
+          const spread = rig.phase === 2 ? 18 : 11;
+          g.lineStyle(1.4, accent, rig.phase === 2 ? 0.9 : 0.5);
+          g.beginPath();
+          g.moveTo(wx, wy - 12);
+          g.lineTo(wx + spread, wy + 6);
+          g.lineTo(wx, wy + 2);
+          g.lineTo(wx - spread, wy + 6);
+          g.closePath();
+          g.strokePath();
+          if (rig.phase === 2) {
+            this.drawSignVector(g, wx, wy - 2, 1, 4, coreCol, accent);
+          }
+          continue;
+        }
       }
 
-      // Tiny crisp vitality ticks above non-boss mobs (zero bulky bars!)
+      // 4. Minimalist chalk vitality diamonds above non-boss mobs when damaged
       if (!boss && rig.hp < rig.maxHp) {
-        const barW = rig.maxHp * 6;
+        const span = (rig.maxHp - 1) * 8;
         for (let i = 0; i < rig.maxHp; i++) {
-          const tx = rig.x - barW / 2 + i * 6 + 2;
-          const ty = rig.y - 24;
-          g.fillStyle(i < rig.hp ? CHALK_WHITE_HEX : 0x334155, 0.9);
-          g.fillRect(tx, ty, 4, 2);
+          const tx = rig.x - span / 2 + i * 8;
+          const ty = rig.y - 26;
+          if (i < rig.hp) {
+            g.fillStyle(CHALK_WHITE_HEX, 0.95);
+            g.fillRect(tx - 2, ty - 2, 4, 4);
+          } else {
+            g.lineStyle(1, 0x475569, 0.8);
+            g.strokeRect(tx - 2, ty - 2, 4, 4);
+          }
         }
       }
     }
 
-    // 4. Render RigProjectiles (readable operator orbs)
+    // 5. Render RigProjectiles (luminous spinning operator discs)
     for (const p of projectiles) {
-      const pulse = 1 + Math.sin(elapsed * 14) * 0.08;
-      const col = p.friendly ? CHALK_WHITE_HEX : 0xe6c67a;
-      g.fillStyle(INK_BG_HEX, 0.92);
-      g.fillCircle(p.x, p.y, p.radius * pulse);
-      g.lineStyle(p.friendly ? 2.2 : 1.8, col, 0.98);
-      g.strokeCircle(p.x, p.y, p.radius * pulse);
+      const pulse = 1 + Math.sin(elapsed * 16) * 0.1;
+      const glow = p.friendly ? CHALK_WHITE_HEX : 0xe6c67a;
+      const r = p.radius * pulse;
 
-      // Operator vector inside projectile
-      g.lineStyle(2, CHALK_WHITE_HEX, 1);
+      // Outer luminous aura
+      g.lineStyle(5, glow, 0.18);
+      g.strokeCircle(p.x, p.y, r + 1.5);
+
+      g.fillStyle(INK_BG_HEX, 0.94);
+      g.fillCircle(p.x, p.y, r);
+      g.lineStyle(p.friendly ? 2.2 : 1.8, glow, 1);
+      g.strokeCircle(p.x, p.y, r);
+
+      // Crisp operator inside orb
+      g.lineStyle(2.2, CHALK_WHITE_HEX, 1);
       if (p.glyph === '−') {
-        g.lineBetween(p.x - 4.5, p.y, p.x + 4.5, p.y);
+        g.lineBetween(p.x - 4.8, p.y, p.x + 4.8, p.y);
       } else if (p.glyph === '+') {
-        g.lineBetween(p.x - 4.5, p.y, p.x + 4.5, p.y);
-        g.lineBetween(p.x, p.y - 4.5, p.x, p.y + 4.5);
+        g.lineBetween(p.x - 4.8, p.y, p.x + 4.8, p.y);
+        g.lineBetween(p.x, p.y - 4.8, p.x, p.y + 4.8);
       } else {
-        g.lineBetween(p.x - 4.5, p.y - 2, p.x + 4.5, p.y - 2);
-        g.lineBetween(p.x - 4.5, p.y + 2, p.x + 4.5, p.y + 2);
-      }
-    }
-
-    // Hide any unused labels
-    for (const [key, lbl] of this.labels.entries()) {
-      if (!activeLabelKeys.has(key)) {
-        lbl.setVisible(false);
+        g.lineBetween(p.x - 4.8, p.y - 2, p.x + 4.8, p.y - 2);
+        g.lineBetween(p.x - 4.8, p.y + 2, p.x + 4.8, p.y + 2);
       }
     }
   }

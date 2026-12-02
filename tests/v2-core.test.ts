@@ -7,8 +7,10 @@ import {
   createCoreCombatState,
   resolveParryAbsorption,
   spawnConstruction,
+  spawnImpulseWave,
   stepCombatTimers,
   stepConstructions,
+  stepImpulseWaves,
   triggerComboAttack,
   triggerParry
 } from '../src/core/combat/PropertySystem';
@@ -110,6 +112,13 @@ describe('V2 Core — PropertySystem (3A / 3B / 3C / 5C)', () => {
     const remaining = stepConstructions([built.construction!], 0.05);
     expect(remaining.length).toBe(1);
     expect(remaining[0].timer).toBeLessThan(built.construction!.timer);
+
+    // Physical ImpulseWave travels deterministically across arena
+    const waveSpawn = spawnImpulseWave(cooled, 200, 180, 1, 0);
+    expect(waveSpawn.wave).not.toBeNull();
+    const steppedWaves = stepImpulseWaves([waveSpawn.wave!], 0.04, 720, 340);
+    expect(steppedWaves.length).toBe(1);
+    expect(steppedWaves[0].x).toBeGreaterThan(waveSpawn.wave!.x);
   });
 });
 

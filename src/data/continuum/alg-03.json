@@ -3,37 +3,48 @@
   "name": "Chambre des Signes",
   "domain": "algebra",
   "mapPos": { "gx": 1, "gy": 1 },
-  "width": 720,
-  "height": 340,
-  "defaultSpawn": { "x": 660, "y": 266 },
+  "width": 800,
+  "height": 360,
+  "defaultSpawn": { "x": 740, "y": 268 },
   "edges": [
     {
       "edge": "east",
       "targetScreenId": "alg-02",
-      "targetSpawn": { "x": 44, "y": 266 },
+      "targetSpawn": { "x": 46, "y": 268 },
       "minCoord": 180,
-      "maxCoord": 295
+      "maxCoord": 310
     },
     {
       "edge": "west",
       "targetScreenId": "alg-boss",
-      "targetSpawn": { "x": 676, "y": 266 },
+      "targetSpawn": { "x": 752, "y": 268 },
       "minCoord": 180,
-      "maxCoord": 295
+      "maxCoord": 310
     }
   ],
   "platforms": [
-    { "id": "alg03-floor", "x": 0, "y": 290, "width": 720, "height": 50, "kind": "solid" },
-    { "id": "alg03-step-1", "x": 540, "y": 242, "width": 84, "height": 12, "kind": "solid" },
-    { "id": "alg03-upper-e", "x": 436, "y": 192, "width": 98, "height": 12, "kind": "solid" },
-    { "id": "alg03-upper-w", "x": 54, "y": 192, "width": 124, "height": 12, "kind": "solid" }
+    { "id": "alg03-floor", "x": 0, "y": 292, "width": 800, "height": 68, "kind": "solid" },
+    { "id": "alg03-step-1", "x": 604, "y": 244, "width": 92, "height": 12, "kind": "solid" },
+    { "id": "alg03-upper-e", "x": 484, "y": 194, "width": 110, "height": 12, "kind": "solid" },
+    { "id": "alg03-upper-w", "x": 64, "y": 194, "width": 134, "height": 12, "kind": "solid" }
+  ],
+  "curves": [
+    {
+      "id": "alg03-arch",
+      "kind": "parabola",
+      "xStart": 210,
+      "xEnd": 470,
+      "yBase": 292,
+      "amplitude": 18,
+      "steps": 20
+    }
   ],
   "mechanisms": [
     {
       "id": "eq-systemic",
       "initialMode": "inverted",
-      "platformA": { "x": 322, "baseY": 192, "width": 84, "height": 12 },
-      "platformB": { "x": 204, "baseY": 192, "width": 84, "height": 12 },
+      "platformA": { "x": 356, "baseY": 194, "width": 96, "height": 12 },
+      "platformB": { "x": 224, "baseY": 194, "width": 96, "height": 12 },
       "travelY": 34,
       "initialOffset": 1
     }
@@ -41,21 +52,21 @@
   "emitters": [
     {
       "id": "emit-minus",
-      "x": 500,
+      "x": 556,
       "y": 168,
       "dir": -1,
       "property": "invert",
-      "interval": 2.4
+      "interval": 2.2
     }
   ],
   "enemies": [
     {
       "id": "alg03-plus",
       "archetype": "term-plus",
-      "x": 290,
-      "y": 272,
-      "patrolMinX": 140,
-      "patrolMaxX": 460
+      "x": 340,
+      "y": 254,
+      "patrolMinX": 170,
+      "patrolMaxX": 510
     }
   ]
 }

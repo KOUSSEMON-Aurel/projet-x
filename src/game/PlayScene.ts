@@ -10,12 +10,15 @@ import {
   recordNotebookEntry,
   resolveParryAbsorption,
   spawnConstruction,
+  spawnImpulseWave,
   stepCombatTimers,
   stepConstructions,
+  stepImpulseWaves,
   triggerComboAttack,
   triggerParry,
   type ActiveConstruction,
-  type CoreCombatState
+  type CoreCombatState,
+  type ImpulseWave
 } from '../core/combat/PropertySystem';
 import {
   CHALK_WHITE_CSS,
@@ -66,11 +69,10 @@ import { MinimalRenderer } from './render/MinimalRenderer';
 
 /**
  * V2 Phase 0 PlayScene — "Démo Éveil — Algèbre"
- * - 5 continuous portal-free screens (origin-core <-> alg-01 <-> alg-02 <-> alg-03 <-> alg-boss)
- * - 100% vector rendering (MinimalRenderer 1C + HeroEpureRenderer 2B/2C + GlyphRigRenderer 4C/5B)
- * - 4 dedicated combat verbs (Combo + Parry/Absorb 3A + Impulse 3C + Construction 3B at 0ms latency)
- * - Soft harmonically quantized Web Audio (MathAudioEngine 7C)
- * - Zero tutorial text boxes!
+ * - 5 continuous portal-free screens (640x360 viewport @ zoom 1.5 across 800..880x360 rooms)
+ * - 100% high-craft vector rendering (MinimalRenderer 1C + HeroEpureRenderer 2B/2C + GlyphRigRenderer 4C/5B)
+ * - 4 dedicated combat verbs (Combo + Parry/Absorb 3A + travelling ImpulseWave 3C + Construction 3B at 0ms latency)
+ * - Directional camera kick, absorption tethers, quantized Web Audio (7C), zero tutorial text!
  */
 export class PlayScene extends Phaser.Scene {
   private inputCtrl!: InputController;
@@ -92,6 +94,7 @@ export class PlayScene extends Phaser.Scene {
   private rigs: GlyphRigEntity[] = [];
   private projectiles: RigProjectile[] = [];
   private constructions: ActiveConstruction[] = [];
+  private impulseWaves: ImpulseWave[] = [];
 
   private hudGfx!: Phaser.GameObjects.Graphics;
   private debugGfx!: Phaser.GameObjects.Graphics;
@@ -110,9 +113,12 @@ export class PlayScene extends Phaser.Scene {
   private hitstopTimer = 0;
   private invertFlashTimer = 0;
   private ghostTimer = 0;
+  private emptyCorePulseTimer = 0;
+  private wasResonanceFull = false;
   private showCarnet = false;
   private showDebug = false;
   private cameraTarget = { x: 0, y: 0 };
+  private camKick = { x: 0, y: 0 };
 
   constructor() {
     super('PlayScene');
@@ -120,7 +126,8 @@ export class PlayScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(INK_BG_HEX);
-    this.cameras.main.setZoom(1.6);
+    // 960/1.5 = 640, 540/1.5 = 360 -> exact 1:1 vertical fit for 360px continuous rooms!
+    this.cameras.main.setZoom(1.5);
 
     this.hudCam = this.cameras.add(0, 0, 960, 540);
     this.hudCam.setScroll(0, 0).setZoom(1);
@@ -142,7 +149,6 @@ export class PlayScene extends Phaser.Scene {
     this.debugGfx = this.add.graphics().setDepth(35);
     this.hudCam.ignore(this.debugGfx);
 
-    // Minimalist HD Vector HUD (hudCam 960x540)
     this.hudGfx = this.add.graphics().setScrollFactor(0).setDepth(80);
 
     this.cornerHint = this.add
@@ -152,34 +158,37 @@ export class PlayScene extends Phaser.Scene {
         color: '#94A3B8'
       })
       .setOrigin(1, 0)
+      .setResolution(2)
       .setScrollFactor(0)
       .setDepth(81)
-      .setAlpha(0.75);
+      .setAlpha(0.7);
 
     this.bossLabel = this.add
-      .text(480, 492, 'L’ÉQUATION SOUVERAINE', {
+      .text(480, 490, 'L’ÉQUATION  SOUVERAINE', {
         fontFamily: 'Georgia, serif',
-        fontSize: '14px',
+        fontSize: '13.5px',
         color: CHALK_WHITE_CSS
       })
       .setOrigin(0.5, 1)
+      .setResolution(2)
       .setScrollFactor(0)
       .setDepth(82)
       .setVisible(false);
 
     this.belvedereCrest = this.add
-      .text(480, 140, '◇   ÉVEIL  ALGÈBRE  ACCOMPLI   ◇', {
+      .text(480, 134, '◇   ÉVEIL  ALGÈBRE  ACCOMPLI   ◇', {
         fontFamily: 'Georgia, serif',
         fontSize: '20px',
         color: '#E6C67A'
       })
       .setOrigin(0.5)
+      .setResolution(2)
       .setScrollFactor(0)
       .setDepth(85)
       .setAlpha(0);
 
     this.debugLabel = this.add
-      .text(18, 72, '', {
+      .text(18, 76, '', {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#E6C67A',
@@ -208,39 +217,47 @@ export class PlayScene extends Phaser.Scene {
     this.loadScreen(startId);
   }
 
+  private kickCamera(dx: number, dy: number): void {
+    this.camKick.x = Math.max(-14, Math.min(14, this.camKick.x + dx));
+    this.camKick.y = Math.max(-10, Math.min(10, this.camKick.y + dy));
+  }
+
   private createCarnetOverlay(): void {
-    const shade = this.add.rectangle(480, 270, 960, 540, INK_BG_HEX, 0.86);
+    const shade = this.add.rectangle(480, 270, 960, 540, INK_BG_HEX, 0.88);
     const frame = this.add
-      .rectangle(480, 270, 780, 430, INK_BG_HEX, 0.98)
-      .setStrokeStyle(1.5, CHALK_WHITE_HEX, 0.8);
+      .rectangle(480, 270, 790, 434, INK_BG_HEX, 0.98)
+      .setStrokeStyle(1.6, CHALK_WHITE_HEX, 0.85);
 
     this.carnetTitle = this.add
-      .text(480, 82, 'CARNET  DE  TERRAIN   ·   CONTINUUM', {
+      .text(480, 80, 'CARNET  DE  TERRAIN   ·   CONTINUUM', {
         fontFamily: 'Georgia, serif',
         fontSize: '18px',
         color: '#E6C67A'
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setResolution(2);
 
     this.carnetGfx = this.add.graphics();
 
     this.carnetBody = this.add
-      .text(130, 214, '', {
+      .text(134, 214, '', {
         fontFamily: 'Georgia, serif',
         fontSize: '13px',
         color: CHALK_WHITE_CSS,
         lineSpacing: 8,
-        wordWrap: { width: 700 }
+        wordWrap: { width: 706 }
       })
-      .setOrigin(0, 0);
+      .setOrigin(0, 0)
+      .setResolution(2);
 
     const footer = this.add
-      .text(480, 464, '[Tab / M] Fermer   ·   [Échap] Menu', {
+      .text(480, 466, '[Tab / M] Fermer   ·   [Échap] Menu', {
         fontFamily: 'Georgia, serif',
         fontSize: '12px',
         color: '#94A3B8'
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setResolution(2);
 
     this.carnetPanel = this.add
       .container(0, 0, [shade, frame, this.carnetTitle, this.carnetGfx, this.carnetBody, footer])
@@ -253,15 +270,13 @@ export class PlayScene extends Phaser.Scene {
     const g = this.carnetGfx;
     g.clear();
 
-    // Top half: Minimalist vector Continuum Map of the 5 screens (gx 0..4)
-    const cellW = 104;
+    const cellW = 106;
     const cellH = 38;
     const gap = 22;
     const totalW = 5 * cellW + 4 * gap;
     const startX = 480 - totalW / 2;
-    const rowY = 128;
+    const rowY = 126;
 
-    // Continuous unbroken baseline connecting visited adjacent screens
     g.lineStyle(1.6, CHALK_WHITE_HEX, 0.45);
     g.lineBetween(startX + cellW / 2, rowY + cellH / 2, startX + totalW - cellW / 2, rowY + cellH / 2);
 
@@ -275,13 +290,13 @@ export class PlayScene extends Phaser.Scene {
 
       g.fillStyle(INK_BG_HEX, 0.96);
       g.fillRect(x, y, cellW, cellH);
-      g.lineStyle(isCurrent ? 2.2 : 1.2, visited ? accent : 0x334155, visited ? 0.92 : 0.45);
+      g.lineStyle(isCurrent ? 2.2 : 1.2, visited ? accent : 0x334155, visited ? 0.95 : 0.45);
       g.strokeRect(x, y, cellW, cellH);
 
       if (isCurrent) {
         const cx = x + cellW / 2;
         const cy = y + cellH / 2;
-        g.lineStyle(1.8, CHALK_WHITE_HEX, 1);
+        g.lineStyle(2, CHALK_WHITE_HEX, 1);
         g.beginPath();
         g.moveTo(cx, cy - 7);
         g.lineTo(cx + 6, cy);
@@ -292,11 +307,9 @@ export class PlayScene extends Phaser.Scene {
       }
     }
 
-    // Subtle divider
     g.lineStyle(1, CHALK_WHITE_HEX, 0.25);
-    g.lineBetween(126, 194, 834, 194);
+    g.lineBetween(122, 192, 838, 192);
 
-    // Bottom half: Discovered Carnet de Terrain entries + animated mini geometric icons
     const entries = this.combat.discoveredNotebook
       .map((id) => NOTEBOOK_CATALOG[id])
       .filter(Boolean);
@@ -311,10 +324,9 @@ export class PlayScene extends Phaser.Scene {
     const lines: string[] = [];
     entries.forEach((e, idx) => {
       const iy = 224 + idx * 32;
-      // Animated minimalist vector icon beside each notebook entry
-      const pulse = Math.sin(this.elapsed * 3 + idx) * 2;
-      g.lineStyle(1.4, getDomainMeta(e.domain).accentHex, 0.9);
-      g.strokeCircle(110, iy, 8);
+      const pulse = Math.sin(this.elapsed * 3.2 + idx) * 2.2;
+      g.lineStyle(1.5, getDomainMeta(e.domain).accentHex, 0.92);
+      g.strokeCircle(110, iy, 8.5);
       if (e.diagramKind === 'balance-pair') {
         g.lineBetween(105, iy - 2 + pulse * 0.3, 115, iy - 2 - pulse * 0.3);
         g.lineBetween(105, iy + 2 - pulse * 0.3, 115, iy + 2 + pulse * 0.3);
@@ -322,10 +334,10 @@ export class PlayScene extends Phaser.Scene {
         g.lineBetween(105, iy, 115, iy);
       } else if (e.diagramKind === 'superposition') {
         g.beginPath();
-        g.moveTo(110, iy - 4);
-        g.lineTo(114, iy);
-        g.lineTo(110, iy + 4);
-        g.lineTo(106, iy);
+        g.moveTo(110, iy - 4.5);
+        g.lineTo(114.5, iy);
+        g.lineTo(110, iy + 4.5);
+        g.lineTo(105.5, iy);
         g.closePath();
         g.strokePath();
       } else {
@@ -360,9 +372,10 @@ export class PlayScene extends Phaser.Scene {
     this.persistSave();
 
     this.mechanisms = createMechanismStates(this.screen);
-    this.emitterTimers = (this.screen.emitters ?? []).map((e) => e.interval * 0.5);
+    this.emitterTimers = (this.screen.emitters ?? []).map((e) => e.interval * 0.45);
     this.projectiles = [];
     this.constructions = [];
+    this.impulseWaves = [];
     this.rigRenderer.clearLabels();
 
     this.rigs = (this.screen.enemies ?? []).map((spec) => {
@@ -384,6 +397,8 @@ export class PlayScene extends Phaser.Scene {
     this.heroRenderer.reset(this.player.x, this.player.y);
     this.rebuildWorld();
 
+    this.camKick.x = 0;
+    this.camKick.y = 0;
     this.cameraTarget.x = this.player.x;
     this.cameraTarget.y = this.player.y;
     const cam = this.cameras.main;
@@ -450,18 +465,23 @@ export class PlayScene extends Phaser.Scene {
       this.belvedereCrest.setAlpha(Math.min(1, this.belvedereTimer / 0.6));
     }
 
+    this.emptyCorePulseTimer = Math.max(0, this.emptyCorePulseTimer - dt);
+    this.camKick.x *= Math.pow(0.02, dt);
+    this.camKick.y *= Math.pow(0.02, dt);
+
     this.combat = stepCombatTimers(this.combat, dt);
     this.constructions = stepConstructions(this.constructions, dt);
     this.rebuildWorld();
 
-    // 1. Player Physics (reusing our rock-solid curve/segment controller & game feel!)
+    // 1. Player Physics
     const wasGrounded = this.player.grounded;
     const wasDash = this.player.dashTimer;
     this.player = stepPlayer(this.player, input, this.world, dt);
 
     if (wasDash <= 0 && this.player.dashTimer > 0) {
       this.audio.dash();
-      this.heroRenderer.triggerSquash(1.34, 0.76);
+      this.kickCamera(this.player.facing * 5, 0);
+      this.heroRenderer.triggerSquash(1.32, 0.76);
       this.heroRenderer.triggerActionEpure(
         this.player.x,
         this.player.y,
@@ -469,14 +489,14 @@ export class PlayScene extends Phaser.Scene {
         'dash',
         this.combat.activeDomain
       );
-      this.heroRenderer.emitVectorSparks(this.player.x, this.player.y, CHALK_WHITE_HEX, 8);
+      this.heroRenderer.emitVectorSparks(this.player.x, this.player.y, CHALK_WHITE_HEX, 9);
     }
     if (wasGrounded && !this.player.grounded && this.player.vy < 0) {
       this.audio.jump();
       this.heroRenderer.triggerSquash(0.8, 1.26);
     } else if (!wasGrounded && this.player.grounded) {
       this.audio.land();
-      this.heroRenderer.triggerSquash(1.25, 0.78);
+      this.heroRenderer.triggerSquash(1.24, 0.78);
     }
 
     if (this.player.dashTimer > 0) {
@@ -486,11 +506,11 @@ export class PlayScene extends Phaser.Scene {
           ? getDomainMeta(this.combat.activeDomain).accentHex
           : CHALK_WHITE_HEX;
         this.heroRenderer.spawnDashGhost(this.player.x, this.player.y, this.player.facing, accent);
-        this.ghostTimer = 0.032;
+        this.ghostTimer = 0.03;
       }
     }
 
-    // 2. Step Equality Pair Mechanisms (=) — 5A immediate silent feedback!
+    // 2. Step Equality Pair Mechanisms (=) — 5A immediate silent feedback
     const mechStep = stepMechanismStates(
       this.mechanisms,
       this.player.x,
@@ -511,15 +531,15 @@ export class PlayScene extends Phaser.Scene {
         this.emitterTimers[idx] = em.interval;
         this.projectiles.push({
           id: `em-${em.id}-${Math.round(this.elapsed * 1000)}`,
-          x: em.x + em.dir * 12,
+          x: em.x + em.dir * 14,
           y: em.y,
-          vx: em.dir * 118,
+          vx: em.dir * 124,
           vy: 0,
           glyph: '−',
           property: em.property,
           friendly: false,
-          radius: 9,
-          life: 2.6
+          radius: 9.5,
+          life: 2.8
         });
       }
     });
@@ -541,7 +561,6 @@ export class PlayScene extends Phaser.Scene {
         combo.stepUsed
       );
 
-      // Strike GlyphRigs
       const slashRes = applyMartialSlashToRigs(
         this.player,
         this.rigs,
@@ -556,29 +575,30 @@ export class PlayScene extends Phaser.Scene {
       if (slashRes.hitIds.length > 0) {
         this.combat = addResonance(this.combat, combo.resonanceOnHit);
         this.audio.impact(combo.stepUsed);
-        const hx = aimDir === 'right' ? this.player.x + 22 : aimDir === 'left' ? this.player.x - 22 : this.player.x;
-        const hy = aimDir === 'up' ? this.player.y - 22 : aimDir === 'down' ? this.player.y + 22 : this.player.y;
-        this.minimalRenderer.pushImpact(hx, hy, 108);
-        this.heroRenderer.emitVectorSparks(hx, hy, CHALK_WHITE_HEX, 12);
+        const dirSign = aimDir === 'right' ? 1 : aimDir === 'left' ? -1 : 0;
+        const hx = this.player.x + dirSign * 26;
+        const hy = aimDir === 'up' ? this.player.y - 24 : aimDir === 'down' ? this.player.y + 22 : this.player.y - 4;
+        this.minimalRenderer.pushImpact(hx, hy, 118);
+        this.heroRenderer.emitVectorSparks(hx, hy, CHALK_WHITE_HEX, 14);
 
         if (slashRes.equilibriumBreak) {
           this.hitstopTimer = COMBAT_CONSTANTS.hitstopBreakMs / 1000;
           this.invertFlashTimer = 0.032;
-          this.cameras.main.shake(95, 0.005);
+          this.kickCamera(dirSign * 9, -4);
         } else {
           this.hitstopTimer = combo.hitstopMs / 1000;
-          this.cameras.main.shake(55, 0.003);
+          this.kickCamera(dirSign * 5.5, aimDir === 'down' ? -5 : 0);
         }
 
-        // Guard-break / defeat auto-absorption if core is empty
         if (slashRes.absorbedFromBreak && !this.combat.absorbedProperty) {
           const abs = resolveParryAbsorption(this.combat, slashRes.absorbedFromBreak, false);
           this.combat = abs.state;
+          this.heroRenderer.triggerAbsorptionTether(hx, hy, slashRes.absorbedFromBreak);
           this.audio.parryAbsorb();
           this.persistSave();
         }
 
-        // 3B Equality Construction Link Echo Damage!
+        // 3B Equality Construction Link Echo Damage
         for (const c of this.constructions) {
           if (c.kind !== 'equality-link' || c.linkedIds.length < 2) continue;
           const hitLinked = slashRes.hitIds.find((id) => c.linkedIds.includes(id));
@@ -588,22 +608,22 @@ export class PlayScene extends Phaser.Scene {
           this.rigs = this.rigs.map((r) => {
             if (r.id !== otherId || !r.alive) return r;
             const echo = damageGlyphRig({ ...r, invulnTimer: 0 }, 1, c.x, 0.25);
-            this.minimalRenderer.pushImpact(r.x, r.y, 70);
+            this.minimalRenderer.pushImpact(r.x, r.y, 76);
             return echo.rig;
           });
         }
       }
 
-      // Allow downward pogo or martial strikes on '=' mechanisms (5A discovery!)
+      // Strike or downward-pogo '=' mechanisms (5A discovery!)
       this.mechanisms = this.mechanisms.map((m) => {
         const [rA, rB] = mechanismToRects(m);
-        const cx = this.player.x + (aimDir === 'right' ? 24 : aimDir === 'left' ? -24 : 0);
+        const cx = this.player.x + (aimDir === 'right' ? 26 : aimDir === 'left' ? -26 : 0);
         const cy = this.player.y + (aimDir === 'down' ? 24 : aimDir === 'up' ? -24 : 0);
-        const nearA = rectsOverlap(cx - 18, cy - 16, 36, 32, rA.x, rA.y, rA.width, rA.height);
-        const nearB = rectsOverlap(cx - 18, cy - 16, 36, 32, rB.x, rB.y, rB.width, rB.height);
+        const nearA = rectsOverlap(cx - 22, cy - 18, 44, 36, rA.x, rA.y, rA.width, rA.height);
+        const nearB = rectsOverlap(cx - 22, cy - 18, 44, 36, rB.x, rB.y, rB.width, rB.height);
         if (nearA || nearB) {
           this.audio.mechanismPulse();
-          this.minimalRenderer.pushImpact(cx, cy, 78);
+          this.minimalRenderer.pushImpact(cx, cy, 86);
           this.combat = recordNotebookEntry(this.combat, 'alg_balance_pair');
           if (aimDir === 'down' && !this.player.grounded) pogoHit = true;
           return interactWithMechanism(m, 'strike');
@@ -611,15 +631,15 @@ export class PlayScene extends Phaser.Scene {
         return m;
       });
 
-      // Allow downward pogo off active 3B '=' Constructions
+      // Downward pogo off active 3B '=' Constructions
       if (aimDir === 'down' && !this.player.grounded) {
         for (const c of this.constructions) {
           if (
             rectsOverlap(
-              this.player.x - 16,
-              this.player.y + 4,
-              32,
-              28,
+              this.player.x - 18,
+              this.player.y + 2,
+              36,
+              30,
               c.x - c.width / 2,
               c.y - c.height / 2,
               c.width,
@@ -633,7 +653,7 @@ export class PlayScene extends Phaser.Scene {
       }
 
       if (pogoHit) {
-        this.player = { ...this.player, vy: -272, grounded: false };
+        this.player = { ...this.player, vy: -276, grounded: false };
       }
     }
 
@@ -655,26 +675,27 @@ export class PlayScene extends Phaser.Scene {
 
     if (this.combat.parryActiveTimer > 0) {
       let absorbedProp = null as ReturnType<typeof createCoreCombatState>['absorbedProperty'];
+      let tetherSrc = { x: this.player.x, y: this.player.y - 12 };
 
-      // Parry hostile projectiles
       this.projectiles = this.projectiles.map((p) => {
         if (p.friendly) return p;
-        const dist = Math.hypot(p.x - this.player.x, p.y - this.player.y);
-        if (dist <= 34) {
+        const dist = Math.hypot(p.x - this.player.x, p.y - (this.player.y - 6));
+        if (dist <= 38) {
           absorbedProp = p.property;
-          return { ...p, friendly: true, vx: -p.vx * 1.45, vy: -p.vy * 1.15, life: 2.8 };
+          tetherSrc = { x: p.x, y: p.y };
+          return { ...p, friendly: true, vx: -p.vx * 1.5, vy: -p.vy * 1.15, life: 3.0 };
         }
         return p;
       });
 
-      // Parry telegraphing or attacking enemies nearby
       if (!absorbedProp) {
         this.rigs = this.rigs.map((r) => {
           if (!r.alive || absorbedProp) return r;
           const dist = Math.hypot(r.x - this.player.x, r.y - this.player.y);
-          if (dist <= 56 && (r.aiState === 'attack' || r.aiState === 'telegraph')) {
+          if (dist <= 62 && (r.aiState === 'attack' || r.aiState === 'telegraph')) {
             absorbedProp = r.absorbableProperty;
-            return { ...r, aiState: 'staggered', aiTimer: 1.15, telegraph: null, flashTimer: 0.04 };
+            tetherSrc = { x: r.x, y: r.y };
+            return { ...r, aiState: 'staggered', aiTimer: 1.2, telegraph: null, flashTimer: 0.04 };
           }
           return r;
         });
@@ -684,110 +705,162 @@ export class PlayScene extends Phaser.Scene {
         const abs = resolveParryAbsorption(this.combat, absorbedProp);
         this.combat = abs.state;
         this.hitstopTimer = abs.hitstopMs / 1000;
+        this.kickCamera(-this.player.facing * 6, -3);
         this.audio.parryAbsorb();
-        this.minimalRenderer.pushImpact(this.player.x, this.player.y, 130);
-        this.heroRenderer.emitVectorSparks(this.player.x, this.player.y, 0xe6c67a, 18);
-        this.heroRenderer.triggerActionEpure(
-          this.player.x,
-          this.player.y,
-          aimDir,
-          'parry',
-          this.combat.activeDomain
-        );
+        this.minimalRenderer.pushImpact(this.player.x, this.player.y, 140);
+        this.heroRenderer.triggerAbsorptionTether(tetherSrc.x, tetherSrc.y, absorbedProp);
+        this.heroRenderer.emitVectorSparks(this.player.x, this.player.y - 8, 0xe6c67a, 20);
         this.persistSave();
       }
     }
 
-    // 6. Verb 3 — 3C Dedicated Impulsion (enemies, projectiles, AND mechanisms 5C!)
-    if (input.impulseJustPressed && this.combat.absorbedProperty && this.combat.impulseCooldownTimer <= 0) {
-      const prop = this.combat.absorbedProperty;
-      let hitTarget: 'projectile' | 'enemy' | 'mechanism' | null = null;
+    // 6. Verb 3 — 3C Dedicated Physical ImpulseWave (0 ms latency vs Construction!)
+    if (input.impulseJustPressed) {
+      if (!this.combat.absorbedProperty) {
+        this.emptyCorePulseTimer = 0.25;
+        this.audio.uiTick();
+      } else if (this.combat.impulseCooldownTimer <= 0) {
+        const dirX = aimDir === 'right' ? 1 : aimDir === 'left' ? -1 : 0;
+        const dirY = aimDir === 'up' ? -1 : aimDir === 'down' ? 1 : 0;
+        const fired = spawnImpulseWave(
+          this.combat,
+          this.player.x,
+          this.player.y - 8,
+          dirX || this.player.facing,
+          dirY
+        );
+        this.combat = fired.state;
+        if (fired.wave) {
+          this.impulseWaves.push(fired.wave);
+          this.audio.impulse();
+          this.kickCamera(-(dirX || this.player.facing) * 4.5, 0);
+          this.heroRenderer.triggerActionEpure(
+            this.player.x,
+            this.player.y,
+            aimDir,
+            'impulse',
+            this.combat.activeDomain
+          );
+        }
+      }
+    }
 
-      // Priority A: Invert nearby hostile projectile
-      for (let i = 0; i < this.projectiles.length; i++) {
-        const p = this.projectiles[i];
-        if (!p.friendly && Math.hypot(p.x - this.player.x, p.y - this.player.y) <= 98) {
-          this.projectiles[i] = { ...p, friendly: true, vx: -p.vx * 1.4, vy: -p.vy * 1.1, life: 2.8 };
-          hitTarget = 'projectile';
+    // Step & collide travelling ImpulseWaves against projectiles, GlyphRigs & '=' Mechanisms!
+    this.impulseWaves = stepImpulseWaves(
+      this.impulseWaves,
+      dt,
+      this.screen.width,
+      this.screen.height
+    );
+
+    for (const wave of this.impulseWaves) {
+      if (wave.consumed) continue;
+
+      // A) Reflect hostile projectiles
+      for (let pi = 0; pi < this.projectiles.length; pi++) {
+        const p = this.projectiles[pi];
+        if (!p.friendly && Math.hypot(p.x - wave.x, p.y - wave.y) <= wave.radius + p.radius + 8) {
+          this.projectiles[pi] = { ...p, friendly: true, vx: -p.vx * 1.5, vy: -p.vy * 1.15, life: 3.0 };
+          wave.consumed = true;
+          this.combat = addResonance(this.combat, 22);
+          this.hitstopTimer = COMBAT_CONSTANTS.hitstopParryOrImpulseMs / 1000;
+          this.minimalRenderer.pushImpact(p.x, p.y, 115);
+          this.heroRenderer.emitVectorSparks(p.x, p.y, 0xe6c67a, 14);
+          this.audio.impact(1);
           break;
         }
       }
+      if (wave.consumed) continue;
 
-      // Priority B: Impulse on nearest GlyphRig (mob or boss!)
-      if (!hitTarget) {
-        let bestIdx = -1;
-        let bestDist = 130;
-        this.rigs.forEach((r, idx) => {
-          if (!r.alive) return;
-          const d = Math.hypot(r.x - this.player.x, r.y - this.player.y);
-          if (d < bestDist) {
-            bestDist = d;
-            bestIdx = idx;
-          }
-        });
-        if (bestIdx >= 0) {
-          const impRes = applyImpulse(this.combat, 'enemy');
-          this.combat = impRes.state;
-          const targetRig = this.rigs[bestIdx];
-          const dmg = damageGlyphRig(
-            { ...targetRig, invulnTimer: 0 },
-            impRes.damage,
-            this.player.x,
-            impRes.staggerSeconds,
-            prop === 'invert',
-            prop === 'balance'
-          );
-          this.rigs[bestIdx] = dmg.rig;
-          hitTarget = 'enemy';
-          this.hitstopTimer = impRes.hitstopMs / 1000;
-          this.minimalRenderer.pushImpact(targetRig.x, targetRig.y, 125);
-          this.heroRenderer.emitVectorSparks(targetRig.x, targetRig.y, 0xe6c67a, 16);
-        }
-      }
-
-      // Priority C: 5C Systemic Impulse on Equality Mechanism (=)
-      if (!hitTarget) {
-        for (let i = 0; i < this.mechanisms.length; i++) {
-          const [rA, rB] = mechanismToRects(this.mechanisms[i]);
-          const midX = (rA.x + rA.width / 2 + rB.x + rB.width / 2) / 2;
-          const midY = (rA.y + rB.y) / 2;
-          if (Math.hypot(midX - this.player.x, midY - this.player.y) <= 155) {
-            const impRes = applyImpulse(this.combat, 'mechanism');
-            this.combat = impRes.state;
-            this.mechanisms[i] = interactWithMechanism(
-              this.mechanisms[i],
-              prop === 'invert' ? 'invert' : 'balance'
-            );
-            hitTarget = 'mechanism';
-            this.hitstopTimer = impRes.hitstopMs / 1000;
-            this.minimalRenderer.pushImpact(midX, midY, 120);
-            this.heroRenderer.emitVectorSparks(midX, midY, 0xe6c67a, 14);
-            this.persistSave();
-            break;
-          }
-        }
-      }
-
-      if (hitTarget === 'projectile') {
-        const impRes = applyImpulse(this.combat, 'projectile');
-        this.combat = impRes.state;
-        this.hitstopTimer = impRes.hitstopMs / 1000;
-      }
-
-      if (hitTarget) {
-        this.audio.impulse();
-        this.heroRenderer.triggerActionEpure(
-          this.player.x,
-          this.player.y,
-          aimDir,
-          'impulse',
-          this.combat.activeDomain
+      // B) Strike GlyphRigs (mobs & boss!)
+      for (let ri = 0; ri < this.rigs.length; ri++) {
+        const r = this.rigs[ri];
+        if (!r.alive) continue;
+        const hitPart = r.parts.some(
+          (pt) => Math.hypot(r.x + pt.x - wave.x, r.y + pt.y - wave.y) <= wave.radius + pt.radius + 6
         );
+        if (hitPart) {
+          wave.consumed = true;
+          this.combat = addResonance(this.combat, 24);
+          const dmg = damageGlyphRig(
+            { ...r, invulnTimer: 0 },
+            2,
+            wave.x,
+            0.85,
+            wave.property === 'invert',
+            wave.property === 'balance'
+          );
+          this.rigs[ri] = dmg.rig;
+          this.hitstopTimer = COMBAT_CONSTANTS.hitstopParryOrImpulseMs / 1000;
+          this.kickCamera(wave.vx >= 0 ? 7 : -7, -2);
+          this.minimalRenderer.pushImpact(wave.x, wave.y, 130);
+          this.heroRenderer.emitVectorSparks(wave.x, wave.y, 0xe6c67a, 18);
+          this.audio.impact(2);
+          break;
+        }
+      }
+      if (wave.consumed) continue;
+
+      // C) 5C Systemic interaction with Equality Pair Mechanisms (=)
+      for (let mi = 0; mi < this.mechanisms.length; mi++) {
+        const [rA, rB] = mechanismToRects(this.mechanisms[mi]);
+        const midX = (rA.x + rA.width / 2 + rB.x + rB.width / 2) / 2;
+        const midY = (rA.y + rB.y) / 2;
+        const hitFulcrum = Math.hypot(midX - wave.x, midY - wave.y) <= wave.radius + 26;
+        const hitPlatA = rectsOverlap(
+          wave.x - wave.radius,
+          wave.y - wave.radius,
+          wave.radius * 2,
+          wave.radius * 2,
+          rA.x,
+          rA.y,
+          rA.width,
+          rA.height
+        );
+        const hitPlatB = rectsOverlap(
+          wave.x - wave.radius,
+          wave.y - wave.radius,
+          wave.radius * 2,
+          wave.radius * 2,
+          rB.x,
+          rB.y,
+          rB.width,
+          rB.height
+        );
+
+        if (hitFulcrum || hitPlatA || hitPlatB) {
+          wave.consumed = true;
+          const impRes = applyImpulse(
+            { ...this.combat, impulseCooldownTimer: 0, absorbedProperty: wave.property },
+            'mechanism'
+          );
+          this.combat = {
+            ...this.combat,
+            discoveredNotebook: impRes.state.discoveredNotebook,
+            resonance: impRes.state.resonance
+          };
+          this.mechanisms[mi] = interactWithMechanism(
+            this.mechanisms[mi],
+            wave.property === 'invert' ? 'invert' : 'balance'
+          );
+          this.hitstopTimer = COMBAT_CONSTANTS.hitstopParryOrImpulseMs / 1000;
+          this.minimalRenderer.pushImpact(midX, midY, 130);
+          this.heroRenderer.emitVectorSparks(midX, midY, 0xe6c67a, 16);
+          this.audio.parryAbsorb();
+          this.persistSave();
+          break;
+        }
       }
     }
 
     // 7. Verb 4 — 3B Dedicated Construction (0 ms latency, full Resonance!)
-    if (input.constructJustPressed && canConstruct(this.combat)) {
+    const nowFull = canConstruct(this.combat);
+    if (nowFull && !this.wasResonanceFull) {
+      this.audio.uiTick();
+    }
+    this.wasResonanceFull = nowFull;
+
+    if (input.constructJustPressed && nowFull) {
       const aliveIds = this.rigs.filter((r) => r.alive).map((r) => r.id);
       const built = spawnConstruction(
         this.combat,
@@ -799,11 +872,13 @@ export class PlayScene extends Phaser.Scene {
       );
       if (built.construction) {
         this.combat = built.state;
+        this.wasResonanceFull = false;
         this.constructions.push(built.construction);
         this.hitstopTimer = built.hitstopMs / 1000;
         this.audio.construct();
-        this.minimalRenderer.pushImpact(built.construction.x, built.construction.y, 130);
-        this.heroRenderer.emitVectorSparks(built.construction.x, built.construction.y, 0xe6c67a, 18);
+        this.kickCamera(0, -4);
+        this.minimalRenderer.pushImpact(built.construction.x, built.construction.y, 140);
+        this.heroRenderer.emitVectorSparks(built.construction.x, built.construction.y, 0xe6c67a, 20);
         this.heroRenderer.triggerActionEpure(
           this.player.x,
           this.player.y,
@@ -815,7 +890,7 @@ export class PlayScene extends Phaser.Scene {
       }
     }
 
-    // 8. Step GlyphRigs (Mobs + Boss L'Équation Souveraine) & Projectiles
+    // 8. Step GlyphRigs & Projectiles
     const newProjectiles: RigProjectile[] = [];
     this.rigs = this.rigs.map((r) => {
       const step = stepGlyphRig(r, this.player, dt, this.elapsed);
@@ -826,8 +901,8 @@ export class PlayScene extends Phaser.Scene {
       if (step.rig.justBrokePhase) {
         this.hitstopTimer = COMBAT_CONSTANTS.hitstopBreakMs / 1000;
         this.invertFlashTimer = 0.04;
-        this.cameras.main.shake(120, 0.006);
-        this.minimalRenderer.pushImpact(step.rig.x, step.rig.y, 160);
+        this.kickCamera(0, -8);
+        this.minimalRenderer.pushImpact(step.rig.x, step.rig.y, 180);
         this.combat = recordNotebookEntry(this.combat, 'boss_sovereign_equation');
       }
       return step.rig;
@@ -840,7 +915,7 @@ export class PlayScene extends Phaser.Scene {
       this.screen.height
     );
 
-    // Active 3B '=' Construction reflects hostile projectiles!
+    // Active 3B '=' Construction reflects hostile projectiles
     this.projectiles = this.projectiles.map((p) => {
       if (p.friendly) return p;
       for (const c of this.constructions) {
@@ -857,14 +932,14 @@ export class PlayScene extends Phaser.Scene {
           )
         ) {
           this.audio.impulse();
-          this.minimalRenderer.pushImpact(p.x, p.y, 85);
-          return { ...p, friendly: true, vx: -p.vx * 1.4, vy: -p.vy * 1.1, life: 2.6 };
+          this.minimalRenderer.pushImpact(p.x, p.y, 90);
+          return { ...p, friendly: true, vx: -p.vx * 1.45, vy: -p.vy * 1.1, life: 2.8 };
         }
       }
       return p;
     });
 
-    // Friendly projectiles strike enemies / boss!
+    // Friendly projectiles strike enemies / boss
     for (let pi = this.projectiles.length - 1; pi >= 0; pi--) {
       const p = this.projectiles[pi];
       if (!p.friendly) continue;
@@ -873,13 +948,14 @@ export class PlayScene extends Phaser.Scene {
         if (consumed || !r.alive) return r;
         for (const part of r.parts) {
           const d = Math.hypot(r.x + part.x - p.x, r.y + part.y - p.y);
-          if (d <= part.radius + p.radius + 4) {
+          if (d <= part.radius + p.radius + 5) {
             consumed = true;
-            const dmg = damageGlyphRig({ ...r, invulnTimer: 0 }, 3, p.x, 0.75, p.property === 'invert');
+            const dmg = damageGlyphRig({ ...r, invulnTimer: 0 }, 3, p.x, 0.8, p.property === 'invert');
             this.audio.impact(2);
             this.hitstopTimer = COMBAT_CONSTANTS.hitstopParryOrImpulseMs / 1000;
-            this.minimalRenderer.pushImpact(p.x, p.y, 120);
-            this.heroRenderer.emitVectorSparks(p.x, p.y, 0xe6c67a, 16);
+            this.kickCamera(p.vx >= 0 ? 6 : -6, -2);
+            this.minimalRenderer.pushImpact(p.x, p.y, 130);
+            this.heroRenderer.emitVectorSparks(p.x, p.y, 0xe6c67a, 18);
             return dmg.rig;
           }
         }
@@ -888,7 +964,7 @@ export class PlayScene extends Phaser.Scene {
       if (consumed) this.projectiles.splice(pi, 1);
     }
 
-    // Check Boss Defeat -> 7C 0.45s Silence + Resolved Chord + Axiom Wave (6B)!
+    // Boss Defeat -> 7C 0.45s Silence + Resolved Chord + Axiom Wave (6B)!
     for (const r of this.rigs) {
       if (isRigBoss(r.archetype) && !r.alive && !this.saveData.defeatedBosses.includes(r.id)) {
         this.saveData.defeatedBosses.push(r.id);
@@ -901,9 +977,9 @@ export class PlayScene extends Phaser.Scene {
 
         this.hitstopTimer = COMBAT_CONSTANTS.hitstopBreakMs / 1000;
         this.invertFlashTimer = 0.05;
-        this.cameras.main.shake(150, 0.008);
+        this.kickCamera(0, -10);
         this.minimalRenderer.triggerAxiomWave(r.x, r.y, 'algebra');
-        this.heroRenderer.emitVectorSparks(r.x, r.y, 0xe6c67a, 28);
+        this.heroRenderer.emitVectorSparks(r.x, r.y, 0xe6c67a, 32);
         this.audio.playAxiomClimax('algebra');
       }
     }
@@ -915,8 +991,8 @@ export class PlayScene extends Phaser.Scene {
         this.player = damagePlayer(this.player, 1, r.x);
         if (this.player.hp < prevHp || !this.player.alive) {
           this.audio.hurt();
-          this.cameras.main.shake(100, 0.006);
-          this.heroRenderer.emitVectorSparks(this.player.x, this.player.y, CHALK_WHITE_HEX, 12);
+          this.kickCamera(this.player.x >= r.x ? 8 : -8, -4);
+          this.heroRenderer.emitVectorSparks(this.player.x, this.player.y, CHALK_WHITE_HEX, 14);
         }
         break;
       }
@@ -929,7 +1005,7 @@ export class PlayScene extends Phaser.Scene {
         this.projectiles.splice(pi, 1);
         if (this.player.hp < prevHp || !this.player.alive) {
           this.audio.hurt();
-          this.cameras.main.shake(90, 0.005);
+          this.kickCamera(this.player.x >= p.x ? 7 : -7, -3);
         }
         break;
       }
@@ -960,7 +1036,7 @@ export class PlayScene extends Phaser.Scene {
       if (!this.saveData.reachedBelvedere) {
         this.saveData.reachedBelvedere = true;
         this.persistSave();
-        this.belvedereTimer = 4.2;
+        this.belvedereTimer = 4.5;
         this.minimalRenderer.triggerAxiomWave(this.player.x, this.player.y, 'algebra');
         this.audio.playAxiomClimax('algebra');
       }
@@ -1000,8 +1076,8 @@ export class PlayScene extends Phaser.Scene {
     this.minimalRenderer.stepEffects(inCombatFocus, dt);
     this.heroRenderer.step(this.player, dt, this.elapsed);
 
-    this.cameraTarget.x = this.player.x + this.player.facing * 20;
-    this.cameraTarget.y = this.player.y - 6;
+    this.cameraTarget.x = this.player.x + this.player.facing * 22 + this.camKick.x;
+    this.cameraTarget.y = this.player.y - 8 + this.camKick.y;
 
     const awakenedSet = new Set(this.saveData.awakenedDomains);
     const linkedAnchors = new Map<string, Vec2>();
@@ -1017,7 +1093,8 @@ export class PlayScene extends Phaser.Scene {
       this.constructions,
       this.elapsed,
       this.saveData.reachedBelvedere,
-      linkedAnchors
+      linkedAnchors,
+      this.impulseWaves
     );
     this.rigRenderer.render(this.rigs, this.projectiles, this.elapsed);
     this.heroRenderer.render(this.player, this.combat, this.elapsed);
@@ -1034,58 +1111,68 @@ export class PlayScene extends Phaser.Scene {
       ? getDomainMeta(this.combat.activeDomain).accentHex
       : CHALK_WHITE_HEX;
 
-    // 1. Top-Left Hollow Diamond Core Emblem + Resonance Ring
-    const cx = 36;
-    const cy = 34;
+    // 1. Top-Left Luminous Hollow Diamond Core Emblem + Resonance Ring
+    const cx = 38;
+    const cy = 36;
     const resRatio = this.combat.resonance / COMBAT_CONSTANTS.maxResonance;
     const resFull = canConstruct(this.combat);
+    const emptyKick = this.emptyCorePulseTimer > 0 ? Math.sin(this.elapsed * 40) * 2.5 : 0;
 
-    // Resonance progress arc around core
-    g.lineStyle(1.5, 0x334155, 0.7);
-    g.strokeCircle(cx, cy, 20);
+    if (resFull) {
+      const pulseR = 23 + Math.sin(this.elapsed * 6) * 2.5;
+      g.lineStyle(4.5, 0xe6c67a, 0.2);
+      g.strokeCircle(cx, cy, pulseR);
+    }
+
+    g.lineStyle(1.4, 0x334155, 0.75);
+    g.strokeCircle(cx, cy, 21);
     if (resRatio > 0) {
-      g.lineStyle(resFull ? 2.6 : 2, resFull ? 0xe6c67a : CHALK_WHITE_HEX, resFull ? 1 : 0.9);
+      g.lineStyle(resFull ? 2.8 : 2.1, resFull ? 0xe6c67a : CHALK_WHITE_HEX, 1);
       g.beginPath();
-      g.arc(cx, cy, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * resRatio, false);
+      g.arc(cx, cy, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * resRatio, false);
       g.strokePath();
     }
 
-    // Hollow diamond core
-    g.fillStyle(INK_BG_HEX, 0.95);
+    const dx = cx + emptyKick;
+    g.lineStyle(5, coreAccent, 0.16);
     g.beginPath();
-    g.moveTo(cx, cy - 12);
-    g.lineTo(cx + 10, cy);
-    g.lineTo(cx, cy + 12);
-    g.lineTo(cx - 10, cy);
+    g.moveTo(dx, cy - 13);
+    g.lineTo(dx + 10.5, cy);
+    g.lineTo(dx, cy + 13);
+    g.lineTo(dx - 10.5, cy);
     g.closePath();
-    g.fillPath();
-    g.lineStyle(2, coreAccent, 1);
     g.strokePath();
 
-    // Draw absorbed operator inside HUD core diamond
+    g.fillStyle(INK_BG_HEX, 0.98);
+    g.fillPath();
+    g.lineStyle(2.1, CHALK_WHITE_HEX, 1);
+    g.strokePath();
+
     if (this.combat.absorbedProperty) {
       const sym = PROPERTY_METADATA[this.combat.absorbedProperty].symbol;
-      g.lineStyle(2, CHALK_WHITE_HEX, 1);
+      g.lineStyle(2.2, coreAccent, 1);
       if (sym === '−') {
-        g.lineBetween(cx - 4.5, cy, cx + 4.5, cy);
+        g.lineBetween(dx - 4.5, cy, dx + 4.5, cy);
       } else if (sym === '=') {
-        g.lineBetween(cx - 4.5, cy - 2, cx + 4.5, cy - 2);
-        g.lineBetween(cx - 4.5, cy + 2, cx + 4.5, cy + 2);
+        g.lineBetween(dx - 4.5, cy - 2, dx + 4.5, cy - 2);
+        g.lineBetween(dx - 4.5, cy + 2, dx + 4.5, cy + 2);
       }
     }
 
-    // 2. 5 Crisp Chalk Vitality Notches
+    // 2. 5 Sculpted Chalk Vitality Diamonds
     for (let i = 0; i < this.player.maxHp; i++) {
-      const hx = 74 + i * 22;
-      const hy = 34;
+      const hx = 78 + i * 23;
+      const hy = 36;
       g.beginPath();
-      g.moveTo(hx, hy - 8);
-      g.lineTo(hx + 6, hy);
-      g.lineTo(hx, hy + 8);
-      g.lineTo(hx - 6, hy);
+      g.moveTo(hx, hy - 8.5);
+      g.lineTo(hx + 6.2, hy);
+      g.lineTo(hx, hy + 8.5);
+      g.lineTo(hx - 6.2, hy);
       g.closePath();
       if (i < this.player.hp) {
-        g.fillStyle(CHALK_WHITE_HEX, 0.95);
+        g.lineStyle(4, CHALK_WHITE_HEX, 0.14);
+        g.strokePath();
+        g.fillStyle(CHALK_WHITE_HEX, 0.96);
         g.fillPath();
       } else {
         g.lineStyle(1.3, 0x475569, 0.85);
@@ -1093,16 +1180,25 @@ export class PlayScene extends Phaser.Scene {
       }
     }
 
-    // 3. Minimal Boss Bar (ONLY when L'Équation Souveraine is active)
+    // 3. Minimalist Boss Equation Line + Balance Needle (ONLY during L'Équation Souveraine)
     const boss = this.rigs.find((r) => isRigBoss(r.archetype) && r.alive);
     if (boss) {
-      const barW = 420;
+      const barW = 440;
       const barX = 480 - barW / 2;
       const barY = 502;
       g.lineStyle(1, 0x475569, 0.8);
       g.lineBetween(barX, barY, barX + barW, barY);
-      g.lineStyle(3.2, boss.phase === 2 ? 0xe6c67a : CHALK_WHITE_HEX, 0.95);
-      g.lineBetween(barX, barY, barX + barW * (boss.hp / boss.maxHp), barY);
+
+      const hpW = barW * (boss.hp / boss.maxHp);
+      g.lineStyle(5, 0xe6c67a, 0.16);
+      g.lineBetween(barX, barY, barX + hpW, barY);
+      g.lineStyle(3, boss.phase === 2 ? 0xe6c67a : CHALK_WHITE_HEX, 0.98);
+      g.lineBetween(barX, barY, barX + hpW, barY);
+
+      // Live Equilibrium Tilt Indicator along center of bar!
+      const needleX = 480 + boss.balanceTilt * 75;
+      g.lineStyle(1.6, 0xe6c67a, 0.95);
+      g.lineBetween(needleX, barY - 6, needleX, barY + 6);
       this.bossLabel.setVisible(true);
     } else {
       this.bossLabel.setVisible(false);
@@ -1120,7 +1216,6 @@ export class PlayScene extends Phaser.Scene {
         `pos:(${this.player.x.toFixed(0)},${this.player.y.toFixed(0)})`
     );
 
-    // Player hitbox & velocity vector
     this.debugGfx.lineStyle(1, 0xe6c67a, 0.9);
     this.debugGfx.strokeRect(
       this.player.x - this.player.width / 2,
@@ -1135,7 +1230,6 @@ export class PlayScene extends Phaser.Scene {
       this.player.y + this.player.vy * 0.12
     );
 
-    // GlyphRig part hitboxes
     for (const r of this.rigs) {
       if (!r.alive) continue;
       for (const p of r.parts) {

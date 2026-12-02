@@ -148,7 +148,26 @@ export interface ActiveConstruction {
   height: number;
   timer: number;
   maxDuration: number;
+  spawnProgress: number;
   linkedIds: string[];
+}
+
+/**
+ * Physical geometric wave fired immediately when pressing Impulsion (3C).
+ * Travels cleanly across space to strike projectiles, GlyphRigs, AND '=' mechanisms (5C).
+ */
+export interface ImpulseWave {
+  id: string;
+  property: MathProperty;
+  domain: CoreDomainId;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+  consumed: boolean;
 }
 
 export interface CoreCombatState {
@@ -171,15 +190,17 @@ export interface CoreCombatState {
 
 export const COMBAT_CONSTANTS = {
   maxResonance: 100,
-  parryWindow: 0.24,
-  parryCooldown: 0.42,
-  parrySuccessCooldown: 0.08,
+  parryWindow: 0.26,
+  parryCooldown: 0.38,
+  parrySuccessCooldown: 0.06,
   impulseCooldown: 0.22,
-  comboResetWindow: 0.65,
+  impulseSpeed: 540,
+  impulseLife: 0.38,
+  comboResetWindow: 0.72,
   hitstopMartialMs: 35,
   hitstopParryOrImpulseMs: 80,
   hitstopBreakMs: 130,
-  constructionDuration: 7.5
+  constructionDuration: 8.0
 } as const;
 
 export function createCoreCombatState(
@@ -244,8 +265,8 @@ export function triggerComboAttack(state: CoreCombatState): ComboTriggerResult {
     },
     stepUsed,
     damage: breaksGuard ? 2 : 1,
-    resonanceOnHit: breaksGuard ? 24 : 18,
-    hitstopMs: breaksGuard ? 50 : COMBAT_CONSTANTS.hitstopMartialMs,
+    resonanceOnHit: breaksGuard ? 28 : 22,
+    hitstopMs: breaksGuard ? 52 : COMBAT_CONSTANTS.hitstopMartialMs,
     breaksGuard
   };
 }
@@ -419,12 +440,13 @@ export function spawnConstruction(
     id: `const-${domain}-${Math.round(playerX)}-${Math.round(playerY)}`,
     domain,
     kind,
-    x: playerX + facing * 34,
-    y: playerY - 4,
-    width: kind === 'mirror-axis' ? 12 : 48,
-    height: kind === 'mirror-axis' ? 68 : 16,
+    x: playerX + facing * 42,
+    y: playerY - 2,
+    width: kind === 'mirror-axis' ? 14 : 62,
+    height: kind === 'mirror-axis' ? 76 : 14,
     timer: COMBAT_CONSTANTS.constructionDuration,
     maxDuration: COMBAT_CONSTANTS.constructionDuration,
+    spawnProgress: 0,
     linkedIds: linkedIds.slice(0, 2)
   };
 
@@ -453,7 +475,71 @@ export function stepConstructions(
   for (const c of constructions) {
     const timer = c.timer - safeDt;
     if (timer > 0) {
-      out.push({ ...c, timer });
+      out.push({
+        ...c,
+        timer,
+        spawnProgress: Math.min(1, c.spawnProgress + safeDt * 7)
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * 3C — Spawns a physical geometric ImpulseWave in the aimed direction when a property is stored.
+ */
+export function spawnImpulseWave(
+  state: CoreCombatState,
+  x: number,
+  y: number,
+  dirX: number,
+  dirY: number
+): { state: CoreCombatState; wave: ImpulseWave | null } {
+  if (!state.absorbedProperty || state.impulseCooldownTimer > 0) {
+    return { state, wave: null };
+  }
+  const prop = state.absorbedProperty;
+  const meta = PROPERTY_METADATA[prop];
+  const len = Math.hypot(dirX, dirY) || 1;
+  const ux = dirX / len;
+  const uy = dirY / len;
+
+  return {
+    state: {
+      ...state,
+      impulseCooldownTimer: COMBAT_CONSTANTS.impulseCooldown
+    },
+    wave: {
+      id: `imp-${prop}-${Math.round(x)}-${Math.round(y)}`,
+      property: prop,
+      domain: meta.domain,
+      x: x + ux * 16,
+      y: y + uy * 16,
+      vx: ux * COMBAT_CONSTANTS.impulseSpeed,
+      vy: uy * COMBAT_CONSTANTS.impulseSpeed,
+      radius: 16,
+      life: COMBAT_CONSTANTS.impulseLife,
+      maxLife: COMBAT_CONSTANTS.impulseLife,
+      consumed: false
+    }
+  };
+}
+
+export function stepImpulseWaves(
+  waves: ImpulseWave[],
+  dt: number,
+  boundsWidth: number,
+  boundsHeight: number
+): ImpulseWave[] {
+  const safeDt = Math.min(Math.max(dt, 0), 0.05);
+  const out: ImpulseWave[] = [];
+  for (const w of waves) {
+    if (w.consumed) continue;
+    const x = w.x + w.vx * safeDt;
+    const y = w.y + w.vy * safeDt;
+    const life = w.life - safeDt;
+    if (life > 0 && x >= -24 && x <= boundsWidth + 24 && y >= -24 && y <= boundsHeight + 24) {
+      out.push({ ...w, x, y, life });
     }
   }
   return out;

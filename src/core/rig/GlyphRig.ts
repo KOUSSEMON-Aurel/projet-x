@@ -9,7 +9,16 @@ export type RigArchetype = 'term-plus' | 'inverter-minus' | 'sovereign-equation'
 export interface GlyphPart {
   id: string;
   glyph: string;
-  shape: 'glyph' | 'bar' | 'bracket' | 'diamond';
+  shape:
+    | 'glyph'
+    | 'bar'
+    | 'bracket'
+    | 'diamond'
+    | 'plus-blade'
+    | 'minus-blade'
+    | 'var-x'
+    | 'var-a'
+    | 'crown-apex';
   /** Current animated position relative to rig origin */
   x: number;
   y: number;
@@ -157,9 +166,9 @@ export function createGlyphRig(spec: GlyphRigSpawnSpec): GlyphRigEntity {
       polarity: 1,
       absorbableProperty: 'balance',
       parts: [
-        makePart('core', '+', 'glyph', 0, 0, 14, 1, false),
-        makePart('bracket-l', '[', 'bracket', -16, 0, 6, 0, true),
-        makePart('bracket-r', ']', 'bracket', 16, 0, 6, 0, true)
+        makePart('core', '+', 'plus-blade', 0, 0, 16, 1, false),
+        makePart('bracket-l', '[', 'bracket', -18, 0, 7, 0, true),
+        makePart('bracket-r', ']', 'bracket', 18, 0, 7, 0, true)
       ],
       telegraph: null,
       phase: 1,
@@ -194,9 +203,9 @@ export function createGlyphRig(spec: GlyphRigSpawnSpec): GlyphRigEntity {
       polarity: -1,
       absorbableProperty: 'invert',
       parts: [
-        makePart('core', '−', 'bar', 0, 0, 14, -1, false),
-        makePart('tick-top', '·', 'diamond', 0, -14, 5, -1, true),
-        makePart('tick-bot', '·', 'diamond', 0, 14, 5, -1, true)
+        makePart('core', '−', 'minus-blade', 0, 0, 16, -1, false),
+        makePart('tick-top', '·', 'diamond', 0, -16, 5, -1, true),
+        makePart('tick-bot', '·', 'diamond', 0, 16, 5, -1, true)
       ],
       telegraph: null,
       phase: 1,
@@ -231,10 +240,10 @@ export function createGlyphRig(spec: GlyphRigSpawnSpec): GlyphRigEntity {
     polarity: 1,
     absorbableProperty: 'invert',
     parts: [
-      makePart('eq-core', '=', 'bar', 0, -6, 22, 0, false),
-      makePart('term-left', '+x', 'glyph', -74, -2, 18, 1, true),
-      makePart('term-right', '−a', 'glyph', 74, -2, 18, -1, true),
-      makePart('term-aux', '+2', 'glyph', 0, -54, 14, 1, true)
+      makePart('eq-core', '=', 'bar', 0, -8, 26, 0, false),
+      makePart('term-left', '+x', 'var-x', -92, -4, 22, 1, true),
+      makePart('term-right', '−a', 'var-a', 92, -4, 22, -1, true),
+      makePart('term-aux', '+2', 'crown-apex', 0, -64, 16, 1, true)
     ],
     telegraph: null,
     phase: 1,
@@ -483,9 +492,9 @@ export function stepGlyphRig(
       if (elapsed < TELEGRAPH_DURATION) {
         telegraph = {
           kind: 'transpose-arc',
-          x0: x - 74,
+          x0: x - 92,
           y0: y - 4,
-          x1: x + 74,
+          x1: x + 92,
           y1: y - 4,
           progress: elapsed / TELEGRAPH_DURATION
         };
@@ -669,22 +678,22 @@ export function stepGlyphRig(
         const side = baseSide * swapParity;
         if (aiState === 'transpose' && transposeProgress > 0) {
           // Smooth semicircular transposition arc over the central =
-          const startX = -side * 74;
-          const endX = side * 74;
+          const startX = -side * 92;
+          const endX = side * 92;
           const curX = startX + (endX - startX) * transposeProgress;
-          const arcLift = Math.sin(transposeProgress * Math.PI) * 68;
+          const arcLift = Math.sin(transposeProgress * Math.PI) * 78;
           return {
             ...p,
             targetX: curX,
-            targetY: -2 - arcLift,
-            targetRotation: (transposeProgress - 0.5) * 0.5
+            targetY: -4 - arcLift,
+            targetRotation: (transposeProgress - 0.5) * 0.55
           };
         }
-        const tiltY = side * balanceTilt * 24;
+        const tiltY = side * balanceTilt * 28;
         return {
           ...p,
-          targetX: side * 74,
-          targetY: -2 + tiltY + Math.sin(elapsedSeconds * 3 + side) * 3,
+          targetX: side * 92,
+          targetY: -4 + tiltY + Math.sin(elapsedSeconds * 3 + side) * 3.5,
           targetRotation: 0
         };
       }
@@ -879,8 +888,8 @@ export function applyMartialSlashToRigs(
   equilibriumBreak: boolean;
   absorbedFromBreak: MathProperty | null;
 } {
-  const slashW = 36;
-  const slashH = 28;
+  const slashW = 50;
+  const slashH = 34;
   let slashX: number;
   let slashY: number;
 
