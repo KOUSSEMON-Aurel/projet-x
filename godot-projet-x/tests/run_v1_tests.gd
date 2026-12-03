@@ -169,6 +169,12 @@ func _test_continuum_bidirectional_voie_libre() -> void:
 		elif n is EqualityBalancePair and (n as EqualityBalancePair).inverted_mode:
 			has_inv_bridge = true
 	_check(has_emitter and has_inv_bridge, "Alg03_ChambreSignes has anti-softlock MinusEmitter + inverted 5C bridge")
+	var tm3: TileMapLayer = alg03.get_node_or_null("RoomTileMap") as TileMapLayer
+	_check(tm3 != null and tm3.get_cell_source_id(Vector2i(23, 8)) != -1, "Alg03_ChambreSignes has intermediate East step (row 8) for <=128px jumps")
+
+	# Vérifie que la courbe sinusoïdale d'Alg02 affleure proprement le sol (y=704) aux deux extrémités
+	var sine_line: Line2D = alg02.get_node_or_null("SurfableSineCurve/CurveChalkLine") as Line2D
+	_check(sine_line != null and sine_line.points.size() > 10 and is_equal_approx(sine_line.points[0].y, 704.0) and is_equal_approx(sine_line.points[sine_line.points.size() - 1].y, 704.0), "Alg02_Couloir sine curve joins floor cleanly at both ends")
 
 	var alg04: ContinuumRoom = loaded_rooms["Alg04_Antichambre"]
 	var alg04_mobs: int = 0
@@ -220,6 +226,9 @@ func _test_superposition_invariant_origin_core() -> void:
 func _test_systemic_5c_bridge_inversion() -> void:
 	print("[8] Systemic 5C Bridge Inversion (Impulsion '-' on inverted '=')")
 	var eq: EqualityBalancePair = (load("res://entities/mechanisms/EqualityBalancePair.tscn") as PackedScene).instantiate() as EqualityBalancePair
+	var pa: AnimatableBody2D = eq.get_node_or_null("PlatformA") as AnimatableBody2D
+	var pb: AnimatableBody2D = eq.get_node_or_null("PlatformB") as AnimatableBody2D
+	_check(pa != null and pb != null and pa.sync_to_physics and pb.sync_to_physics, "EqualityBalancePair AnimatableBody2D platforms have sync_to_physics=true")
 	eq.inverted_mode = true
 	_check(not eq.is_bridge_aligned(), "Inverted 5C bridge starts misaligned (a = -b)")
 	eq.apply_impulse_property(PropertySystem.PropertyType.NEGATE, Vector2.LEFT, null)

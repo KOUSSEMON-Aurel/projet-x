@@ -63,37 +63,37 @@ _data = {
 &"telegraph": SubResource("Animation_y3oxn")
 }
 
-[node name="MobMinus" type="CharacterBody2D" unique_id=2007002463]
+[node name="MobMinus" type="CharacterBody2D" unique_id=969810901]
 z_index = 13
 collision_layer = 4
 collision_mask = 17
 script = ExtResource("1_a3i4y")
 sign_value = -1
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1972870778]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=366685889]
 shape = SubResource("CircleShape2D_ad3u8")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1134382122]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=758063125]
 material = SubResource("CanvasItemMaterial_qunsm")
 scale = Vector2(0.6, 0.6)
 texture = ExtResource("2_73mlx")
 
-[node name="BodyPivot" type="Node2D" parent="." unique_id=2005606198]
+[node name="BodyPivot" type="Node2D" parent="." unique_id=1147425937]
 position = Vector2(0, -10)
 
-[node name="OrbitalRing" type="Sprite2D" parent="BodyPivot" unique_id=2084261531]
+[node name="OrbitalRing" type="Sprite2D" parent="BodyPivot" unique_id=1089579178]
 scale = Vector2(0.24, 0.24)
 texture = ExtResource("3_fi5it")
 
-[node name="GlyphSprite" type="Sprite2D" parent="BodyPivot" unique_id=617414553]
+[node name="GlyphSprite" type="Sprite2D" parent="BodyPivot" unique_id=652219018]
 z_index = 2
 scale = Vector2(0.26, 0.26)
 texture = ExtResource("4_0ypmg")
 
-[node name="TelegraphLine" type="Line2D" parent="." unique_id=1707911132]
+[node name="TelegraphLine" type="Line2D" parent="." unique_id=2120345954]
 visible = false
 width = 2.2
 default_color = Color(0.86, 0.74, 0.49, 0.62)
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=645025023]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=643375516]
 libraries/ = SubResource("AnimationLibrary_tx1rr")

@@ -186,11 +186,12 @@ func _process_telegraph(delta: float) -> void:
 		body_pivot.modulate = Color(1.18, 1.22, 1.28, 1.0)
 	else:
 		body_pivot.modulate = Color(1.06, 0.99, 0.84, 1.0)
-		if is_instance_valid(hero):
-			var aim_vec: Vector2 = ((hero.global_position + Vector2(0.0, -28.0)) - global_position).normalized()
-			telegraph_line.clear_points()
-			telegraph_line.add_point(Vector2.ZERO)
-			telegraph_line.add_point(aim_vec * 360.0)
+	# Seul le Faucheur-Inverseur (−) suit le héros en diagonale ; le Bélier-Somme (+) garde son trait horizontal fixe.
+	if sign_value < 0 and is_instance_valid(hero):
+		var aim_vec: Vector2 = ((hero.global_position + Vector2(0.0, -28.0)) - global_position).normalized()
+		telegraph_line.clear_points()
+		telegraph_line.add_point(Vector2.ZERO)
+		telegraph_line.add_point(aim_vec * 360.0)
 	if _state_timer <= 0.0:
 		telegraph_line.visible = false
 		if sign_value > 0:

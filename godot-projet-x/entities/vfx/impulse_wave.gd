@@ -50,6 +50,11 @@ func _on_body_entered(body: Node) -> void:
 		return
 	if body.is_in_group("enemies") or body.has_method("apply_impulse_property"):
 		_deliver(body)
+		return
+	# Un plateau de balance '=' (AnimatableBody2D) appartient au mécanisme : l'Impulsion agit sur le mécanisme (5C).
+	var mech: Node = _find_mechanism_owner(body)
+	if mech:
+		_deliver(mech)
 	elif body is TileMapLayer or body is StaticBody2D:
 		if juice:
 			juice.spawn_particles(get_parent(), global_position, "gold", -direction, 8)
@@ -64,6 +69,17 @@ func _on_area_entered(area: Area2D) -> void:
 		_deliver(area)
 	elif area.get_parent() and area.get_parent().has_method("apply_impulse_property"):
 		_deliver(area.get_parent())
+
+
+func _find_mechanism_owner(body: Node) -> Node:
+	var cur: Node = body.get_parent() if body else null
+	for _i in range(3):
+		if cur == null:
+			return null
+		if cur.is_in_group("mechanisms") and cur.has_method("apply_impulse_property"):
+			return cur
+		cur = cur.get_parent()
+	return null
 
 
 func _deliver(target: Node) -> void:

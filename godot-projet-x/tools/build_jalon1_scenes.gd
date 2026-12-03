@@ -347,7 +347,8 @@ func _build_equality_balance_scene() -> void:
 		body.position = spec[3]
 		body.collision_layer = 1
 		body.collision_mask = 0
-		body.sync_to_physics = false
+		# Synchronisé au pas physique : zéro micro-décrochage de is_on_floor() / SensorA-B quand la balance bouge
+		body.sync_to_physics = true
 
 		var cs := CollisionShape2D.new()
 		cs.name = "CollisionShape2D"
@@ -1504,8 +1505,12 @@ func _build_room_alg03_chambre_signes() -> void:
 	_paint_wall_column(tm, 25, 0, 5, true)
 
 	# Galerie Est (accès depuis marchepied bas -> émetteur calme '−' + vue directe sur le fulcre '=' inversé)
-	_paint_slab_platform(tm, 20, 24, 9)
-	_paint_slab_platform(tm, 19, 24, 6)
+	# Dalle basse Est (128 px au-dessus du sol, zéro chevauchement avec PlatformB)
+	_paint_slab_platform(tm, 20, 22, 9)
+	# Marchepied intermédiaire côté Est (64 px au-dessus de la dalle basse, 128 px sous la galerie, ciel dégagé !)
+	_paint_slab_platform(tm, 23, 24, 8)
+	# Galerie haute de l'émetteur (col. 19..22, saut fluide depuis le marchepied col. 23..24)
+	_paint_slab_platform(tm, 19, 22, 6)
 	# Galerie haute Ouest (alcôve récompense / raccourci haut atteint en alignant le pont 5C)
 	_paint_slab_platform(tm, 1, 5, 6)
 	# Pilier monolithique central soutenant le fulcre '='

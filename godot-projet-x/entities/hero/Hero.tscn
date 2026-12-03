@@ -23,7 +23,7 @@ point_count = 4
 
 [sub_resource type="Gradient" id="Gradient_q60i5"]
 offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(0.1, 0.14, 0.22, 0.98, 0.92, 0.95, 1, 0.42, 1, 1, 1, 1)
+colors = PackedColorArray(0.1, 0.14, 0.22, 0.98, 0.5, 0.58, 0.74, 0, 1, 1, 1, 1)
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_xpoxh"]
 blend_mode = 1
@@ -1018,7 +1018,7 @@ _data = {
 &"wall_slide": SubResource("Animation_wn8xw")
 }
 
-[node name="Hero" type="CharacterBody2D" unique_id=351997335]
+[node name="Hero" type="CharacterBody2D" unique_id=1360752615]
 z_index = 14
 collision_layer = 2
 collision_mask = 17
@@ -1026,12 +1026,12 @@ floor_max_angle = 0.9075712
 floor_snap_length = 8.0
 script = ExtResource("1_360od")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1389280611]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=775327449]
 position = Vector2(0, -27)
 shape = SubResource("CapsuleShape2D_st58e")
 
-[node name="CapeLine" type="Line2D" parent="." unique_id=929302547]
-z_index = -1
+[node name="CapeLine" type="Line2D" parent="." unique_id=860686412]
+z_index = -3
 width = 10.5
 width_curve = SubResource("Curve_l7gyt")
 gradient = SubResource("Gradient_q60i5")
@@ -1040,7 +1040,7 @@ begin_cap_mode = 2
 end_cap_mode = 2
 antialiased = true
 
-[node name="Epure2C" type="Sprite2D" parent="." unique_id=800381544]
+[node name="Epure2C" type="Sprite2D" parent="." unique_id=229284699]
 visible = false
 z_index = 5
 material = SubResource("CanvasItemMaterial_xpoxh")
@@ -1048,7 +1048,7 @@ position = Vector2(0, -38)
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("2_geusr")
 
-[node name="ParryGuard3A" type="Sprite2D" parent="." unique_id=1804779023]
+[node name="ParryGuard3A" type="Sprite2D" parent="." unique_id=671547482]
 visible = false
 z_index = 6
 material = SubResource("CanvasItemMaterial_d87vl")
@@ -1056,15 +1056,15 @@ position = Vector2(0, -34)
 scale = Vector2(0.36, 0.36)
 texture = ExtResource("3_1kdqi")
 
-[node name="AbsorptionTether" type="Line2D" parent="." unique_id=852448222]
+[node name="AbsorptionTether" type="Line2D" parent="." unique_id=630851072]
 visible = false
 z_index = 8
 width = 3.2
 default_color = Color(0.9, 0.78, 0.5, 0.92)
 
-[node name="RigRoot" type="Node2D" parent="." unique_id=1983576627]
+[node name="RigRoot" type="Node2D" parent="." unique_id=2137988686]
 
-[node name="BodyBackGlow" type="Sprite2D" parent="RigRoot" unique_id=791283765]
+[node name="BodyBackGlow" type="Sprite2D" parent="RigRoot" unique_id=1177812864]
 modulate = Color(0.76, 0.86, 1, 0.34)
 z_index = -2
 material = SubResource("CanvasItemMaterial_ab01m")
@@ -1072,36 +1072,36 @@ position = Vector2(0, -34)
 scale = Vector2(0.56, 0.7)
 texture = ExtResource("4_m10bd")
 
-[node name="Skeleton2D" type="Skeleton2D" parent="RigRoot" unique_id=1754225441]
+[node name="Skeleton2D" type="Skeleton2D" parent="RigRoot" unique_id=1515695231]
 
-[node name="Hip" type="Bone2D" parent="RigRoot/Skeleton2D" unique_id=1855648310]
+[node name="Hip" type="Bone2D" parent="RigRoot/Skeleton2D" unique_id=1316009234]
 position = Vector2(0, -33)
 rest = Transform2D(1, 0, 0, 1, 0, -33)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="Torso" type="Bone2D" parent="RigRoot/Skeleton2D/Hip" unique_id=998364333]
+[node name="Torso" type="Bone2D" parent="RigRoot/Skeleton2D/Hip" unique_id=1388335568]
 position = Vector2(0, -6)
 rest = Transform2D(1, 0, 0, 1, 0, -6)
 auto_calculate_length_and_angle = false
 length = 22.0
 bone_angle = 90.0
 
-[node name="TorsoSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso" unique_id=249118204]
+[node name="TorsoSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso" unique_id=391129577]
 z_index = 2
 position = Vector2(0, -10)
 scale = Vector2(0.095, 0.095)
 texture = ExtResource("5_7dd0l")
 
-[node name="Head" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/Torso" unique_id=2043123844]
+[node name="Head" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/Torso" unique_id=1181590942]
 position = Vector2(0, -24)
 rest = Transform2D(1, 0, 0, 1, 0, -24)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="CoreGlow" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=1201378638]
+[node name="CoreGlow" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=1337190406]
 modulate = Color(0.86, 0.92, 1, 0.32)
 z_index = 2
 material = SubResource("CanvasItemMaterial_ttbni")
@@ -1109,14 +1109,14 @@ position = Vector2(0, -11)
 scale = Vector2(0.2, 0.2)
 texture = ExtResource("4_m10bd")
 
-[node name="HeadSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=429474505]
+[node name="HeadSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=766562788]
 modulate = Color(1.06, 1.08, 1.12, 1)
 z_index = 4
 position = Vector2(0, -11)
 scale = Vector2(0.074, 0.074)
 texture = ExtResource("6_p7ran")
 
-[node name="CoreSymbol" type="Label" parent="RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=4880446]
+[node name="CoreSymbol" type="Label" parent="RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=1528609847]
 z_index = 5
 offset_left = -12.0
 offset_top = -24.0
@@ -1127,132 +1127,132 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ArmBackUpper" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/Torso" unique_id=335603820]
+[node name="ArmBackUpper" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/Torso" unique_id=967495890]
 position = Vector2(-6.5, -18)
 rest = Transform2D(1, 0, 0, 1, -6.5, -18)
 auto_calculate_length_and_angle = false
 length = 14.0
 bone_angle = 90.0
 
-[node name="ArmBackUpperSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper" unique_id=186059853]
+[node name="ArmBackUpperSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper" unique_id=709911455]
 modulate = Color(0.76, 0.8, 0.88, 1)
 position = Vector2(0, 7)
 scale = Vector2(0.078, 0.078)
 texture = ExtResource("8_5tgvo")
 
-[node name="ArmBackLower" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper" unique_id=681304514]
+[node name="ArmBackLower" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper" unique_id=1135920913]
 position = Vector2(0, 14)
 rest = Transform2D(1, 0, 0, 1, 0, 14)
 auto_calculate_length_and_angle = false
 length = 14.0
 bone_angle = 90.0
 
-[node name="ArmBackLowerSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper/ArmBackLower" unique_id=1803901050]
+[node name="ArmBackLowerSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper/ArmBackLower" unique_id=1144460251]
 modulate = Color(0.76, 0.8, 0.88, 1)
 position = Vector2(0, 7)
 scale = Vector2(0.078, 0.078)
 texture = ExtResource("9_01khq")
 
-[node name="ArmFrontUpper" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/Torso" unique_id=1648042648]
+[node name="ArmFrontUpper" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/Torso" unique_id=157728718]
 position = Vector2(6.5, -18)
 rest = Transform2D(1, 0, 0, 1, 6.5, -18)
 auto_calculate_length_and_angle = false
 length = 14.0
 bone_angle = 90.0
 
-[node name="ArmFrontUpperSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper" unique_id=977183123]
+[node name="ArmFrontUpperSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper" unique_id=210192951]
 z_index = 3
 position = Vector2(0, 7)
 scale = Vector2(0.08, 0.08)
 texture = ExtResource("8_5tgvo")
 
-[node name="ArmFrontLower" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper" unique_id=1022203803]
+[node name="ArmFrontLower" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper" unique_id=2117618240]
 position = Vector2(0, 14)
 rest = Transform2D(1, 0, 0, 1, 0, 14)
 auto_calculate_length_and_angle = false
 length = 14.0
 bone_angle = 90.0
 
-[node name="ArmFrontLowerSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower" unique_id=258152867]
+[node name="ArmFrontLowerSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower" unique_id=1594839883]
 z_index = 3
 position = Vector2(0, 7)
 scale = Vector2(0.08, 0.08)
 texture = ExtResource("9_01khq")
 
-[node name="LegBackUpper" type="Bone2D" parent="RigRoot/Skeleton2D/Hip" unique_id=957751122]
+[node name="LegBackUpper" type="Bone2D" parent="RigRoot/Skeleton2D/Hip" unique_id=29080775]
 position = Vector2(-4, 1)
 rest = Transform2D(1, 0, 0, 1, -4, 1)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="LegBackUpperSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/LegBackUpper" unique_id=1003470484]
+[node name="LegBackUpperSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/LegBackUpper" unique_id=1124818085]
 modulate = Color(0.78, 0.82, 0.9, 1)
 z_index = 1
 position = Vector2(0, 8)
 scale = Vector2(0.082, 0.082)
 texture = ExtResource("10_snod3")
 
-[node name="LegBackLower" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/LegBackUpper" unique_id=1772294423]
+[node name="LegBackLower" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/LegBackUpper" unique_id=1781304405]
 position = Vector2(0, 15)
 rest = Transform2D(1, 0, 0, 1, 0, 15)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="LegBackLowerSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/LegBackUpper/LegBackLower" unique_id=1078642979]
+[node name="LegBackLowerSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/LegBackUpper/LegBackLower" unique_id=773086057]
 modulate = Color(0.78, 0.82, 0.9, 1)
 z_index = 1
 position = Vector2(0, 8)
 scale = Vector2(0.082, 0.082)
 texture = ExtResource("11_0d77a")
 
-[node name="LegFrontUpper" type="Bone2D" parent="RigRoot/Skeleton2D/Hip" unique_id=808732074]
+[node name="LegFrontUpper" type="Bone2D" parent="RigRoot/Skeleton2D/Hip" unique_id=1726258138]
 position = Vector2(4, 1)
 rest = Transform2D(1, 0, 0, 1, 4, 1)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="LegFrontUpperSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/LegFrontUpper" unique_id=1812273521]
+[node name="LegFrontUpperSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/LegFrontUpper" unique_id=1144343378]
 z_index = 2
 position = Vector2(0, 8)
 scale = Vector2(0.084, 0.084)
 texture = ExtResource("10_snod3")
 
-[node name="LegFrontLower" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/LegFrontUpper" unique_id=834747256]
+[node name="LegFrontLower" type="Bone2D" parent="RigRoot/Skeleton2D/Hip/LegFrontUpper" unique_id=963398926]
 position = Vector2(0, 15)
 rest = Transform2D(1, 0, 0, 1, 0, 15)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="LegFrontLowerSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower" unique_id=548420842]
+[node name="LegFrontLowerSprite" type="Sprite2D" parent="RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower" unique_id=1743467207]
 z_index = 2
 position = Vector2(0, 8)
 scale = Vector2(0.084, 0.084)
 texture = ExtResource("11_0d77a")
 
-[node name="SlashSmear" type="Sprite2D" parent="RigRoot" unique_id=338417279]
+[node name="SlashSmear" type="Sprite2D" parent="RigRoot" unique_id=1563227444]
 visible = false
 z_index = 6
 position = Vector2(38, -30)
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("12_avvjo")
 
-[node name="AttackArea" type="Area2D" parent="RigRoot" unique_id=1255792660]
+[node name="AttackArea" type="Area2D" parent="RigRoot" unique_id=1182964470]
 position = Vector2(46, -28)
 collision_layer = 0
 collision_mask = 28
 monitoring = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="RigRoot/AttackArea" unique_id=1531530637]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RigRoot/AttackArea" unique_id=720576218]
 shape = SubResource("RectangleShape2D_2h4we")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1760833103]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=2061136776]
 libraries/ = SubResource("AnimationLibrary_px8bh")
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=2067525073]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1052423070]
 position = Vector2(0, -56)
 limit_left = 64
 limit_top = 0

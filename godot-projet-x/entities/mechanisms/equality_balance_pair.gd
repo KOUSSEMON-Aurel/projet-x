@@ -38,6 +38,11 @@ var _pulse_timer: float = 0.0
 @onready var link_b: Line2D = $LinkLineB
 
 
+func _init() -> void:
+	# Groupé dès l'instanciation (même hors arbre) pour que l'Impulsion retrouve toujours le mécanisme propriétaire.
+	add_to_group("mechanisms")
+
+
 func _ready() -> void:
 	add_to_group("mechanisms")
 	plat_a.position = platform_a_base

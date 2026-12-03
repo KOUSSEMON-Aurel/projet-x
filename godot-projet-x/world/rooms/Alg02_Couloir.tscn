@@ -70,7 +70,7 @@ point_count = 41
 _data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.55), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[node name="Alg02_Couloir" type="Node2D" unique_id=1379937132]
+[node name="Alg02_Couloir" type="Node2D" unique_id=122254737]
 script = ExtResource("1_7rt2f")
 room_id = "Alg02_Couloir"
 room_title = "COULOIR D'ÉQUILIBRE"
@@ -82,27 +82,27 @@ auto_combat_focus = true
 has_west_wall = false
 has_east_wall = false
 
-[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1887597589]
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=284441406]
 z_index = -6
 scroll_scale = Vector2(0.14, 0.08)
 
-[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=449693475]
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=1170834498]
 modulate = Color(1.04, 0.98, 0.88, 0.44)
 position = Vector2(-120, -70)
 texture = ExtResource("2_ymc1i")
 centered = false
 
-[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=1518711833]
+[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=2009204377]
 z_index = -4
 scroll_scale = Vector2(0.28, 0.14)
 
-[node name="AlgebraMid" type="Sprite2D" parent="ParallaxMid" unique_id=2086289914]
+[node name="AlgebraMid" type="Sprite2D" parent="ParallaxMid" unique_id=1827406221]
 modulate = Color(1.1, 1.08, 1.06, 0.9)
 position = Vector2(-80, -70)
 texture = ExtResource("3_iar8c")
 centered = false
 
-[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=1705032784]
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=1526923990]
 z_index = -1
 position = Vector2(960, 390)
 amount = 28
@@ -111,36 +111,36 @@ lifetime = 6.5
 preprocess = 3.5
 process_material = SubResource("ParticleProcessMaterial_qqeth")
 
-[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=534864354]
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=1879098463]
 z_index = 2
 scale = Vector2(0.5, 0.5)
 tile_map_data = PackedByteArray("AAAAAAsAAAAAAAAAAAAAAAwAAAABAAEAAAAAAA0AAAABAAEAAAABAAsAAAAAAAAAAAABAAwAAAABAAEAAAABAA0AAAABAAEAAAACAAsAAAABAAAAAAACAAwAAAABAAEAAAACAA0AAAABAAEAAAADAAsAAAAAAAAAAAADAAwAAAABAAEAAAADAA0AAAABAAEAAAAEAAsAAAACAAAAAAAEAAwAAAABAAEAAAAEAA0AAAABAAEAAAAFAAsAAAAAAAAAAAAFAAwAAAABAAEAAAAFAA0AAAABAAEAAAAGAAsAAAABAAAAAAAGAAwAAAABAAEAAAAGAA0AAAABAAEAAAAHAAsAAAAAAAAAAAAHAAwAAAABAAEAAAAHAA0AAAABAAEAAAAIAAsAAAAAAAAAAAAIAAwAAAABAAEAAAAIAA0AAAABAAEAAAAJAAsAAAADAAAAAAAJAAwAAAABAAEAAAAJAA0AAAABAAEAAAAKAAsAAAAAAAAAAAAKAAwAAAABAAEAAAAKAA0AAAABAAEAAAALAAsAAAABAAAAAAALAAwAAAABAAEAAAALAA0AAAABAAEAAAAMAAsAAAAAAAAAAAAMAAwAAAABAAEAAAAMAA0AAAABAAEAAAANAAsAAAACAAAAAAANAAwAAAABAAEAAAANAA0AAAABAAEAAAAOAAsAAAAAAAAAAAAOAAwAAAABAAEAAAAOAA0AAAABAAEAAAAPAAsAAAAAAAAAAAAPAAwAAAABAAEAAAAPAA0AAAABAAEAAAAQAAsAAAAAAAAAAAAQAAwAAAABAAEAAAAQAA0AAAABAAEAAAARAAsAAAABAAAAAAARAAwAAAABAAEAAAARAA0AAAABAAEAAAASAAsAAAAAAAAAAAASAAwAAAABAAEAAAASAA0AAAABAAEAAAATAAsAAAACAAAAAAATAAwAAAABAAEAAAATAA0AAAABAAEAAAAUAAsAAAAAAAAAAAAUAAwAAAABAAEAAAAUAA0AAAABAAEAAAAVAAsAAAABAAAAAAAVAAwAAAABAAEAAAAVAA0AAAABAAEAAAAWAAsAAAAAAAAAAAAWAAwAAAABAAEAAAAWAA0AAAABAAEAAAAXAAsAAAAAAAAAAAAXAAwAAAABAAEAAAAXAA0AAAABAAEAAAAYAAsAAAADAAAAAAAYAAwAAAABAAEAAAAYAA0AAAABAAEAAAAZAAsAAAAAAAAAAAAZAAwAAAABAAEAAAAZAA0AAAABAAEAAAAaAAsAAAABAAAAAAAaAAwAAAABAAEAAAAaAA0AAAABAAEAAAAbAAsAAAAAAAAAAAAbAAwAAAABAAEAAAAbAA0AAAABAAEAAAAcAAsAAAACAAAAAAAcAAwAAAABAAEAAAAcAA0AAAABAAEAAAAdAAsAAAAAAAAAAAAdAAwAAAABAAEAAAAdAA0AAAABAAEAAAAeAAsAAAAAAAAAAAAeAAwAAAABAAEAAAAeAA0AAAABAAEAAAAAAAAAAAACAAEAAAAAAAEAAAACAAEAAAAAAAIAAAACAAEAAAAAAAMAAAADAAEAAAAAAAQAAAACAAEAAAAAAAUAAAACAAEAAAAdAAAAAAAAAAEAAAAdAAEAAAAAAAEAAAAdAAIAAAAAAAEAAAAdAAMAAAABAAMAAAAdAAQAAAAAAAEAAAAdAAUAAAAAAAEAAAAFAAgAAAAAAAIAAAAGAAgAAAABAAIAAAAHAAgAAAADAAIAAAAIAAgAAAACAAIAAAANAAYAAAAAAAIAAAAOAAYAAAABAAIAAAAPAAYAAAADAAIAAAAQAAYAAAACAAIAAAAVAAgAAAAAAAIAAAAWAAgAAAABAAIAAAAXAAgAAAADAAIAAAAYAAgAAAACAAIAAAAGAAkAAAAAAAMAAAAGAAoAAAAAAAMAAAAWAAkAAAAAAAMAAAAWAAoAAAAAAAMAAAA=")
 tile_set = SubResource("TileSet_t7apy")
 
-[node name="SurfableSineCurve" type="Node2D" parent="." unique_id=1380990250]
+[node name="SurfableSineCurve" type="Node2D" parent="." unique_id=1095688363]
 z_index = 4
 
-[node name="CurvePath" type="Path2D" parent="SurfableSineCurve" unique_id=1330703358]
+[node name="CurvePath" type="Path2D" parent="SurfableSineCurve" unique_id=501694021]
 curve = SubResource("Curve2D_f17av")
 
-[node name="CurveBody" type="StaticBody2D" parent="SurfableSineCurve" unique_id=1010243198]
+[node name="CurveBody" type="StaticBody2D" parent="SurfableSineCurve" unique_id=1862979685]
 collision_mask = 0
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableSineCurve/CurveBody" unique_id=757680475]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableSineCurve/CurveBody" unique_id=174422061]
 polygon = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704, 1400, 716, 520, 716)
 
-[node name="CurveFill" type="Polygon2D" parent="SurfableSineCurve" unique_id=1902673237]
+[node name="CurveFill" type="Polygon2D" parent="SurfableSineCurve" unique_id=1969715998]
 color = Color(0.032, 0.042, 0.072, 0.94)
 polygon = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704, 1400, 716, 520, 716)
 
-[node name="CurveGoldUnder" type="Line2D" parent="SurfableSineCurve" unique_id=795475732]
+[node name="CurveGoldUnder" type="Line2D" parent="SurfableSineCurve" unique_id=1422531442]
 position = Vector2(0, 3)
 points = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704)
 width = 6.2
 default_color = Color(0.86, 0.74, 0.49, 0.34)
 joint_mode = 2
 
-[node name="CurveChalkLine" type="Line2D" parent="SurfableSineCurve" unique_id=216486912]
+[node name="CurveChalkLine" type="Line2D" parent="SurfableSineCurve" unique_id=1244389002]
 points = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704)
 width = 4.0
 width_curve = SubResource("Curve_x3hha")
@@ -148,23 +148,23 @@ default_color = Color(1.1, 1.14, 1.2, 1)
 joint_mode = 2
 antialiased = true
 
-[node name="Entities" type="Node2D" parent="." unique_id=1626732803]
+[node name="Entities" type="Node2D" parent="." unique_id=1109037484]
 
-[node name="MobPlusEast" type="CharacterBody2D" parent="Entities" unique_id=69623988 instance=ExtResource("6_1mr2f")]
+[node name="MobPlusEast" type="CharacterBody2D" parent="Entities" unique_id=62132051 instance=ExtResource("6_1mr2f")]
 z_index = 13
 position = Vector2(1260, 648)
 collision_layer = 4
 collision_mask = 17
 script = ExtResource("7_ln60j")
 
-[node name="MobPlusWest" type="CharacterBody2D" parent="Entities" unique_id=2050231876 instance=ExtResource("6_1mr2f")]
+[node name="MobPlusWest" type="CharacterBody2D" parent="Entities" unique_id=1266837705 instance=ExtResource("6_1mr2f")]
 z_index = 13
 position = Vector2(680, 648)
 collision_layer = 4
 collision_mask = 17
 script = ExtResource("7_ln60j")
 
-[node name="MobMinusRanged" type="CharacterBody2D" parent="Entities" unique_id=2007002463 instance=ExtResource("8_y87cw")]
+[node name="MobMinusRanged" type="CharacterBody2D" parent="Entities" unique_id=969810901 instance=ExtResource("8_y87cw")]
 z_index = 13
 position = Vector2(960, 495)
 collision_layer = 4

@@ -72,7 +72,8 @@ func _run_sequence() -> void:
 
 	# 4. 04-alg02-ranged-minus-combat.png (Couloir d'Équilibre : Focus 1C, 2 MobPlus +, 1 MobMinus − tirant orbe parable + 2C)
 	_world._toast_timer = 0.0
-	var r2: ContinuumRoom = _world.load_room_immediate("Alg02_Couloir", Vector2(1140.0, 694.0), -1)
+	# y=646 place le héros juste AU-DESSUS de la crête sinusoïdale locale (y≈655 à x=1140)
+	var r2: ContinuumRoom = _world.load_room_immediate("Alg02_Couloir", Vector2(1140.0, 646.0), -1)
 	_world.camera.position = Vector2(-120.0, -72.0)
 	_world.camera.reset_smoothing()
 	_world.hero.property_system.absorb_property(PropertySystem.PropertyType.NEGATE, 64.0)
@@ -95,7 +96,7 @@ func _run_sequence() -> void:
 
 	# 5. 05-alg03-systemic-5c.png (Chambre des Signes : pont '=' inversé + émetteur calme '−' + Impulsion 3C vers le fulcre)
 	_world._toast_timer = 0.0
-	var r3: ContinuumRoom = _world.load_room_immediate("Alg03_ChambreSignes", Vector2(1180.0, 384.0), -1)
+	var r3: ContinuumRoom = _world.load_room_immediate("Alg03_ChambreSignes", Vector2(1248.0, 384.0), -1)
 	_world.camera.position = Vector2(-340.0, -32.0)
 	_world.camera.reset_smoothing()
 	_world.hero.property_system.set_held_property(PropertySystem.PropertyType.NEGATE)

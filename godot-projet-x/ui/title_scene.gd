@@ -54,17 +54,16 @@ func _ready() -> void:
 		if b == null:
 			continue
 		var base_lbl: String = str(specs[i][1])
+		# Désactive le focus natif pour éviter le double déclenchement (Button + ui_accept dans _process)
+		b.focus_mode = Control.FOCUS_NONE
 		_buttons.append(b)
 		_labels.append(base_lbl)
 		if i == 0 and not _has_save:
 			b.disabled = true
-			b.modulate = Color(0.55, 0.59, 0.68, 0.45)
+			b.modulate = Color.WHITE
+			b.add_theme_color_override("font_disabled_color", Color(0.62, 0.67, 0.78, 0.56))
 		var idx_copy: int = i
 		b.mouse_entered.connect(func() -> void:
-			if not b.disabled:
-				_select_index(idx_copy)
-		)
-		b.focus_entered.connect(func() -> void:
 			if not b.disabled:
 				_select_index(idx_copy)
 		)
@@ -74,9 +73,9 @@ func _ready() -> void:
 
 	var btn_close_ctrl: Button = controls_modal.get_node_or_null("Card/BtnCloseControls") as Button
 	if btn_close_ctrl:
+		btn_close_ctrl.focus_mode = Control.FOCUS_NONE
 		btn_close_ctrl.pressed.connect(func() -> void:
 			controls_modal.visible = false
-			_select_index(_selected_idx)
 		)
 
 	_select_index(0 if _has_save else 1)
@@ -91,9 +90,8 @@ func _process(delta: float) -> void:
 		return
 
 	if controls_modal.visible:
-		if Input.is_action_just_pressed("pause_menu") or Input.is_action_just_pressed("ui_cancel"):
+		if Input.is_action_just_pressed("pause_menu") or Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept"):
 			controls_modal.visible = false
-			_select_index(_selected_idx)
 		return
 
 	if Input.is_action_just_pressed("ui_down") or Input.is_action_just_pressed("move_down"):
@@ -128,14 +126,13 @@ func _select_index(idx: int) -> void:
 		if i == _selected_idx and not b.disabled:
 			b.text = "[  %s  ]" % lbl
 			b.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
-			b.grab_focus()
 		else:
 			b.text = "   %s   " % lbl
-			b.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK if not b.disabled else Color(0.55, 0.59, 0.68, 0.48))
+			b.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK if not b.disabled else Color(0.62, 0.67, 0.78, 0.56))
 
 
 func _activate_option(idx: int) -> void:
-	if _transitioning or idx < 0 or idx >= _buttons.size() or _buttons[idx].disabled:
+	if _transitioning or controls_modal.visible or idx < 0 or idx >= _buttons.size() or _buttons[idx].disabled:
 		return
 	match idx:
 		0:
@@ -149,9 +146,6 @@ func _activate_option(idx: int) -> void:
 		2:
 			audio.play_mechanism_shift()
 			controls_modal.visible = true
-			var btn_close: Button = controls_modal.get_node_or_null("Card/BtnCloseControls") as Button
-			if btn_close:
-				btn_close.grab_focus()
 		3:
 			get_tree().quit(0)
 

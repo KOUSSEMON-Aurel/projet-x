@@ -63,42 +63,42 @@ _data = {
 &"telegraph": SubResource("Animation_mxlwg")
 }
 
-[node name="MobPlus" type="CharacterBody2D" unique_id=69623988]
+[node name="MobPlus" type="CharacterBody2D" unique_id=62132051]
 z_index = 13
 collision_layer = 4
 collision_mask = 17
 script = ExtResource("1_fi344")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1273461228]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=744680510]
 shape = SubResource("CircleShape2D_awqcy")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=7562465]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1075287130]
 material = SubResource("CanvasItemMaterial_3gykt")
 scale = Vector2(0.58, 0.58)
 texture = ExtResource("2_wksx8")
 
-[node name="BodyPivot" type="Node2D" parent="." unique_id=1354790769]
+[node name="BodyPivot" type="Node2D" parent="." unique_id=1627352837]
 position = Vector2(0, -10)
 
-[node name="WingLeft" type="Sprite2D" parent="BodyPivot" unique_id=496974828]
+[node name="WingLeft" type="Sprite2D" parent="BodyPivot" unique_id=1294158569]
 position = Vector2(-4, 0)
 scale = Vector2(-0.24, 0.24)
 texture = ExtResource("3_4cy2p")
 
-[node name="WingRight" type="Sprite2D" parent="BodyPivot" unique_id=1268477721]
+[node name="WingRight" type="Sprite2D" parent="BodyPivot" unique_id=896915339]
 position = Vector2(4, 0)
 scale = Vector2(0.24, 0.24)
 texture = ExtResource("3_4cy2p")
 
-[node name="GlyphSprite" type="Sprite2D" parent="BodyPivot" unique_id=1491320199]
+[node name="GlyphSprite" type="Sprite2D" parent="BodyPivot" unique_id=1610982905]
 z_index = 2
 scale = Vector2(0.25, 0.25)
 texture = ExtResource("4_4o8hs")
 
-[node name="TelegraphLine" type="Line2D" parent="." unique_id=1898200382]
+[node name="TelegraphLine" type="Line2D" parent="." unique_id=361190551]
 visible = false
 width = 2.2
 default_color = Color(0.92, 0.95, 1, 0.68)
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=39711649]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=33030490]
 libraries/ = SubResource("AnimationLibrary_htdvd")

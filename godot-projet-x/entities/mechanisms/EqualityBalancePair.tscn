@@ -25,91 +25,89 @@ size = Vector2(182, 26)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_j5djs"]
 size = Vector2(174, 26)
 
-[node name="EqualityBalancePair" type="Node2D" unique_id=408531945]
+[node name="EqualityBalancePair" type="Node2D" unique_id=367929374]
 z_index = 6
 script = ExtResource("1_vtuop")
 
-[node name="LinkLineA" type="Line2D" parent="." unique_id=921573732]
+[node name="LinkLineA" type="Line2D" parent="." unique_id=2006404405]
 z_index = -1
 width = 2.6
 default_color = Color(0.9, 0.78, 0.5, 0.55)
 joint_mode = 2
 antialiased = true
 
-[node name="LinkLineB" type="Line2D" parent="." unique_id=1370807469]
+[node name="LinkLineB" type="Line2D" parent="." unique_id=1651308444]
 z_index = -1
 width = 2.6
 default_color = Color(0.9, 0.78, 0.5, 0.55)
 joint_mode = 2
 antialiased = true
 
-[node name="FulcrumArea" type="Area2D" parent="." unique_id=1904437984]
+[node name="FulcrumArea" type="Area2D" parent="." unique_id=1123330872]
 collision_layer = 16
 collision_mask = 0
 script = ExtResource("2_hm7bo")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FulcrumArea" unique_id=671208282]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FulcrumArea" unique_id=603514619]
 position = Vector2(0, -24)
 shape = SubResource("CircleShape2D_vu8m0")
 
-[node name="SoftGlow" type="Sprite2D" parent="FulcrumArea" unique_id=1740902765]
+[node name="SoftGlow" type="Sprite2D" parent="FulcrumArea" unique_id=609445963]
 modulate = Color(0.9, 0.78, 0.5, 0.34)
 material = SubResource("CanvasItemMaterial_gab5b")
 position = Vector2(0, -26)
 scale = Vector2(0.75, 0.75)
 texture = ExtResource("3_qsein")
 
-[node name="FulcrumSprite" type="Sprite2D" parent="FulcrumArea" unique_id=1557261703]
+[node name="FulcrumSprite" type="Sprite2D" parent="FulcrumArea" unique_id=1681601719]
 position = Vector2(0, -14)
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("4_252ej")
 
-[node name="InvertSignSprite" type="Sprite2D" parent="FulcrumArea" unique_id=204438223]
+[node name="InvertSignSprite" type="Sprite2D" parent="FulcrumArea" unique_id=507623740]
 visible = false
 position = Vector2(0, -88)
 scale = Vector2(0.14, 0.14)
 texture = ExtResource("5_v1yeq")
 
-[node name="PlatformA" type="AnimatableBody2D" parent="." unique_id=1835961865]
+[node name="PlatformA" type="AnimatableBody2D" parent="." unique_id=464834891]
 position = Vector2(-235, 0)
 collision_mask = 0
-sync_to_physics = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformA" unique_id=1605682819]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformA" unique_id=1708640034]
 shape = SubResource("RectangleShape2D_v1hbg")
 
-[node name="PlatformSprite" type="Sprite2D" parent="PlatformA" unique_id=490232219]
+[node name="PlatformSprite" type="Sprite2D" parent="PlatformA" unique_id=687573308]
 scale = Vector2(0.42, 0.42)
 texture = ExtResource("6_qr36u")
 
-[node name="SensorA" type="Area2D" parent="PlatformA" unique_id=202292118]
+[node name="SensorA" type="Area2D" parent="PlatformA" unique_id=997609480]
 position = Vector2(0, -18)
 collision_layer = 16
 collision_mask = 2
 script = ExtResource("2_hm7bo")
 part_id = "plat_a"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformA/SensorA" unique_id=791250309]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformA/SensorA" unique_id=1520106166]
 shape = SubResource("RectangleShape2D_ars7m")
 
-[node name="PlatformB" type="AnimatableBody2D" parent="." unique_id=1494196439]
+[node name="PlatformB" type="AnimatableBody2D" parent="." unique_id=517327361]
 position = Vector2(235, 0)
 collision_mask = 0
-sync_to_physics = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformB" unique_id=1226322678]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformB" unique_id=1970425484]
 shape = SubResource("RectangleShape2D_2dtyb")
 
-[node name="PlatformSprite" type="Sprite2D" parent="PlatformB" unique_id=1609723543]
+[node name="PlatformSprite" type="Sprite2D" parent="PlatformB" unique_id=473360595]
 scale = Vector2(0.42, 0.42)
 texture = ExtResource("6_qr36u")
 
-[node name="SensorB" type="Area2D" parent="PlatformB" unique_id=1372678966]
+[node name="SensorB" type="Area2D" parent="PlatformB" unique_id=1099308583]
 position = Vector2(0, -18)
 collision_layer = 16
 collision_mask = 2
 script = ExtResource("2_hm7bo")
 part_id = "plat_b"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformB/SensorB" unique_id=963573778]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformB/SensorB" unique_id=1106129108]
 shape = SubResource("RectangleShape2D_j5djs")

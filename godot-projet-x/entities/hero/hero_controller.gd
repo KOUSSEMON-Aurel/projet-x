@@ -113,9 +113,10 @@ func _exit_tree() -> void:
 
 func _init_cape() -> void:
 	_cape_world_pts.resize(CAPE_SEGMENTS)
+	var s: float = absf(global_scale.y)
 	for i in range(CAPE_SEGMENTS):
-		# Au repos, retombe naturellement le long du dos vers les talons (jamais un triangle raide en diagonale)
-		_cape_world_pts[i] = global_position + Vector2(-facing * (4.0 + i * 0.9), -43.0 + i * 3.8)
+		# Au repos, drape souplement derrière l'épaule et la jambe arrière (jamais entre les jambes)
+		_cape_world_pts[i] = global_position + Vector2(-float(facing) * (8.0 + i * 1.45) * s, (-44.0 + i * 3.1) * s)
 
 
 func reset_hero(spawn_pos: Vector2) -> void:
@@ -645,27 +646,27 @@ func _spawn_dash_ghost() -> void:
 
 
 func _update_cape_physics(delta: float) -> void:
-	var anchor: Vector2 = global_position + Vector2(-float(facing) * 5.0, -43.0)
+	var s: float = absf(global_scale.y)
+	var anchor: Vector2 = global_position + Vector2(-float(facing) * 8.0 * s, -44.0 * s)
 	_cape_world_pts[0] = anchor
 	var t: float = Time.get_ticks_msec() * 0.0036
 	var speed_x: float = absf(velocity.x)
-	# Au repos, gravité verticale douce + léger souffle ; en course/dash, vrai ruban calligraphique nerveux !
-	var drag_x: float = -velocity.x * 0.26 - float(facing) * (6.0 + minf(speed_x, 380.0) * 0.14)
-	var grav_y: float = 290.0 if speed_x < 40.0 else 135.0
+	# Au repos, la cape drape derrière l'épaule arrière (jamais entre les jambes) ; en course/dash, vrai ruban nerveux
+	var drag_x: float = (-velocity.x * 0.26 - float(facing) * (28.0 + minf(speed_x, 380.0) * 0.14)) * s
+	var grav_y: float = (260.0 if speed_x < 40.0 else 135.0) * s
+	var seg_len: float = CAPE_SEG_LEN * s
 	for i in range(1, CAPE_SEGMENTS):
 		var prev: Vector2 = _cape_world_pts[i - 1]
 		var cur: Vector2 = _cape_world_pts[i]
 		var ratio: float = float(i) / float(CAPE_SEGMENTS - 1)
-		var sway: float = sin(t - float(i) * 0.55) * (6.5 + speed_x * 0.03) * ratio
-		var target_force := Vector2(drag_x + sway, grav_y - velocity.y * 0.06)
+		var sway: float = sin(t - float(i) * 0.55) * (6.0 + speed_x * 0.03) * ratio * s
+		var target_force := Vector2(drag_x + sway, grav_y - velocity.y * 0.06 * s)
 		cur += target_force * delta
-		# Maintien de la contrainte souple (2 passes de relaxation sur la chaîne)
 		var diff: Vector2 = cur - prev
 		var dist: float = diff.length()
-		if dist > CAPE_SEG_LEN:
-			cur = prev + diff * (CAPE_SEG_LEN / dist)
-		# Ne jamais traverser le sol sous les pieds du héros
-		cur.y = minf(cur.y, global_position.y - 2.0)
+		if dist > seg_len:
+			cur = prev + diff * (seg_len / dist)
+		cur.y = minf(cur.y, global_position.y - 12.0 * s)
 		_cape_world_pts[i] = cur
 
 	cape_line.clear_points()

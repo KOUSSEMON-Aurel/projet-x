@@ -1,8 +1,7 @@
-# Projet X — Revue de Code Consolidée Godot 4 (V1 Jalon 1 + Patch 1.5b)
+# Projet X — Revue de Code Consolidée Godot 4 (V1 Jalon 1 + Patch pré-J2)
 
 - **Moteur** : Godot 4.7.2-stable (Vulkan Forward+ · HDR 2D · Voie A)
-- **Assets** : Décors volumétriques rendus sur GPU NVIDIA Tesla T4 (Colab) + Props sculptés Blender 5.3.0 headless + polices STIX Two Math/Text
-- **Validation** : 67/67 tests CLI headless PASS · 0 appel `_draw()` sur entités/décors · 0 erreur console · 0 fuite ObjectDB/RID · 54-61 FPS live Vulkan
+- **Validation** : 70/70 tests CLI headless PASS · 0 `_draw()` · 0 erreur console · 0 fuite ObjectDB/RID · 53-60 FPS live Vulkan
 
 ## `project.godot`
 
@@ -1519,9 +1518,10 @@ func _exit_tree() -> void:
 
 func _init_cape() -> void:
 	_cape_world_pts.resize(CAPE_SEGMENTS)
+	var s: float = absf(global_scale.y)
 	for i in range(CAPE_SEGMENTS):
-		# Au repos, retombe naturellement le long du dos vers les talons (jamais un triangle raide en diagonale)
-		_cape_world_pts[i] = global_position + Vector2(-facing * (4.0 + i * 0.9), -43.0 + i * 3.8)
+		# Au repos, drape souplement derrière l'épaule et la jambe arrière (jamais entre les jambes)
+		_cape_world_pts[i] = global_position + Vector2(-float(facing) * (8.0 + i * 1.45) * s, (-44.0 + i * 3.1) * s)
 
 
 func reset_hero(spawn_pos: Vector2) -> void:
@@ -2051,27 +2051,27 @@ func _spawn_dash_ghost() -> void:
 
 
 func _update_cape_physics(delta: float) -> void:
-	var anchor: Vector2 = global_position + Vector2(-float(facing) * 5.0, -43.0)
+	var s: float = absf(global_scale.y)
+	var anchor: Vector2 = global_position + Vector2(-float(facing) * 8.0 * s, -44.0 * s)
 	_cape_world_pts[0] = anchor
 	var t: float = Time.get_ticks_msec() * 0.0036
 	var speed_x: float = absf(velocity.x)
-	# Au repos, gravité verticale douce + léger souffle ; en course/dash, vrai ruban calligraphique nerveux !
-	var drag_x: float = -velocity.x * 0.26 - float(facing) * (6.0 + minf(speed_x, 380.0) * 0.14)
-	var grav_y: float = 290.0 if speed_x < 40.0 else 135.0
+	# Au repos, la cape drape derrière l'épaule arrière (jamais entre les jambes) ; en course/dash, vrai ruban nerveux
+	var drag_x: float = (-velocity.x * 0.26 - float(facing) * (28.0 + minf(speed_x, 380.0) * 0.14)) * s
+	var grav_y: float = (260.0 if speed_x < 40.0 else 135.0) * s
+	var seg_len: float = CAPE_SEG_LEN * s
 	for i in range(1, CAPE_SEGMENTS):
 		var prev: Vector2 = _cape_world_pts[i - 1]
 		var cur: Vector2 = _cape_world_pts[i]
 		var ratio: float = float(i) / float(CAPE_SEGMENTS - 1)
-		var sway: float = sin(t - float(i) * 0.55) * (6.5 + speed_x * 0.03) * ratio
-		var target_force := Vector2(drag_x + sway, grav_y - velocity.y * 0.06)
+		var sway: float = sin(t - float(i) * 0.55) * (6.0 + speed_x * 0.03) * ratio * s
+		var target_force := Vector2(drag_x + sway, grav_y - velocity.y * 0.06 * s)
 		cur += target_force * delta
-		# Maintien de la contrainte souple (2 passes de relaxation sur la chaîne)
 		var diff: Vector2 = cur - prev
 		var dist: float = diff.length()
-		if dist > CAPE_SEG_LEN:
-			cur = prev + diff * (CAPE_SEG_LEN / dist)
-		# Ne jamais traverser le sol sous les pieds du héros
-		cur.y = minf(cur.y, global_position.y - 2.0)
+		if dist > seg_len:
+			cur = prev + diff * (seg_len / dist)
+		cur.y = minf(cur.y, global_position.y - 12.0 * s)
 		_cape_world_pts[i] = cur
 
 	cape_line.clear_points()
@@ -2304,11 +2304,12 @@ func _process_telegraph(delta: float) -> void:
 		body_pivot.modulate = Color(1.18, 1.22, 1.28, 1.0)
 	else:
 		body_pivot.modulate = Color(1.06, 0.99, 0.84, 1.0)
-		if is_instance_valid(hero):
-			var aim_vec: Vector2 = ((hero.global_position + Vector2(0.0, -28.0)) - global_position).normalized()
-			telegraph_line.clear_points()
-			telegraph_line.add_point(Vector2.ZERO)
-			telegraph_line.add_point(aim_vec * 360.0)
+	# Seul le Faucheur-Inverseur (−) suit le héros en diagonale ; le Bélier-Somme (+) garde son trait horizontal fixe.
+	if sign_value < 0 and is_instance_valid(hero):
+		var aim_vec: Vector2 = ((hero.global_position + Vector2(0.0, -28.0)) - global_position).normalized()
+		telegraph_line.clear_points()
+		telegraph_line.add_point(Vector2.ZERO)
+		telegraph_line.add_point(aim_vec * 360.0)
 	if _state_timer <= 0.0:
 		telegraph_line.visible = false
 		if sign_value > 0:
@@ -2726,6 +2727,11 @@ func _on_body_entered(body: Node) -> void:
 		return
 	if body.is_in_group("enemies") or body.has_method("apply_impulse_property"):
 		_deliver(body)
+		return
+	# Un plateau de balance '=' (AnimatableBody2D) appartient au mécanisme : l'Impulsion agit sur le mécanisme (5C).
+	var mech: Node = _find_mechanism_owner(body)
+	if mech:
+		_deliver(mech)
 	elif body is TileMapLayer or body is StaticBody2D:
 		if juice:
 			juice.spawn_particles(get_parent(), global_position, "gold", -direction, 8)
@@ -2740,6 +2746,17 @@ func _on_area_entered(area: Area2D) -> void:
 		_deliver(area)
 	elif area.get_parent() and area.get_parent().has_method("apply_impulse_property"):
 		_deliver(area.get_parent())
+
+
+func _find_mechanism_owner(body: Node) -> Node:
+	var cur: Node = body.get_parent() if body else null
+	for _i in range(3):
+		if cur == null:
+			return null
+		if cur.is_in_group("mechanisms") and cur.has_method("apply_impulse_property"):
+			return cur
+		cur = cur.get_parent()
+	return null
 
 
 func _deliver(target: Node) -> void:
@@ -3812,6 +3829,11 @@ var _pulse_timer: float = 0.0
 @onready var invert_badge: Sprite2D = $FulcrumArea/InvertSignSprite
 @onready var link_a: Line2D = $LinkLineA
 @onready var link_b: Line2D = $LinkLineB
+
+
+func _init() -> void:
+	# Groupé dès l'instanciation (même hors arbre) pour que l'Impulsion retrouve toujours le mécanisme propriétaire.
+	add_to_group("mechanisms")
 
 
 func _ready() -> void:
@@ -4941,17 +4963,16 @@ func _ready() -> void:
 		if b == null:
 			continue
 		var base_lbl: String = str(specs[i][1])
+		# Désactive le focus natif pour éviter le double déclenchement (Button + ui_accept dans _process)
+		b.focus_mode = Control.FOCUS_NONE
 		_buttons.append(b)
 		_labels.append(base_lbl)
 		if i == 0 and not _has_save:
 			b.disabled = true
-			b.modulate = Color(0.55, 0.59, 0.68, 0.45)
+			b.modulate = Color.WHITE
+			b.add_theme_color_override("font_disabled_color", Color(0.62, 0.67, 0.78, 0.56))
 		var idx_copy: int = i
 		b.mouse_entered.connect(func() -> void:
-			if not b.disabled:
-				_select_index(idx_copy)
-		)
-		b.focus_entered.connect(func() -> void:
 			if not b.disabled:
 				_select_index(idx_copy)
 		)
@@ -4961,9 +4982,9 @@ func _ready() -> void:
 
 	var btn_close_ctrl: Button = controls_modal.get_node_or_null("Card/BtnCloseControls") as Button
 	if btn_close_ctrl:
+		btn_close_ctrl.focus_mode = Control.FOCUS_NONE
 		btn_close_ctrl.pressed.connect(func() -> void:
 			controls_modal.visible = false
-			_select_index(_selected_idx)
 		)
 
 	_select_index(0 if _has_save else 1)
@@ -4978,9 +4999,8 @@ func _process(delta: float) -> void:
 		return
 
 	if controls_modal.visible:
-		if Input.is_action_just_pressed("pause_menu") or Input.is_action_just_pressed("ui_cancel"):
+		if Input.is_action_just_pressed("pause_menu") or Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept"):
 			controls_modal.visible = false
-			_select_index(_selected_idx)
 		return
 
 	if Input.is_action_just_pressed("ui_down") or Input.is_action_just_pressed("move_down"):
@@ -5015,14 +5035,13 @@ func _select_index(idx: int) -> void:
 		if i == _selected_idx and not b.disabled:
 			b.text = "[  %s  ]" % lbl
 			b.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
-			b.grab_focus()
 		else:
 			b.text = "   %s   " % lbl
-			b.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK if not b.disabled else Color(0.55, 0.59, 0.68, 0.48))
+			b.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK if not b.disabled else Color(0.62, 0.67, 0.78, 0.56))
 
 
 func _activate_option(idx: int) -> void:
-	if _transitioning or idx < 0 or idx >= _buttons.size() or _buttons[idx].disabled:
+	if _transitioning or controls_modal.visible or idx < 0 or idx >= _buttons.size() or _buttons[idx].disabled:
 		return
 	match idx:
 		0:
@@ -5036,9 +5055,6 @@ func _activate_option(idx: int) -> void:
 		2:
 			audio.play_mechanism_shift()
 			controls_modal.visible = true
-			var btn_close: Button = controls_modal.get_node_or_null("Card/BtnCloseControls") as Button
-			if btn_close:
-				btn_close.grab_focus()
 		3:
 			get_tree().quit(0)
 
@@ -5843,7 +5859,8 @@ func _build_equality_balance_scene() -> void:
 		body.position = spec[3]
 		body.collision_layer = 1
 		body.collision_mask = 0
-		body.sync_to_physics = false
+		# Synchronisé au pas physique : zéro micro-décrochage de is_on_floor() / SensorA-B quand la balance bouge
+		body.sync_to_physics = true
 
 		var cs := CollisionShape2D.new()
 		cs.name = "CollisionShape2D"
@@ -7000,8 +7017,12 @@ func _build_room_alg03_chambre_signes() -> void:
 	_paint_wall_column(tm, 25, 0, 5, true)
 
 	# Galerie Est (accès depuis marchepied bas -> émetteur calme '−' + vue directe sur le fulcre '=' inversé)
-	_paint_slab_platform(tm, 20, 24, 9)
-	_paint_slab_platform(tm, 19, 24, 6)
+	# Dalle basse Est (128 px au-dessus du sol, zéro chevauchement avec PlatformB)
+	_paint_slab_platform(tm, 20, 22, 9)
+	# Marchepied intermédiaire côté Est (64 px au-dessus de la dalle basse, 128 px sous la galerie, ciel dégagé !)
+	_paint_slab_platform(tm, 23, 24, 8)
+	# Galerie haute de l'émetteur (col. 19..22, saut fluide depuis le marchepied col. 23..24)
+	_paint_slab_platform(tm, 19, 22, 6)
 	# Galerie haute Ouest (alcôve récompense / raccourci haut atteint en alignant le pont 5C)
 	_paint_slab_platform(tm, 1, 5, 6)
 	# Pilier monolithique central soutenant le fulcre '='
@@ -8333,6 +8354,12 @@ func _test_continuum_bidirectional_voie_libre() -> void:
 		elif n is EqualityBalancePair and (n as EqualityBalancePair).inverted_mode:
 			has_inv_bridge = true
 	_check(has_emitter and has_inv_bridge, "Alg03_ChambreSignes has anti-softlock MinusEmitter + inverted 5C bridge")
+	var tm3: TileMapLayer = alg03.get_node_or_null("RoomTileMap") as TileMapLayer
+	_check(tm3 != null and tm3.get_cell_source_id(Vector2i(23, 8)) != -1, "Alg03_ChambreSignes has intermediate East step (row 8) for <=128px jumps")
+
+	# Vérifie que la courbe sinusoïdale d'Alg02 affleure proprement le sol (y=704) aux deux extrémités
+	var sine_line: Line2D = alg02.get_node_or_null("SurfableSineCurve/CurveChalkLine") as Line2D
+	_check(sine_line != null and sine_line.points.size() > 10 and is_equal_approx(sine_line.points[0].y, 704.0) and is_equal_approx(sine_line.points[sine_line.points.size() - 1].y, 704.0), "Alg02_Couloir sine curve joins floor cleanly at both ends")
 
 	var alg04: ContinuumRoom = loaded_rooms["Alg04_Antichambre"]
 	var alg04_mobs: int = 0
@@ -8384,6 +8411,9 @@ func _test_superposition_invariant_origin_core() -> void:
 func _test_systemic_5c_bridge_inversion() -> void:
 	print("[8] Systemic 5C Bridge Inversion (Impulsion '-' on inverted '=')")
 	var eq: EqualityBalancePair = (load("res://entities/mechanisms/EqualityBalancePair.tscn") as PackedScene).instantiate() as EqualityBalancePair
+	var pa: AnimatableBody2D = eq.get_node_or_null("PlatformA") as AnimatableBody2D
+	var pb: AnimatableBody2D = eq.get_node_or_null("PlatformB") as AnimatableBody2D
+	_check(pa != null and pb != null and pa.sync_to_physics and pb.sync_to_physics, "EqualityBalancePair AnimatableBody2D platforms have sync_to_physics=true")
 	eq.inverted_mode = true
 	_check(not eq.is_bridge_aligned(), "Inverted 5C bridge starts misaligned (a = -b)")
 	eq.apply_impulse_property(PropertySystem.PropertyType.NEGATE, Vector2.LEFT, null)

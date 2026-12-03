@@ -240,13 +240,14 @@ func _build_hero_scene() -> void:
 	var grad := Gradient.new()
 	grad.set_color(0, Color(0.10, 0.14, 0.22, 0.98))
 	grad.add_point(0.55, Color(0.32, 0.39, 0.54, 0.88))
-	grad.set_color(1, Color(0.92, 0.95, 1.0, 0.42))
+	# Pointe de cape fondue à alpha 0 : plus aucune pointe grise visible entre les jambes au repos
+	grad.set_color(1, Color(0.50, 0.58, 0.74, 0.0))
 	cape.gradient = grad
 	cape.joint_mode = Line2D.LINE_JOINT_ROUND
 	cape.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	cape.end_cap_mode = Line2D.LINE_CAP_ROUND
 	cape.antialiased = true
-	cape.z_index = -1
+	cape.z_index = -3
 	root.add_child(cape)
 
 	var epure := Sprite2D.new()
