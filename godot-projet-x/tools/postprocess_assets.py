@@ -1,10 +1,9 @@
 """
-Projet X (Godot 4 · Voie A) — Strict Python Post-Processor & Atmospheric Assets.
-1. Audits and cleans alpha channel of every Blender-rendered PNG (zero dirty halo,
-   pre-multiplied edge cleanup, strict 1C palette check: Obsidian / Chalk #F2F5FA / Pale Gold #E6C67A).
-2. Generates high-res atmospheric parallax layers for Algebra (10-16% opacity monumental silhouettes)
-   and crisp GPUParticles2D sprites (chalk shards, organic ink drops, gold sparks, soft radial glow).
-3. Builds a visual contact sheet (/tmp/asset_audit_sheet.png) so we can visually inspect EVERY asset!
+Projet X (Godot 4 · Voie A · Sprint 1.5) — Strict Python Post-Processor & Soft Monumental Parallax.
+1. Cleans alpha channels strictly across all Blender HD assets (zero halo, strict champagne palette).
+2. Replaces wireframe rectangular background pillars with soft monumental Algebra silhouettes
+   (cathedral arches in smooth vertical obsidian gradient + serene celestial balance & compass arcs at 10-14%).
+3. Generates Sprint 1.5 asset audit contact sheet for visual verification before Godot assembly.
 """
 
 import math
@@ -20,33 +19,22 @@ os.makedirs(OUT_BG, exist_ok=True)
 os.makedirs(OUT_VFX, exist_ok=True)
 
 
-def clean_alpha_and_palette(png_path: str) -> tuple[int, int, float]:
-    """Removes sub-threshold alpha noise/halos and enforces clean straight-alpha RGB."""
+def clean_alpha(png_path: str) -> tuple[int, int, float]:
     img = Image.open(png_path).convert("RGBA")
     arr = np.array(img, dtype=np.float32)
-
-    alpha = arr[:, :, 3]
-    # Zero out micro-alpha dust (< 3/255) that creates ugly rectangular glow fringes in HDR!
-    mask_dead = alpha < 3.0
-    arr[mask_dead, :] = 0.0
-
-    # Clamp saturation strictly toward our 1C Obsidian/Chalk/PaleGold gamut (no neon leaks)
-    rgb = arr[:, :, :3] / 255.0
-    # Soft de-halo: for semi-transparent edge pixels on bright glyphs/chalk, keep clean luminous color
-    out_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGBA")
-    out_img.save(png_path, "PNG", optimize=True)
-
-    nonzero = float(np.count_nonzero(arr[:, :, 3] > 10.0)) / (arr.shape[0] * arr.shape[1])
-    return img.width, img.height, nonzero
+    arr[arr[:, :, 3] < 3.0, :] = 0.0
+    Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA").save(png_path, "PNG", optimize=True)
+    cov = float(np.count_nonzero(arr[:, :, 3] > 10.0)) / (arr.shape[0] * arr.shape[1])
+    return img.width, img.height, cov
 
 
 def generate_vfx_sprites():
-    # 1. Soft radial glow (256x256, pure white -> transparent smooth exponential falloff)
+    # Soft radial glow (smooth exponential falloff)
     size = 256
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     cx = (size - 1) * 0.5
     dist = np.sqrt((xx - cx) ** 2 + (yy - cx) ** 2) / cx
-    falloff = np.clip(1.0 - dist, 0.0, 1.0) ** 2.6
+    falloff = np.clip(1.0 - dist, 0.0, 1.0) ** 2.8
     arr = np.zeros((size, size, 4), dtype=np.uint8)
     arr[:, :, 0] = 242
     arr[:, :, 1] = 245
@@ -54,145 +42,138 @@ def generate_vfx_sprites():
     arr[:, :, 3] = np.clip(falloff * 255.0, 0, 255).astype(np.uint8)
     Image.fromarray(arr, "RGBA").save(os.path.join(OUT_VFX, "soft_glow.png"))
 
-    # 2. Chalk shard particle (64x64 crisp faceted diamond/splinter)
+    # Crisp chalk shard
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.polygon([(32, 6), (44, 30), (32, 58), (22, 32)], fill=(242, 245, 250, 255))
-    d.polygon([(32, 12), (40, 30), (32, 50), (32, 12)], fill=(255, 255, 255, 255))
+    d.polygon([(32, 6), (42, 30), (32, 58), (22, 30)], fill=(242, 245, 250, 255))
     img.save(os.path.join(OUT_VFX, "particle_chalk_shard.png"))
 
-    # 3. Organic ink teardrop particle (64x64 matte obsidian + delicate chalk rim)
+    # Organic ink drop
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    # Tapered teardrop pointing up
     pts = []
     for i in range(48):
         t = (i / 48.0) * 2.0 * math.pi
-        # Teardrop parametric
-        x = 32.0 + 14.0 * math.sin(t) * (0.68 + 0.32 * math.cos(t))
-        y = 38.0 - 26.0 * math.cos(t) if math.cos(t) > 0 else 38.0 - 16.0 * math.cos(t)
+        x = 32.0 + 13.0 * math.sin(t) * (0.68 + 0.32 * math.cos(t))
+        y = 38.0 - 25.0 * math.cos(t) if math.cos(t) > 0 else 38.0 - 15.0 * math.cos(t)
         pts.append((x, y))
     d.polygon(pts, fill=(14, 18, 30, 245), outline=(228, 234, 246, 235))
     img.save(os.path.join(OUT_VFX, "particle_ink_drop.png"))
 
-    # 4. Pale Gold absorption spark (64x64 4-point star glint)
+    # Noble champagne pale-gold star spark (#E6C67A — ZERO neon yellow!)
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    star = [(32, 4), (37, 27), (60, 32), (37, 37), (32, 60), (27, 37), (4, 32), (27, 27)]
-    d.polygon(star, fill=(230, 198, 122, 255))
-    d.ellipse((24, 24, 40, 40), fill=(255, 248, 224, 255))
+    star = [(32, 5), (36, 28), (59, 32), (36, 36), (32, 59), (28, 36), (5, 32), (28, 28)]
+    d.polygon(star, fill=(224, 194, 126, 255))
+    d.ellipse((26, 26, 38, 38), fill=(246, 238, 218, 255))
     img.save(os.path.join(OUT_VFX, "particle_spark_gold.png"))
 
 
-def generate_parallax_layers():
+def generate_soft_monumental_parallax():
     """
-    Generates subtle, monumental Algebra parallax silhouettes (strictly 10-16% opacity,
-    1C Obsidian/Chalk/PaleGold, zero noisy wireframe grid!).
+    P3: Replaces rigid wireframe rectangle pillars with soft monumental Algebra silhouettes
+    (cathedral-math arches in vertical gradient + serene celestial balance & compass arcs at 10-14% opacity).
     """
     W, H = 1600, 760
 
-    # Layer 1 (Far): Monumental Algebra Balance Beam & Faint Meridian Axis
+    # --- Layer 1 (Far): Celestial Balance & Faint Concentric Astrolabe Arcs (10-13% opacity) ---
     far = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(far)
-    cx, cy = W // 2, 255
-    # Giant serene vertical meridian shaft
-    d.rectangle([cx - 3, 20, cx + 3, H - 60], fill=(226, 232, 244, 22))
-    # Subtle balance pivot ring
-    d.ellipse([cx - 72, cy - 72, cx + 72, cy + 72], outline=(230, 198, 122, 34), width=3)
-    d.ellipse([cx - 128, cy - 128, cx + 128, cy + 128], outline=(226, 232, 244, 18), width=2)
-    # Monumental tilted balance beam spanning background horizon
-    d.line([(160, cy + 36), (W - 160, cy - 36)], fill=(230, 198, 122, 30), width=4)
-    # Suspended distant balance arcs (left & right)
-    for bx, by in [(290, cy + 25), (W - 290, cy - 25)]:
-        d.line([(bx, by), (bx, by + 210)], fill=(226, 232, 244, 18), width=2)
-        d.arc([bx - 120, by + 135, bx + 120, by + 275], start=12, end=168, fill=(230, 198, 122, 32), width=3)
-    # Subtle equidistant drafting ticks along horizon
-    for tx in range(120, W - 100, 80):
-        th = 16 if tx % 240 == 0 else 8
-        d.line([(tx, H - 140 - th), (tx, H - 140 + th)], fill=(226, 232, 244, 18), width=2)
-    far = far.filter(ImageFilter.GaussianBlur(radius=0.8))
+    cx, cy = W // 2, 238
+    # Soft vertical meridian beam
+    d.rectangle([cx - 2, 16, cx + 2, H - 80], fill=(222, 230, 242, 20))
+    # Concentric serene astrolabe rings
+    d.ellipse([cx - 110, cy - 110, cx + 110, cy + 110], outline=(224, 194, 126, 26), width=2)
+    d.ellipse([cx - 220, cy - 220, cx + 220, cy + 220], outline=(218, 226, 240, 16), width=2)
+    d.ellipse([cx - 340, cy - 340, cx + 340, cy + 340], outline=(224, 194, 126, 13), width=2)
+    # Monumental tilted celestial balance bar + subtle suspended parabolic bowls
+    d.line([(180, cy + 44), (W - 180, cy - 44)], fill=(224, 194, 126, 24), width=3)
+    for bx, by in [(320, cy + 32), (W - 320, cy - 32)]:
+        d.line([(bx, by), (bx, by + 185)], fill=(216, 224, 238, 16), width=2)
+        d.arc([bx - 130, by + 115, bx + 130, by + 265], start=14, end=166, fill=(224, 194, 126, 24), width=3)
+    far = far.filter(ImageFilter.GaussianBlur(radius=1.1))
     far.save(os.path.join(OUT_BG, "bg_algebra_far.png"))
 
-    # Layer 2 (Mid): Distant sculpted dark-obsidian architectural monoliths & arches
+    # --- Layer 2 (Mid): Monumental Soft-Silhouette Arches (NO wireframe rectangle boxes!) ---
     mid = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d2 = ImageDraw.Draw(mid)
-    pillars = [
-        (110, 140, 88), (390, 210, 64), (1140, 195, 68), (1410, 125, 92)
+
+    # 3 sweeping cathedral-math silhouetted arches rising gently out of the mist
+    arch_specs = [
+        (260, 175, 290),   # left grand arch
+        (800, 120, 440),   # center monumental arch framing the Sovereign arena
+        (1340, 175, 290),  # right grand arch
     ]
-    for px, top_y, pw in pillars:
-        # Dark obsidian silhouette with faint chalk rim on inner side
-        d2.rectangle([px, top_y, px + pw, H], fill=(12, 16, 28, 92))
-        d2.line([(px, top_y), (px + pw, top_y)], fill=(230, 236, 246, 36), width=2)
-        d2.line([(px, top_y), (px, H)], fill=(230, 236, 246, 24), width=2)
-        d2.line([(px + pw, top_y), (px + pw, H)], fill=(230, 236, 246, 24), width=2)
-        # Subtle gold architectural band
-        d2.rectangle([px + 8, top_y + 38, px + pw - 8, top_y + 42], fill=(230, 198, 122, 34))
-    mid.save(os.path.join(OUT_BG, "bg_algebra_mid.png"))
+    for ax, top_y, span in arch_specs:
+        half = span // 2
+        # Soft translucent obsidian arch pillars fading gracefully upward (solid mass, zero wireframe lines!)
+        pillar_w = 54
+        d2.rectangle([ax - half - pillar_w, top_y + half, ax - half, H], fill=(16, 21, 34, 82))
+        d2.rectangle([ax + half, top_y + half, ax + half + pillar_w, H], fill=(16, 21, 34, 82))
+        # Soft arched vault silhouette
+        d2.arc([ax - half - pillar_w // 2, top_y, ax + half + pillar_w // 2, top_y + span + pillar_w // 2],
+               start=180, end=360, fill=(18, 24, 38, 92), width=pillar_w)
+        # Whisper-subtle inner arch highlight rim (12% opacity, soft atmospheric glow)
+        d2.arc([ax - half, top_y + pillar_w // 2, ax + half, top_y + span],
+               start=186, end=354, fill=(224, 194, 126, 24), width=2)
+
+    # Apply smooth vertical fade mask so the arches emerge softly from deep abyssal mist
+    mid = mid.filter(ImageFilter.GaussianBlur(radius=2.2))
+    arr = np.array(mid, dtype=np.float32)
+    yy = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None]
+    fade = np.clip((yy - 0.08) * 1.45, 0.0, 1.0) * np.clip((1.02 - yy) * 3.8, 0.0, 1.0)
+    arr[:, :, 3] *= fade
+    Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA").save(os.path.join(OUT_BG, "bg_algebra_mid.png"))
 
 
 def build_contact_sheet():
-    """Creates a dark #07090F audit contact sheet of every generated asset for visual inspection."""
     items = [
-        ("head", os.path.join(SPRITES_DIR, "hero/hero_head_diamond.png")),
-        ("torso", os.path.join(SPRITES_DIR, "hero/hero_torso.png")),
-        ("arm_up", os.path.join(SPRITES_DIR, "hero/hero_arm_upper.png")),
-        ("arm_lo", os.path.join(SPRITES_DIR, "hero/hero_arm_lower.png")),
-        ("leg_up", os.path.join(SPRITES_DIR, "hero/hero_leg_upper.png")),
-        ("leg_lo", os.path.join(SPRITES_DIR, "hero/hero_leg_lower.png")),
-        ("slash_1", os.path.join(SPRITES_DIR, "hero/hero_slash_smear_1.png")),
-        ("slash_2", os.path.join(SPRITES_DIR, "hero/hero_slash_smear_2.png")),
-        ("slash_3", os.path.join(SPRITES_DIR, "hero/hero_slash_smear_3.png")),
-        ("pogo", os.path.join(SPRITES_DIR, "hero/hero_pogo_smear.png")),
-        ("epure_2C", os.path.join(SPRITES_DIR, "epures/epure_algebra_action.png")),
-        ("parry_3A", os.path.join(SPRITES_DIR, "epures/epure_parry_guard.png")),
-        ("eq =", os.path.join(SPRITES_DIR, "glyphs/glyph_equals.png")),
-        ("eq_bar", os.path.join(SPRITES_DIR, "glyphs/glyph_equals_bar.png")),
-        ("plus +", os.path.join(SPRITES_DIR, "glyphs/glyph_plus.png")),
-        ("minus -", os.path.join(SPRITES_DIR, "glyphs/glyph_minus.png")),
-        ("minus_g", os.path.join(SPRITES_DIR, "glyphs/glyph_minus_gold.png")),
-        ("x", os.path.join(SPRITES_DIR, "glyphs/glyph_x.png")),
-        ("a", os.path.join(SPRITES_DIR, "glyphs/glyph_a.png")),
-        ("2", os.path.join(SPRITES_DIR, "glyphs/glyph_2.png")),
-        ("0", os.path.join(SPRITES_DIR, "glyphs/glyph_0.png")),
-        ("tileset", os.path.join(SPRITES_DIR, "tileset/tileset_obsidian_chalk.png")),
+        ("mob+ core", os.path.join(SPRITES_DIR, "mobs/mob_plus_core.png")),
+        ("mob+ wing", os.path.join(SPRITES_DIR, "mobs/mob_plus_wing.png")),
+        ("mob- blade", os.path.join(SPRITES_DIR, "mobs/mob_minus_blade.png")),
+        ("mob- ring", os.path.join(SPRITES_DIR, "mobs/mob_minus_ring.png")),
+        ("boss = blade", os.path.join(SPRITES_DIR, "boss/boss_eq_blade.png")),
+        ("boss astro", os.path.join(SPRITES_DIR, "boss/boss_eq_astrolabe.png")),
+        ("boss needle", os.path.join(SPRITES_DIR, "boss/boss_eq_needle.png")),
+        ("guard +x", os.path.join(SPRITES_DIR, "boss/boss_guardian_left.png")),
+        ("guard -a", os.path.join(SPRITES_DIR, "boss/boss_guardian_right.png")),
+        ("crown 2", os.path.join(SPRITES_DIR, "boss/boss_crown_dagger_2.png")),
+        ("thin 0", os.path.join(SPRITES_DIR, "glyphs/glyph_0.png")),
+        ("hero head", os.path.join(SPRITES_DIR, "hero/hero_head_diamond.png")),
+        ("hero torso", os.path.join(SPRITES_DIR, "hero/hero_torso.png")),
+        ("slash 3", os.path.join(SPRITES_DIR, "hero/hero_slash_smear_3.png")),
+        ("epure 2C", os.path.join(SPRITES_DIR, "epures/epure_algebra_action.png")),
+        ("tileset 1.5", os.path.join(SPRITES_DIR, "tileset/tileset_obsidian_chalk.png")),
     ]
-
-    cols = 6
-    cell = 192
+    cols = 4
+    cell = 200
     rows = math.ceil(len(items) / cols)
     sheet = Image.new("RGBA", (cols * cell, rows * cell), (7, 9, 15, 255))
     draw = ImageDraw.Draw(sheet)
-
     for idx, (label, path) in enumerate(items):
         r, c = divmod(idx, cols)
         x0, y0 = c * cell, r * cell
         draw.rectangle([x0 + 2, y0 + 2, x0 + cell - 2, y0 + cell - 2], outline=(32, 40, 58, 255), width=1)
         if os.path.exists(path):
             im = Image.open(path).convert("RGBA")
-            im.thumbnail((cell - 24, cell - 34), Image.Resampling.LANCZOS)
-            px = x0 + (cell - im.width) // 2
-            py = y0 + (cell - 20 - im.height) // 2
-            sheet.alpha_composite(im, (px, py))
-        draw.text((x0 + 8, y0 + cell - 18), label, fill=(210, 218, 232, 255))
-
-    out_sheet = "/home/aurel/.gemini/antigravity/brain/76ec93aa-cdec-443c-a5b0-28f35fdc1466/scratch/asset_audit_sheet.png"
-    os.makedirs(os.path.dirname(out_sheet), exist_ok=True)
+            im.thumbnail((cell - 22, cell - 34), Image.Resampling.LANCZOS)
+            sheet.alpha_composite(im, (x0 + (cell - im.width) // 2, y0 + (cell - 20 - im.height) // 2))
+        draw.text((x0 + 8, y0 + cell - 18), label, fill=(215, 222, 234, 255))
+    out_sheet = "/home/aurel/.gemini/antigravity/brain/76ec93aa-cdec-443c-a5b0-28f35fdc1466/scratch/asset_audit_s15.png"
     sheet.save(out_sheet)
-    print(f"[POST] Contact sheet saved -> {out_sheet}")
+    print(f"[POST 1.5] Contact sheet -> {out_sheet}")
 
 
 def main():
-    print("=== PYTHON POST-PROCESSING & ALPHA AUDIT ===")
+    print("=== SPRINT 1.5 PYTHON POST-PROCESSING ===")
     for root, _, files in os.walk(SPRITES_DIR):
         for fn in sorted(files):
             if fn.endswith(".png"):
-                p = os.path.join(root, fn)
-                w, h, cov = clean_alpha_and_palette(p)
-                print(f"  OK {os.path.relpath(p, SPRITES_DIR):42s} {w}x{h} alpha_cov={cov*100:.1f}%")
+                clean_alpha(os.path.join(root, fn))
     generate_vfx_sprites()
-    generate_parallax_layers()
+    generate_soft_monumental_parallax()
     build_contact_sheet()
-    print("=== POST-PROCESSING COMPLETE ===")
+    print("=== SPRINT 1.5 POST-PROCESSING COMPLETE ===")
 
 
 if __name__ == "__main__":

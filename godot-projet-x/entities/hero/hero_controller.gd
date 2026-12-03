@@ -67,10 +67,10 @@ var _epure_timer: float = 0.0
 var _tether_timer: float = 0.0
 var _tether_from_world: Vector2 = Vector2.ZERO
 
-# Cape fluide physique (Line2D en coordonnées globales simulées, zéro rigidité à l'arrêt)
+# Cape fluide physique (Line2D 12 points : retombe souplement au repos, s'étire en ruban en course/dash)
 var _cape_world_pts: PackedVector2Array = PackedVector2Array()
-const CAPE_SEGMENTS: int = 10
-const CAPE_SEG_LEN: float = 6.2
+const CAPE_SEGMENTS: int = 12
+const CAPE_SEG_LEN: float = 4.2
 
 @onready var rig_root: Node2D = $RigRoot
 @onready var skeleton: Skeleton2D = $RigRoot/Skeleton2D
@@ -103,7 +103,8 @@ func _ready() -> void:
 func _init_cape() -> void:
 	_cape_world_pts.resize(CAPE_SEGMENTS)
 	for i in range(CAPE_SEGMENTS):
-		_cape_world_pts[i] = global_position + Vector2(-facing * i * 2.5, -24.0 + i * 4.5)
+		# Au repos, retombe naturellement le long du dos vers les talons (jamais un triangle raide en diagonale)
+		_cape_world_pts[i] = global_position + Vector2(-facing * (4.0 + i * 0.9), -43.0 + i * 3.8)
 
 
 func reset_hero(spawn_pos: Vector2) -> void:
@@ -368,12 +369,13 @@ func _start_attack() -> void:
 				slash_sprite.texture = TEX_SLASH_3
 				slash_sprite.position = Vector2(44.0, -30.0)
 				slash_sprite.rotation = 0.0
-				slash_sprite.scale = Vector2(0.39, 0.39)
+				slash_sprite.scale = Vector2(0.30, 0.30)
 				_play_anim("attack_3", true)
 		_combo_index = (_combo_index + 1) % 3
 
 	slash_sprite.visible = true
-	slash_sprite.modulate = Color(1.18, 1.22, 1.30, 1.0) if not property_system.has_property() else Color(1.22, 1.16, 0.92, 1.0)
+	# P2: Le slash reste TOUJOURS blanc craie pur (zéro jaune fluo) ; l'or champagne s'exprime dans l'épure 2C !
+	slash_sprite.modulate = Color(1.08, 1.10, 1.14, 1.0)
 	attack_area.monitoring = true
 	_trigger_epure_2c_if_charged()
 	if juice and juice.audio:
@@ -556,12 +558,13 @@ func _trigger_epure_2c_if_charged() -> void:
 
 func _on_property_changed(new_prop: PropertySystem.PropertyType) -> void:
 	if new_prop == PropertySystem.PropertyType.NONE:
-		head_sprite.modulate = Color(1.12, 1.15, 1.22, 1.0)
-		core_glow.modulate = Color(0.86, 0.92, 1.0, 0.42)
+		head_sprite.modulate = Color(1.06, 1.08, 1.12, 1.0)
+		core_glow.modulate = Color(0.86, 0.92, 1.0, 0.32)
 		core_symbol_label.text = ""
 	else:
-		head_sprite.modulate = Color(1.25, 1.12, 0.78, 1.0)
-		core_glow.modulate = Color(1.15, 0.96, 0.56, 0.78)
+		# P1: Or pâle champagne équilibré (#E6C67A) — jamais jaune citron fluo
+		head_sprite.modulate = Color(1.04, 0.94, 0.72, 1.0)
+		core_glow.modulate = Color(0.90, 0.78, 0.50, 0.45)
 		core_symbol_label.text = PropertySystem.property_symbol(new_prop)
 
 
@@ -581,20 +584,27 @@ func _spawn_dash_ghost() -> void:
 
 
 func _update_cape_physics(delta: float) -> void:
-	var anchor: Vector2 = global_position + Vector2(-float(facing) * 6.0, -40.0)
+	var anchor: Vector2 = global_position + Vector2(-float(facing) * 5.0, -43.0)
 	_cape_world_pts[0] = anchor
-	var t: float = Time.get_ticks_msec() * 0.004
-	var wind_x: float = -velocity.x * 0.08 - float(facing) * 28.0
+	var t: float = Time.get_ticks_msec() * 0.0036
+	var speed_x: float = absf(velocity.x)
+	# Au repos, gravité verticale douce + léger souffle ; en course/dash, vrai ruban calligraphique nerveux !
+	var drag_x: float = -velocity.x * 0.26 - float(facing) * (6.0 + minf(speed_x, 380.0) * 0.14)
+	var grav_y: float = 290.0 if speed_x < 40.0 else 135.0
 	for i in range(1, CAPE_SEGMENTS):
 		var prev: Vector2 = _cape_world_pts[i - 1]
 		var cur: Vector2 = _cape_world_pts[i]
-		# Doux balancement fluide au repos + traînée cinétique en mouvement (jamais d'aileron raide)
-		var flutter: float = sin(t - float(i) * 0.65) * (10.0 + absf(velocity.x) * 0.04)
-		cur += Vector2(wind_x + flutter, 155.0 - velocity.y * 0.04) * delta
+		var ratio: float = float(i) / float(CAPE_SEGMENTS - 1)
+		var sway: float = sin(t - float(i) * 0.55) * (6.5 + speed_x * 0.03) * ratio
+		var target_force := Vector2(drag_x + sway, grav_y - velocity.y * 0.06)
+		cur += target_force * delta
+		# Maintien de la contrainte souple (2 passes de relaxation sur la chaîne)
 		var diff: Vector2 = cur - prev
 		var dist: float = diff.length()
 		if dist > CAPE_SEG_LEN:
 			cur = prev + diff * (CAPE_SEG_LEN / dist)
+		# Ne jamais traverser le sol sous les pieds du héros
+		cur.y = minf(cur.y, global_position.y - 2.0)
 		_cape_world_pts[i] = cur
 
 	cape_line.clear_points()

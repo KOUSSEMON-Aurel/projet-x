@@ -1,33 +1,51 @@
 """
-Projet X (Godot 4 · Voie A) — Blender 5.3.0 Headless HD Asset Pipeline.
-Generates:
-  1. Hero modular parts (2B calligraphic ink + crisp chalk rim + hollow diamond head)
-  2. Calligraphic attack smear frames (3-hit combo + pogo down) & 2C blueprint epures
-  3. 16-tile beveled obsidian/chalk sculpted tileset (4x4 @ 128x128 -> 512x512)
-  4. Naked giant serif math glyphs from genuine STIX Two Math / Text fonts (ZERO boxes!)
+Projet X (Godot 4 · Voie A · Sprint 1.5) — Blender 5.3.0 Headless HD Asset Pipeline.
+Upgrades from Sprint 1 based on DIRECTIVES_GODOT4_SPRINT1_5_CORRECTIONS:
+  P0: Articulated sculptural anatomy for Mobs & Sovereign Boss (ZERO boxes, ZERO bare WordArt!)
+      - Mob '+' (Le Bélier-Somme): obsidian/chalk cross-sword core + 2 foldable blade wings
+      - Mob '−' (Le Faucheur-Inverseur): sleek obsidian/champagne horizontal scythe + orbital compass ring
+      - Boss '=' Mechanical Heart: tapered sculptural double blades + celestial astrolabe ring + pivot needle
+      - Boss '+x' & '−a' Guardian Arms: asymmetric obsidian/chalk sculptural blade-armatures cradling crisp STIX glyphs
+      - Boss '2' Satellite: sharp geometric spear-crown housing an elegant serif '2'
+  P1: Strict Champagne Pale Gold (#E6C67A / #D4B475, ZERO neon yellow) + slender thin serif '0'
+  P2: High-res anti-aliased Hero parts (512x512 torso/head, 384x384 limbs, smooth collar wisps — NO raised V horns!)
+      + pure chalk-white calligraphic slash smears (ZERO yellow tint on virgin slashes)
+  P3: 1024x1024 Monolithic Obsidian/Chalk Tileset (seamless dark obsidian interiors, zero boxy brick grid,
+      4 varied rhythmic floor tiles, crisp continuous chalk top lip)
 """
 
 import bpy
 import bmesh
 import math
 import os
-from mathutils import Vector, Euler
+from mathutils import Vector
 
 BASE_DIR = "/home/aurel/GAME/godot-projet-x"
 FONT_MATH = os.path.join(BASE_DIR, "assets/fonts/STIXTwoMath-Regular.ttf")
 FONT_BOLD_ITALIC = os.path.join(BASE_DIR, "assets/fonts/STIXTwoText-BoldItalic.ttf")
+FONT_ITALIC = os.path.join(BASE_DIR, "assets/fonts/STIXTwoText-Italic.ttf")
 FONT_REGULAR = os.path.join(BASE_DIR, "assets/fonts/STIXTwoText-Regular.ttf")
 
 OUT_HERO = os.path.join(BASE_DIR, "assets/sprites/hero")
 OUT_EPURES = os.path.join(BASE_DIR, "assets/sprites/epures")
 OUT_TILESET = os.path.join(BASE_DIR, "assets/sprites/tileset")
 OUT_GLYPHS = os.path.join(BASE_DIR, "assets/sprites/glyphs")
+OUT_MOBS = os.path.join(BASE_DIR, "assets/sprites/mobs")
+OUT_BOSS = os.path.join(BASE_DIR, "assets/sprites/boss")
 
-for d in (OUT_HERO, OUT_EPURES, OUT_TILESET, OUT_GLYPHS):
+for d in (OUT_HERO, OUT_EPURES, OUT_TILESET, OUT_GLYPHS, OUT_MOBS, OUT_BOSS):
     os.makedirs(d, exist_ok=True)
 
+# Strict Sprint 1.5 Champagne Palette (linear-safe sRGB values -> zero neon lemon yellow!)
+CHALK_RGB = (0.945, 0.957, 0.980)       # #F2F5FA
+SILVER_RGB = (0.58, 0.64, 0.76)         # cool slate silver
+CHAMPAGNE_RGB = (0.86, 0.74, 0.49)      # #E6C67A / #D8B979 muted noble champagne gold
+CHAMPAGNE_DEEP = (0.52, 0.44, 0.30)     # muted warm bronze-gold bevel
+OBSIDIAN_CORE = (0.022, 0.028, 0.048)   # #07090F rich obsidian ink
+OBSIDIAN_MID = (0.065, 0.082, 0.128)
 
-def reset_scene(res_x=256, res_y=256, ortho_scale=2.0, samples=24):
+
+def reset_scene(res_x=384, res_y=384, ortho_scale=2.0, samples=36):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -38,6 +56,8 @@ def reset_scene(res_x=256, res_y=256, ortho_scale=2.0, samples=24):
     scene.cycles.diffuse_bounces = 1
     scene.cycles.glossy_bounces = 1
     scene.cycles.transparent_max_bounces = 4
+    scene.cycles.pixel_filter_type = "BLACKMAN_HARRIS"
+    scene.cycles.filter_width = 1.65  # Silky anti-aliased edges (zero white stair-stepping!)
     scene.render.resolution_x = res_x
     scene.render.resolution_y = res_y
     scene.render.resolution_percentage = 100
@@ -49,16 +69,14 @@ def reset_scene(res_x=256, res_y=256, ortho_scale=2.0, samples=24):
     scene.view_settings.look = "None"
     scene.view_settings.exposure = 0.0
 
-    # World: pure pitch dark so lighting comes cleanly from our controlled lights/shaders
     world = bpy.data.worlds.new("World")
     scene.world = world
     world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
     if bg:
-        bg.inputs[0].default_value = (0.01, 0.015, 0.025, 1.0)
-        bg.inputs[1].default_value = 0.35
+        bg.inputs[0].default_value = (0.01, 0.014, 0.024, 1.0)
+        bg.inputs[1].default_value = 0.25
 
-    # Orthographic camera looking straight down -Z onto XY plane
     cam_data = bpy.data.cameras.new("OrthoCam")
     cam_data.type = "ORTHO"
     cam_data.ortho_scale = ortho_scale
@@ -69,128 +87,69 @@ def reset_scene(res_x=256, res_y=256, ortho_scale=2.0, samples=24):
     cam_obj.location = (0.0, 0.0, 6.0)
     cam_obj.rotation_euler = (0.0, 0.0, 0.0)
     scene.camera = cam_obj
-
     return scene, cam_obj
 
 
-def add_key_lights(scene, top_energy=3.2, rim_energy=2.0):
-    # Top-front soft key light (sculpts bevels and chalk edges cleanly)
-    ld1 = bpy.data.lights.new("TopKey", type="AREA")
-    ld1.energy = top_energy * 18.0
-    ld1.size = 4.0
-    ld1.color = (0.94, 0.96, 1.0)
-    l1 = bpy.data.objects.new("TopKey", ld1)
-    scene.collection.objects.link(l1)
-    l1.location = (0.6, 2.2, 4.5)
-    l1.rotation_euler = (math.radians(-24), math.radians(8), 0.0)
-
-    # Cool silver-blue rim from below-left for subtle architectural depth
-    ld2 = bpy.data.lights.new("RimLight", type="AREA")
-    ld2.energy = rim_energy * 12.0
-    ld2.size = 3.5
-    ld2.color = (0.65, 0.74, 0.90)
-    l2 = bpy.data.objects.new("RimLight", ld2)
-    scene.collection.objects.link(l2)
-    l2.location = (-2.6, -1.8, 2.5)
-    l2.rotation_euler = (math.radians(32), math.radians(-38), 0.0)
+def render_to(scene, filepath):
+    scene.render.filepath = filepath
+    bpy.ops.render.render(write_still=True)
+    print(f"[BLENDER 1.5] Rendered -> {os.path.relpath(filepath, BASE_DIR)}")
 
 
-def make_emissive_mat(name, color_rgba, strength=1.0):
+def make_emissive_mat(name, rgb, strength=1.0):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = color_rgba
+    em.inputs["Color"].default_value = (rgb[0], rgb[1], rgb[2], 1.0)
     em.inputs["Strength"].default_value = strength
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
     return mat
 
 
-def make_ink_rim_mat(name="InkRimMat", core_rgb=(0.032, 0.042, 0.068), rim_rgb=(0.95, 0.97, 1.0), rim_power=0.48):
-    """
-    Rich matte calligraphic ink body with a crisp, unmistakable chalk Fresnel contour rim.
-    Makes sculpted 3D silhouettes read dramatically at 80px scale against #07090F!
-    """
+def make_ink_rim_mat(name="InkRimMat", core_rgb=OBSIDIAN_CORE, mid_rgb=(0.14, 0.18, 0.28),
+                     rim_rgb=CHALK_RGB, rim_power=0.45):
+    """Smooth anti-aliased matte obsidian body with luminous chalk (or champagne) Fresnel rim."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
-
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = rim_power
-
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.interpolation = "EASE"
-    ramp.color_ramp.elements[0].position = 0.40
+    ramp.color_ramp.elements[0].position = 0.42
     ramp.color_ramp.elements[0].color = (core_rgb[0], core_rgb[1], core_rgb[2], 1.0)
-    el_mid = ramp.color_ramp.elements.new(0.58)
-    el_mid.color = (0.20, 0.25, 0.36, 1.0)
-    ramp.color_ramp.elements[2].position = 0.70
+    el_mid = ramp.color_ramp.elements.new(0.62)
+    el_mid.color = (mid_rgb[0], mid_rgb[1], mid_rgb[2], 1.0)
+    ramp.color_ramp.elements[2].position = 0.76
     ramp.color_ramp.elements[2].color = (rim_rgb[0], rim_rgb[1], rim_rgb[2], 1.0)
-
     em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Strength"].default_value = 1.10
-
+    em.inputs["Strength"].default_value = 1.0
     nt.links.new(lw.outputs["Facing"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
     return mat
 
 
-def make_obsidian_slab_mat(name="ObsidianSlab"):
-    """Sculpted matte obsidian stone with vertical depth gradient."""
+def make_glyph_face_mat(name="GlyphFace", tint=CHALK_RGB, side_tint=(0.24, 0.29, 0.40)):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
-
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Roughness"].default_value = 0.62
-    bsdf.inputs["Specular IOR Level"].default_value = 0.35
-
-    texcoord = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.05
-    ramp.color_ramp.elements[0].color = (0.015, 0.020, 0.036, 1.0)
-    ramp.color_ramp.elements[1].position = 0.95
-    ramp.color_ramp.elements[1].color = (0.085, 0.110, 0.175, 1.0)
-
-    nt.links.new(texcoord.outputs["Generated"], sep.inputs["Vector"])
-    nt.links.new(sep.outputs["Y"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    return mat
-
-
-def make_glyph_face_mat(name="GlyphFace", tint=(0.94, 0.96, 0.99), side_tint=(0.24, 0.29, 0.40)):
-    """
-    Sculpted mathematical glyph shader: bright crisp chalk (or pale gold) front face
-    with subtle cool obsidian depth on extruded bevel edges so glyphs have real tactile weight.
-    """
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    nt = mat.node_tree
-    nt.nodes.clear()
-
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation = "LINEAR"
-    ramp.color_ramp.elements[0].position = 0.35
+    ramp.color_ramp.elements[0].position = 0.32
     ramp.color_ramp.elements[0].color = (side_tint[0], side_tint[1], side_tint[2], 1.0)
-    ramp.color_ramp.elements[1].position = 0.85
+    ramp.color_ramp.elements[1].position = 0.84
     ramp.color_ramp.elements[1].color = (tint[0], tint[1], tint[2], 1.0)
-
     em = nt.nodes.new("ShaderNodeEmission")
     em.inputs["Strength"].default_value = 1.0
-
     nt.links.new(geom.outputs["Normal"], sep.inputs["Vector"])
     nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
@@ -198,28 +157,23 @@ def make_glyph_face_mat(name="GlyphFace", tint=(0.94, 0.96, 0.99), side_tint=(0.
     return mat
 
 
-def make_smear_mat(name="SmearMat", bright_rgb=(0.96, 0.97, 1.0), tail_rgb=(0.35, 0.42, 0.56)):
-    """Transparent-fading calligraphic smear gradient along U (spline length) + sharp outer edge."""
+def make_smear_mat(name="SmearMat", bright_rgb=CHALK_RGB, tail_rgb=(0.30, 0.36, 0.48)):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
-
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     mix_sh = nt.nodes.new("ShaderNodeMixShader")
     transp = nt.nodes.new("ShaderNodeBsdfTransparent")
     em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Strength"].default_value = 1.1
-
+    em.inputs["Strength"].default_value = 1.04
     uv = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-
     col_ramp = nt.nodes.new("ShaderNodeValToRGB")
     col_ramp.color_ramp.elements[0].position = 0.0
     col_ramp.color_ramp.elements[0].color = (tail_rgb[0], tail_rgb[1], tail_rgb[2], 1.0)
-    col_ramp.color_ramp.elements[1].position = 0.72
+    col_ramp.color_ramp.elements[1].position = 0.70
     col_ramp.color_ramp.elements[1].color = (bright_rgb[0], bright_rgb[1], bright_rgb[2], 1.0)
-
     alpha_ramp = nt.nodes.new("ShaderNodeValToRGB")
     alpha_ramp.color_ramp.interpolation = "EASE"
     alpha_ramp.color_ramp.elements[0].position = 0.0
@@ -230,7 +184,6 @@ def make_smear_mat(name="SmearMat", bright_rgb=(0.96, 0.97, 1.0), tail_rgb=(0.35
     alpha_ramp.color_ramp.elements[2].color = (1.0, 1.0, 1.0, 1.0)
     el_tip = alpha_ramp.color_ramp.elements.new(1.0)
     el_tip.color = (0.0, 0.0, 0.0, 1.0)
-
     nt.links.new(uv.outputs["UV"], sep.inputs["Vector"])
     nt.links.new(sep.outputs["X"], col_ramp.inputs["Fac"])
     nt.links.new(sep.outputs["X"], alpha_ramp.inputs["Fac"])
@@ -242,19 +195,17 @@ def make_smear_mat(name="SmearMat", bright_rgb=(0.96, 0.97, 1.0), tail_rgb=(0.35
     return mat
 
 
-def create_tapered_tube(scene, name, points_rad, mat, bevel_res=10, smooth=True, cap_ends=True):
-    """Creates a smooth organic 3D tube along (x, y, z, radius) with rounded spherical caps (no flat cut ends!)."""
+def create_tapered_tube(scene, name, points_rad, mat, bevel_res=12, cap_ends=True):
     pts = list(points_rad)
     if cap_ends and len(pts) >= 2:
-        # Add smooth rounded hemisphere-like dome points at start and end
         x0, y0, z0, r0 = pts[0]
         x1, y1, z1, _ = pts[1]
         dx0, dy0, dz0 = x0 - x1, y0 - y1, z0 - z1
         l0 = max(1e-4, math.sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0))
         ux0, uy0, uz0 = dx0 / l0, dy0 / l0, dz0 / l0
         start_caps = [
-            (x0 + ux0 * r0 * 0.92, y0 + uy0 * r0 * 0.92, z0 + uz0 * r0 * 0.92, 0.002),
-            (x0 + ux0 * r0 * 0.58, y0 + uy0 * r0 * 0.58, z0 + uz0 * r0 * 0.58, r0 * 0.72),
+            (x0 + ux0 * r0 * 0.90, y0 + uy0 * r0 * 0.90, z0 + uz0 * r0 * 0.90, 0.002),
+            (x0 + ux0 * r0 * 0.56, y0 + uy0 * r0 * 0.56, z0 + uz0 * r0 * 0.56, r0 * 0.72),
         ]
         xe, ye, ze, re = pts[-1]
         xp, yp, zp, _ = pts[-2]
@@ -262,8 +213,8 @@ def create_tapered_tube(scene, name, points_rad, mat, bevel_res=10, smooth=True,
         le = max(1e-4, math.sqrt(dxe * dxe + dye * dye + dze * dze))
         uxe, uye, uze = dxe / le, dye / le, dze / le
         end_caps = [
-            (xe + uxe * re * 0.58, ye + uye * re * 0.58, ze + uze * re * 0.58, re * 0.72),
-            (xe + uxe * re * 0.92, ye + uye * re * 0.92, ze + uze * re * 0.92, 0.002),
+            (xe + uxe * re * 0.56, ye + uye * re * 0.56, ze + uze * re * 0.56, re * 0.72),
+            (xe + uxe * re * 0.90, ye + uye * re * 0.90, ze + uze * re * 0.90, 0.002),
         ]
         pts = start_caps + pts + end_caps
 
@@ -272,8 +223,7 @@ def create_tapered_tube(scene, name, points_rad, mat, bevel_res=10, smooth=True,
     curve_data.bevel_depth = 1.0
     curve_data.bevel_resolution = bevel_res
     curve_data.use_fill_caps = True
-    curve_data.resolution_u = 20
-
+    curve_data.resolution_u = 24
     spline = curve_data.splines.new("NURBS")
     spline.points.add(len(pts) - 1)
     for i, (x, y, z, r) in enumerate(pts):
@@ -281,252 +231,456 @@ def create_tapered_tube(scene, name, points_rad, mat, bevel_res=10, smooth=True,
         spline.points[i].radius = r
     spline.use_endpoint_u = True
     spline.order_u = min(4, len(pts))
-
     obj = bpy.data.objects.new(name, curve_data)
     scene.collection.objects.link(obj)
     obj.data.materials.append(mat)
     return obj
 
 
-def render_to(scene, filepath):
-    scene.render.filepath = filepath
-    bpy.ops.render.render(write_still=True)
-    print(f"[BLENDER] Rendered -> {os.path.relpath(filepath, BASE_DIR)}")
+def add_poly_line(scene, name, pts, width, mat, z=0.0, cyclic=False):
+    cd = bpy.data.curves.new(name + "_c", type="CURVE")
+    cd.dimensions = "3D"
+    cd.bevel_depth = width
+    cd.bevel_resolution = 6
+    sp = cd.splines.new("POLY")
+    sp.points.add(len(pts) - 1)
+    for i, (x, y) in enumerate(pts):
+        sp.points[i].co = (x, y, z, 1.0)
+    sp.use_cyclic_u = cyclic
+    ob = bpy.data.objects.new(name, cd)
+    scene.collection.objects.link(ob)
+    ob.data.materials.append(mat)
+    return ob
 
 
-# =============================================================================
-# 1. HERO MODULAR PARTS (2B Calligraphic Silhouette + Crisp Hollow Diamond Head)
-# =============================================================================
-def build_hero_parts():
-    # --- A. Hollow Diamond Head (256x256, centered cleanly, crisp razor-sharp frame) ---
-    scene, _ = reset_scene(256, 256, ortho_scale=1.6, samples=28)
-    chalk_mat = make_emissive_mat("DiamondChalk", (0.95, 0.97, 1.0, 1.0), strength=1.12)
-    void_mat = make_emissive_mat("DiamondVoid", (0.016, 0.022, 0.042, 1.0), strength=1.0)
-    ink_mat = make_ink_rim_mat("NeckInk", rim_power=0.32)
-
-    # Outer diamond vertices (sleek vertical ratio 0.66 width x 1.08 height, crisp thinner border)
-    outer_pts = [(0.0, 0.56), (0.36, 0.04), (0.0, -0.48), (-0.36, 0.04)]
-    inner_pts = [(0.0, 0.42), (0.255, 0.04), (0.0, -0.34), (-0.255, 0.04)]
-
-    # Build faceted diamond ring mesh (outer to inner quad strip)
-    mesh = bpy.data.meshes.new("DiamondFrame")
+def add_beveled_blade_poly(scene, name, pts_2d, thickness, mat, z_center=0.0, edge_mat=None, edge_width=0.015):
+    """Creates a razor-sharp sculpted obsidian/chalk architectural weapon polygon with crisp glowing bevel edge."""
+    mesh = bpy.data.meshes.new(name + "_m")
     bm = bmesh.new()
-    v_out = [bm.verts.new((x, y, 0.08)) for x, y in outer_pts]
-    v_in = [bm.verts.new((x, y, 0.08)) for x, y in inner_pts]
-    for i in range(4):
-        ni = (i + 1) % 4
-        bm.faces.new((v_out[i], v_out[ni], v_in[ni], v_in[i]))
+    vf = [bm.verts.new((x, y, z_center + thickness * 0.5)) for x, y in pts_2d]
+    vb = [bm.verts.new((x, y, z_center - thickness * 0.5)) for x, y in pts_2d]
+    bm.faces.new(vf)
+    bm.faces.new(list(reversed(vb)))
+    n = len(pts_2d)
+    for i in range(n):
+        ni = (i + 1) % n
+        bm.faces.new((vf[i], vb[i], vb[ni], vf[ni]))
     bm.to_mesh(mesh)
     bm.free()
-    frame_obj = bpy.data.objects.new("DiamondFrame", mesh)
-    scene.collection.objects.link(frame_obj)
-    frame_obj.data.materials.append(chalk_mat)
+    obj = bpy.data.objects.new(name, mesh)
+    scene.collection.objects.link(obj)
+    obj.data.materials.append(mat)
+    if edge_mat is not None:
+        add_poly_line(scene, name + "_edge", pts_2d, edge_width, edge_mat, z=z_center + thickness * 0.5 + 0.01, cyclic=True)
+    return obj
 
-    # Pure deep obsidian hollow interior plane slightly behind
-    mesh_void = bpy.data.meshes.new("DiamondCore")
+
+def add_stix_glyph_mesh(scene, name, ch, font_path, target_size, loc, mat, extrude=0.07, bevel=0.012):
+    font_curve = bpy.data.curves.new(type="FONT", name=name + "_fc")
+    font_curve.body = ch
+    font_curve.font = bpy.data.fonts.load(font_path)
+    font_curve.size = 1.6
+    font_curve.extrude = extrude
+    font_curve.bevel_depth = bevel
+    font_curve.bevel_resolution = 4
+    font_curve.align_x = "CENTER"
+    font_curve.align_y = "CENTER"
+    obj = bpy.data.objects.new(name, font_curve)
+    scene.collection.objects.link(obj)
+    obj.data.materials.append(mat)
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    obj = bpy.context.active_object
+    deps = bpy.context.evaluated_depsgraph_get()
+    eval_obj = obj.evaluated_get(deps)
+    coords = [eval_obj.matrix_world @ Vector(b) for b in eval_obj.bound_box]
+    cx = (min(c.x for c in coords) + max(c.x for c in coords)) * 0.5
+    cy = (min(c.y for c in coords) + max(c.y for c in coords)) * 0.5
+    w = max(0.001, max(c.x for c in coords) - min(c.x for c in coords))
+    h = max(0.001, max(c.y for c in coords) - min(c.y for c in coords))
+    sf = target_size / max(w, h)
+    obj.scale = (sf, sf, 1.0)
+    obj.location = (loc[0] - cx * sf, loc[1] - cy * sf, loc[2])
+    obj.rotation_euler = (math.radians(-4.0), math.radians(3.0), 0.0)
+    return obj
+
+
+# =============================================================================
+# P0.1 — MOBS ARTICULÉS (Le Bélier-Somme '+' & Le Faucheur-Inverseur '−')
+# =============================================================================
+def build_articulated_mobs():
+    # --- MOB '+' : LE BÉLIER-SOMME (Core vertical cross-sword + 2 foldable lateral wing-blades) ---
+    # 1) Core Vertical Blade + Glowing Hollow Heart
+    scene, _ = reset_scene(384, 384, ortho_scale=2.2, samples=36)
+    mat_obs = make_ink_rim_mat("MobPlusObs", OBSIDIAN_CORE, (0.12, 0.16, 0.24), CHALK_RGB, 0.42)
+    mat_chalk = make_emissive_mat("MobPlusChalk", CHALK_RGB, 1.04)
+    mat_void = make_emissive_mat("MobPlusVoid", (0.015, 0.020, 0.036), 1.0)
+
+    # Sharp vertical cathedral-sword pillar (pointed top & bottom tips — sleek predatory cross-blade!)
+    vert_blade = [
+        (0.0, 0.92), (0.16, 0.54), (0.14, 0.16), (0.20, 0.0),
+        (0.14, -0.16), (0.15, -0.56), (0.0, -0.92),
+        (-0.15, -0.56), (-0.14, -0.16), (-0.20, 0.0), (-0.14, 0.16), (-0.16, 0.54)
+    ]
+    add_beveled_blade_poly(scene, "VertBlade", vert_blade, 0.12, mat_obs, 0.0, mat_chalk, 0.016)
+    # Fine luminous center spine + sharp inner diamond eye core
+    add_poly_line(scene, "Spine", [(0.0, 0.78), (0.0, -0.78)], 0.012, mat_chalk, z=0.09)
+    eye_out = [(0.0, 0.24), (0.15, 0.0), (0.0, -0.24), (-0.15, 0.0)]
+    eye_in = [(0.0, 0.14), (0.08, 0.0), (0.0, -0.14), (-0.08, 0.0)]
+    add_beveled_blade_poly(scene, "EyeOut", eye_out, 0.04, mat_chalk, 0.11)
+    add_beveled_blade_poly(scene, "EyeIn", eye_in, 0.04, mat_void, 0.15)
+    render_to(scene, os.path.join(OUT_MOBS, "mob_plus_core.png"))
+
+    # 2) Lateral Articulated Blade-Wing (points Right from origin (0,0); flipped X for Left wing!)
+    scene, _ = reset_scene(384, 384, ortho_scale=2.2, samples=36)
+    mat_obs = make_ink_rim_mat("MobWingObs", OBSIDIAN_CORE, (0.12, 0.16, 0.24), CHALK_RGB, 0.42)
+    mat_chalk = make_emissive_mat("MobWingChalk", CHALK_RGB, 1.04)
+    wing_pts = [
+        (-0.04, 0.14), (0.36, 0.16), (0.86, 0.02), (0.94, -0.02),
+        (0.62, -0.15), (0.28, -0.12), (-0.04, -0.12)
+    ]
+    add_beveled_blade_poly(scene, "WingBlade", wing_pts, 0.10, mat_obs, 0.0, mat_chalk, 0.015)
+    # Swept calligraphic claw barb underneath
+    barb_pts = [(0.24, -0.10), (0.54, -0.24), (0.42, -0.08)]
+    add_beveled_blade_poly(scene, "WingBarb", barb_pts, 0.06, mat_obs, -0.02, mat_chalk, 0.010)
+    add_poly_line(scene, "WingEdge", [(0.04, 0.02), (0.86, 0.0)], 0.011, mat_chalk, z=0.08)
+    render_to(scene, os.path.join(OUT_MOBS, "mob_plus_wing.png"))
+
+    # --- MOB '−' : LE FAUCHEUR-INVERSEUR (Sleek Obsidian/Champagne Scythe + Orbital Ring) ---
+    # 1) Sleek Raptor Horizontal Scythe Blade (NOT a chunky yellow rectangle!)
+    scene, _ = reset_scene(384, 384, ortho_scale=2.2, samples=36)
+    mat_obs = make_ink_rim_mat("MobMinusObs", OBSIDIAN_CORE, (0.13, 0.14, 0.18), CHAMPAGNE_RGB, 0.46)
+    mat_gold = make_emissive_mat("MobMinusGold", CHAMPAGNE_RGB, 1.02)
+    mat_chalk = make_emissive_mat("MobMinusChalk", CHALK_RGB, 1.02)
+    scythe_pts = [
+        (-0.94, 0.02), (-0.52, 0.16), (0.0, 0.12), (0.52, 0.16), (0.94, 0.02),
+        (0.66, -0.10), (0.0, -0.14), (-0.66, -0.10)
+    ]
+    add_beveled_blade_poly(scene, "ScytheBody", scythe_pts, 0.10, mat_obs, 0.0, mat_gold, 0.015)
+    # Razor-thin champagne honed cutting edge along the centerline
+    add_poly_line(scene, "ScytheEdge", [(-0.88, 0.02), (0.0, 0.04), (0.88, 0.02)], 0.014, mat_gold, z=0.09)
+    # Slender eye slit at center
+    slit = [(-0.16, 0.0), (0.0, 0.06), (0.16, 0.0), (0.0, -0.06)]
+    add_beveled_blade_poly(scene, "ScytheCore", slit, 0.04, mat_chalk, 0.11)
+    render_to(scene, os.path.join(OUT_MOBS, "mob_minus_blade.png"))
+
+    # 2) Delicate Orbital Compass Ring (rotates continuously around Le Faucheur)
+    scene, _ = reset_scene(384, 384, ortho_scale=2.2, samples=36)
+    mat_gold = make_emissive_mat("OrbGold", CHAMPAGNE_RGB, 0.96)
+    mat_silver = make_emissive_mat("OrbSilver", SILVER_RGB, 0.85)
+    arc_top = [(math.cos(math.radians(a)) * 0.72, math.sin(math.radians(a)) * 0.72) for a in range(18, 163, 4)]
+    arc_bot = [(math.cos(math.radians(a)) * 0.72, math.sin(math.radians(a)) * 0.72) for a in range(198, 343, 4)]
+    add_poly_line(scene, "OrbTop", arc_top, 0.012, mat_gold)
+    add_poly_line(scene, "OrbBot", arc_bot, 0.012, mat_gold)
+    inner_ring = [(math.cos(math.radians(a)) * 0.56, math.sin(math.radians(a)) * 0.56) for a in range(0, 360, 8)]
+    add_poly_line(scene, "OrbIn", inner_ring, 0.006, mat_silver, cyclic=True)
+    for deg in (90, 270):
+        a = math.radians(deg)
+        add_poly_line(scene, f"OrbTick_{deg}", [
+            (math.cos(a) * 0.52, math.sin(a) * 0.52),
+            (math.cos(a) * 0.84, math.sin(a) * 0.84),
+        ], 0.011, mat_gold)
+    render_to(scene, os.path.join(OUT_MOBS, "mob_minus_ring.png"))
+
+
+# =============================================================================
+# P0.2 — BOSS TITAN « L'ÉQUATION SOUVERAINE » (4 Sculptural Articulated Entities)
+# =============================================================================
+def build_sovereign_titan_boss():
+    # --- 1. Sculpted Tapered '=' Ceremonial Blade-Bar (512x160 — razor lance ends, obsidian core + chalk/gold edges!) ---
+    scene, _ = reset_scene(512, 160, ortho_scale=3.4, samples=36)
+    mat_obs = make_ink_rim_mat("EqBladeObs", OBSIDIAN_CORE, (0.14, 0.18, 0.28), CHALK_RGB, 0.42)
+    mat_chalk = make_emissive_mat("EqBladeChalk", CHALK_RGB, 1.05)
+    mat_gold = make_emissive_mat("EqBladeGold", CHAMPAGNE_RGB, 0.98)
+
+    blade_pts = [
+        (-1.60, 0.0), (-1.30, 0.16), (1.30, 0.16), (1.60, 0.0),
+        (1.30, -0.16), (-1.30, -0.16)
+    ]
+    add_beveled_blade_poly(scene, "EqLance", blade_pts, 0.12, mat_obs, 0.0, mat_chalk, 0.018)
+    # Bright chalk upper ridge & delicate champagne center blood-groove
+    add_poly_line(scene, "EqTopLip", [(-1.52, 0.02), (-1.26, 0.12), (1.26, 0.12), (1.52, 0.02)], 0.018, mat_chalk, z=0.09)
+    add_poly_line(scene, "EqGoldGroove", [(-1.12, 0.0), (1.12, 0.0)], 0.013, mat_gold, z=0.10)
+    # Center keystone diamond notch
+    key_d = [(0.0, 0.12), (0.10, 0.0), (0.0, -0.12), (-0.10, 0.0)]
+    add_beveled_blade_poly(scene, "EqKey", key_d, 0.05, mat_chalk, 0.12)
+    render_to(scene, os.path.join(OUT_BOSS, "boss_eq_blade.png"))
+
+    # --- 2. Celestial Mechanical Astrolabe Ring (512x512 — surrounds the central '=' pivot!) ---
+    scene, _ = reset_scene(512, 512, ortho_scale=3.2, samples=36)
+    mat_chalk = make_emissive_mat("AstroChalk", (0.85, 0.89, 0.96), 0.90)
+    mat_gold = make_emissive_mat("AstroGold", CHAMPAGNE_RGB, 0.94)
+    mat_silver = make_emissive_mat("AstroSilver", (0.36, 0.42, 0.54), 0.82)
+
+    outer_r = [(math.cos(math.radians(a)) * 1.38, math.sin(math.radians(a)) * 1.38) for a in range(0, 360, 4)]
+    mid_r1 = [(math.cos(math.radians(a)) * 1.16, math.sin(math.radians(a)) * 1.16) for a in range(16, 165, 4)]
+    mid_r2 = [(math.cos(math.radians(a)) * 1.16, math.sin(math.radians(a)) * 1.16) for a in range(196, 345, 4)]
+    inner_r = [(math.cos(math.radians(a)) * 0.92, math.sin(math.radians(a)) * 0.92) for a in range(0, 360, 6)]
+    add_poly_line(scene, "AstroOut", outer_r, 0.011, mat_silver, cyclic=True)
+    add_poly_line(scene, "AstroMid1", mid_r1, 0.016, mat_gold)
+    add_poly_line(scene, "AstroMid2", mid_r2, 0.016, mat_gold)
+    add_poly_line(scene, "AstroIn", inner_r, 0.008, mat_chalk, cyclic=True)
+
+    # Celestial compass ticks around circumference (every 30 deg)
+    for deg in range(0, 360, 30):
+        a = math.radians(deg)
+        major = (deg % 90 == 0)
+        r0 = 1.04 if major else 1.26
+        r1 = 1.48 if major else 1.38
+        add_poly_line(scene, f"Tick_{deg}", [
+            (math.cos(a) * r0, math.sin(a) * r0),
+            (math.cos(a) * r1, math.sin(a) * r1),
+        ], 0.014 if major else 0.008, mat_gold if major else mat_chalk)
+    render_to(scene, os.path.join(OUT_BOSS, "boss_eq_astrolabe.png"))
+
+    # --- 3. Weighted Fulcrum Pivot Needle (256x512 — physically swings with equilibrium tilt!) ---
+    scene, _ = reset_scene(256, 512, ortho_scale=3.0, samples=36)
+    mat_obs = make_ink_rim_mat("NeedleObs", OBSIDIAN_CORE, (0.12, 0.16, 0.24), CHAMPAGNE_RGB, 0.44)
+    mat_gold = make_emissive_mat("NeedleGold", CHAMPAGNE_RGB, 1.0)
+    mat_chalk = make_emissive_mat("NeedleChalk", CHALK_RGB, 1.02)
+
+    needle_pts = [
+        (0.0, 1.32), (0.09, 0.35), (0.14, 0.0), (0.09, -0.35),
+        (0.0, -1.32), (-0.09, -0.35), (-0.14, 0.0), (-0.09, 0.35)
+    ]
+    add_beveled_blade_poly(scene, "FulcrumNeedle", needle_pts, 0.08, mat_obs, 0.0, mat_gold, 0.014)
+    hub = [(0.0, 0.18), (0.18, 0.0), (0.0, -0.18), (-0.18, 0.0)]
+    add_beveled_blade_poly(scene, "FulcrumHub", hub, 0.06, mat_chalk, 0.08)
+    render_to(scene, os.path.join(OUT_BOSS, "boss_eq_needle.png"))
+
+    # --- 4. Left Guardian Armature (Sculptural Asymmetric Ink & Chalk Wings cradling '+x' — ZERO BOX!) ---
+    scene, _ = reset_scene(512, 512, ortho_scale=3.0, samples=36)
+    mat_obs = make_ink_rim_mat("GuardLObs", OBSIDIAN_CORE, (0.12, 0.16, 0.26), CHALK_RGB, 0.42)
+    mat_chalk = make_emissive_mat("GuardLChalk", CHALK_RGB, 1.03)
+    mat_gold = make_emissive_mat("GuardLGold", CHAMPAGNE_RGB, 0.96)
+
+    # Sweeping upper dark-ink pauldron blade curving over the left shoulder (Hollow Knight Radiance / Alan Becker wing)
+    pauldron_top = [
+        (-1.32, 0.92), (-0.52, 0.96), (0.48, 0.62), (0.98, 0.28),
+        (0.42, 0.46), (-0.38, 0.62), (-0.98, 0.48), (-1.18, 0.08)
+    ]
+    add_beveled_blade_poly(scene, "GuardLTopWing", pauldron_top, 0.10, mat_obs, -0.05, mat_chalk, 0.016)
+    # Sweeping lower dagger-crescent under-arm pointing down for Slam impact!
+    pauldron_bot = [
+        (-1.14, -0.12), (-0.86, -0.68), (-0.22, -1.16), (0.28, -0.82),
+        (-0.34, -0.74), (-0.72, -0.44), (-0.88, -0.06)
+    ]
+    add_beveled_blade_poly(scene, "GuardLBotClaw", pauldron_bot, 0.10, mat_obs, -0.05, mat_chalk, 0.015)
+    # Floating calligraphic accent spine / compass brace behind glyph (open, never closed box!)
+    arc_brace = [(math.cos(math.radians(a)) * 1.12 - 0.1, math.sin(math.radians(a)) * 1.12) for a in range(118, 242, 6)]
+    add_poly_line(scene, "GuardLArc", arc_brace, 0.014, mat_gold, z=-0.02)
+    # Ink trailing filaments off the outer wingtip
+    create_tapered_tube(scene, "GuardLWisp1", [
+        (-1.16, 0.68, -0.08, 0.055), (-1.34, 0.40, -0.08, 0.032), (-1.42, 0.08, -0.08, 0.008)
+    ], mat_obs)
+    render_to(scene, os.path.join(OUT_BOSS, "boss_guardian_left.png"))
+
+    # --- 5. Right Guardian Armature (Asymmetric Champagne-Edged Obsidian Blades cradling '−a' — ZERO BOX!) ---
+    scene, _ = reset_scene(512, 512, ortho_scale=3.0, samples=36)
+    mat_obs = make_ink_rim_mat("GuardRObs", OBSIDIAN_CORE, (0.14, 0.15, 0.20), CHAMPAGNE_RGB, 0.45)
+    mat_gold = make_emissive_mat("GuardRGold", CHAMPAGNE_RGB, 1.00)
+    mat_chalk = make_emissive_mat("GuardRChalk", CHALK_RGB, 0.98)
+
+    # Sweeping asymmetric upper scythe-wing curving right
+    r_top = [
+        (1.32, 0.92), (0.52, 0.96), (-0.48, 0.62), (-0.98, 0.28),
+        (-0.42, 0.46), (0.38, 0.62), (0.98, 0.48), (1.18, 0.08)
+    ]
+    add_beveled_blade_poly(scene, "GuardRTopWing", r_top, 0.10, mat_obs, -0.05, mat_gold, 0.016)
+    r_bot = [
+        (1.14, -0.12), (0.86, -0.68), (0.22, -1.16), (-0.28, -0.82),
+        (0.34, -0.74), (0.72, -0.44), (0.88, -0.06)
+    ]
+    add_beveled_blade_poly(scene, "GuardRBotClaw", r_bot, 0.10, mat_obs, -0.05, mat_gold, 0.015)
+    arc_r = [(math.cos(math.radians(a)) * 1.12 + 0.1, math.sin(math.radians(a)) * 1.12) for a in range(-62, 62, 6)]
+    add_poly_line(scene, "GuardRArc", arc_r, 0.014, mat_chalk, z=-0.02)
+    create_tapered_tube(scene, "GuardRWisp1", [
+        (1.16, 0.68, -0.08, 0.055), (1.34, 0.40, -0.08, 0.032), (1.42, 0.08, -0.08, 0.008)
+    ], mat_obs)
+    render_to(scene, os.path.join(OUT_BOSS, "boss_guardian_right.png"))
+
+    # --- 6. Satellite Crown-Dagger '2' (512x512 — razor geometric spear-crown housing a noble serif '2'!) ---
+    scene, _ = reset_scene(512, 512, ortho_scale=2.6, samples=36)
+    mat_obs = make_ink_rim_mat("CrownObs", OBSIDIAN_CORE, (0.14, 0.16, 0.24), CHAMPAGNE_RGB, 0.44)
+    mat_gold = make_emissive_mat("CrownGold", CHAMPAGNE_RGB, 1.00)
+    mat_chalk = make_emissive_mat("CrownChalk", CHALK_RGB, 1.04)
+
+    # Outer split spear-crown wings (open at top, sharp dagger tip pointing down!)
+    spear_l = [(-0.78, 0.56), (-0.42, 0.18), (-0.16, -0.58), (-0.03, -1.12), (-0.28, -0.32), (-0.64, 0.12)]
+    spear_r = [(0.78, 0.56), (0.42, 0.18), (0.16, -0.58), (0.03, -1.12), (0.28, -0.32), (0.64, 0.12)]
+    add_beveled_blade_poly(scene, "CrownWingL", spear_l, 0.08, mat_obs, -0.04, mat_gold, 0.014)
+    add_beveled_blade_poly(scene, "CrownWingR", spear_r, 0.08, mat_obs, -0.04, mat_gold, 0.014)
+    # Central downward lancet crest
+    lancet = [(0.0, 0.96), (0.14, 0.58), (0.0, 0.42), (-0.14, 0.58)]
+    add_beveled_blade_poly(scene, "CrownCrest", lancet, 0.06, mat_obs, -0.02, mat_chalk, 0.012)
+    # Noble slender serif '2' set cleanly inside the open crown halo
+    mat_two = make_glyph_face_mat("MatCrownTwo", tint=CHALK_RGB, side_tint=CHAMPAGNE_DEEP)
+    add_stix_glyph_mesh(scene, "CrownGlyph2", "2", FONT_REGULAR, 0.72, (0.0, 0.04, 0.08), mat_two, extrude=0.05, bevel=0.009)
+    render_to(scene, os.path.join(OUT_BOSS, "boss_crown_dagger_2.png"))
+
+
+# =============================================================================
+# P1 — RECALIBRATED CHAMPAGNE GLYPHS & SLENDER SERIF '0' FOR ANNIHILATION
+# =============================================================================
+def build_calibrated_glyphs():
+    glyph_specs = [
+        ("glyph_plus.png", "+", FONT_MATH, CHALK_RGB, (0.24, 0.30, 0.44), 0.07, 0.012, 1.32),
+        ("glyph_minus.png", "\u2212", FONT_MATH, CHALK_RGB, (0.24, 0.30, 0.44), 0.07, 0.012, 1.32),
+        ("glyph_minus_gold.png", "\u2212", FONT_MATH, CHAMPAGNE_RGB, CHAMPAGNE_DEEP, 0.07, 0.012, 1.32),
+        ("glyph_x.png", "x", FONT_BOLD_ITALIC, CHALK_RGB, (0.24, 0.30, 0.44), 0.07, 0.012, 1.36),
+        ("glyph_a.png", "a", FONT_BOLD_ITALIC, CHAMPAGNE_RGB, CHAMPAGNE_DEEP, 0.07, 0.012, 1.36),
+        ("glyph_equals.png", "=", FONT_MATH, CHALK_RGB, (0.24, 0.30, 0.44), 0.07, 0.012, 1.32),
+        ("glyph_2.png", "2", FONT_REGULAR, CHAMPAGNE_RGB, CHAMPAGNE_DEEP, 0.06, 0.010, 1.30),
+    ]
+    for fname, ch, font_path, tint, side_tint, ext, bev, tsize in glyph_specs:
+        scene, _ = reset_scene(384, 384, ortho_scale=1.9, samples=32)
+        mat = make_glyph_face_mat(f"Mat_{fname}", tint=tint, side_tint=side_tint)
+        add_stix_glyph_mesh(scene, f"G_{fname}", ch, font_path, tsize, (0.0, 0.0, 0.0), mat, extrude=ext, bevel=bev)
+        render_to(scene, os.path.join(OUT_GLYPHS, fname))
+
+    # --- Slender Mathematical Serif '0' (Pure chalk white face + subtle champagne hairline rim — ZERO chunky yellow donut!) ---
+    scene, _ = reset_scene(512, 512, ortho_scale=2.1, samples=40)
+    mat_zero = make_glyph_face_mat("MatThinZero", tint=CHALK_RGB, side_tint=CHAMPAGNE_RGB)
+    add_stix_glyph_mesh(scene, "ThinZero", "0", FONT_REGULAR, 1.44, (0.0, 0.0, 0.0), mat_zero, extrude=0.05, bevel=0.014)
+    # Fine concentric champagne hairline ring framing the zero's shockwave axis
+    ring_0 = [(math.cos(math.radians(a)) * 0.90, math.sin(math.radians(a)) * 0.90) for a in range(0, 360, 6)]
+    add_poly_line(scene, "ZeroRing", ring_0, 0.008, make_emissive_mat("ZeroGoldRing", CHAMPAGNE_RGB, 0.92), z=-0.04, cyclic=True)
+    render_to(scene, os.path.join(OUT_GLYPHS, "glyph_0.png"))
+
+
+# =============================================================================
+# P2 — HERO HIGH-RES ANTI-ALIASED KIT (No Raised V-Horns! Sleek Draped Collar!)
+# =============================================================================
+def build_hero_v15():
+    # 1. Head Diamond (512x512 ultra-crisp, razor-thin facet border, pure hollow obsidian void)
+    scene, _ = reset_scene(512, 512, ortho_scale=1.6, samples=44)
+    chalk_mat = make_emissive_mat("HeroHeadChalk", CHALK_RGB, 1.08)
+    void_mat = make_emissive_mat("HeroHeadVoid", (0.016, 0.021, 0.038), 1.0)
+    outer_pts = [(0.0, 0.56), (0.35, 0.04), (0.0, -0.48), (-0.35, 0.04)]
+    inner_pts = [(0.0, 0.43), (0.255, 0.04), (0.0, -0.35), (-0.255, 0.04)]
+
+    mesh = bpy.data.meshes.new("DiamondFrame")
+    bm = bmesh.new()
+    vo = [bm.verts.new((x, y, 0.08)) for x, y in outer_pts]
+    vi = [bm.verts.new((x, y, 0.08)) for x, y in inner_pts]
+    for i in range(4):
+        ni = (i + 1) % 4
+        bm.faces.new((vo[i], vo[ni], vi[ni], vi[i]))
+    bm.to_mesh(mesh)
+    bm.free()
+    fobj = bpy.data.objects.new("DiamondFrame", mesh)
+    scene.collection.objects.link(fobj)
+    fobj.data.materials.append(chalk_mat)
+
+    mesh_v = bpy.data.meshes.new("DiamondCore")
     bm2 = bmesh.new()
-    vi2 = [bm2.verts.new((x, y, 0.02)) for x, y in inner_pts]
-    bm2.faces.new(vi2)
-    bm2.to_mesh(mesh_void)
+    bm2.faces.new([bm2.verts.new((x, y, 0.02)) for x, y in inner_pts])
+    bm2.to_mesh(mesh_v)
     bm2.free()
-    void_obj = bpy.data.objects.new("DiamondCore", mesh_void)
-    scene.collection.objects.link(void_obj)
-    void_obj.data.materials.append(void_mat)
+    vobj = bpy.data.objects.new("DiamondCore", mesh_v)
+    scene.collection.objects.link(vobj)
+    vobj.data.materials.append(void_mat)
 
-    # Delicate inner highlight facet (gives sculptural jewel sharpness like reference 2B)
-    inner_hi = [(0.0, 0.31), (0.175, 0.04), (0.0, -0.23), (-0.175, 0.04)]
-    hi_curve = bpy.data.curves.new("InnerFacet", type="CURVE")
-    hi_curve.dimensions = "3D"
-    hi_curve.bevel_depth = 0.009
-    sp = hi_curve.splines.new("POLY")
-    sp.points.add(len(inner_hi) - 1)
-    for i, (x, y) in enumerate(inner_hi):
-        sp.points[i].co = (x, y, 0.10, 1.0)
-    sp.use_cyclic_u = True
-    hi_obj = bpy.data.objects.new("InnerFacet", hi_curve)
-    scene.collection.objects.link(hi_obj)
-    hi_obj.data.materials.append(make_emissive_mat("InnerFacetMat", (0.72, 0.78, 0.90, 1.0), 0.75))
-
-    # Subtle calligraphic ink wisps drifting off bottom neck point
-    create_tapered_tube(scene, "NeckWispL", [
-        (-0.04, -0.44, -0.05, 0.032),
-        (-0.14, -0.52, -0.05, 0.024),
-        (-0.26, -0.56, -0.05, 0.008),
-    ], ink_mat)
-    create_tapered_tube(scene, "NeckWispR", [
-        (0.05, -0.45, -0.05, 0.028),
-        (0.16, -0.53, -0.05, 0.018),
-        (0.24, -0.51, -0.05, 0.006),
-    ], ink_mat)
+    inner_hi = [(0.0, 0.34), (0.19, 0.04), (0.0, -0.26), (-0.19, 0.04)]
+    add_poly_line(scene, "InnerFacet", inner_hi, 0.008, make_emissive_mat("InHi", (0.68, 0.74, 0.86), 0.72), z=0.10, cyclic=True)
     render_to(scene, os.path.join(OUT_HERO, "hero_head_diamond.png"))
 
-    # --- B. Torso (256x256, athletic fluid ink torso + curling shoulder ink tendrils from 2B ref) ---
-    scene, _ = reset_scene(256, 256, ortho_scale=1.9, samples=28)
-    ink_mat = make_ink_rim_mat("HeroTorsoInk", core_rgb=(0.028, 0.036, 0.060), rim_rgb=(0.95, 0.97, 1.0), rim_power=0.48)
-
-    # Central sculpted spine/chest/waist silhouette
+    # 2. Torso (512x512 — sleek athletic fencer torso + draped downward ink cloak collar, ZERO upward V horns!)
+    scene, _ = reset_scene(512, 512, ortho_scale=1.9, samples=44)
+    ink_mat = make_ink_rim_mat("HeroTorso15", (0.028, 0.036, 0.062), (0.18, 0.22, 0.32), CHALK_RGB, 0.44)
     create_tapered_tube(scene, "TorsoCore", [
-        (0.0, -0.52, 0.0, 0.16),
-        (0.01, -0.22, 0.0, 0.19),
-        (0.0, 0.08, 0.0, 0.28),
-        (0.0, 0.34, 0.0, 0.31),
-        (0.0, 0.50, 0.0, 0.14),
-    ], ink_mat, bevel_res=10)
-
-    # Sculpted shoulder caps
+        (0.0, -0.50, 0.0, 0.16),
+        (0.01, -0.20, 0.0, 0.185),
+        (0.0, 0.10, 0.0, 0.27),
+        (0.0, 0.34, 0.0, 0.29),
+        (0.0, 0.48, 0.0, 0.13),
+    ], ink_mat)
+    # Sleek rounded draped shoulders sloping DOWNWARD (never pointing up like arms!)
     create_tapered_tube(scene, "ShoulderL", [
-        (-0.08, 0.36, 0.02, 0.17),
-        (-0.28, 0.32, 0.02, 0.15),
-        (-0.36, 0.16, 0.0, 0.09),
-    ], ink_mat, bevel_res=8)
+        (-0.08, 0.36, 0.02, 0.16), (-0.28, 0.30, 0.02, 0.14), (-0.36, 0.12, 0.0, 0.08)
+    ], ink_mat)
     create_tapered_tube(scene, "ShoulderR", [
-        (0.08, 0.36, 0.02, 0.17),
-        (0.28, 0.32, 0.02, 0.15),
-        (0.36, 0.16, 0.0, 0.09),
-    ], ink_mat, bevel_res=8)
-
-    # Iconic curling calligraphy shoulder ink tendrils (direct homage to 2B reference)
-    create_tapered_tube(scene, "TendrilL1", [
-        (-0.24, 0.36, -0.04, 0.075),
-        (-0.44, 0.50, -0.04, 0.052),
-        (-0.56, 0.66, -0.04, 0.026),
-        (-0.46, 0.78, -0.04, 0.008),
+        (0.08, 0.36, 0.02, 0.16), (0.28, 0.30, 0.02, 0.14), (0.36, 0.12, 0.0, 0.08)
     ], ink_mat)
-    create_tapered_tube(scene, "TendrilL2", [
-        (-0.30, 0.24, -0.06, 0.050),
-        (-0.52, 0.26, -0.06, 0.032),
-        (-0.64, 0.38, -0.06, 0.010),
+    # Subtle downward-draping calligraphic cloak tails at waist
+    create_tapered_tube(scene, "WaistTailL", [
+        (-0.14, -0.34, -0.03, 0.055), (-0.26, -0.54, -0.03, 0.034), (-0.30, -0.72, -0.03, 0.008)
     ], ink_mat)
-    create_tapered_tube(scene, "TendrilR1", [
-        (0.24, 0.36, -0.04, 0.068),
-        (0.45, 0.48, -0.04, 0.044),
-        (0.55, 0.62, -0.04, 0.014),
-    ], ink_mat)
-    # Waist ink ribbons
-    create_tapered_tube(scene, "WaistWispL", [
-        (-0.14, -0.34, -0.03, 0.055),
-        (-0.28, -0.50, -0.03, 0.036),
-        (-0.34, -0.66, -0.03, 0.010),
-    ], ink_mat)
-    create_tapered_tube(scene, "WaistWispR", [
-        (0.14, -0.36, -0.03, 0.052),
-        (0.26, -0.54, -0.03, 0.032),
-        (0.32, -0.68, -0.03, 0.009),
+    create_tapered_tube(scene, "WaistTailR", [
+        (0.14, -0.34, -0.03, 0.050), (0.24, -0.54, -0.03, 0.030), (0.27, -0.70, -0.03, 0.008)
     ], ink_mat)
     render_to(scene, os.path.join(OUT_HERO, "hero_torso.png"))
 
-    # --- C. Upper Arm (192x192, origin at top y=+0.52, pointing down) ---
-    scene, _ = reset_scene(192, 192, ortho_scale=1.5, samples=24)
-    ink_mat = make_ink_rim_mat("ArmUpInk", rim_power=0.35)
-    create_tapered_tube(scene, "UpperArm", [
-        (0.0, 0.44, 0.0, 0.145),
-        (0.03, 0.12, 0.0, 0.115),
-        (0.01, -0.24, 0.0, 0.095),
-        (0.0, -0.46, 0.0, 0.082),
-    ], ink_mat, bevel_res=8)
-    create_tapered_tube(scene, "ArmWisp", [
-        (-0.08, 0.24, -0.03, 0.045),
-        (-0.20, 0.06, -0.03, 0.025),
-        (-0.18, -0.14, -0.03, 0.008),
-    ], ink_mat)
-    render_to(scene, os.path.join(OUT_HERO, "hero_arm_upper.png"))
+    # 3. High-Res Anti-Aliased Limbs (384x384, smooth 4x supersampled!)
+    limb_specs = [
+        ("hero_arm_upper.png", 1.5, [(0.0, 0.44, 0.0, 0.14), (0.02, 0.10, 0.0, 0.11), (0.0, -0.24, 0.0, 0.092), (0.0, -0.45, 0.0, 0.080)], []),
+        ("hero_arm_lower.png", 1.5, [(0.0, 0.45, 0.0, 0.092), (0.01, 0.12, 0.0, 0.082), (0.0, -0.22, 0.0, 0.068), (0.0, -0.48, 0.0, 0.024)], [
+            [(0.03, -0.32, 0.02, 0.028), (0.12, -0.46, 0.02, 0.018), (0.13, -0.56, 0.02, 0.006)],
+            [(-0.03, -0.32, 0.02, 0.028), (-0.09, -0.47, 0.02, 0.018), (-0.08, -0.57, 0.02, 0.006)],
+        ]),
+        ("hero_leg_upper.png", 1.6, [(0.0, 0.50, 0.0, 0.165), (0.03, 0.14, 0.0, 0.14), (0.01, -0.22, 0.0, 0.108), (0.0, -0.50, 0.0, 0.090)], []),
+        ("hero_leg_lower.png", 1.6, [(0.0, 0.50, 0.0, 0.102), (-0.02, 0.16, 0.0, 0.090), (-0.01, -0.18, 0.0, 0.066), (0.03, -0.44, 0.0, 0.044), (0.10, -0.58, 0.0, 0.016)], []),
+    ]
+    for fn, oscale, main_pts, extras in limb_specs:
+        scene, _ = reset_scene(384, 384, ortho_scale=oscale, samples=40)
+        ink_mat = make_ink_rim_mat("LimbInk_" + fn, (0.028, 0.036, 0.062), (0.18, 0.22, 0.32), CHALK_RGB, 0.44)
+        create_tapered_tube(scene, "Main_" + fn, main_pts, ink_mat)
+        for idx, epts in enumerate(extras):
+            create_tapered_tube(scene, f"Extra_{fn}_{idx}", epts, ink_mat)
+        render_to(scene, os.path.join(OUT_HERO, fn))
 
-    # --- D. Lower Arm + Calligraphic Claw/Ink Hand (192x192) ---
-    scene, _ = reset_scene(192, 192, ortho_scale=1.5, samples=24)
-    ink_mat = make_ink_rim_mat("ArmLoInk", rim_power=0.36)
-    create_tapered_tube(scene, "Forearm", [
-        (0.0, 0.46, 0.0, 0.095),
-        (0.02, 0.14, 0.0, 0.085),
-        (0.01, -0.16, 0.0, 0.068),
-        (0.0, -0.34, 0.0, 0.082),
-        (0.02, -0.52, 0.0, 0.024),
-    ], ink_mat, bevel_res=8)
-    # Expressive slender ink fingers
-    create_tapered_tube(scene, "Finger1", [
-        (0.04, -0.32, 0.02, 0.032),
-        (0.14, -0.44, 0.02, 0.022),
-        (0.16, -0.56, 0.02, 0.008),
-    ], ink_mat)
-    create_tapered_tube(scene, "Finger2", [
-        (-0.04, -0.32, 0.02, 0.032),
-        (-0.11, -0.46, 0.02, 0.020),
-        (-0.09, -0.58, 0.02, 0.008),
-    ], ink_mat)
-    render_to(scene, os.path.join(OUT_HERO, "hero_arm_lower.png"))
+    # 4. Pure Chalk-White Slash Smear 3 (remove neon yellow accent -> crisp pure chalk + subtle muted champagne glint!)
+    scene, _ = reset_scene(512, 512, ortho_scale=2.8, samples=32)
+    m_main = make_smear_mat("Smear3Pure", CHALK_RGB, (0.36, 0.43, 0.56))
+    m_sub = make_smear_mat("Smear3Sub", (0.82, 0.86, 0.94), (0.18, 0.22, 0.32))
+    _build_smear_mesh(scene, "Slash3Main", 1.28, 0.58, -112, 90, 72, m_main, skew_y=0.84)
+    _build_smear_mesh(scene, "Slash3Sub", 1.02, 0.90, -120, 76, 56, m_sub, skew_y=0.80)
+    render_to(scene, os.path.join(OUT_HERO, "hero_slash_smear_3.png"))
 
-    # --- E. Upper Leg (192x192) ---
-    scene, _ = reset_scene(192, 192, ortho_scale=1.6, samples=24)
-    ink_mat = make_ink_rim_mat("LegUpInk", rim_power=0.35)
-    create_tapered_tube(scene, "Thigh", [
-        (0.0, 0.50, 0.0, 0.17),
-        (0.04, 0.16, 0.0, 0.145),
-        (0.02, -0.22, 0.0, 0.11),
-        (0.0, -0.52, 0.0, 0.092),
-    ], ink_mat, bevel_res=8)
-    create_tapered_tube(scene, "KneeWisp", [
-        (-0.08, -0.16, -0.03, 0.048),
-        (-0.20, -0.36, -0.03, 0.028),
-        (-0.24, -0.54, -0.03, 0.008),
-    ], ink_mat)
-    render_to(scene, os.path.join(OUT_HERO, "hero_leg_upper.png"))
-
-    # --- F. Lower Leg + Tapered Agile Ink Foot (192x192) ---
-    scene, _ = reset_scene(192, 192, ortho_scale=1.6, samples=24)
-    ink_mat = make_ink_rim_mat("LegLoInk", rim_power=0.36)
-    create_tapered_tube(scene, "Shin", [
-        (0.0, 0.52, 0.0, 0.105),
-        (-0.03, 0.18, 0.0, 0.095),
-        (-0.02, -0.18, 0.0, 0.068),
-        (0.02, -0.44, 0.0, 0.048),
-        (0.10, -0.58, 0.0, 0.016),
-    ], ink_mat, bevel_res=8)
-    create_tapered_tube(scene, "AnkleWisp", [
-        (-0.05, -0.14, -0.03, 0.038),
-        (-0.16, -0.34, -0.03, 0.020),
-        (-0.22, -0.48, -0.03, 0.007),
-    ], ink_mat)
-    render_to(scene, os.path.join(OUT_HERO, "hero_leg_lower.png"))
+    # 5. Recalibrated Champagne Epure 2C (strict #E6C67A champagne, zero neon!)
+    scene, _ = reset_scene(512, 512, ortho_scale=2.6, samples=36)
+    chalk_thin = make_emissive_mat("Ep15Chalk", CHALK_RGB, 1.0)
+    gold_thin = make_emissive_mat("Ep15Gold", CHAMPAGNE_RGB, 0.96)
+    add_poly_line(scene, "BrL", [(-0.70, 0.68), (-0.92, 0.68), (-0.92, -0.68), (-0.70, -0.68)], 0.016, chalk_thin)
+    add_poly_line(scene, "BrR", [(0.70, 0.68), (0.92, 0.68), (0.92, -0.68), (0.70, -0.68)], 0.016, chalk_thin)
+    arc1 = [(math.cos(math.radians(a)) * 1.08, math.sin(math.radians(a)) * 1.08) for a in range(25, 156, 4)]
+    arc2 = [(math.cos(math.radians(a)) * 1.08, math.sin(math.radians(a)) * 1.08) for a in range(-155, -24, 4)]
+    add_poly_line(scene, "ArcT", arc1, 0.008, gold_thin)
+    add_poly_line(scene, "ArcB", arc2, 0.008, gold_thin)
+    add_poly_line(scene, "ChL", [(-1.16, 0.0), (-0.96, 0.0)], 0.010, gold_thin)
+    add_poly_line(scene, "ChR", [(0.96, 0.0), (1.16, 0.0)], 0.010, gold_thin)
+    for deg in (45, 90, 135, -45, -90, -135):
+        a = math.radians(deg)
+        add_poly_line(scene, f"ETk_{deg}", [
+            (math.cos(a) * 1.02, math.sin(a) * 1.02),
+            (math.cos(a) * 1.14, math.sin(a) * 1.14),
+        ], 0.007, chalk_thin)
+    render_to(scene, os.path.join(OUT_EPURES, "epure_algebra_action.png"))
 
 
-# =============================================================================
-# 2. CALLIGRAPHIC ATTACK SMEAR FRAMES & 2C BLUEPRINT EPURES
-# =============================================================================
-def build_smear_mesh(scene, name, radius_outer, radius_inner, angle_start_deg, angle_end_deg,
-                     segments, mat, skew_y=1.0, notch_amp=0.0):
-    """Builds a razor-sharp sculpted calligraphic crescent smear with clean UV for alpha/color fade."""
+def _build_smear_mesh(scene, name, r_out, r_in, a0_deg, a1_deg, segs, mat, skew_y=1.0):
     mesh = bpy.data.meshes.new(name + "_mesh")
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
-
-    a0 = math.radians(angle_start_deg)
-    a1 = math.radians(angle_end_deg)
-
-    verts_out = []
-    verts_in = []
-    for i in range(segments + 1):
-        t = i / segments
+    a0, a1 = math.radians(a0_deg), math.radians(a1_deg)
+    vo_list, vi_list = [], []
+    for i in range(segs + 1):
+        t = i / segs
         ang = a0 + (a1 - a0) * t
-        # Taper cleanly at both ends, widest around t=0.68 (kinetic whip!)
-        thick_env = math.sin(math.pi * (t ** 0.78))
-        r_out = radius_outer * (0.94 + 0.08 * math.sin(t * math.pi))
-        notch = notch_amp * math.sin(t * 27.0) * (1.0 - t) * thick_env
-        r_in = r_out - (radius_outer - radius_inner) * max(0.02, thick_env) + notch
-
-        vo = bm.verts.new((math.cos(ang) * r_out, math.sin(ang) * r_out * skew_y, 0.05))
-        vi = bm.verts.new((math.cos(ang) * r_in, math.sin(ang) * r_in * skew_y, 0.0))
-        verts_out.append((vo, t))
-        verts_in.append((vi, t))
-
-    for i in range(segments):
-        vo0, t0 = verts_out[i]
-        vo1, t1 = verts_out[i + 1]
-        vi1, _ = verts_in[i + 1]
-        vi0, _ = verts_in[i]
+        env = math.sin(math.pi * (t ** 0.78))
+        ro = r_out * (0.95 + 0.06 * math.sin(t * math.pi))
+        ri = ro - (r_out - r_in) * max(0.02, env)
+        vo_list.append((bm.verts.new((math.cos(ang) * ro, math.sin(ang) * ro * skew_y, 0.04)), t))
+        vi_list.append((bm.verts.new((math.cos(ang) * ri, math.sin(ang) * ri * skew_y, 0.0)), t))
+    for i in range(segs):
+        vo0, t0 = vo_list[i]
+        vo1, t1 = vo_list[i + 1]
+        vi1, _ = vi_list[i + 1]
+        vi0, _ = vi_list[i]
         face = bm.faces.new((vo0, vo1, vi1, vi0))
-        uvs = [(t0, 1.0), (t1, 1.0), (t1, 0.0), (t0, 0.0)]
-        for loop, uv in zip(face.loops, uvs):
+        for loop, uv in zip(face.loops, [(t0, 1.0), (t1, 1.0), (t1, 0.0), (t0, 0.0)]):
             loop[uv_layer].uv = uv
-
     bm.to_mesh(mesh)
     bm.free()
     obj = bpy.data.objects.new(name, mesh)
@@ -535,398 +689,130 @@ def build_smear_mesh(scene, name, radius_outer, radius_inner, angle_start_deg, a
     return obj
 
 
-def build_smears_and_epures():
-    # --- Smear 1: Swift horizontal sweeping arc (attack_1) ---
-    scene, _ = reset_scene(384, 384, ortho_scale=2.6, samples=24)
-    m_main = make_smear_mat("Smear1Main", (0.97, 0.98, 1.0), (0.34, 0.42, 0.58))
-    m_sub = make_smear_mat("Smear1Sub", (0.76, 0.82, 0.94), (0.14, 0.18, 0.28))
-    build_smear_mesh(scene, "Slash1Main", 1.14, 0.62, -82, 66, 64, m_main, skew_y=0.72, notch_amp=0.014)
-    build_smear_mesh(scene, "Slash1Echo", 0.94, 0.83, -96, 52, 48, m_sub, skew_y=0.68, notch_amp=0.008)
-    # Kinetic ink droplets trailing off tip
-    drop_mat = make_emissive_mat("InkSpark", (0.94, 0.96, 1.0, 1.0), 1.05)
-    for idx, (x, y, sx, sy, rot) in enumerate([
-        (0.55, 0.78, 0.08, 0.018, 0.8),
-        (0.76, 0.64, 0.05, 0.014, 0.5),
-        (0.35, -0.78, 0.06, 0.015, -0.6),
-    ]):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=(x, y, 0.06))
-        d = bpy.context.active_object
-        d.scale = (sx, sy, 0.01)
-        d.rotation_euler = (0.0, 0.0, rot)
-        d.data.materials.append(drop_mat)
-    render_to(scene, os.path.join(OUT_HERO, "hero_slash_smear_1.png"))
-
-    # --- Smear 2: Rising reverse cross-slash (attack_2) ---
-    scene, _ = reset_scene(384, 384, ortho_scale=2.6, samples=24)
-    m_main = make_smear_mat("Smear2Main", (0.97, 0.98, 1.0), (0.38, 0.45, 0.60))
-    m_sub = make_smear_mat("Smear2Sub", (0.80, 0.85, 0.96), (0.15, 0.20, 0.32))
-    build_smear_mesh(scene, "Slash2Main", 1.18, 0.60, 88, -72, 64, m_main, skew_y=0.80, notch_amp=0.016)
-    build_smear_mesh(scene, "Slash2Inner", 0.90, 0.79, 104, -50, 48, m_sub, skew_y=0.76, notch_amp=0.008)
-    render_to(scene, os.path.join(OUT_HERO, "hero_slash_smear_2.png"))
-
-    # --- Smear 3: Heavy climax wide calligraphic arc (attack_3) ---
-    scene, _ = reset_scene(384, 384, ortho_scale=2.8, samples=24)
-    m_main = make_smear_mat("Smear3Main", (0.98, 0.99, 1.0), (0.45, 0.52, 0.68))
-    m_gold = make_smear_mat("Smear3Accent", (0.92, 0.82, 0.54), (0.28, 0.24, 0.16))
-    build_smear_mesh(scene, "Slash3Main", 1.28, 0.58, -112, 90, 72, m_main, skew_y=0.84, notch_amp=0.018)
-    build_smear_mesh(scene, "Slash3Accent", 1.04, 0.92, -120, 76, 56, m_gold, skew_y=0.80, notch_amp=0.008)
-    drop_mat = make_emissive_mat("Drop3", (0.96, 0.97, 1.0, 1.0), 1.1)
-    for x, y, sx, sy, rot in [
-        (0.20, 1.08, 0.11, 0.022, 1.25),
-        (-0.08, 1.12, 0.07, 0.016, 1.55),
-        (0.54, 0.95, 0.09, 0.018, 0.95),
-        (0.84, -0.78, 0.07, 0.016, -0.75),
-    ]:
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=(x, y, 0.06))
-        d = bpy.context.active_object
-        d.scale = (sx, sy, 0.01)
-        d.rotation_euler = (0.0, 0.0, rot)
-        d.data.materials.append(drop_mat)
-    render_to(scene, os.path.join(OUT_HERO, "hero_slash_smear_3.png"))
-
-    # --- Pogo Down Smear (downward sweeping crescent underneath hero) ---
-    scene, _ = reset_scene(384, 384, ortho_scale=2.5, samples=24)
-    m_pogo = make_smear_mat("SmearPogo", (0.97, 0.98, 1.0), (0.36, 0.44, 0.58))
-    build_smear_mesh(scene, "SlashPogo", 1.10, 0.66, -162, -18, 64, m_pogo, skew_y=0.72, notch_amp=0.012)
-    render_to(scene, os.path.join(OUT_HERO, "hero_pogo_smear.png"))
-
-    # --- 2C Evolutionary Algebra Epure (Compass Arcs + Sharp [ ] Brackets, pure HD transparent) ---
-    scene, _ = reset_scene(384, 384, ortho_scale=2.6, samples=24)
-    chalk_thin = make_emissive_mat("EpureChalk", (0.95, 0.97, 1.0, 1.0), 1.05)
-    gold_thin = make_emissive_mat("EpureGold", (0.90, 0.78, 0.48, 1.0), 1.05)
-
-    def add_poly_line(name, pts, width, mat, cyclic=False):
-        cd = bpy.data.curves.new(name + "_c", type="CURVE")
-        cd.dimensions = "3D"
-        cd.bevel_depth = width
-        cd.bevel_resolution = 4
-        sp = cd.splines.new("POLY")
-        sp.points.add(len(pts) - 1)
-        for i, (x, y) in enumerate(pts):
-            sp.points[i].co = (x, y, 0.0, 1.0)
-        sp.use_cyclic_u = cyclic
-        ob = bpy.data.objects.new(name, cd)
-        scene.collection.objects.link(ob)
-        ob.data.materials.append(mat)
-
-    # Wide calligraphic brackets [  ]
-    add_poly_line("BracketL", [(-0.70, 0.68), (-0.92, 0.68), (-0.92, -0.68), (-0.70, -0.68)], 0.018, chalk_thin)
-    add_poly_line("BracketR", [(0.70, 0.68), (0.92, 0.68), (0.92, -0.68), (0.70, -0.68)], 0.018, chalk_thin)
-
-    # Fine compass arc (upper & lower partial drafting arcs)
-    arc1 = [(math.cos(math.radians(a)) * 1.08, math.sin(math.radians(a)) * 1.08) for a in range(25, 156, 5)]
-    arc2 = [(math.cos(math.radians(a)) * 1.08, math.sin(math.radians(a)) * 1.08) for a in range(-155, -24, 5)]
-    add_poly_line("CompassArcTop", arc1, 0.008, gold_thin)
-    add_poly_line("CompassArcBot", arc2, 0.008, gold_thin)
-
-    # Fine axis chord & balance ticks
-    add_poly_line("BalanceChord", [(-1.16, 0.0), (-0.96, 0.0)], 0.010, gold_thin)
-    add_poly_line("BalanceChordR", [(0.96, 0.0), (1.16, 0.0)], 0.010, gold_thin)
-    for ang_deg in (45, 90, 135, -45, -90, -135):
-        a = math.radians(ang_deg)
-        add_poly_line(f"Tick_{ang_deg}", [
-            (math.cos(a) * 1.02, math.sin(a) * 1.02),
-            (math.cos(a) * 1.14, math.sin(a) * 1.14),
-        ], 0.007, chalk_thin)
-    render_to(scene, os.path.join(OUT_EPURES, "epure_algebra_action.png"))
-
-    # --- Parry Aperture Ring (3A) ---
-    scene, _ = reset_scene(384, 384, ortho_scale=2.5, samples=24)
-    chalk_thin = make_emissive_mat("ParryChalk", (0.96, 0.97, 1.0, 1.0), 1.12)
-    gold_thin = make_emissive_mat("ParryGold", (0.91, 0.79, 0.50, 1.0), 1.10)
-    ring_out = [(math.cos(math.radians(a)) * 0.94, math.sin(math.radians(a)) * 0.94) for a in range(0, 360, 6)]
-    ring_in = [(math.cos(math.radians(a)) * 0.78, math.sin(math.radians(a)) * 0.78) for a in range(0, 360, 8)]
-
-    def add_line(name, pts, w, mat, cyclic=False):
-        cd = bpy.data.curves.new(name + "_c", type="CURVE")
-        cd.dimensions = "3D"
-        cd.bevel_depth = w
-        sp = cd.splines.new("POLY")
-        sp.points.add(len(pts) - 1)
-        for i, (x, y) in enumerate(pts):
-            sp.points[i].co = (x, y, 0.0, 1.0)
-        sp.use_cyclic_u = cyclic
-        ob = bpy.data.objects.new(name, cd)
-        scene.collection.objects.link(ob)
-        ob.data.materials.append(mat)
-
-    add_line("RingOut", ring_out, 0.016, chalk_thin, cyclic=True)
-    add_line("RingIn", ring_in, 0.008, gold_thin, cyclic=True)
-    # 4 cardinal diamond ticks
-    for a_deg in (0, 90, 180, 270):
-        a = math.radians(a_deg)
-        add_line(f"Card_{a_deg}", [
-            (math.cos(a) * 0.72, math.sin(a) * 0.72),
-            (math.cos(a) * 1.08, math.sin(a) * 1.08),
-        ], 0.016, gold_thin)
-    render_to(scene, os.path.join(OUT_EPURES, "epure_parry_guard.png"))
-
-
 # =============================================================================
-# 3. SCULPTED OBSIDIAN/CHALK 16-TILE TILESET (512x512 -> 4x4 @ 128x128)
+# P3 — MONOLITHIC OBSIDIAN/CHALK TILESET (512x512 seamless obsidian mass, ZERO brick grid!)
 # =============================================================================
-def build_tileset():
-    # Single 4x4 orthographic camera covering X in [-2, 2], Y in [-2, 2]
-    # Each tile occupies a 1.0 x 1.0 Blender unit cell -> exact 128x128 px!
+def build_monolithic_tileset():
     scene, _ = reset_scene(512, 512, ortho_scale=4.0, samples=32)
-    add_key_lights(scene, top_energy=2.8, rim_energy=1.6)
 
-    mat_obs = make_obsidian_slab_mat("TileObsidian")
-    mat_obs_dark = make_emissive_mat("TileObsDark", (0.024, 0.032, 0.056, 1.0), 1.0)
-    mat_seam = make_emissive_mat("TileSeam", (0.12, 0.16, 0.25, 1.0), 1.0)
-    mat_chalk = make_emissive_mat("TileChalkEdge", (0.94, 0.96, 0.99, 1.0), 1.08)
-    mat_chalk_soft = make_emissive_mat("TileChalkSoft", (0.52, 0.59, 0.72, 1.0), 0.95)
-    mat_gold_notch = make_emissive_mat("TileGoldNotch", (0.86, 0.74, 0.46, 1.0), 1.0)
+    # Seamless vertical obsidian gradient shader (no dark vertical borders -> reads as ONE solid monolith!)
+    mat_mono = bpy.data.materials.new("MonolithObs")
+    mat_mono.use_nodes = True
+    nt = mat_mono.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    rmp = nt.nodes.new("ShaderNodeValToRGB")
+    rmp.color_ramp.elements[0].position = 0.0
+    rmp.color_ramp.elements[0].color = (0.012, 0.016, 0.028, 1.0)
+    rmp.color_ramp.elements[1].position = 1.0
+    rmp.color_ramp.elements[1].color = (0.046, 0.058, 0.094, 1.0)
+    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+    nt.links.new(sep.outputs["Y"], rmp.inputs["Fac"])
+    nt.links.new(rmp.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
 
-    def cell_center(col, row):
-        # col 0..3 left->right, row 0..3 top->bottom
-        cx = -1.5 + col * 1.0
-        cy = 1.5 - row * 1.0
-        return cx, cy
+    mat_deep = make_emissive_mat("MonoDeep", (0.014, 0.018, 0.032), 1.0)
+    mat_chalk = make_emissive_mat("MonoChalk", CHALK_RGB, 1.04)
+    mat_chalk_soft = make_emissive_mat("MonoChalkSoft", (0.32, 0.38, 0.50), 0.90)
+    mat_seam_subtle = make_emissive_mat("MonoSeam", (0.068, 0.084, 0.130), 1.0)
+    mat_gold = make_emissive_mat("MonoGold", CHAMPAGNE_RGB, 0.94)
 
-    def add_beveled_box(name, cx, cy, w, h, d, mat, bevel=0.035, z_off=0.0):
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(cx, cy, z_off))
-        ob = bpy.context.active_object
-        ob.name = name
-        ob.scale = (w, h, d)
-        bpy.ops.object.transform_apply(scale=True)
-        if bevel > 0.0:
-            mod = ob.modifiers.new("Bevel", "BEVEL")
-            mod.width = bevel
-            mod.segments = 2
-        ob.data.materials.append(mat)
-        return ob
+    def cell(col, row):
+        return -1.5 + col * 1.0, 1.5 - row * 1.0
 
-    def add_strip(name, cx, cy, w, h, mat, z=0.22):
+    def box(name, cx, cy, w, h, mat, z=0.0):
         bpy.ops.mesh.primitive_cube_add(size=1.0, location=(cx, cy, z))
         ob = bpy.context.active_object
         ob.name = name
-        ob.scale = (w, h, 0.06)
+        ob.scale = (w, h, 0.08)
         bpy.ops.object.transform_apply(scale=True)
         ob.data.materials.append(mat)
         return ob
 
-    # --- ROW 0: Ground top-left, top-mid, top-right, cracked top-mid ---
+    # --- ROW 0: 4 Varied Monolithic Obsidian Ground Slabs (ZERO repetitive vertical ticks or brick seams!) ---
     for col in range(4):
-        cx, cy = cell_center(col, 0)
-        # Main obsidian sculpted block (fills exact 1.0x1.0 tile cleanly for seamless tiling)
-        add_beveled_box(f"GndBody_{col}", cx, cy, 1.002, 1.002, 0.36, mat_obs, bevel=0.025)
-        # Sculpted horizontal architectural inset seam
-        add_strip(f"GndSeam_{col}", cx, cy + 0.16, 0.94, 0.018, mat_seam, z=0.20)
-        add_strip(f"GndSub_{col}", cx, cy - 0.18, 0.88, 0.014, mat_seam, z=0.20)
-        # Crisp bright white chalk top edge lip (with subtle soft under-bevel)
-        if col == 3:
-            # Cracked / architectural notch tile: split chalk lip with subtle recessed notch
-            add_strip("GndChalk3A", cx - 0.28, cy + 0.455, 0.44, 0.072, mat_chalk, z=0.24)
-            add_strip("GndChalk3B", cx + 0.24, cy + 0.455, 0.52, 0.072, mat_chalk, z=0.24)
-            add_strip("GndNotch3", cx - 0.04, cy + 0.41, 0.08, 0.045, mat_gold_notch, z=0.23)
-        else:
-            add_strip(f"GndChalk_{col}", cx, cy + 0.458, 1.002, 0.078, mat_chalk, z=0.24)
-            add_strip(f"GndUnder_{col}", cx, cy + 0.395, 0.99, 0.032, mat_chalk_soft, z=0.22)
-        # Fine graduation ticks along top floor (subtle mathematical drafting identity!)
-        for tx in (-0.30, 0.0, 0.30):
-            add_strip(f"Tick_{col}_{tx}", cx + tx, cy + 0.33, 0.018, 0.085, mat_chalk_soft, z=0.21)
+        cx, cy = cell(col, 0)
+        box(f"Floor_{col}", cx, cy, 1.004, 1.004, mat_mono, z=0.0)
+        # Continuous luminous chalk top horizon lip
+        box(f"FloorLip_{col}", cx, cy + 0.464, 1.004, 0.072, mat_chalk, z=0.14)
+        box(f"FloorBevel_{col}", cx, cy + 0.405, 1.004, 0.036, mat_chalk_soft, z=0.10)
+        # Varied asymmetric architectural accents (break repetition cleanly!)
+        if col == 0:
+            # Pure smooth obsidian slab (quiet rest space)
+            pass
+        elif col == 1:
+            # Subtle long horizontal carved groove
+            box("Groove1", cx, cy + 0.10, 0.72, 0.014, mat_seam_subtle, z=0.08)
+        elif col == 2:
+            # Single fine champagne drafting accent tick (asymmetric!)
+            box("GoldTick2", cx + 0.18, cy + 0.32, 0.022, 0.10, mat_gold, z=0.10)
+            box("Groove2", cx - 0.10, cy - 0.12, 0.56, 0.012, mat_seam_subtle, z=0.08)
+        elif col == 3:
+            # Subtle carved architectural seam notch
+            box("Notch3", cx - 0.08, cy + 0.43, 0.10, 0.04, mat_gold, z=0.15)
+            box("Groove3", cx + 0.06, cy + 0.04, 0.80, 0.014, mat_seam_subtle, z=0.08)
 
-        if col == 0:  # Left corner vertical chalk edge
-            add_strip("CornerL", cx - 0.462, cy, 0.072, 1.002, mat_chalk, z=0.24)
-            add_strip("CornerLSub", cx - 0.40, cy, 0.028, 0.98, mat_chalk_soft, z=0.22)
-        elif col == 2:  # Right corner vertical chalk edge
-            add_strip("CornerR", cx + 0.462, cy, 0.072, 1.002, mat_chalk, z=0.24)
-            add_strip("CornerRSub", cx + 0.40, cy, 0.028, 0.98, mat_chalk_soft, z=0.22)
-
-    # --- ROW 1: Left wall, Solid fill, Right wall, Wall-jump grip accent ---
+    # --- ROW 1: Clean Monolith Walls & Deep Solid Fill (Zero busy ladder lines!) ---
     for col in range(4):
-        cx, cy = cell_center(col, 1)
-        add_beveled_box(f"WallBody_{col}", cx, cy, 1.002, 1.002, 0.34, mat_obs if col != 1 else mat_obs_dark, bevel=0.015)
-        if col == 0:  # Left wall-jump face
-            add_strip("WallLChalk", cx - 0.462, cy, 0.072, 1.002, mat_chalk, z=0.24)
-            add_strip("WallLSub", cx - 0.395, cy, 0.026, 0.98, mat_chalk_soft, z=0.22)
-            for ty in (-0.30, 0.0, 0.30):
-                add_strip(f"GripL_{ty}", cx - 0.30, cy + ty, 0.14, 0.024, mat_chalk_soft, z=0.22)
-        elif col == 1:  # Deep solid fill with subtle engraved relief grid
-            add_strip("FillH", cx, cy, 0.96, 0.016, mat_seam, z=0.19)
-            add_strip("FillV", cx, cy, 0.016, 0.96, mat_seam, z=0.19)
-        elif col == 2:  # Right wall-jump face
-            add_strip("WallRChalk", cx + 0.462, cy, 0.072, 1.002, mat_chalk, z=0.24)
-            add_strip("WallRSub", cx + 0.395, cy, 0.026, 0.98, mat_chalk_soft, z=0.22)
-            for ty in (-0.30, 0.0, 0.30):
-                add_strip(f"GripR_{ty}", cx + 0.30, cy + ty, 0.14, 0.024, mat_chalk_soft, z=0.22)
-        elif col == 3:  # Reinforced wall-jump grip slab (both sides grip-accented with pale gold notch)
-            add_strip("WallGripL", cx - 0.462, cy, 0.072, 1.002, mat_chalk, z=0.24)
-            add_strip("WallGripR", cx + 0.462, cy, 0.072, 1.002, mat_chalk, z=0.24)
-            for ty in (-0.25, 0.0, 0.25):
-                add_strip(f"GoldGrip_{ty}", cx, cy + ty, 0.48, 0.028, mat_gold_notch, z=0.22)
+        cx, cy = cell(col, 1)
+        box(f"Fill_{col}", cx, cy, 1.004, 1.004, mat_deep if col == 1 else mat_mono, z=0.0)
+        if col == 0:  # Right-side Arena Wall (chalk face on LEFT inner edge)
+            box("WallInL", cx - 0.464, cy, 0.072, 1.004, mat_chalk, z=0.14)
+            box("WallInLSub", cx - 0.405, cy, 0.032, 1.004, mat_chalk_soft, z=0.10)
+        elif col == 1:  # Pure deep obsidian seamless subsurface fill (zero grid!)
+            pass
+        elif col == 2:  # Left-side Arena Wall (chalk face on RIGHT inner edge)
+            box("WallInR", cx + 0.464, cy, 0.072, 1.004, mat_chalk, z=0.14)
+            box("WallInRSub", cx + 0.405, cy, 0.032, 1.004, mat_chalk_soft, z=0.10)
+        elif col == 3:  # Wall-jump grip accent (subtle champagne grip grooves on right inner edge)
+            box("GripR", cx + 0.464, cy, 0.072, 1.004, mat_chalk, z=0.14)
+            box("GripGold1", cx + 0.34, cy + 0.16, 0.14, 0.022, mat_gold, z=0.12)
+            box("GripGold2", cx + 0.34, cy - 0.16, 0.14, 0.022, mat_gold, z=0.12)
 
-    # --- ROW 2: Thin sculpted floating platforms (left cap, mid, right cap, standalone plinth) ---
+    # --- ROW 2: Sleek Sculpted Floating Monolith Slabs ---
     for col in range(4):
-        cx, cy = cell_center(col, 2)
-        # Sleek beveled upper floating slab (height 0.40 centered near top of cell so hitbox aligns cleanly!)
-        slab_y = cy + 0.28
-        if col == 0:  # Left cap
-            add_beveled_box("PlatL", cx + 0.04, slab_y, 0.92, 0.38, 0.32, mat_obs, bevel=0.04)
-            add_strip("PlatLTop", cx + 0.03, cy + 0.46, 0.94, 0.076, mat_chalk, z=0.24)
-            add_strip("PlatLEnd", cx - 0.41, slab_y + 0.04, 0.055, 0.34, mat_chalk_soft, z=0.22)
-        elif col == 1:  # Middle segment
-            add_beveled_box("PlatM", cx, slab_y, 1.002, 0.38, 0.32, mat_obs, bevel=0.02)
-            add_strip("PlatMTop", cx, cy + 0.46, 1.002, 0.076, mat_chalk, z=0.24)
-            add_strip("PlatMUnder", cx, cy + 0.12, 0.96, 0.026, mat_chalk_soft, z=0.21)
-            add_strip("PlatMTick", cx, cy + 0.33, 0.022, 0.12, mat_gold_notch, z=0.22)
-        elif col == 2:  # Right cap
-            add_beveled_box("PlatR", cx - 0.04, slab_y, 0.92, 0.38, 0.32, mat_obs, bevel=0.04)
-            add_strip("PlatRTop", cx - 0.03, cy + 0.46, 0.94, 0.076, mat_chalk, z=0.24)
-            add_strip("PlatREnd", cx + 0.41, slab_y + 0.04, 0.055, 0.34, mat_chalk_soft, z=0.22)
-        elif col == 3:  # Standalone plinth
-            add_beveled_box("PlatSolo", cx, slab_y, 0.88, 0.40, 0.32, mat_obs, bevel=0.045)
-            add_strip("PlatSoloTop", cx, cy + 0.46, 0.88, 0.078, mat_chalk, z=0.24)
-            add_strip("PlatSoloMid", cx, cy + 0.27, 0.56, 0.026, mat_gold_notch, z=0.22)
+        cx, cy = cell(col, 2)
+        sy = cy + 0.30
+        if col == 0:
+            box("PlatL", cx + 0.04, sy, 0.92, 0.34, mat_mono, z=0.0)
+            box("PlatLTop", cx + 0.03, cy + 0.465, 0.94, 0.070, mat_chalk, z=0.14)
+            box("PlatLEnd", cx - 0.41, sy + 0.02, 0.045, 0.32, mat_chalk_soft, z=0.10)
+        elif col == 1:
+            box("PlatM", cx, sy, 1.004, 0.34, mat_mono, z=0.0)
+            box("PlatMTop", cx, cy + 0.465, 1.004, 0.070, mat_chalk, z=0.14)
+            box("PlatMUnder", cx, cy + 0.14, 1.004, 0.020, mat_seam_subtle, z=0.08)
+        elif col == 2:
+            box("PlatR", cx - 0.04, sy, 0.92, 0.34, mat_mono, z=0.0)
+            box("PlatRTop", cx - 0.03, cy + 0.465, 0.94, 0.070, mat_chalk, z=0.14)
+            box("PlatREnd", cx + 0.41, sy + 0.02, 0.045, 0.32, mat_chalk_soft, z=0.10)
+        elif col == 3:
+            box("PlatMAccent", cx, sy, 1.004, 0.34, mat_mono, z=0.0)
+            box("PlatMAccTop", cx, cy + 0.465, 1.004, 0.070, mat_chalk, z=0.14)
+            box("PlatMAccGold", cx, cy + 0.32, 0.28, 0.022, mat_gold, z=0.11)
 
-    # --- ROW 3: Dark monolith pillar, Pillar capital, 45° ramp up-right, 45° ramp down-right ---
-    # (0,3) Fluted obsidian pillar shaft
-    cx, cy = cell_center(0, 3)
-    add_beveled_box("PillarShaft", cx, cy, 0.62, 1.002, 0.30, mat_obs_dark, bevel=0.03)
-    add_strip("PillarFluteL", cx - 0.28, cy, 0.034, 1.002, mat_chalk_soft, z=0.20)
-    add_strip("PillarFluteR", cx + 0.28, cy, 0.034, 1.002, mat_chalk_soft, z=0.20)
-    add_strip("PillarFluteM", cx, cy, 0.020, 1.002, mat_seam, z=0.20)
+    # --- ROW 3: Subtle Dark Fluted Support Column + Wall-Jump Left Grip Variant ---
+    cx, cy = cell(0, 3)
+    box("ColShaft", cx, cy, 0.48, 1.004, mat_deep, z=0.0)
+    box("ColRimL", cx - 0.23, cy, 0.020, 1.004, mat_seam_subtle, z=0.08)
+    box("ColRimR", cx + 0.23, cy, 0.020, 1.004, mat_seam_subtle, z=0.08)
 
-    # (1,3) Pillar capital crown
-    cx, cy = cell_center(1, 3)
-    add_beveled_box("PillarCapTop", cx, cy + 0.30, 0.94, 0.36, 0.32, mat_obs, bevel=0.035)
-    add_beveled_box("PillarCapBase", cx, cy - 0.18, 0.64, 0.64, 0.28, mat_obs_dark, bevel=0.025)
-    add_strip("PillarCapEdge", cx, cy + 0.46, 0.94, 0.075, mat_chalk, z=0.24)
-    add_strip("PillarCapAccent", cx, cy + 0.14, 0.72, 0.028, mat_gold_notch, z=0.22)
-
-    # (2,3) 45° ramp ascending left -> right
-    cx, cy = cell_center(2, 3)
-    mesh_r1 = bpy.data.meshes.new("RampUp")
-    bm = bmesh.new()
-    pts_front = [(-0.5, -0.5, 0.18), (0.5, -0.5, 0.18), (0.5, 0.5, 0.18)]
-    pts_back = [(-0.5, -0.5, -0.18), (0.5, -0.5, -0.18), (0.5, 0.5, -0.18)]
-    vf = [bm.verts.new((cx + x, cy + y, z)) for x, y, z in pts_front]
-    vb = [bm.verts.new((cx + x, cy + y, z)) for x, y, z in pts_back]
-    bm.faces.new(vf)
-    bm.faces.new(list(reversed(vb)))
-    for i in range(3):
-        ni = (i + 1) % 3
-        bm.faces.new((vf[i], vb[i], vb[ni], vf[ni]))
-    bm.to_mesh(mesh_r1)
-    bm.free()
-    r1_obj = bpy.data.objects.new("RampUp", mesh_r1)
-    scene.collection.objects.link(r1_obj)
-    r1_obj.data.materials.append(mat_obs)
-    # Diagonal bright chalk top edge (kept strictly inside cell boundary so zero 1px bleed into Row 2!)
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(cx, cy - 0.02, 0.23))
-    e1 = bpy.context.active_object
-    e1.scale = (1.26, 0.072, 0.06)
-    e1.rotation_euler = (0.0, 0.0, math.radians(45))
-    e1.data.materials.append(mat_chalk)
-
-    # (3,3) 45° ramp descending left -> right
-    cx, cy = cell_center(3, 3)
-    mesh_r2 = bpy.data.meshes.new("RampDown")
-    bm = bmesh.new()
-    pts_front = [(-0.5, -0.5, 0.18), (0.5, -0.5, 0.18), (-0.5, 0.5, 0.18)]
-    pts_back = [(-0.5, -0.5, -0.18), (0.5, -0.5, -0.18), (-0.5, 0.5, -0.18)]
-    vf = [bm.verts.new((cx + x, cy + y, z)) for x, y, z in pts_front]
-    vb = [bm.verts.new((cx + x, cy + y, z)) for x, y, z in pts_back]
-    bm.faces.new(vf)
-    bm.faces.new(list(reversed(vb)))
-    for i in range(3):
-        ni = (i + 1) % 3
-        bm.faces.new((vf[i], vb[i], vb[ni], vf[ni]))
-    bm.to_mesh(mesh_r2)
-    bm.free()
-    r2_obj = bpy.data.objects.new("RampDown", mesh_r2)
-    scene.collection.objects.link(r2_obj)
-    r2_obj.data.materials.append(mat_obs)
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(cx, cy - 0.02, 0.23))
-    e2 = bpy.context.active_object
-    e2.scale = (1.26, 0.072, 0.06)
-    e2.rotation_euler = (0.0, 0.0, math.radians(-45))
-    e2.data.materials.append(mat_chalk)
+    cx, cy = cell(1, 3)  # Right-wall grip variant (chalk on left inner edge)
+    box("GripLBody", cx, cy, 1.004, 1.004, mat_mono, z=0.0)
+    box("GripL", cx - 0.464, cy, 0.072, 1.004, mat_chalk, z=0.14)
+    box("GripLGold1", cx - 0.34, cy + 0.16, 0.14, 0.022, mat_gold, z=0.12)
+    box("GripLGold2", cx - 0.34, cy - 0.16, 0.14, 0.022, mat_gold, z=0.12)
 
     render_to(scene, os.path.join(OUT_TILESET, "tileset_obsidian_chalk.png"))
 
 
-# =============================================================================
-# 4. NAKED GIANT SERIF MATH GLYPHS (ZERO BOXES, ZERO FRAMES, STIX TWO MATH!)
-# =============================================================================
-def build_naked_glyphs():
-    glyph_specs = [
-        # (filename, char, font_path, tint_rgb, side_rgb, extrude, bevel)
-        ("glyph_equals.png", "=", FONT_MATH, (0.95, 0.97, 1.0), (0.24, 0.30, 0.44), 0.10, 0.018),
-        ("glyph_plus.png", "+", FONT_MATH, (0.95, 0.97, 1.0), (0.24, 0.30, 0.44), 0.09, 0.016),
-        ("glyph_minus.png", "\u2212", FONT_MATH, (0.95, 0.97, 1.0), (0.24, 0.30, 0.44), 0.09, 0.016),
-        ("glyph_minus_gold.png", "\u2212", FONT_MATH, (0.94, 0.82, 0.52), (0.42, 0.34, 0.18), 0.09, 0.018),
-        ("glyph_x.png", "x", FONT_BOLD_ITALIC, (0.95, 0.97, 1.0), (0.24, 0.30, 0.44), 0.09, 0.015),
-        ("glyph_a.png", "a", FONT_BOLD_ITALIC, (0.94, 0.82, 0.52), (0.40, 0.32, 0.18), 0.09, 0.015),
-        ("glyph_2.png", "2", FONT_MATH, (0.94, 0.82, 0.52), (0.38, 0.30, 0.17), 0.09, 0.016),
-        ("glyph_0.png", "0", FONT_MATH, (0.98, 0.96, 0.90), (0.78, 0.68, 0.42), 0.11, 0.022),
-    ]
-
-    for fname, ch, font_path, tint, side_tint, extrude, bevel in glyph_specs:
-        scene, _ = reset_scene(384, 384, ortho_scale=1.9, samples=28)
-        mat = make_glyph_face_mat(f"Mat_{fname}", tint=tint, side_tint=side_tint)
-
-        font_curve = bpy.data.curves.new(type="FONT", name=f"Glyph_{fname}")
-        font_curve.body = ch
-        font_curve.font = bpy.data.fonts.load(font_path)
-        font_curve.size = 1.85
-        font_curve.extrude = extrude
-        font_curve.bevel_depth = bevel
-        font_curve.bevel_resolution = 4
-        font_curve.align_x = "CENTER"
-        font_curve.align_y = "CENTER"
-
-        obj = bpy.data.objects.new(f"Glyph_{fname}", font_curve)
-        scene.collection.objects.link(obj)
-        obj.data.materials.append(mat)
-
-        # Convert to mesh to measure exact bounding box and center perfectly at (0,0)
-        bpy.context.view_layer.objects.active = obj
-        obj.select_set(True)
-        bpy.ops.object.convert(target="MESH")
-        obj = bpy.context.active_object
-
-        # Compute exact bbox center & scale to fit cleanly inside 76% of the frame (generous padding, zero clipping)
-        deps = bpy.context.evaluated_depsgraph_get()
-        eval_obj = obj.evaluated_get(deps)
-        coords = [eval_obj.matrix_world @ Vector(b) for b in eval_obj.bound_box]
-        min_x = min(c.x for c in coords)
-        max_x = max(c.x for c in coords)
-        min_y = min(c.y for c in coords)
-        max_y = max(c.y for c in coords)
-        cx = (min_x + max_x) * 0.5
-        cy = (min_y + max_y) * 0.5
-        w = max(0.001, max_x - min_x)
-        h = max(0.001, max_y - min_y)
-        target_max = 1.38
-        scale_f = target_max / max(w, h)
-        obj.location = (-cx * scale_f, -cy * scale_f, 0.0)
-        obj.scale = (scale_f, scale_f, 1.0)
-        # Slight dramatic 3D tilt (5 deg) so extruded bevel depth glints cleanly in orthographic view!
-        obj.rotation_euler = (math.radians(-6.0), math.radians(5.0), 0.0)
-
-        render_to(scene, os.path.join(OUT_GLYPHS, fname))
-
-    # --- Single Sculpted Beveled Bar for '=' Sweep Blades & Construction '=' ---
-    scene, _ = reset_scene(512, 128, ortho_scale=3.2, samples=24)
-    mat_bar = make_glyph_face_mat("MatEqualsBar", tint=(0.96, 0.98, 1.0), side_tint=(0.45, 0.52, 0.66))
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.0))
-    bar = bpy.context.active_object
-    bar.scale = (2.88, 0.22, 0.14)
-    bpy.ops.object.transform_apply(scale=True)
-    mod = bar.modifiers.new("Bevel", "BEVEL")
-    mod.width = 0.038
-    mod.segments = 3
-    bar.data.materials.append(mat_bar)
-    bar.rotation_euler = (math.radians(-8.0), 0.0, 0.0)
-    render_to(scene, os.path.join(OUT_GLYPHS, "glyph_equals_bar.png"))
-
-
 if __name__ == "__main__":
-    print("=== STARTING BLENDER 5.3.0 HEADLESS HD ASSET PIPELINE ===")
-    build_hero_parts()
-    build_smears_and_epures()
-    build_tileset()
-    build_naked_glyphs()
-    print("=== BLENDER PIPELINE COMPLETE ===")
+    print("=== SPRINT 1.5 BLENDER 5.3.0 HD ASSET PIPELINE ===")
+    build_articulated_mobs()
+    build_sovereign_titan_boss()
+    build_calibrated_glyphs()
+    build_hero_v15()
+    build_monolithic_tileset()
+    print("=== SPRINT 1.5 BLENDER PIPELINE COMPLETE ===")

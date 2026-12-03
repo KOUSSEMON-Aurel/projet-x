@@ -16,9 +16,10 @@ func trigger(world_pos: Vector2, arena_juice: ArenaJuice, hero_node: Node = null
 	var sprite: Sprite2D = $GlyphZero
 	var glow: Sprite2D = $SoftGlow
 	sprite.scale = Vector2(0.08, 0.08)
-	sprite.modulate = Color(1.45, 1.38, 1.15, 1.0)
-	glow.scale = Vector2(0.25, 0.25)
-	glow.modulate = Color(1.25, 1.12, 0.72, 0.9)
+	# P1: '0' serif blanc craie fin + liseré champagne calme (zéro bloc jaune fluo!)
+	sprite.modulate = Color(1.08, 1.07, 1.05, 1.0)
+	glow.scale = Vector2(0.24, 0.24)
+	glow.modulate = Color(0.90, 0.78, 0.50, 0.42)
 
 	if juice:
 		juice.trigger_hitstop(0.115, sprite)
@@ -48,10 +49,10 @@ func trigger(world_pos: Vector2, arena_juice: ArenaJuice, hero_node: Node = null
 	# Chorégraphie du '0' géant : surgissement net -> dilatation lumineuse -> dissolution
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(sprite, "scale", Vector2(0.62, 0.62), 0.14).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.tween_property(glow, "scale", Vector2(2.3, 2.3), 0.24).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "scale", Vector2(0.46, 0.46), 0.14).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(glow, "scale", Vector2(1.75, 1.75), 0.24).set_ease(Tween.EASE_OUT)
 	tw.chain().set_parallel(true)
-	tw.tween_property(sprite, "scale", Vector2(0.86, 0.86), 0.28).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "scale", Vector2(0.64, 0.64), 0.28).set_ease(Tween.EASE_OUT)
 	tw.tween_property(sprite, "modulate:a", 0.0, 0.28).set_ease(Tween.EASE_IN)
 	tw.tween_property(glow, "modulate:a", 0.0, 0.26).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(queue_free)

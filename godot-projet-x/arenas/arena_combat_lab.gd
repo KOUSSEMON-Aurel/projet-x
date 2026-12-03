@@ -56,6 +56,9 @@ func _process(delta: float) -> void:
 		spawn_boss()
 	elif Input.is_action_just_pressed("debug_reset"):
 		reset_arena()
+	elif Input.is_action_just_pressed("toggle_help"):
+		var hint: Control = $HudLayer/ControlsHint
+		hint.visible = not hint.visible
 
 	if _banner_timer > 0.0:
 		_banner_timer -= delta

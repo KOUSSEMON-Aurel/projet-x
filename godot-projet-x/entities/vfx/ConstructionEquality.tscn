@@ -2,50 +2,50 @@
 
 [ext_resource type="Script" path="res://entities/vfx/construction_equality.gd" id="1_1n0l2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="2_ps7ln"]
-[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_equals_bar.png" id="3_mne34"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss/boss_eq_blade.png" id="3_mne34"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_u5gr4"]
-size = Vector2(148, 26)
+size = Vector2(154, 26)
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_jn4vw"]
 blend_mode = 1
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_b2r6v"]
-size = Vector2(168, 48)
+size = Vector2(170, 48)
 
-[node name="ConstructionEquality" type="StaticBody2D" unique_id=654147677]
+[node name="ConstructionEquality" type="StaticBody2D" unique_id=1836491606]
 z_index = 12
 collision_layer = 16
 collision_mask = 0
 script = ExtResource("1_1n0l2")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=632423902]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=653269747]
 shape = SubResource("RectangleShape2D_u5gr4")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=724804895]
-modulate = Color(0.96, 0.85, 0.56, 0.45)
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=2141951990]
+modulate = Color(0.86, 0.74, 0.49, 0.32)
 material = SubResource("CanvasItemMaterial_jn4vw")
-scale = Vector2(0.95, 0.36)
+scale = Vector2(0.9, 0.32)
 texture = ExtResource("2_ps7ln")
 
-[node name="BarTop" type="Sprite2D" parent="." unique_id=1522633121]
+[node name="BarTop" type="Sprite2D" parent="." unique_id=1735147562]
 position = Vector2(0, -9)
-scale = Vector2(0.32, 0.32)
+scale = Vector2(0.32, 0.28)
 texture = ExtResource("3_mne34")
 
-[node name="BarBottom" type="Sprite2D" parent="." unique_id=2081297801]
+[node name="BarBottom" type="Sprite2D" parent="." unique_id=1605370290]
 position = Vector2(0, 9)
-scale = Vector2(0.32, 0.32)
+scale = Vector2(0.32, 0.28)
 texture = ExtResource("3_mne34")
 
-[node name="LinkLine" type="Line2D" parent="." unique_id=386935480]
+[node name="LinkLine" type="Line2D" parent="." unique_id=1430706856]
 visible = false
-width = 2.5
-default_color = Color(0.96, 0.84, 0.52, 0.78)
+width = 2.2
+default_color = Color(0.86, 0.74, 0.49, 0.7)
 
-[node name="ReflectArea" type="Area2D" parent="." unique_id=316107179]
+[node name="ReflectArea" type="Area2D" parent="." unique_id=1569179974]
 collision_layer = 16
 collision_mask = 12
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ReflectArea" unique_id=2029055755]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ReflectArea" unique_id=366550198]
 shape = SubResource("RectangleShape2D_b2r6v")

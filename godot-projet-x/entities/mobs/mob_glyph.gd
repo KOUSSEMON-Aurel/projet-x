@@ -1,18 +1,20 @@
 class_name MobGlyph
 extends CharacterBody2D
 
-## Mob glyphe nu (+ ou −) sans aucune boîte ni cadre.
-## Réagit physiquement à l'Impulsion 3C (inversion brutale de vitesse -> projection contre mur / autre mob)
+## Entités articulées Voie A Sprint 1.5 (zéro croix plate, zéro pavé jaune fluo) :
+##   - MobPlus  (+) : « Le Bélier-Somme » — croix-épée articulée avec 2 ailes-lames rétractiles
+##   - MobMinus (−) : « Le Faucheur-Inverseur » — lame rapace obsidienne/champagne + anneau orbital
+## Réagit physiquement à l'Impulsion 3C (inversion brutale de vitesse -> Wall-Slam / collision)
 ## et déclenche l'Annulation (= 0) au contact d'un signe opposé.
 
 signal died(mob: MobGlyph)
 
 const ANNIHILATION_SCENE: PackedScene = preload("res://entities/vfx/AnnihilationZero.tscn")
 
-@export var sign_value: int = 1 # +1 pour MobPlus (+), -1 pour MobMinus (−)
+@export var sign_value: int = 1 # +1 Le Bélier-Somme, -1 Le Faucheur-Inverseur
 @export var max_hp: int = 44
 @export var move_speed: float = 175.0
-@export var charge_speed: float = 540.0
+@export var charge_speed: float = 545.0
 
 enum State { IDLE, CHASE, TELEGRAPH, CHARGE, STUNNED, LAUNCHED }
 
@@ -27,10 +29,16 @@ var _contact_cd: float = 0.0
 var _launched_by: Node = null
 var _annihilated: bool = false
 
-@onready var glyph_sprite: Sprite2D = $GlyphSprite
+@onready var body_pivot: Node2D = $BodyPivot
+@onready var glyph_sprite: Sprite2D = $BodyPivot/GlyphSprite
 @onready var glow_sprite: Sprite2D = $SoftGlow
 @onready var anim_player: AnimationPlayer = $AnimationPlayer
 @onready var telegraph_line: Line2D = $TelegraphLine
+
+# Sous-pièces articulées (optionnelles selon le type de mob)
+var _wing_left: Sprite2D = null
+var _wing_right: Sprite2D = null
+var _orbital_ring: Sprite2D = null
 
 
 func _ready() -> void:
@@ -38,6 +46,9 @@ func _ready() -> void:
 	add_to_group("pogo_targets")
 	hp = max_hp
 	telegraph_line.visible = false
+	_wing_left = body_pivot.get_node_or_null("WingLeft") as Sprite2D
+	_wing_right = body_pivot.get_node_or_null("WingRight") as Sprite2D
+	_orbital_ring = body_pivot.get_node_or_null("OrbitalRing") as Sprite2D
 	_update_visual_tint()
 
 
@@ -45,7 +56,6 @@ func _physics_process(delta: float) -> void:
 	_contact_cd = maxf(0.0, _contact_cd - delta)
 	_state_timer = maxf(0.0, _state_timer - delta)
 
-	# Gravité
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + 1380.0 * delta, 940.0)
 
@@ -64,8 +74,44 @@ func _physics_process(delta: float) -> void:
 		State.LAUNCHED:
 			_process_launched(delta)
 
+	_animate_articulated_parts(delta)
 	move_and_slide()
 	_check_collisions_and_hero_contact()
+
+
+func _animate_articulated_parts(delta: float) -> void:
+	var t: float = Time.get_ticks_msec() * 0.005
+	if sign_value > 0:
+		# Le Bélier-Somme (+) : ailes-lames latérales qui respirent, se replient en télégraphie et claquent en charge
+		if _wing_left and _wing_right:
+			var target_ang: float = 0.0
+			match state:
+				State.CHASE, State.IDLE:
+					target_ang = sin(t) * 0.12
+				State.TELEGRAPH:
+					# Se replie en arrière comme un arc/faucon avant de foncer
+					target_ang = -0.58 * _charge_dir
+				State.CHARGE:
+					target_ang = 0.36 * _charge_dir
+				State.STUNNED:
+					target_ang = 0.48
+				_:
+					target_ang = 0.0
+			_wing_left.rotation = lerpf(_wing_left.rotation, -target_ang, delta * 12.0)
+			_wing_right.rotation = lerpf(_wing_right.rotation, target_ang, delta * 12.0)
+	else:
+		# Le Faucheur-Inverseur (−) : anneau orbital rotatif + inclinaison rapace de la lame
+		if _orbital_ring:
+			var spin_speed: float = 1.9
+			if state == State.TELEGRAPH:
+				spin_speed = 9.5
+			elif state == State.CHARGE:
+				spin_speed = 14.0
+			elif state == State.STUNNED:
+				spin_speed = 0.4
+			_orbital_ring.rotation += delta * spin_speed
+		var bob_y: float = sin(t * 1.1) * 4.5 if (state == State.CHASE or state == State.IDLE) else 0.0
+		body_pivot.position.y = lerpf(body_pivot.position.y, -8.0 + bob_y, delta * 8.0)
 
 
 func _process_chase(delta: float) -> void:
@@ -76,17 +122,17 @@ func _process_chase(delta: float) -> void:
 	var dist: float = absf(dx)
 	var dir_x: float = 1.0 if dx >= 0.0 else -1.0
 	velocity.x = move_toward(velocity.x, dir_x * move_speed, 1100.0 * delta)
-	glyph_sprite.rotation = lerpf(glyph_sprite.rotation, dir_x * 0.14, delta * 8.0)
+	body_pivot.rotation = lerpf(body_pivot.rotation, dir_x * (0.14 if sign_value > 0 else 0.22), delta * 8.0)
 
-	if dist < 340.0 and _state_timer <= 0.0 and is_on_floor():
+	if dist < 350.0 and _state_timer <= 0.0 and is_on_floor():
 		_begin_telegraph(dir_x)
 
 
 func _begin_telegraph(dir_x: float) -> void:
 	state = State.TELEGRAPH
 	_charge_dir = dir_x
-	_state_timer = 0.42
-	velocity.x = -dir_x * 110.0 # Recul d'anticipation physique
+	_state_timer = 0.44
+	velocity.x = -dir_x * 115.0
 	if anim_player and anim_player.has_animation("telegraph"):
 		anim_player.play("telegraph")
 	telegraph_line.visible = true
@@ -99,30 +145,31 @@ func _begin_telegraph(dir_x: float) -> void:
 
 func _process_telegraph(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 820.0 * delta)
-	# Lueur or pâle sur la charge imminente (lisible en < 0.5s comme parade 3A)
-	glyph_sprite.modulate = Color(1.30, 1.18, 0.80, 1.0)
+	# Pitch d'anticipation rapace + lueur champagne sobre (JAMAIS jaune fluo!)
+	body_pivot.rotation = lerpf(body_pivot.rotation, -_charge_dir * 0.34, delta * 12.0)
+	body_pivot.modulate = Color(1.06, 0.99, 0.84, 1.0)
 	if _state_timer <= 0.0:
 		state = State.CHARGE
 		_state_timer = 0.44
 		telegraph_line.visible = false
-		velocity = Vector2(_charge_dir * charge_speed, -135.0)
+		velocity = Vector2(_charge_dir * charge_speed, -130.0)
 		if anim_player and anim_player.has_animation("charge"):
 			anim_player.play("charge")
 
 
 func _process_charge(delta: float) -> void:
 	velocity.x = lerpf(velocity.x, _charge_dir * charge_speed, delta * 6.0)
-	glyph_sprite.rotation = _charge_dir * 0.24
+	body_pivot.rotation = _charge_dir * 0.26
 	if _state_timer <= 0.0 or is_on_wall():
 		if is_in_group("parryable"):
 			remove_from_group("parryable")
 		state = State.CHASE
-		_state_timer = 1.05 # Cooldown avant prochaine charge
+		_state_timer = 1.05
 		_update_visual_tint()
 
 
 func _process_launched(delta: float) -> void:
-	glyph_sprite.rotation += signf(velocity.x) * delta * 14.0
+	body_pivot.rotation += signf(velocity.x) * delta * 14.0
 	if _state_timer <= 0.0 or absf(velocity.x) < 120.0:
 		state = State.STUNNED
 		_state_timer = 0.65
@@ -130,7 +177,7 @@ func _process_launched(delta: float) -> void:
 
 
 func _check_collisions_and_hero_contact() -> void:
-	# 1. Collision murale violente après inversion 3C (Wall-Slam !)
+	# 1. Wall-Slam après inversion de vitesse 3C
 	if state == State.LAUNCHED and is_on_wall():
 		var impact_speed: float = absf(get_last_motion().x / maxf(0.001, get_physics_process_delta_time()))
 		var wall_n: Vector2 = get_wall_normal()
@@ -139,7 +186,7 @@ func _check_collisions_and_hero_contact() -> void:
 			state = State.STUNNED
 			_state_timer = 0.95
 			if juice:
-				juice.trigger_hitstop(0.075, glyph_sprite)
+				juice.trigger_hitstop(0.075, body_pivot)
 				juice.add_camera_shake(0.55, -wall_n)
 				juice.spawn_particles(get_parent(), global_position, "chalk", wall_n, 18)
 				juice.pulse_impact_grid(global_position, 0.9)
@@ -148,13 +195,13 @@ func _check_collisions_and_hero_contact() -> void:
 			_apply_damage(CombatMath.WALL_SLAM_DAMAGE, wall_n * 240.0)
 			return
 
-	# 2. Collision avec un autre mob pendant une projection inversée -> Annulation (= 0) si signes opposés !
+	# 2. Collision mob-contre-mob en projection inversée -> Annulation (= 0) si signes opposés !
 	if state == State.LAUNCHED:
 		for other in get_tree().get_nodes_in_group("enemies"):
 			if other == self or not is_instance_valid(other) or not (other is MobGlyph):
 				continue
 			var om: MobGlyph = other as MobGlyph
-			if om.global_position.distance_to(global_position) <= 66.0:
+			if om.global_position.distance_to(global_position) <= 68.0:
 				if CombatMath.is_annihilation_pair(sign_value, om.sign_value):
 					_trigger_annihilation((global_position + om.global_position) * 0.5, om)
 					return
@@ -165,7 +212,7 @@ func _check_collisions_and_hero_contact() -> void:
 					_state_timer = 0.7
 					return
 
-	# 3. Contact avec le héros (parable pendant charge/télégraphe !)
+	# 3. Contact avec le héros (parable 3A)
 	if is_instance_valid(hero) and _contact_cd <= 0.0 and state != State.STUNNED and state != State.LAUNCHED:
 		if hero.global_position.distance_to(global_position) <= 50.0:
 			_contact_cd = 0.65
@@ -186,7 +233,7 @@ func on_parried(hero_node: Node) -> void:
 	var push: float = 1.0 if (hero_node is Node2D and global_position.x >= (hero_node as Node2D).global_position.x) else -1.0
 	velocity = Vector2(push * 380.0, -190.0)
 	if juice:
-		juice.flash_node(glyph_sprite, DomainRegistry.COLOR_GOLD, 0.12)
+		juice.flash_node(body_pivot, DomainRegistry.COLOR_GOLD, 0.10)
 
 
 func take_hero_hit(damage: int, hit_dir: Vector2, _hero_node: Node) -> void:
@@ -195,24 +242,21 @@ func take_hero_hit(damage: int, hit_dir: Vector2, _hero_node: Node) -> void:
 	var kb := Vector2(hit_dir.x * 320.0, -180.0 if hit_dir.y == 0.0 else -90.0)
 	_apply_damage(damage, kb)
 	if juice:
-		juice.flash_node(glyph_sprite, DomainRegistry.COLOR_CHALK, 0.065)
+		juice.flash_node(body_pivot, DomainRegistry.COLOR_CHALK, 0.065)
 		juice.spawn_particles(get_parent(), global_position, "chalk", hit_dir, 10)
 
 
 func take_shared_equality_damage(damage: int) -> void:
 	_apply_damage(damage, Vector2(0.0, -120.0))
 	if juice:
-		juice.flash_node(glyph_sprite, DomainRegistry.COLOR_GOLD, 0.08)
+		juice.flash_node(body_pivot, DomainRegistry.COLOR_GOLD, 0.08)
 
 
 func apply_impulse_property(prop: PropertySystem.PropertyType, dir: Vector2, hero_node: Node) -> void:
-	## Réactions PHYSIQUES de l'Impulsion 3C !
 	if prop == PropertySystem.PropertyType.NEGATE:
-		# Si '+' fragilisé ou étourdi -> Annulation immédiate (= 0) !
 		if sign_value > 0 and (hp <= int(float(max_hp) * 0.65) or state == State.STUNNED):
 			_trigger_annihilation(global_position, null, hero_node)
 			return
-		# Sinon : INVERSION BRUTALE DU VECTEUR VITESSE -> projection contre mur ou autre mob !
 		telegraph_line.visible = false
 		if is_in_group("parryable"):
 			remove_from_group("parryable")
@@ -221,15 +265,14 @@ func apply_impulse_property(prop: PropertySystem.PropertyType, dir: Vector2, her
 		state = State.LAUNCHED
 		_state_timer = 0.85
 		_launched_by = hero_node
-		glyph_sprite.modulate = Color(1.40, 1.24, 0.78, 1.0)
+		body_pivot.modulate = Color(1.06, 0.98, 0.80, 1.0)
 		if juice:
-			juice.trigger_hitstop(0.08, glyph_sprite)
+			juice.trigger_hitstop(0.08, body_pivot)
 			juice.add_camera_shake(0.45, velocity)
 			juice.trigger_shockwave(global_position, 0.30, 0.036, 0.25, DomainRegistry.COLOR_GOLD)
-			juice.flash_node(glyph_sprite, DomainRegistry.COLOR_GOLD, 0.10)
+			juice.flash_node(body_pivot, DomainRegistry.COLOR_GOLD, 0.10)
 			juice.spawn_particles(get_parent(), global_position, "gold", velocity, 14)
 	elif prop == PropertySystem.PropertyType.EQUAL:
-		# '=' propage un choc brutal et étourdit la cible + ennemis proches
 		state = State.STUNNED
 		_state_timer = 1.3
 		_apply_damage(16, Vector2(dir.x * 260.0, -180.0))
@@ -249,11 +292,9 @@ func _trigger_annihilation(center_pos: Vector2, partner: MobGlyph = null, hero_n
 	_annihilated = true
 	if is_instance_valid(partner):
 		partner._annihilated = true
-
 	var burst: AnnihilationZero = ANNIHILATION_SCENE.instantiate() as AnnihilationZero
 	get_parent().add_child(burst)
 	burst.trigger(center_pos, juice, hero_node if hero_node else hero)
-
 	if is_instance_valid(partner):
 		partner._die()
 	_die()
@@ -278,9 +319,8 @@ func _die() -> void:
 
 
 func _update_visual_tint() -> void:
+	body_pivot.modulate = Color.WHITE
 	if sign_value < 0:
-		glyph_sprite.modulate = Color(1.16, 1.06, 0.78, 1.0)
-		glow_sprite.modulate = Color(0.90, 0.78, 0.48, 0.34)
+		glow_sprite.modulate = Color(0.86, 0.74, 0.49, 0.24)
 	else:
-		glyph_sprite.modulate = Color(1.12, 1.15, 1.22, 1.0)
-		glow_sprite.modulate = Color(0.86, 0.90, 0.98, 0.30)
+		glow_sprite.modulate = Color(0.86, 0.90, 0.98, 0.22)

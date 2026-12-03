@@ -1,24 +1,27 @@
 extends SceneTree
 
-## Générateur natif Godot 4.7 de toutes les scènes Voie A du Sprint 1 (« L'Arène Pure »).
-## Produit de vraies scènes .tscn valides (Skeleton2D, AnimationPlayer, TileMapLayer 2x supersampled,
-## Path2D courbe surfable, WorldEnvironment Glow HDR, shaders GLSL) éditables dans l'éditeur Godot.
+## Générateur natif Godot 4.7 — Sprint 1.5 (P0 → P3).
+## Reconstruit toutes les scènes Voie A avec :
+##   - P0 : Mobs articulés (Le Bélier-Somme + / Le Faucheur-Inverseur −) & Titan L'Équation Souveraine
+##   - P1 : Calibrage HDR WorldEnvironment (threshold 1.15, glow soyeux, zéro jaune fluo) & 0 serif fin
+##   - P2 : Héros 512x512 anti-crénelé, pose idle d'escrimeur relâchée, cape Line2D souple
+##   - P3 : Sol obsidienne monolithique, bord gauche propre (limit_left=64), parallaxe douce, aide masquée par défaut
 
 const FONT_MATH_PATH := "res://assets/fonts/STIXTwoMath-Regular.ttf"
 const FONT_TEXT_PATH := "res://assets/fonts/STIXTwoText-Regular.ttf"
 
 
 func _init() -> void:
-	print("=== GODOT 4 SCENE BUILDER (VOIE A — SPRINT 1) ===")
+	print("=== GODOT 4 SCENE BUILDER (SPRINT 1.5 — P0..P3) ===")
 	_build_annihilation_scene()
 	_build_impulse_wave_scene()
 	_build_construction_equality_scene()
 	_build_hero_scene()
-	_build_mob_scene("res://entities/mobs/MobPlus.tscn", 1, "res://assets/sprites/glyphs/glyph_plus.png")
-	_build_mob_scene("res://entities/mobs/MobMinus.tscn", -1, "res://assets/sprites/glyphs/glyph_minus_gold.png")
+	_build_mob_plus_scene()
+	_build_mob_minus_scene()
 	_build_boss_scene()
 	_build_arena_scene()
-	print("=== ALL 8 SCENES SAVED CLEANLY ===")
+	print("=== ALL 8 SPRINT 1.5 SCENES SAVED CLEANLY ===")
 	quit(0)
 
 
@@ -46,7 +49,7 @@ func _make_add_mat() -> CanvasItemMaterial:
 
 
 # -----------------------------------------------------------------------------
-# 1. VFX SCENES (AnnihilationZero, ImpulseWave, ConstructionEquality)
+# 1. VFX SCENES (AnnihilationZero 0 serif fin, ImpulseWave, ConstructionEquality)
 # -----------------------------------------------------------------------------
 func _build_annihilation_scene() -> void:
 	var root := Node2D.new()
@@ -86,15 +89,15 @@ func _build_impulse_wave_scene() -> void:
 	var glow := Sprite2D.new()
 	glow.name = "SoftGlow"
 	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	glow.scale = Vector2(0.45, 0.45)
-	glow.modulate = Color(1.0, 0.86, 0.52, 0.65)
+	glow.scale = Vector2(0.42, 0.42)
+	glow.modulate = Color(0.86, 0.74, 0.49, 0.42)
 	glow.material = _make_add_mat()
 	root.add_child(glow)
 
 	var spr := Sprite2D.new()
 	spr.name = "GlyphSprite"
 	spr.texture = load("res://assets/sprites/glyphs/glyph_minus_gold.png")
-	spr.scale = Vector2(0.16, 0.16)
+	spr.scale = Vector2(0.15, 0.15)
 	root.add_child(spr)
 
 	_save_scene(root, "res://entities/vfx/ImpulseWave.tscn")
@@ -111,37 +114,37 @@ func _build_construction_equality_scene() -> void:
 	var cs := CollisionShape2D.new()
 	cs.name = "CollisionShape2D"
 	var sh := RectangleShape2D.new()
-	sh.size = Vector2(148.0, 26.0)
+	sh.size = Vector2(154.0, 26.0)
 	cs.shape = sh
 	root.add_child(cs)
 
 	var glow := Sprite2D.new()
 	glow.name = "SoftGlow"
 	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	glow.scale = Vector2(0.95, 0.36)
-	glow.modulate = Color(0.96, 0.85, 0.56, 0.45)
+	glow.scale = Vector2(0.90, 0.32)
+	glow.modulate = Color(0.86, 0.74, 0.49, 0.32)
 	glow.material = _make_add_mat()
 	root.add_child(glow)
 
-	var bar_tex: Texture2D = load("res://assets/sprites/glyphs/glyph_equals_bar.png")
+	var bar_tex: Texture2D = load("res://assets/sprites/boss/boss_eq_blade.png")
 	var bar_top := Sprite2D.new()
 	bar_top.name = "BarTop"
 	bar_top.texture = bar_tex
 	bar_top.position = Vector2(0.0, -9.0)
-	bar_top.scale = Vector2(0.32, 0.32)
+	bar_top.scale = Vector2(0.32, 0.28)
 	root.add_child(bar_top)
 
 	var bar_bot := Sprite2D.new()
 	bar_bot.name = "BarBottom"
 	bar_bot.texture = bar_tex
 	bar_bot.position = Vector2(0.0, 9.0)
-	bar_bot.scale = Vector2(0.32, 0.32)
+	bar_bot.scale = Vector2(0.32, 0.28)
 	root.add_child(bar_bot)
 
 	var link := Line2D.new()
 	link.name = "LinkLine"
-	link.width = 2.5
-	link.default_color = Color(0.96, 0.84, 0.52, 0.78)
+	link.width = 2.2
+	link.default_color = Color(0.86, 0.74, 0.49, 0.70)
 	link.visible = false
 	root.add_child(link)
 
@@ -152,7 +155,7 @@ func _build_construction_equality_scene() -> void:
 	var rcs := CollisionShape2D.new()
 	rcs.name = "CollisionShape2D"
 	var rsh := RectangleShape2D.new()
-	rsh.size = Vector2(168.0, 48.0)
+	rsh.size = Vector2(170.0, 48.0)
 	rcs.shape = rsh
 	reflect.add_child(rcs)
 	root.add_child(reflect)
@@ -161,7 +164,7 @@ func _build_construction_equality_scene() -> void:
 
 
 # -----------------------------------------------------------------------------
-# 2. HERO SCENE (CharacterBody2D + Skeleton2D + 12 Animations + Fluid Line2D Cape)
+# 2. HERO SCENE (P2: Natural Fencer Idle, Soft Draping Cape, 512x512 HD Anti-Aliased!)
 # -----------------------------------------------------------------------------
 func _build_hero_scene() -> void:
 	var root := CharacterBody2D.new()
@@ -173,7 +176,6 @@ func _build_hero_scene() -> void:
 	root.z_index = 14
 	root.set_script(load("res://entities/hero/hero_controller.gd"))
 
-	# Agile hitbox ~28x54 (origin at hero's feet (0, 0))
 	var col := CollisionShape2D.new()
 	col.name = "CollisionShape2D"
 	col.position = Vector2(0.0, -27.0)
@@ -183,32 +185,33 @@ func _build_hero_scene() -> void:
 	col.shape = cap
 	root.add_child(col)
 
-	# Fluid tapered ink cape (Line2D with WidthCurve pointing down to a razor ink tip)
+	# P2: Vraie cape souple en Line2D (ruban fin qui retombe au repos, fluide en mouvement)
 	var cape := Line2D.new()
 	cape.name = "CapeLine"
-	cape.width = 14.0
+	cape.width = 10.5
 	var wc := Curve.new()
-	wc.add_point(Vector2(0.0, 0.92))
-	wc.add_point(Vector2(0.42, 0.72))
-	wc.add_point(Vector2(0.82, 0.28))
+	wc.add_point(Vector2(0.0, 0.96))
+	wc.add_point(Vector2(0.35, 0.78))
+	wc.add_point(Vector2(0.75, 0.34))
 	wc.add_point(Vector2(1.0, 0.04))
 	cape.width_curve = wc
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0.06, 0.08, 0.14, 0.96))
-	grad.add_point(0.65, Color(0.18, 0.23, 0.34, 0.78))
-	grad.set_color(1, Color(0.92, 0.95, 1.0, 0.15))
+	grad.set_color(0, Color(0.05, 0.07, 0.12, 0.96))
+	grad.add_point(0.60, Color(0.16, 0.21, 0.32, 0.80))
+	grad.set_color(1, Color(0.86, 0.90, 0.96, 0.22))
 	cape.gradient = grad
 	cape.joint_mode = Line2D.LINE_JOINT_ROUND
+	cape.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	cape.end_cap_mode = Line2D.LINE_CAP_ROUND
+	cape.antialiased = true
 	cape.z_index = -1
 	root.add_child(cape)
 
-	# 2C Evolutionary Algebra Epure + 3A Parry Aperture + Absorption Tether
 	var epure := Sprite2D.new()
 	epure.name = "Epure2C"
 	epure.texture = load("res://assets/sprites/epures/epure_algebra_action.png")
-	epure.position = Vector2(0.0, -36.0)
-	epure.scale = Vector2(0.40, 0.40)
+	epure.position = Vector2(0.0, -38.0)
+	epure.scale = Vector2(0.32, 0.32)
 	epure.material = _make_add_mat()
 	epure.visible = false
 	epure.z_index = 5
@@ -226,47 +229,44 @@ func _build_hero_scene() -> void:
 
 	var tether := Line2D.new()
 	tether.name = "AbsorptionTether"
-	tether.width = 4.0
-	tether.default_color = Color(1.25, 1.08, 0.62, 0.95)
+	tether.width = 3.2
+	tether.default_color = Color(0.90, 0.78, 0.50, 0.92)
 	tether.visible = false
 	tether.z_index = 8
 	root.add_child(tether)
 
-	# RigRoot (flips X cleanly with facing direction)
 	var rig := Node2D.new()
 	rig.name = "RigRoot"
 	root.add_child(rig)
 
-	# Subtle backlit ambient aura behind torso so Hero's fluid ink silhouette always pops crisply
+	# Subtil halo dorsal pour découper la silhouette d'encre contre l'obsidienne
 	var body_glow := Sprite2D.new()
 	body_glow.name = "BodyBackGlow"
 	body_glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	body_glow.position = Vector2(0.0, -34.0)
-	body_glow.scale = Vector2(0.46, 0.56)
+	body_glow.position = Vector2(0.0, -36.0)
+	body_glow.scale = Vector2(0.46, 0.58)
 	body_glow.modulate = Color(0.75, 0.84, 1.0, 0.22)
 	body_glow.material = _make_add_mat()
 	body_glow.z_index = -2
 	rig.add_child(body_glow)
 
-	# Genuine Skeleton2D + Bone2D modular hierarchy driving our Blender HD sprites (~82 px total height)
 	var skel := Skeleton2D.new()
 	skel.name = "Skeleton2D"
 	rig.add_child(skel)
 
-	var hip := _make_bone("Hip", Vector2(0.0, -32.0), 16.0)
+	var hip := _make_bone("Hip", Vector2(0.0, -33.0), 16.0)
 	skel.add_child(hip)
 
 	var torso := _make_bone("Torso", Vector2(0.0, -6.0), 22.0)
 	hip.add_child(torso)
 	var torso_spr := Sprite2D.new()
 	torso_spr.name = "TorsoSprite"
-	torso_spr.texture = load("res://assets/sprites/hero/hero_torso.png")
+	torso_spr.texture = load("res://assets/sprites/hero/hero_torso.png") # 512x512 HD!
 	torso_spr.position = Vector2(0.0, -10.0)
-	torso_spr.scale = Vector2(0.185, 0.185)
+	torso_spr.scale = Vector2(0.095, 0.095)
 	torso_spr.z_index = 2
 	torso.add_child(torso_spr)
 
-	# Hollow Diamond Head (height ~20px -> <= 24% of ~82px total hero height!)
 	var head := _make_bone("Head", Vector2(0.0, -24.0), 16.0)
 	torso.add_child(head)
 
@@ -274,18 +274,18 @@ func _build_hero_scene() -> void:
 	core_glow.name = "CoreGlow"
 	core_glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
 	core_glow.position = Vector2(0.0, -11.0)
-	core_glow.scale = Vector2(0.24, 0.24)
-	core_glow.modulate = Color(0.86, 0.92, 1.0, 0.45)
+	core_glow.scale = Vector2(0.20, 0.20)
+	core_glow.modulate = Color(0.86, 0.92, 1.0, 0.32)
 	core_glow.material = _make_add_mat()
 	core_glow.z_index = 2
 	head.add_child(core_glow)
 
 	var head_spr := Sprite2D.new()
 	head_spr.name = "HeadSprite"
-	head_spr.texture = load("res://assets/sprites/hero/hero_head_diamond.png")
+	head_spr.texture = load("res://assets/sprites/hero/hero_head_diamond.png") # 512x512 HD!
 	head_spr.position = Vector2(0.0, -11.0)
-	head_spr.scale = Vector2(0.145, 0.145)
-	head_spr.modulate = Color(1.12, 1.15, 1.22, 1.0)
+	head_spr.scale = Vector2(0.074, 0.074)
+	head_spr.modulate = Color(1.06, 1.08, 1.12, 1.0)
 	head_spr.z_index = 4
 	head.add_child(head_spr)
 
@@ -301,39 +301,35 @@ func _build_hero_scene() -> void:
 	core_sym.z_index = 5
 	head.add_child(core_sym)
 
-	# Back Arm (depth behind torso)
-	var arm_b_up := _make_bone("ArmBackUpper", Vector2(-7.0, -18.0), 14.0)
+	# 384x384 HD Anti-Aliased Limbs (~0.08 scale -> crisp 4.5x supersampled!)
+	var arm_b_up := _make_bone("ArmBackUpper", Vector2(-6.5, -18.0), 14.0)
 	torso.add_child(arm_b_up)
-	_attach_limb_sprite(arm_b_up, "ArmBackUpperSprite", "res://assets/sprites/hero/hero_arm_upper.png", Vector2(0.0, 7.0), 0.15, 0, Color(0.76, 0.80, 0.88, 1.0))
+	_attach_limb_sprite(arm_b_up, "ArmBackUpperSprite", "res://assets/sprites/hero/hero_arm_upper.png", Vector2(0.0, 7.0), 0.078, 0, Color(0.76, 0.80, 0.88, 1.0))
 	var arm_b_lo := _make_bone("ArmBackLower", Vector2(0.0, 14.0), 14.0)
 	arm_b_up.add_child(arm_b_lo)
-	_attach_limb_sprite(arm_b_lo, "ArmBackLowerSprite", "res://assets/sprites/hero/hero_arm_lower.png", Vector2(0.0, 7.0), 0.15, 0, Color(0.76, 0.80, 0.88, 1.0))
+	_attach_limb_sprite(arm_b_lo, "ArmBackLowerSprite", "res://assets/sprites/hero/hero_arm_lower.png", Vector2(0.0, 7.0), 0.078, 0, Color(0.76, 0.80, 0.88, 1.0))
 
-	# Front Arm (depth in front of torso)
-	var arm_f_up := _make_bone("ArmFrontUpper", Vector2(7.0, -18.0), 14.0)
+	var arm_f_up := _make_bone("ArmFrontUpper", Vector2(6.5, -18.0), 14.0)
 	torso.add_child(arm_f_up)
-	_attach_limb_sprite(arm_f_up, "ArmFrontUpperSprite", "res://assets/sprites/hero/hero_arm_upper.png", Vector2(0.0, 7.0), 0.155, 3, Color.WHITE)
+	_attach_limb_sprite(arm_f_up, "ArmFrontUpperSprite", "res://assets/sprites/hero/hero_arm_upper.png", Vector2(0.0, 7.0), 0.080, 3, Color.WHITE)
 	var arm_f_lo := _make_bone("ArmFrontLower", Vector2(0.0, 14.0), 14.0)
 	arm_f_up.add_child(arm_f_lo)
-	_attach_limb_sprite(arm_f_lo, "ArmFrontLowerSprite", "res://assets/sprites/hero/hero_arm_lower.png", Vector2(0.0, 7.0), 0.155, 3, Color.WHITE)
+	_attach_limb_sprite(arm_f_lo, "ArmFrontLowerSprite", "res://assets/sprites/hero/hero_arm_lower.png", Vector2(0.0, 7.0), 0.080, 3, Color.WHITE)
 
-	# Back Leg
 	var leg_b_up := _make_bone("LegBackUpper", Vector2(-4.0, 1.0), 16.0)
 	hip.add_child(leg_b_up)
-	_attach_limb_sprite(leg_b_up, "LegBackUpperSprite", "res://assets/sprites/hero/hero_leg_upper.png", Vector2(0.0, 8.0), 0.16, 1, Color(0.78, 0.82, 0.90, 1.0))
+	_attach_limb_sprite(leg_b_up, "LegBackUpperSprite", "res://assets/sprites/hero/hero_leg_upper.png", Vector2(0.0, 8.0), 0.082, 1, Color(0.78, 0.82, 0.90, 1.0))
 	var leg_b_lo := _make_bone("LegBackLower", Vector2(0.0, 15.0), 16.0)
 	leg_b_up.add_child(leg_b_lo)
-	_attach_limb_sprite(leg_b_lo, "LegBackLowerSprite", "res://assets/sprites/hero/hero_leg_lower.png", Vector2(0.0, 8.0), 0.16, 1, Color(0.78, 0.82, 0.90, 1.0))
+	_attach_limb_sprite(leg_b_lo, "LegBackLowerSprite", "res://assets/sprites/hero/hero_leg_lower.png", Vector2(0.0, 8.0), 0.082, 1, Color(0.78, 0.82, 0.90, 1.0))
 
-	# Front Leg
 	var leg_f_up := _make_bone("LegFrontUpper", Vector2(4.0, 1.0), 16.0)
 	hip.add_child(leg_f_up)
-	_attach_limb_sprite(leg_f_up, "LegFrontUpperSprite", "res://assets/sprites/hero/hero_leg_upper.png", Vector2(0.0, 8.0), 0.165, 2, Color.WHITE)
+	_attach_limb_sprite(leg_f_up, "LegFrontUpperSprite", "res://assets/sprites/hero/hero_leg_upper.png", Vector2(0.0, 8.0), 0.084, 2, Color.WHITE)
 	var leg_f_lo := _make_bone("LegFrontLower", Vector2(0.0, 15.0), 16.0)
 	leg_f_up.add_child(leg_f_lo)
-	_attach_limb_sprite(leg_f_lo, "LegFrontLowerSprite", "res://assets/sprites/hero/hero_leg_lower.png", Vector2(0.0, 8.0), 0.165, 2, Color.WHITE)
+	_attach_limb_sprite(leg_f_lo, "LegFrontLowerSprite", "res://assets/sprites/hero/hero_leg_lower.png", Vector2(0.0, 8.0), 0.084, 2, Color.WHITE)
 
-	# Calligraphic Attack Smear Sprite + Attack Hitbox Area2D
 	var slash := Sprite2D.new()
 	slash.name = "SlashSmear"
 	slash.texture = load("res://assets/sprites/hero/hero_slash_smear_1.png")
@@ -357,7 +353,6 @@ func _build_hero_scene() -> void:
 	atk_area.add_child(acs)
 	rig.add_child(atk_area)
 
-	# AnimationPlayer with ALL 12 dynamic multi-keyframe bone animations!
 	var ap := AnimationPlayer.new()
 	ap.name = "AnimationPlayer"
 	var lib := AnimationLibrary.new()
@@ -365,15 +360,15 @@ func _build_hero_scene() -> void:
 	ap.add_animation_library("", lib)
 	root.add_child(ap)
 
-	# Smooth Arena Camera2D
+	# P3: Limites caméra propres à 64..1536 (zéro bande verticale de tuiles coupées sur le bord gauche !)
 	var cam := Camera2D.new()
 	cam.name = "Camera2D"
 	cam.position = Vector2(0.0, -56.0)
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 8.0
-	cam.limit_left = 0
+	cam.limit_left = 64
 	cam.limit_top = 0
-	cam.limit_right = 1600
+	cam.limit_right = 1536
 	cam.limit_bottom = 760
 	root.add_child(cam)
 
@@ -432,24 +427,25 @@ func _populate_hero_animations(lib: AnimationLibrary) -> void:
 	var LFU := HIP + "/LegFrontUpper"
 	var LFL := LFU + "/LegFrontLower"
 
-	# 1. IDLE (serene poised martial breathing)
+	# 1. IDLE (P2: Posture d'escrimeur/voyageur relâchée et charismatique — bras le long du corps, JAMAIS levés en V!)
 	var a_idle := Animation.new()
-	a_idle.length = 1.2
+	a_idle.length = 1.4
 	a_idle.loop_mode = Animation.LOOP_LINEAR
-	_add_pos_track(a_idle, HIP, [[0.0, Vector2(0, -32)], [0.6, Vector2(0, -30.5)], [1.2, Vector2(0, -32)]])
-	_add_rot_track(a_idle, TORSO, [[0.0, 4], [0.6, 8], [1.2, 4]])
-	_add_rot_track(a_idle, HEAD, [[0.0, -3], [0.6, 3], [1.2, -3]])
-	_add_rot_track(a_idle, AFU, [[0.0, 14], [0.6, 22], [1.2, 14]])
-	_add_rot_track(a_idle, AFL, [[0.0, -28], [0.6, -34], [1.2, -28]])
-	_add_rot_track(a_idle, ABU, [[0.0, -18], [0.6, -24], [1.2, -18]])
-	_add_rot_track(a_idle, ABL, [[0.0, -15], [0.6, -20], [1.2, -15]])
-	_add_rot_track(a_idle, LFU, [[0.0, -12], [0.6, -15], [1.2, -12]])
-	_add_rot_track(a_idle, LFL, [[0.0, 14], [0.6, 18], [1.2, 14]])
-	_add_rot_track(a_idle, LBU, [[0.0, 16], [0.6, 19], [1.2, 16]])
-	_add_rot_track(a_idle, LBL, [[0.0, 8], [0.6, 10], [1.2, 8]])
+	_add_pos_track(a_idle, HIP, [[0.0, Vector2(0, -33)], [0.7, Vector2(0, -31.8)], [1.4, Vector2(0, -33)]])
+	_add_rot_track(a_idle, TORSO, [[0.0, 5], [0.7, 7.5], [1.4, 5]])
+	_add_rot_track(a_idle, HEAD, [[0.0, -3], [0.7, 1], [1.4, -3]])
+	# Bras avant détendu légèrement en garde basse, bras arrière relâché le long du flanc
+	_add_rot_track(a_idle, AFU, [[0.0, 12], [0.7, 16], [1.4, 12]])
+	_add_rot_track(a_idle, AFL, [[0.0, -22], [0.7, -26], [1.4, -22]])
+	_add_rot_track(a_idle, ABU, [[0.0, 18], [0.7, 22], [1.4, 18]])
+	_add_rot_track(a_idle, ABL, [[0.0, -10], [0.7, -14], [1.4, -10]])
+	_add_rot_track(a_idle, LFU, [[0.0, -14], [0.7, -16], [1.4, -14]])
+	_add_rot_track(a_idle, LFL, [[0.0, 15], [0.7, 18], [1.4, 15]])
+	_add_rot_track(a_idle, LBU, [[0.0, 14], [0.7, 16], [1.4, 14]])
+	_add_rot_track(a_idle, LBL, [[0.0, 6], [0.7, 8], [1.4, 6]])
 	lib.add_animation("idle", a_idle)
 
-	# 2. RUN (lean forward aggressive Hollow Knight / Dead Cells sprint)
+	# 2. RUN
 	var a_run := Animation.new()
 	a_run.length = 0.44
 	a_run.loop_mode = Animation.LOOP_LINEAR
@@ -466,7 +462,7 @@ func _populate_hero_animations(lib: AnimationLibrary) -> void:
 	_add_rot_track(a_run, ABL, [[0.0, -42], [0.22, -28], [0.44, -42]])
 	lib.add_animation("run", a_run)
 
-	# 3. JUMP RISE (tucked aerodynamic upward launch)
+	# 3. JUMP RISE
 	var a_jump := Animation.new()
 	a_jump.length = 0.25
 	_add_pos_track(a_jump, HIP, [[0.0, Vector2(0, -34)], [0.25, Vector2(0, -36)]])
@@ -475,11 +471,11 @@ func _populate_hero_animations(lib: AnimationLibrary) -> void:
 	_add_rot_track(a_jump, LFL, [[0.0, 74], [0.25, 82]])
 	_add_rot_track(a_jump, LBU, [[0.0, 16], [0.25, 22]])
 	_add_rot_track(a_jump, LBL, [[0.0, 24], [0.25, 32]])
-	_add_rot_track(a_jump, AFU, [[0.0, -35], [0.25, -48]])
-	_add_rot_track(a_jump, ABU, [[0.0, 34], [0.25, 44]])
+	_add_rot_track(a_jump, AFU, [[0.0, -32], [0.25, -42]])
+	_add_rot_track(a_jump, ABU, [[0.0, 32], [0.25, 42]])
 	lib.add_animation("jump_rise", a_jump)
 
-	# 4. FALL (flowing airborne descent)
+	# 4. FALL
 	var a_fall := Animation.new()
 	a_fall.length = 0.3
 	_add_rot_track(a_fall, TORSO, [[0.0, -6], [0.3, -10]])
@@ -487,11 +483,11 @@ func _populate_hero_animations(lib: AnimationLibrary) -> void:
 	_add_rot_track(a_fall, LFL, [[0.0, 32], [0.3, 24]])
 	_add_rot_track(a_fall, LBU, [[0.0, 28], [0.3, 34]])
 	_add_rot_track(a_fall, LBL, [[0.0, 38], [0.3, 46]])
-	_add_rot_track(a_fall, AFU, [[0.0, -68], [0.3, -78]])
-	_add_rot_track(a_fall, ABU, [[0.0, 58], [0.3, 66]])
+	_add_rot_track(a_fall, AFU, [[0.0, -56], [0.3, -66]])
+	_add_rot_track(a_fall, ABU, [[0.0, 48], [0.3, 56]])
 	lib.add_animation("fall", a_fall)
 
-	# 5. WALL SLIDE (braced against cliff)
+	# 5. WALL SLIDE
 	var a_wall := Animation.new()
 	a_wall.length = 0.25
 	_add_rot_track(a_wall, TORSO, [[0.0, -14], [0.25, -14]])
@@ -501,7 +497,7 @@ func _populate_hero_animations(lib: AnimationLibrary) -> void:
 	_add_rot_track(a_wall, LFL, [[0.0, 62], [0.25, 62]])
 	lib.add_animation("wall_slide", a_wall)
 
-	# 6. DASH (horizontal ink arrow thrust)
+	# 6. DASH
 	var a_dash := Animation.new()
 	a_dash.length = 0.16
 	_add_pos_track(a_dash, HIP, [[0.0, Vector2(0, -30)], [0.16, Vector2(0, -30)]])
@@ -513,38 +509,36 @@ func _populate_hero_animations(lib: AnimationLibrary) -> void:
 	_add_rot_track(a_dash, LBU, [[0.0, 62], [0.16, 68]])
 	lib.add_animation("dash", a_dash)
 
-	# 7. ATTACK 1 (Anticipation -> Swift Forward Whip Slash -> Recovery)
+	# 7-9. ATTACKS 1, 2, 3
 	var a_atk1 := Animation.new()
 	a_atk1.length = 0.18
 	_add_rot_track(a_atk1, TORSO, [[0.0, -22], [0.05, 32], [0.12, 26], [0.18, 6]])
-	_add_rot_track(a_atk1, AFU, [[0.0, -110], [0.05, -18], [0.12, 34], [0.18, 16]])
-	_add_rot_track(a_atk1, AFL, [[0.0, -52], [0.05, 10], [0.12, -16], [0.18, -28]])
-	_add_rot_track(a_atk1, ABU, [[0.0, 38], [0.05, 58], [0.18, -14]])
+	_add_rot_track(a_atk1, AFU, [[0.0, -110], [0.05, -18], [0.12, 34], [0.18, 12]])
+	_add_rot_track(a_atk1, AFL, [[0.0, -52], [0.05, 10], [0.12, -16], [0.18, -22]])
+	_add_rot_track(a_atk1, ABU, [[0.0, 38], [0.05, 58], [0.18, 18]])
 	_add_rot_track(a_atk1, LFU, [[0.0, -28], [0.05, -44], [0.18, -14]])
-	_add_rot_track(a_atk1, LBU, [[0.0, 26], [0.05, 42], [0.18, 16]])
+	_add_rot_track(a_atk1, LBU, [[0.0, 26], [0.05, 42], [0.18, 14]])
 	lib.add_animation("attack_1", a_atk1)
 
-	# 8. ATTACK 2 (Reverse Rising Cross-Cut)
 	var a_atk2 := Animation.new()
 	a_atk2.length = 0.18
-	_add_rot_track(a_atk2, TORSO, [[0.0, 26], [0.05, -18], [0.12, -12], [0.18, 4]])
+	_add_rot_track(a_atk2, TORSO, [[0.0, 26], [0.05, -18], [0.12, -12], [0.18, 5]])
 	_add_rot_track(a_atk2, AFU, [[0.0, 48], [0.05, -124], [0.12, -96], [0.18, 12]])
-	_add_rot_track(a_atk2, AFL, [[0.0, -18], [0.05, -14], [0.18, -26]])
-	_add_rot_track(a_atk2, ABU, [[0.0, -30], [0.05, 46], [0.18, -16]])
+	_add_rot_track(a_atk2, AFL, [[0.0, -18], [0.05, -14], [0.18, -22]])
+	_add_rot_track(a_atk2, ABU, [[0.0, -30], [0.05, 46], [0.18, 18]])
 	lib.add_animation("attack_2", a_atk2)
 
-	# 9. ATTACK 3 (Heavy Full-Body Calligraphic Climax Finisher)
 	var a_atk3 := Animation.new()
 	a_atk3.length = 0.22
-	_add_pos_track(a_atk3, HIP, [[0.0, Vector2(-4, -30)], [0.06, Vector2(8, -32)], [0.22, Vector2(0, -32)]])
-	_add_rot_track(a_atk3, TORSO, [[0.0, -34], [0.06, 44], [0.14, 34], [0.22, 6]])
-	_add_rot_track(a_atk3, AFU, [[0.0, -138], [0.06, -42], [0.14, 42], [0.22, 16]])
-	_add_rot_track(a_atk3, ABU, [[0.0, -112], [0.06, -24], [0.14, 52], [0.22, -16]])
+	_add_pos_track(a_atk3, HIP, [[0.0, Vector2(-4, -31)], [0.06, Vector2(8, -33)], [0.22, Vector2(0, -33)]])
+	_add_rot_track(a_atk3, TORSO, [[0.0, -34], [0.06, 44], [0.14, 34], [0.22, 5]])
+	_add_rot_track(a_atk3, AFU, [[0.0, -138], [0.06, -42], [0.14, 42], [0.22, 12]])
+	_add_rot_track(a_atk3, ABU, [[0.0, -112], [0.06, -24], [0.14, 52], [0.22, 18]])
 	_add_rot_track(a_atk3, LFU, [[0.0, -24], [0.06, -54], [0.22, -14]])
-	_add_rot_track(a_atk3, LBU, [[0.0, 20], [0.06, 52], [0.22, 16]])
+	_add_rot_track(a_atk3, LBU, [[0.0, 20], [0.06, 52], [0.22, 14]])
 	lib.add_animation("attack_3", a_atk3)
 
-	# 10. POGO DOWN (sharp downward aerial strike)
+	# 10. POGO DOWN
 	var a_pogo := Animation.new()
 	a_pogo.length = 0.18
 	_add_rot_track(a_pogo, TORSO, [[0.0, 26], [0.06, 42], [0.18, 10]])
@@ -553,36 +547,36 @@ func _populate_hero_animations(lib: AnimationLibrary) -> void:
 	_add_rot_track(a_pogo, LFL, [[0.0, 74], [0.06, 42], [0.18, 60]])
 	lib.add_animation("pogo_down", a_pogo)
 
-	# 11. PARRY 3A (Crisp Martial Guard Stance opening the Aperture)
+	# 11. PARRY 3A
 	var a_parry := Animation.new()
 	a_parry.length = 0.24
-	_add_rot_track(a_parry, TORSO, [[0.0, -16], [0.08, -12], [0.24, 4]])
-	_add_rot_track(a_parry, AFU, [[0.0, -78], [0.12, -72], [0.24, 14]])
-	_add_rot_track(a_parry, AFL, [[0.0, -48], [0.12, -44], [0.24, -26]])
-	_add_rot_track(a_parry, ABU, [[0.0, -56], [0.12, -52], [0.24, -18]])
+	_add_rot_track(a_parry, TORSO, [[0.0, -16], [0.08, -12], [0.24, 5]])
+	_add_rot_track(a_parry, AFU, [[0.0, -78], [0.12, -72], [0.24, 12]])
+	_add_rot_track(a_parry, AFL, [[0.0, -48], [0.12, -44], [0.24, -22]])
+	_add_rot_track(a_parry, ABU, [[0.0, -56], [0.12, -52], [0.24, 18]])
 	lib.add_animation("parry", a_parry)
 
-	# 12. HURT (recoil stagger)
+	# 12. HURT
 	var a_hurt := Animation.new()
 	a_hurt.length = 0.22
-	_add_rot_track(a_hurt, TORSO, [[0.0, -34], [0.12, -26], [0.22, 0]])
+	_add_rot_track(a_hurt, TORSO, [[0.0, -34], [0.12, -26], [0.22, 5]])
 	_add_rot_track(a_hurt, HEAD, [[0.0, -28], [0.22, 0]])
-	_add_rot_track(a_hurt, AFU, [[0.0, -95], [0.22, 14]])
-	_add_rot_track(a_hurt, ABU, [[0.0, 74], [0.22, -16]])
+	_add_rot_track(a_hurt, AFU, [[0.0, -95], [0.22, 12]])
+	_add_rot_track(a_hurt, ABU, [[0.0, 74], [0.22, 18]])
 	lib.add_animation("hurt", a_hurt)
 
 
 # -----------------------------------------------------------------------------
-# 3. NAKED GLYPH MOBS (+ and −, ZERO BOXES!)
+# 3. P0 ARTICULATED MOBS (Le Bélier-Somme '+' & Le Faucheur-Inverseur '−')
 # -----------------------------------------------------------------------------
-func _build_mob_scene(path: String, sign_val: int, glyph_tex_path: String) -> void:
+func _build_mob_plus_scene() -> void:
 	var root := CharacterBody2D.new()
-	root.name = "MobPlus" if sign_val > 0 else "MobMinus"
+	root.name = "MobPlus"
 	root.collision_layer = 4
 	root.collision_mask = 1 | 16
 	root.z_index = 13
 	root.set_script(load("res://entities/mobs/mob_glyph.gd"))
-	root.set("sign_value", sign_val)
+	root.set("sign_value", 1)
 
 	var col := CollisionShape2D.new()
 	col.name = "CollisionShape2D"
@@ -594,60 +588,140 @@ func _build_mob_scene(path: String, sign_val: int, glyph_tex_path: String) -> vo
 	var glow := Sprite2D.new()
 	glow.name = "SoftGlow"
 	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	glow.scale = Vector2(0.62, 0.62)
+	glow.scale = Vector2(0.58, 0.58)
 	glow.material = _make_add_mat()
 	root.add_child(glow)
 
-	var spr := Sprite2D.new()
-	spr.name = "GlyphSprite"
-	spr.texture = load(glyph_tex_path)
-	spr.scale = Vector2(0.22, 0.22) # ~84 px naked crisp STIX Two Math glyph!
-	root.add_child(spr)
+	var pivot := Node2D.new()
+	pivot.name = "BodyPivot"
+	pivot.position = Vector2(0.0, -10.0)
+	root.add_child(pivot)
+
+	# 2 ailes-lames latérales articulées qui se replient en télégraphie et s'étirent à la charge !
+	var wing_tex: Texture2D = load("res://assets/sprites/mobs/mob_plus_wing.png")
+	var wing_l := Sprite2D.new()
+	wing_l.name = "WingLeft"
+	wing_l.texture = wing_tex
+	wing_l.position = Vector2(-4.0, 0.0)
+	wing_l.scale = Vector2(-0.24, 0.24)
+	pivot.add_child(wing_l)
+
+	var wing_r := Sprite2D.new()
+	wing_r.name = "WingRight"
+	wing_r.texture = wing_tex
+	wing_r.position = Vector2(4.0, 0.0)
+	wing_r.scale = Vector2(0.24, 0.24)
+	pivot.add_child(wing_r)
+
+	# Pilier-épée central avec cœur losange creux lumineux
+	var core := Sprite2D.new()
+	core.name = "GlyphSprite"
+	core.texture = load("res://assets/sprites/mobs/mob_plus_core.png")
+	core.scale = Vector2(0.25, 0.25)
+	core.z_index = 2
+	pivot.add_child(core)
 
 	var tele := Line2D.new()
 	tele.name = "TelegraphLine"
-	tele.width = 2.5
-	tele.default_color = Color(0.95, 0.84, 0.54, 0.65)
+	tele.width = 2.2
+	tele.default_color = Color(0.86, 0.74, 0.49, 0.62)
 	tele.visible = false
 	root.add_child(tele)
 
+	root.add_child(_build_mob_anim_player())
+	_save_scene(root, "res://entities/mobs/MobPlus.tscn")
+
+
+func _build_mob_minus_scene() -> void:
+	var root := CharacterBody2D.new()
+	root.name = "MobMinus"
+	root.collision_layer = 4
+	root.collision_mask = 1 | 16
+	root.z_index = 13
+	root.set_script(load("res://entities/mobs/mob_glyph.gd"))
+	root.set("sign_value", -1)
+
+	var col := CollisionShape2D.new()
+	col.name = "CollisionShape2D"
+	var sh := CircleShape2D.new()
+	sh.radius = 28.0
+	col.shape = sh
+	root.add_child(col)
+
+	var glow := Sprite2D.new()
+	glow.name = "SoftGlow"
+	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
+	glow.scale = Vector2(0.60, 0.60)
+	glow.material = _make_add_mat()
+	root.add_child(glow)
+
+	var pivot := Node2D.new()
+	pivot.name = "BodyPivot"
+	pivot.position = Vector2(0.0, -10.0)
+	root.add_child(pivot)
+
+	# Anneau orbital tournoyant en or champagne & argent
+	var ring := Sprite2D.new()
+	ring.name = "OrbitalRing"
+	ring.texture = load("res://assets/sprites/mobs/mob_minus_ring.png")
+	ring.scale = Vector2(0.24, 0.24)
+	pivot.add_child(ring)
+
+	# Lame horizontale rapace en encre noire et tranchant or champagne
+	var blade := Sprite2D.new()
+	blade.name = "GlyphSprite"
+	blade.texture = load("res://assets/sprites/mobs/mob_minus_blade.png")
+	blade.scale = Vector2(0.26, 0.26)
+	blade.z_index = 2
+	pivot.add_child(blade)
+
+	var tele := Line2D.new()
+	tele.name = "TelegraphLine"
+	tele.width = 2.2
+	tele.default_color = Color(0.86, 0.74, 0.49, 0.62)
+	tele.visible = false
+	root.add_child(tele)
+
+	root.add_child(_build_mob_anim_player())
+	_save_scene(root, "res://entities/mobs/MobMinus.tscn")
+
+
+func _build_mob_anim_player() -> AnimationPlayer:
 	var ap := AnimationPlayer.new()
 	ap.name = "AnimationPlayer"
 	var lib := AnimationLibrary.new()
 
 	var a_tele := Animation.new()
-	a_tele.length = 0.42
+	a_tele.length = 0.44
 	var tr1: int = a_tele.add_track(Animation.TYPE_VALUE)
-	a_tele.track_set_path(tr1, NodePath("GlyphSprite:scale"))
-	a_tele.track_insert_key(tr1, 0.0, Vector2(0.22, 0.22))
-	a_tele.track_insert_key(tr1, 0.24, Vector2(0.16, 0.28))
-	a_tele.track_insert_key(tr1, 0.42, Vector2(0.28, 0.16))
+	a_tele.track_set_path(tr1, NodePath("BodyPivot:scale"))
+	a_tele.track_insert_key(tr1, 0.0, Vector2(1.0, 1.0))
+	a_tele.track_insert_key(tr1, 0.24, Vector2(0.76, 1.24))
+	a_tele.track_insert_key(tr1, 0.44, Vector2(1.26, 0.76))
 	lib.add_animation("telegraph", a_tele)
 
 	var a_chg := Animation.new()
 	a_chg.length = 0.28
 	var tr2: int = a_chg.add_track(Animation.TYPE_VALUE)
-	a_chg.track_set_path(tr2, NodePath("GlyphSprite:scale"))
-	a_chg.track_insert_key(tr2, 0.0, Vector2(0.30, 0.16))
-	a_chg.track_insert_key(tr2, 0.28, Vector2(0.22, 0.22))
+	a_chg.track_set_path(tr2, NodePath("BodyPivot:scale"))
+	a_chg.track_insert_key(tr2, 0.0, Vector2(1.28, 0.74))
+	a_chg.track_insert_key(tr2, 0.28, Vector2(1.0, 1.0))
 	lib.add_animation("charge", a_chg)
 
 	var a_hurt := Animation.new()
 	a_hurt.length = 0.16
 	var tr3: int = a_hurt.add_track(Animation.TYPE_VALUE)
-	a_hurt.track_set_path(tr3, NodePath("GlyphSprite:scale"))
-	a_hurt.track_insert_key(tr3, 0.0, Vector2(0.29, 0.15))
-	a_hurt.track_insert_key(tr3, 0.16, Vector2(0.22, 0.22))
+	a_hurt.track_set_path(tr3, NodePath("BodyPivot:scale"))
+	a_hurt.track_insert_key(tr3, 0.0, Vector2(1.25, 0.74))
+	a_hurt.track_insert_key(tr3, 0.16, Vector2(1.0, 1.0))
 	lib.add_animation("hurt", a_hurt)
 
 	ap.add_animation_library("", lib)
-	root.add_child(ap)
-
-	_save_scene(root, path)
+	return ap
 
 
 # -----------------------------------------------------------------------------
-# 4. BOSS SCENE : L'ÉQUATION SOUVERAINE (GIANT NAKED SERIF GLYPHS — ZERO BOXES!)
+# 4. P0 BOSS TITAN : L'ÉQUATION SOUVERAINE (Mécanisme '=' + Bras +x/−a + Couronne 2)
 # -----------------------------------------------------------------------------
 func _build_boss_scene() -> void:
 	var root := Node2D.new()
@@ -655,31 +729,72 @@ func _build_boss_scene() -> void:
 	root.z_index = 15
 	root.set_script(load("res://entities/boss/boss_sovereign_equation.gd"))
 
-	# Subtle dashed telegraph columns / sweep rails
+	# Lignes de tension mécanique reliant l'astrolabe central aux deux bras gardiens
+	for tline_name in ["TensionLineLeft", "TensionLineRight"]:
+		var arc := Line2D.new()
+		arc.name = tline_name
+		arc.width = 2.0
+		arc.default_color = Color(0.86, 0.74, 0.49, 0.26)
+		arc.antialiased = true
+		arc.z_index = -3
+		root.add_child(arc)
+
+	# Faisceaux de télégraphie dynamiques (se concentrent puis claquent)
 	for tname in ["TelegraphLine", "TelegraphLine2"]:
 		var tl := Line2D.new()
 		tl.name = tname
 		tl.width = 3.0
-		tl.default_color = Color(0.96, 0.84, 0.52, 0.55)
+		tl.default_color = Color(0.86, 0.74, 0.49, 0.50)
 		tl.visible = false
 		tl.z_index = -2
 		root.add_child(tl)
 
-	# Central Monumental '=' split into two physical blades (EqBarTop & EqBarBottom)
+	# Traînées d'énergie lumineuse derrière les deux lames du '=' pendant le Fauchage
+	for tr_name in ["BladeTrailTop", "BladeTrailBottom"]:
+		var tr := Line2D.new()
+		tr.name = tr_name
+		tr.width = 16.0
+		var twc := Curve.new()
+		twc.add_point(Vector2(0.0, 1.0))
+		twc.add_point(Vector2(1.0, 0.04))
+		tr.width_curve = twc
+		var tg := Gradient.new()
+		tg.set_color(0, Color(0.95, 0.96, 0.99, 0.75))
+		tg.add_point(0.35, Color(0.86, 0.74, 0.49, 0.40))
+		tg.set_color(1, Color(0.86, 0.74, 0.49, 0.0))
+		tr.gradient = tg
+		tr.visible = false
+		tr.z_index = -1
+		root.add_child(tr)
+
+	# 1. Cœur mécanique céleste '=' : Astrolabe + Aiguille de pivot + 2 Lames-Barres effilées
 	var eq_core := Node2D.new()
 	eq_core.name = "EqualsCore"
-	eq_core.position = Vector2(800.0, 320.0)
+	eq_core.position = Vector2(800.0, 296.0)
 	root.add_child(eq_core)
 
 	var eq_glow := Sprite2D.new()
 	eq_glow.name = "CoreGlow"
 	eq_glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	eq_glow.scale = Vector2(1.45, 1.15)
-	eq_glow.modulate = Color(0.95, 0.86, 0.62, 0.34)
+	eq_glow.scale = Vector2(1.25, 1.10)
+	eq_glow.modulate = Color(0.86, 0.74, 0.49, 0.24)
 	eq_glow.material = _make_add_mat()
 	eq_core.add_child(eq_glow)
 
-	var bar_tex: Texture2D = load("res://assets/sprites/glyphs/glyph_equals_bar.png")
+	var astro := Sprite2D.new()
+	astro.name = "AstrolabeRing"
+	astro.texture = load("res://assets/sprites/boss/boss_eq_astrolabe.png")
+	astro.scale = Vector2(0.42, 0.42)
+	astro.modulate = Color(1.0, 0.98, 0.94, 0.85)
+	eq_core.add_child(astro)
+
+	var needle := Sprite2D.new()
+	needle.name = "PivotNeedle"
+	needle.texture = load("res://assets/sprites/boss/boss_eq_needle.png")
+	needle.scale = Vector2(0.40, 0.40)
+	eq_core.add_child(needle)
+
+	var blade_tex: Texture2D = load("res://assets/sprites/boss/boss_eq_blade.png")
 	for bspec in [["EqBarTop", -24.0], ["EqBarBottom", 24.0]]:
 		var ba := Area2D.new()
 		ba.name = bspec[0]
@@ -689,55 +804,56 @@ func _build_boss_scene() -> void:
 		var bcs := CollisionShape2D.new()
 		bcs.name = "CollisionShape2D"
 		var br := RectangleShape2D.new()
-		br.size = Vector2(176.0, 26.0)
+		br.size = Vector2(190.0, 24.0)
 		bcs.shape = br
 		ba.add_child(bcs)
 		var bspr := Sprite2D.new()
 		bspr.name = "BarSprite"
-		bspr.texture = bar_tex
-		bspr.scale = Vector2(0.38, 0.42)
-		bspr.modulate = Color(1.18, 1.20, 1.26, 1.0)
+		bspr.texture = blade_tex
+		bspr.scale = Vector2(0.42, 0.42)
+		bspr.modulate = Color(1.04, 1.05, 1.08, 1.0)
 		ba.add_child(bspr)
 		eq_core.add_child(ba)
 
-	# Left Naked Giant Term (+ x) — ZERO BOXES!
-	var t_left := _make_boss_term("TermLeft", Vector2(565.0, 320.0),
+	# 2. Bras-Gardien Gauche (+x) — Armature sculpturale asymétrique encre/craie + glyphes serif (ZÉRO boîte)
+	var t_left := _make_boss_guardian("TermLeft", Vector2(532.0, 296.0),
+		"res://assets/sprites/boss/boss_guardian_left.png",
 		"res://assets/sprites/glyphs/glyph_plus.png",
 		"res://assets/sprites/glyphs/glyph_x.png",
-		Color(0.88, 0.92, 1.0, 0.36))
+		Color(0.86, 0.90, 0.98, 0.24), false)
 	root.add_child(t_left)
 
-	# Right Naked Giant Term (− a) — ZERO BOXES!
-	var t_right := _make_boss_term("TermRight", Vector2(1035.0, 320.0),
+	# 3. Bras-Gardien Droit (−a) — Armature sculpturale asymétrique encre/champagne + glyphes serif
+	var t_right := _make_boss_guardian("TermRight", Vector2(1068.0, 296.0),
+		"res://assets/sprites/boss/boss_guardian_right.png",
 		"res://assets/sprites/glyphs/glyph_minus_gold.png",
 		"res://assets/sprites/glyphs/glyph_a.png",
-		Color(0.94, 0.80, 0.48, 0.40))
+		Color(0.86, 0.74, 0.49, 0.26), true)
 	root.add_child(t_right)
 
-	# Naked Giant Satellite '2' (Phase 2 dive-bomber)
+	# 4. Couronne-Dague Satellite (2) — Lance géométrique acérée portant le '2' serif noble
 	var sat := Area2D.new()
 	sat.name = "Satellite2"
-	sat.position = Vector2(800.0, 178.0)
+	sat.position = Vector2(800.0, 134.0)
 	sat.collision_layer = 4
 	sat.collision_mask = 2
 	var scs := CollisionShape2D.new()
 	scs.name = "CollisionShape2D"
 	var scir := CircleShape2D.new()
-	scir.radius = 36.0
+	scir.radius = 38.0
 	scs.shape = scir
 	sat.add_child(scs)
 	var sglow := Sprite2D.new()
 	sglow.name = "SoftGlow"
 	sglow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	sglow.scale = Vector2(0.68, 0.68)
-	sglow.modulate = Color(0.95, 0.82, 0.48, 0.42)
+	sglow.scale = Vector2(0.58, 0.58)
+	sglow.modulate = Color(0.86, 0.74, 0.49, 0.28)
 	sglow.material = _make_add_mat()
 	sat.add_child(sglow)
 	var sspr := Sprite2D.new()
-	sspr.name = "GlyphSprite"
-	sspr.texture = load("res://assets/sprites/glyphs/glyph_2.png")
+	sspr.name = "CrownSprite"
+	sspr.texture = load("res://assets/sprites/boss/boss_crown_dagger_2.png")
 	sspr.scale = Vector2(0.24, 0.24)
-	sspr.modulate = Color(1.22, 1.14, 0.90, 1.0)
 	sat.add_child(sspr)
 	root.add_child(sat)
 
@@ -748,7 +864,8 @@ func _build_boss_scene() -> void:
 	_save_scene(root, "res://entities/boss/BossSovereignEquation.tscn")
 
 
-func _make_boss_term(tname: String, pos: Vector2, sign_tex: String, var_tex: String, glow_col: Color) -> Area2D:
+func _make_boss_guardian(tname: String, pos: Vector2, arm_tex: String, sign_tex: String,
+		var_tex: String, glow_col: Color, is_right: bool) -> Area2D:
 	var a := Area2D.new()
 	a.name = tname
 	a.position = pos
@@ -758,66 +875,73 @@ func _make_boss_term(tname: String, pos: Vector2, sign_tex: String, var_tex: Str
 	var cs := CollisionShape2D.new()
 	cs.name = "CollisionShape2D"
 	var sh := RectangleShape2D.new()
-	sh.size = Vector2(138.0, 108.0)
+	sh.size = Vector2(156.0, 136.0)
 	cs.shape = sh
 	a.add_child(cs)
 
 	var glow := Sprite2D.new()
 	glow.name = "SoftGlow"
 	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	glow.scale = Vector2(1.15, 0.95)
+	glow.scale = Vector2(1.05, 0.92)
 	glow.modulate = glow_col
 	glow.material = _make_add_mat()
 	a.add_child(glow)
 
+	# Armature sculpturale asymétrique (ailes/lames ouvertes encre & craie/champagne — ZÉRO boîte !)
+	var arm := Sprite2D.new()
+	arm.name = "ArmatureSprite"
+	arm.texture = load(arm_tex)
+	arm.position = Vector2(12.0 if is_right else -12.0, -4.0)
+	arm.scale = Vector2(0.42, 0.42)
+	a.add_child(arm)
+
 	var s_sign := Sprite2D.new()
 	s_sign.name = "SignSprite"
 	s_sign.texture = load(sign_tex)
-	s_sign.position = Vector2(-46.0, 0.0)
-	s_sign.scale = Vector2(0.24, 0.24)
-	s_sign.modulate = Color(1.16, 1.18, 1.24, 1.0)
+	s_sign.position = Vector2(-42.0, 2.0)
+	s_sign.scale = Vector2(0.20, 0.20)
+	s_sign.modulate = Color(1.02, 1.02, 1.04, 1.0)
 	a.add_child(s_sign)
 
 	var s_var := Sprite2D.new()
 	s_var.name = "VarSprite"
 	s_var.texture = load(var_tex)
-	s_var.position = Vector2(32.0, -2.0)
-	s_var.scale = Vector2(0.32, 0.32) # Monumental ~122 px naked serif variable!
-	s_var.modulate = Color(1.18, 1.18, 1.22, 1.0)
+	s_var.position = Vector2(22.0, 0.0)
+	s_var.scale = Vector2(0.27, 0.27)
+	s_var.modulate = Color(1.03, 1.03, 1.05, 1.0)
 	a.add_child(s_var)
 
 	return a
 
 
 # -----------------------------------------------------------------------------
-# 5. MAIN SPRINT 1 ARENA (ArenaCombatLab.tscn — 1600x760 Sculpted Arena + Glow HDR)
+# 5. ARENA COMBAT LAB (P1 Calibrated HDR Glow + P3 Monolithic Floor + Soft Arches)
 # -----------------------------------------------------------------------------
 func _build_arena_scene() -> void:
 	var root := Node2D.new()
 	root.name = "ArenaCombatLab"
 	root.set_script(load("res://arenas/arena_combat_lab.gd"))
 
-	# 1. WorldEnvironment with refined HDR Glow (smooth soft bloom, zero washout!)
+	# P1: WorldEnvironment calibré (threshold=1.15, intensity réduite de 35 %, bloom soyeux sans jaune fluo !)
 	var world_env := WorldEnvironment.new()
 	world_env.name = "WorldEnvironment"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CANVAS
 	env.glow_enabled = true
-	env.glow_intensity = 0.52
-	env.glow_strength = 0.88
-	env.glow_bloom = 0.16
-	env.glow_hdr_threshold = 1.03
-	env.glow_hdr_scale = 1.6
+	env.glow_intensity = 0.34
+	env.glow_strength = 0.72
+	env.glow_bloom = 0.08
+	env.glow_hdr_threshold = 1.15
+	env.glow_hdr_scale = 1.5
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.set_glow_level(0, 0.0)
-	env.set_glow_level(1, 0.55)
-	env.set_glow_level(2, 0.85)
-	env.set_glow_level(3, 0.45)
-	env.set_glow_level(4, 0.20)
+	env.set_glow_level(1, 0.45)
+	env.set_glow_level(2, 0.58)
+	env.set_glow_level(3, 0.24)
+	env.set_glow_level(4, 0.0)
 	world_env.environment = env
 	root.add_child(world_env)
 
-	# 2. Core Juice & Harmonic Audio Engine
 	var juice := Node.new()
 	juice.name = "ArenaJuice"
 	juice.set_script(load("res://core/arena_juice.gd"))
@@ -828,7 +952,6 @@ func _build_arena_scene() -> void:
 	audio.set_script(load("res://audio/math_audio_engine.gd"))
 	root.add_child(audio)
 
-	# 3. Atmospheric Background Shader Layer + Discrete Algebra Parallax
 	var bg_layer := CanvasLayer.new()
 	bg_layer.name = "BackgroundLayer"
 	bg_layer.layer = -10
@@ -843,9 +966,10 @@ func _build_arena_scene() -> void:
 	bg_layer.add_child(bg_rect)
 	root.add_child(bg_layer)
 
+	# P3: Parallaxe monumentale douce en arches & balance céleste (10-14 %, zéro pilier filaire rectangulaire)
 	var p_far := Parallax2D.new()
 	p_far.name = "ParallaxFar"
-	p_far.scroll_scale = Vector2(0.16, 0.10)
+	p_far.scroll_scale = Vector2(0.14, 0.08)
 	p_far.z_index = -6
 	var p_far_spr := Sprite2D.new()
 	p_far_spr.name = "AlgebraFar"
@@ -856,7 +980,7 @@ func _build_arena_scene() -> void:
 
 	var p_mid := Parallax2D.new()
 	p_mid.name = "ParallaxMid"
-	p_mid.scroll_scale = Vector2(0.32, 0.18)
+	p_mid.scroll_scale = Vector2(0.28, 0.14)
 	p_mid.z_index = -4
 	var p_mid_spr := Sprite2D.new()
 	p_mid_spr.name = "AlgebraMid"
@@ -865,20 +989,18 @@ func _build_arena_scene() -> void:
 	p_mid.add_child(p_mid_spr)
 	root.add_child(p_mid)
 
-	# 4. Sculpted Obsidian/Chalk TileMapLayer (2x supersampled 128x128 atlas -> crisp 64x64 world grid!)
+	# P3: Sol obsidienne monolithique unifié (zéro motif brique carrée, bord gauche/droit propre)
 	var tilemap := TileMapLayer.new()
 	tilemap.name = "ArenaTileMap"
-	tilemap.scale = Vector2(0.5, 0.5) # 128px source tile * 0.5 = 64px world cell @ 2x crisp supersampling!
+	tilemap.scale = Vector2(0.5, 0.5)
 	tilemap.tile_set = _build_sculpted_tileset()
 	tilemap.z_index = 2
 	_paint_arena_layout(tilemap)
 	root.add_child(tilemap)
 
-	# 5. Native Surfable Mathematical Parabola Curve (Path2D + sampled CollisionPolygon2D + luminous Line2D)
 	var curve_root := _build_surfable_parabola()
 	root.add_child(curve_root)
 
-	# 6. Entities Layer + Instanced Hero
 	var entities := Node2D.new()
 	entities.name = "Entities"
 	root.add_child(entities)
@@ -888,7 +1010,6 @@ func _build_arena_scene() -> void:
 	hero_inst.position = Vector2(360.0, 610.0)
 	entities.add_child(hero_inst)
 
-	# 7. Screen-space Shockwave PostFX Layer
 	var post_layer := CanvasLayer.new()
 	post_layer.name = "PostFXLayer"
 	post_layer.layer = 10
@@ -905,7 +1026,6 @@ func _build_arena_scene() -> void:
 	post_layer.add_child(shock)
 	root.add_child(post_layer)
 
-	# 8. Minimal Diegetic HUD (ZERO menus, ZERO notebook, clean tactical readability)
 	var hud := _build_minimal_hud()
 	root.add_child(hud)
 
@@ -922,20 +1042,13 @@ func _build_sculpted_tileset() -> TileSet:
 	var src := TileSetAtlasSource.new()
 	src.texture = load("res://assets/sprites/tileset/tileset_obsidian_chalk.png")
 	src.texture_region_size = Vector2i(128, 128)
-	# Must register source on TileSet BEFORE adding physics polygons to TileData!
 	ts.add_source(src, 0)
 
 	var full_box := PackedVector2Array([
 		Vector2(-64, -64), Vector2(64, -64), Vector2(64, 64), Vector2(-64, 64)
 	])
 	var thin_slab := PackedVector2Array([
-		Vector2(-64, -64), Vector2(64, -64), Vector2(64, -10), Vector2(-64, -10)
-	])
-	var ramp_up := PackedVector2Array([
-		Vector2(-64, 64), Vector2(64, 64), Vector2(64, -64)
-	])
-	var ramp_down := PackedVector2Array([
-		Vector2(-64, 64), Vector2(64, 64), Vector2(-64, -64)
+		Vector2(-64, -64), Vector2(64, -64), Vector2(64, -14), Vector2(-64, -14)
 	])
 
 	for row in range(4):
@@ -943,56 +1056,50 @@ func _build_sculpted_tileset() -> TileSet:
 			var coords := Vector2i(col, row)
 			src.create_tile(coords)
 			var td: TileData = src.get_tile_data(coords, 0)
-			if row == 0 or row == 1:
+			if row == 0 or row == 1 or (row == 3 and col == 1):
 				td.add_collision_polygon(0)
 				td.set_collision_polygon_points(0, 0, full_box)
 			elif row == 2:
 				td.add_collision_polygon(0)
 				td.set_collision_polygon_points(0, 0, thin_slab)
-			elif row == 3 and col == 2:
-				td.add_collision_polygon(0)
-				td.set_collision_polygon_points(0, 0, ramp_up)
-			elif row == 3 and col == 3:
-				td.add_collision_polygon(0)
-				td.set_collision_polygon_points(0, 0, ramp_down)
-			# (0,3) & (1,3) are non-colliding architectural background pillars!
+			# (0,3) is non-colliding dark support column
 
 	return ts
 
 
 func _paint_arena_layout(tm: TileMapLayer) -> void:
-	# Grid is 25 cols (0..24 => 0..1600px) x 12 rows (0..11 => 0..768px)
-	# Floor at row 10 (y = 640px) & deep fill at row 11
-	for x in range(1, 24):
-		var top_tile := Vector2i(3, 0) if (x % 5 == 0) else Vector2i(1, 0)
-		tm.set_cell(Vector2i(x, 10), 0, top_tile)
+	# Sol monolithique unifié (rythme asymétrique non-répétitif des 4 variantes d'obsidienne)
+	var floor_pattern: Array[int] = [0, 0, 1, 0, 2, 0, 1, 0, 0, 3, 0, 1, 0, 2, 0, 0, 1, 0, 3, 0, 0, 1, 0]
+	for i in range(floor_pattern.size()):
+		var x: int = i + 1
+		tm.set_cell(Vector2i(x, 10), 0, Vector2i(floor_pattern[i], 0))
 		tm.set_cell(Vector2i(x, 11), 0, Vector2i(1, 1))
 
-	# High sculpted Left & Right wall-jump boundaries (x = 0 and x = 24)
+	# Murs d'arène propres à x=0 et x=24 (alignés sur limit_left=64..limit_right=1536 -> zéro bande coupée !)
 	for y in range(0, 12):
-		var left_wall := Vector2i(3, 1) if (y >= 4 and y <= 8) else Vector2i(2, 1)
-		var right_wall := Vector2i(3, 1) if (y >= 4 and y <= 8) else Vector2i(0, 1)
-		tm.set_cell(Vector2i(0, y), 0, left_wall)
-		tm.set_cell(Vector2i(24, y), 0, right_wall)
+		var lw := Vector2i(3, 1) if (y >= 5 and y <= 8) else Vector2i(2, 1)
+		var rw := Vector2i(1, 3) if (y >= 5 and y <= 8) else Vector2i(0, 1)
+		tm.set_cell(Vector2i(0, y), 0, lw)
+		tm.set_cell(Vector2i(24, y), 0, rw)
 
-	# Decorative fluted monolith pillars neatly supporting the elevated left/right platforms (rows 8..9)
+	# Colonnes sombres discrètes soutenant proprement les deux plateformes tactiques
 	for px in [4, 20]:
 		for py in range(8, 10):
 			tm.set_cell(Vector2i(px, py), 0, Vector2i(0, 3))
 
-	# Elevated Left Tactical Platform (row 7 -> y = 448px, x = 3..6)
+	# Plateforme gauche sculptée (variantes asymétriques sans traits répétés)
 	tm.set_cell(Vector2i(3, 7), 0, Vector2i(0, 2))
 	tm.set_cell(Vector2i(4, 7), 0, Vector2i(1, 2))
-	tm.set_cell(Vector2i(5, 7), 0, Vector2i(1, 2))
+	tm.set_cell(Vector2i(5, 7), 0, Vector2i(3, 2))
 	tm.set_cell(Vector2i(6, 7), 0, Vector2i(2, 2))
 
-	# Elevated Right Tactical Platform (row 7 -> y = 448px, x = 18..21)
+	# Plateforme droite sculptée
 	tm.set_cell(Vector2i(18, 7), 0, Vector2i(0, 2))
-	tm.set_cell(Vector2i(19, 7), 0, Vector2i(1, 2))
+	tm.set_cell(Vector2i(19, 7), 0, Vector2i(3, 2))
 	tm.set_cell(Vector2i(20, 7), 0, Vector2i(1, 2))
 	tm.set_cell(Vector2i(21, 7), 0, Vector2i(2, 2))
 
-	# High Flanking Perches (row 4 -> y = 256px, leaving the center void 100% clear for Sovereign '='!)
+	# Perchoirs hauts latéraux (laissant le vide central 100 % dégagé pour le Titan)
 	tm.set_cell(Vector2i(1, 4), 0, Vector2i(0, 2))
 	tm.set_cell(Vector2i(2, 4), 0, Vector2i(2, 2))
 	tm.set_cell(Vector2i(22, 4), 0, Vector2i(0, 2))
@@ -1000,7 +1107,6 @@ func _paint_arena_layout(tm: TileMapLayer) -> void:
 
 
 func _build_surfable_parabola() -> Node2D:
-	## Vraie courbe mathématique surfable : Path2D + CollisionPolygon2D + Line2D lumineux à largeur variable.
 	var holder := Node2D.new()
 	holder.name = "SurfableCurve"
 	holder.z_index = 4
@@ -1008,13 +1114,12 @@ func _build_surfable_parabola() -> Node2D:
 	var path := Path2D.new()
 	path.name = "ParabolaPath"
 	var curve := Curve2D.new()
-	# Smooth symmetric launch-parabola bridging left floor (520, 640) -> gentle crest (800, 566) -> right floor (1080, 640)
-	var samples: int = 28
+	var samples: int = 32
 	var pts := PackedVector2Array()
 	for i in range(samples + 1):
-		var u: float = float(i) / float(samples) # 0..1
+		var u: float = float(i) / float(samples)
 		var x: float = lerpf(512.0, 1088.0, u)
-		var norm: float = (u - 0.5) * 2.0 # -1..+1
+		var norm: float = (u - 0.5) * 2.0
 		var y: float = 640.0 - 76.0 * (1.0 - norm * norm)
 		var p := Vector2(x, y)
 		curve.add_point(p)
@@ -1022,7 +1127,6 @@ func _build_surfable_parabola() -> Node2D:
 	path.curve = curve
 	holder.add_child(path)
 
-	# Solid physics curve surface (group "surfable_curve" triggers tangential momentum boost!)
 	var body := StaticBody2D.new()
 	body.name = "CurveBody"
 	body.collision_layer = 1
@@ -1039,19 +1143,17 @@ func _build_surfable_parabola() -> Node2D:
 	body.add_child(poly)
 	holder.add_child(body)
 
-	# Subtle dark obsidian body under the curve (Polygon2D with clean alpha)
 	var fill := Polygon2D.new()
 	fill.name = "CurveFill"
 	fill.polygon = poly_pts
-	fill.color = Color(0.045, 0.060, 0.102, 0.92)
+	fill.color = Color(0.032, 0.042, 0.072, 0.94)
 	holder.add_child(fill)
 
-	# Glowing variable-width chalk top rail + soft pale-gold under-chord
 	var line_gold := Line2D.new()
 	line_gold.name = "CurveGoldUnder"
 	line_gold.points = pts
-	line_gold.width = 7.5
-	line_gold.default_color = Color(0.95, 0.82, 0.50, 0.36)
+	line_gold.width = 6.5
+	line_gold.default_color = Color(0.86, 0.74, 0.49, 0.34)
 	line_gold.position = Vector2(0.0, 3.0)
 	line_gold.joint_mode = Line2D.LINE_JOINT_ROUND
 	holder.add_child(line_gold)
@@ -1059,13 +1161,13 @@ func _build_surfable_parabola() -> Node2D:
 	var line := Line2D.new()
 	line.name = "CurveChalkLine"
 	line.points = pts
-	line.width = 4.6
+	line.width = 4.2
 	var wc := Curve.new()
 	wc.add_point(Vector2(0.0, 0.55))
-	wc.add_point(Vector2(0.5, 1.15))
+	wc.add_point(Vector2(0.5, 1.12))
 	wc.add_point(Vector2(1.0, 0.55))
 	line.width_curve = wc
-	line.default_color = Color(1.18, 1.22, 1.30, 1.0) # Slight HDR > 1.0 for buttery WorldEnvironment bloom!
+	line.default_color = Color(1.12, 1.15, 1.20, 1.0)
 	line.joint_mode = Line2D.LINE_JOINT_ROUND
 	line.antialiased = true
 	holder.add_child(line)
@@ -1081,7 +1183,6 @@ func _build_minimal_hud() -> CanvasLayer:
 	var font_math: Font = load(FONT_MATH_PATH)
 	var font_text: Font = load(FONT_TEXT_PATH)
 
-	# Top-left minimal diegetic core readout
 	var tl := Control.new()
 	tl.name = "TopLeft"
 	tl.position = Vector2(26.0, 20.0)
@@ -1117,7 +1218,6 @@ func _build_minimal_hud() -> CanvasLayer:
 	res_fill.color = DomainRegistry.COLOR_CHALK
 	res_bg.add_child(res_fill)
 
-	# Top-center diegetic Boss HP + Equilibrium Needle Bar (hidden unless Boss active)
 	var bh := Control.new()
 	bh.name = "BossHud"
 	bh.position = Vector2(470.0, 18.0)
@@ -1161,29 +1261,29 @@ func _build_minimal_hud() -> CanvasLayer:
 	eq_needle.color = DomainRegistry.COLOR_GOLD
 	eq_bg.add_child(eq_needle)
 
-	# Transient Status Banner (fades smoothly)
 	var banner := Label.new()
 	banner.name = "StatusBanner"
-	banner.position = Vector2(340.0, 74.0)
-	banner.size = Vector2(600.0, 32.0)
+	banner.position = Vector2(340.0, 62.0)
+	banner.size = Vector2(600.0, 28.0)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.text = ""
 	banner.visible = false
 	banner.add_theme_font_override("font", font_text)
-	banner.add_theme_font_size_override("font_size", 18)
+	banner.add_theme_font_size_override("font_size", 16)
 	banner.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
 	hud.add_child(banner)
 
-	# Whisper-quiet bottom control bar (PC Clavier+Souris & quick F1/F2/R iteration)
+	# P3: Bandeau de touches MASQUÉ par défaut (affichable à tout moment via H ou F3 !)
 	var hint := Label.new()
 	hint.name = "ControlsHint"
 	hint.position = Vector2(24.0, 688.0)
 	hint.size = Vector2(1232.0, 24.0)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.text = "ZQSD/Flèches Déplacer  ·  Espace Saut/Pogo  ·  Shift Dash  ·  ClicG/J Attaque  ·  ClicD/K Parade 3A  ·  E Impulsion 3C  ·  F/A Construction =  ·  [F1] Mobs  [F2] Boss  [R] Reset"
+	hint.text = "ZQSD/Flèches Déplacer  ·  Espace Saut/Pogo  ·  Shift Dash  ·  ClicG/J Attaque  ·  ClicD/K Parade 3A  ·  E Impulsion 3C  ·  F/A Construction =  ·  [F1] Mobs  [F2] Boss  [R] Reset  [H] Aide"
 	hint.add_theme_font_override("font", font_text)
 	hint.add_theme_font_size_override("font_size", 12)
-	hint.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.44))
+	hint.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.65))
+	hint.visible = false
 	hud.add_child(hint)
 
 	return hud
