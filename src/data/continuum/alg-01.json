@@ -26,17 +26,17 @@
     { "id": "alg01-east", "x": 660, "y": 292, "width": 180, "height": 68, "kind": "solid" },
     { "id": "alg01-basin", "x": 180, "y": 324, "width": 480, "height": 36, "kind": "solid" },
     { "id": "alg01-step-e", "x": 598, "y": 272, "width": 62, "height": 12, "kind": "solid" },
-    { "id": "alg01-mid-pillar", "x": 348, "y": 266, "width": 72, "height": 94, "kind": "solid" },
+    { "id": "alg01-mid-pillar", "x": 374, "y": 282, "width": 72, "height": 78, "kind": "solid" },
     { "id": "alg01-west", "x": 0, "y": 236, "width": 180, "height": 124, "kind": "solid" }
   ],
   "curves": [
     {
       "id": "alg01-basin-curve",
       "kind": "parabola",
-      "xStart": 420,
+      "xStart": 446,
       "xEnd": 600,
-      "yBase": 320,
-      "amplitude": -12,
+      "yBase": 322,
+      "amplitude": -10,
       "steps": 18
     }
   ],
@@ -44,7 +44,7 @@
     {
       "id": "eq-intro-1",
       "initialMode": "inverted",
-      "platformA": { "x": 496, "baseY": 258, "width": 88, "height": 12 },
+      "platformA": { "x": 496, "baseY": 254, "width": 88, "height": 12 },
       "platformB": { "x": 232, "baseY": 254, "width": 94, "height": 12 },
       "travelY": 26,
       "initialOffset": -0.85

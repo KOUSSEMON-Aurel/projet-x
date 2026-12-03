@@ -143,45 +143,65 @@ describe('V2 Core — GlyphRig (Mobs + Boss L’Équation Souveraine 4C)', () =>
     expect(fired).toBe(1);
   });
 
-  it('runs Boss L’Équation Souveraine Phase 1 balance/compensation and Phase 2 transposition with sign flip', () => {
+  it('runs Boss L’Équation Souveraine assembly, detachable module, Phase 1 balance, and Phase 2 transposition', () => {
     const player = createPlayerState(160, 220);
     let boss = createGlyphRig({
       id: 'boss-alg',
       archetype: 'sovereign-equation',
-      x: 320,
-      y: 190,
-      patrolMinX: 80,
-      patrolMaxX: 560
+      x: 400,
+      y: 202,
+      patrolMinX: 120,
+      patrolMaxX: 680
     });
     expect(boss.parts.length).toBe(4);
-    expect(boss.phase).toBe(1);
+    expect(boss.aiState).toBe('assemble');
+
+    // Step across 1.4s magnetic assembly -> locks into idle
+    let step = { rig: boss, spawnedProjectiles: [] as ReturnType<typeof stepGlyphRig>['spawnedProjectiles'] };
+    let locked = false;
+    for (let i = 0; i < 40; i++) {
+      step = stepGlyphRig(step.rig, player, 0.04, i * 0.04);
+      if (step.rig.justLockedAssembly) locked = true;
+    }
+    expect(locked).toBe(true);
+    expect(step.rig.aiState).toBe('idle');
+    boss = step.rig;
 
     // Hit only the left side twice -> tilts balance negative!
-    let dmg = damageGlyphRig(boss, 2, boss.x - 70);
+    let dmg = damageGlyphRig(boss, 2, boss.x - 120);
     boss = { ...dmg.rig, invulnTimer: 0 };
-    dmg = damageGlyphRig(boss, 2, boss.x - 70);
+    dmg = damageGlyphRig(boss, 2, boss.x - 120);
     boss = { ...dmg.rig, invulnTimer: 0 };
     expect(boss.balanceTilt).toBeLessThan(-0.45);
 
     // Stepping triggers Phase 1 compensation telegraph on opposite side!
-    let step = stepGlyphRig(boss, player, 0.02, 1.0);
+    step = stepGlyphRig(boss, player, 0.02, 2.0);
     expect(step.rig.aiState).toBe('telegraph');
     expect(step.rig.telegraph?.kind).toBe('column');
 
-    // Drop HP to <= 12 -> transitions to Phase 2 transposition!
+    // Drop HP to <= 12 -> transitions to Phase 2 transposition AND detaches term-aux!
     boss = { ...step.rig, hp: 12, aiState: 'idle', aiTimer: 0.5, balanceTilt: 0 };
-    step = stepGlyphRig(boss, player, 0.02, 2.0);
+    step = stepGlyphRig(boss, player, 0.02, 2.2);
     expect(step.rig.phase).toBe(2);
     expect(step.rig.justBrokePhase).toBe(true);
     expect(step.rig.aiState).toBe('transpose');
+    expect(step.rig.parts.find((p) => p.id === 'term-aux')?.detached).toBe(true);
 
     // Advance through transposition -> terms flip signs (+x -> −x, −a -> +a)!
     const initialLeftGlyph = step.rig.parts.find((p) => p.id === 'term-left')?.glyph;
     for (let i = 0; i < 32; i++) {
-      step = stepGlyphRig(step.rig, player, 0.035, 2.0 + i * 0.035);
+      step = stepGlyphRig(step.rig, player, 0.035, 2.2 + i * 0.035);
     }
     const flippedLeftGlyph = step.rig.parts.find((p) => p.id === 'term-left')?.glyph;
     expect(flippedLeftGlyph).not.toBe(initialLeftGlyph);
+  });
+
+  it('triggers mathematical Annihilation (= 0) when opposite sign (−) strikes positive mob (+)', () => {
+    const plusMob = createGlyphRig({ id: 'p-ann', archetype: 'term-plus', x: 300, y: 270 });
+    const res = damageGlyphRig(plusMob, 2, 280, 0.8, true, false, -1);
+    expect(res.annihilated).toBe(true);
+    expect(res.justDefeated).toBe(true);
+    expect(res.rig.alive).toBe(false);
   });
 
   it('supports pogo bounce and guard-break property absorption on GlyphRigs', () => {

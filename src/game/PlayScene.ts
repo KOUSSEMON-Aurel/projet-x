@@ -66,13 +66,32 @@ import { ContinuumSaveStore } from './LocalSaveStore';
 import { GlyphRigRenderer } from './render/GlyphRigRenderer';
 import { HeroEpureRenderer } from './render/HeroEpureRenderer';
 import { MinimalRenderer } from './render/MinimalRenderer';
+import {
+  ensureProceduralTextures,
+  MATH_FONT_FAMILY
+} from './render/ProceduralTextureFactory';
+
+const MAP_SHORT_LABELS: Record<string, string> = {
+  'alg-boss': 'Boss',
+  'alg-03': 'Signes',
+  'alg-02': 'Couloir',
+  'alg-01': 'Seuil',
+  'origin-core': 'Origine'
+};
+
+interface CarnetCardSlot {
+  title: Phaser.GameObjects.Text;
+  rule: Phaser.GameObjects.Text;
+  note: Phaser.GameObjects.Text;
+}
 
 /**
- * V2 Phase 0 PlayScene — "Démo Éveil — Algèbre"
- * - 5 continuous portal-free screens (640x360 viewport @ zoom 1.5 across 800..880x360 rooms)
- * - 100% high-craft vector rendering (MinimalRenderer 1C + HeroEpureRenderer 2B/2C + GlyphRigRenderer 4C/5B)
- * - 4 dedicated combat verbs (Combo + Parry/Absorb 3A + travelling ImpulseWave 3C + Construction 3B at 0ms latency)
- * - Directional camera kick, absorption tethers, quantized Web Audio (7C), zero tutorial text!
+ * V2 Phase 0 PlayScene — Audited & Polished (P0 -> P3)
+ * - ProceduralTextureFactory (ADD soft glows + 3x math serif typography)
+ * - P0 fixes: 2x3 Carnet Card Grid (zero wrapping misalignment, hides HUD/boss bar/cornerHint),
+ *   localized impact flash (zero aggressive full-screen white strobe), hitstop ±2px micro-shake
+ * - P2: Boss 1.4s assembly + locked East arena barrier + active detachable module + '= 0' Annihilation
+ * - P3: Silent learning cues (expressive '=' seesaw kick, slow 1st absorption tether, unused-property pulse, ambient audio pad)
  */
 export class PlayScene extends Phaser.Scene {
   private inputCtrl!: InputController;
@@ -100,8 +119,8 @@ export class PlayScene extends Phaser.Scene {
   private debugGfx!: Phaser.GameObjects.Graphics;
   private carnetGfx!: Phaser.GameObjects.Graphics;
   private carnetPanel!: Phaser.GameObjects.Container;
-  private carnetTitle!: Phaser.GameObjects.Text;
-  private carnetBody!: Phaser.GameObjects.Text;
+  private carnetEmptyText!: Phaser.GameObjects.Text;
+  private carnetCards: CarnetCardSlot[] = [];
 
   private bossLabel!: Phaser.GameObjects.Text;
   private cornerHint!: Phaser.GameObjects.Text;
@@ -111,9 +130,11 @@ export class PlayScene extends Phaser.Scene {
 
   private elapsed = 0;
   private hitstopTimer = 0;
-  private invertFlashTimer = 0;
+  private hitstopShakeIds = new Set<string>();
   private ghostTimer = 0;
   private emptyCorePulseTimer = 0;
+  private timeSinceImpulse = 0;
+  private hasEverAbsorbed = false;
   private wasResonanceFull = false;
   private showCarnet = false;
   private showDebug = false;
@@ -125,8 +146,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(): void {
+    ensureProceduralTextures(this);
     this.cameras.main.setBackgroundColor(INK_BG_HEX);
-    // 960/1.5 = 640, 540/1.5 = 360 -> exact 1:1 vertical fit for 360px continuous rooms!
     this.cameras.main.setZoom(1.5);
 
     this.hudCam = this.cameras.add(0, 0, 960, 540);
@@ -138,9 +159,11 @@ export class PlayScene extends Phaser.Scene {
       this.saveData.absorbedProperty,
       this.saveData.discoveredNotebook
     );
+    this.hasEverAbsorbed = this.saveData.absorbedProperty !== null;
 
     this.input.keyboard?.on('keydown', () => this.audio.unlock());
     this.input.on('pointerdown', () => this.audio.unlock());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.audio.stopAmbient());
 
     this.minimalRenderer = new MinimalRenderer(this, this.hudCam);
     this.heroRenderer = new HeroEpureRenderer(this, this.hudCam);
@@ -153,7 +176,7 @@ export class PlayScene extends Phaser.Scene {
 
     this.cornerHint = this.add
       .text(942, 16, '[Tab] Carnet', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: MATH_FONT_FAMILY,
         fontSize: '12px',
         color: '#94A3B8'
       })
@@ -165,8 +188,8 @@ export class PlayScene extends Phaser.Scene {
 
     this.bossLabel = this.add
       .text(480, 490, 'L’ÉQUATION  SOUVERAINE', {
-        fontFamily: 'Georgia, serif',
-        fontSize: '13.5px',
+        fontFamily: MATH_FONT_FAMILY,
+        fontSize: '13px',
         color: CHALK_WHITE_CSS
       })
       .setOrigin(0.5, 1)
@@ -177,7 +200,7 @@ export class PlayScene extends Phaser.Scene {
 
     this.belvedereCrest = this.add
       .text(480, 134, '◇   ÉVEIL  ALGÈBRE  ACCOMPLI   ◇', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: MATH_FONT_FAMILY,
         fontSize: '20px',
         color: '#E6C67A'
       })
@@ -222,15 +245,19 @@ export class PlayScene extends Phaser.Scene {
     this.camKick.y = Math.max(-10, Math.min(10, this.camKick.y + dy));
   }
 
+  /**
+   * P0 — Clean 2x3 Card Grid Carnet + Labeled 5-Screen Continuum Map
+   * High-opacity backdrop (0.96) + hides HUD/boss bar/cornerHint cleanly when open.
+   */
   private createCarnetOverlay(): void {
-    const shade = this.add.rectangle(480, 270, 960, 540, INK_BG_HEX, 0.88);
+    const shade = this.add.rectangle(480, 270, 960, 540, 0x04060b, 0.96);
     const frame = this.add
-      .rectangle(480, 270, 790, 434, INK_BG_HEX, 0.98)
-      .setStrokeStyle(1.6, CHALK_WHITE_HEX, 0.85);
+      .rectangle(480, 270, 816, 444, INK_BG_HEX, 0.99)
+      .setStrokeStyle(1.4, CHALK_WHITE_HEX, 0.78);
 
-    this.carnetTitle = this.add
-      .text(480, 80, 'CARNET  DE  TERRAIN   ·   CONTINUUM', {
-        fontFamily: 'Georgia, serif',
+    const title = this.add
+      .text(480, 72, 'CARNET  DE  TERRAIN   ·   CONTINUUM', {
+        fontFamily: MATH_FONT_FAMILY,
         fontSize: '18px',
         color: '#E6C67A'
       })
@@ -238,31 +265,107 @@ export class PlayScene extends Phaser.Scene {
       .setResolution(2);
 
     this.carnetGfx = this.add.graphics();
+    const children: Phaser.GameObjects.GameObject[] = [shade, frame, title, this.carnetGfx];
 
-    this.carnetBody = this.add
-      .text(134, 214, '', {
-        fontFamily: 'Georgia, serif',
-        fontSize: '13px',
-        color: CHALK_WHITE_CSS,
-        lineSpacing: 8,
-        wordWrap: { width: 706 }
-      })
-      .setOrigin(0, 0)
+    // 5 crisp place labels beneath the 5 Continuum Map cells
+    const cellW = 108;
+    const gap = 22;
+    const totalW = 5 * cellW + 4 * gap;
+    const startX = 480 - totalW / 2;
+    const orderedByGx = [...PHASE0_SCREENS].sort((a, b) => a.mapPos.gx - b.mapPos.gx);
+    for (const s of orderedByGx) {
+      const lx = startX + s.mapPos.gx * (cellW + gap) + cellW / 2;
+      const lbl = this.add
+        .text(lx, 152, MAP_SHORT_LABELS[s.id] ?? s.name, {
+          fontFamily: MATH_FONT_FAMILY,
+          fontSize: '11px',
+          color: '#94A3B8'
+        })
+        .setOrigin(0.5, 0)
+        .setResolution(2);
+      children.push(lbl);
+    }
+
+    this.carnetEmptyText = this.add
+      .text(
+        480,
+        304,
+        'Aucune loi encore consignée.\nExplorez vers l’Ouest, observez les signes = et parez les opérateurs.',
+        {
+          fontFamily: MATH_FONT_FAMILY,
+          fontSize: '14px',
+          color: '#94A3B8',
+          align: 'center',
+          lineSpacing: 8
+        }
+      )
+      .setOrigin(0.5)
       .setResolution(2);
+    children.push(this.carnetEmptyText);
+
+    // 2x3 Card Grid (6 cards max visible cleanly, ZERO wrapping overlap!)
+    const cardW = 364;
+    const cardH = 74;
+    const colGap = 20;
+    const rowGap = 12;
+    const gridX = 480 - (cardW * 2 + colGap) / 2;
+    const gridY = 192;
+
+    this.carnetCards = [];
+    for (let idx = 0; idx < 6; idx++) {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const cx = gridX + col * (cardW + colGap);
+      const cy = gridY + row * (cardH + rowGap);
+
+      const cTitle = this.add
+        .text(cx + 50, cy + 10, '', {
+          fontFamily: MATH_FONT_FAMILY,
+          fontSize: '13.5px',
+          color: '#E6C67A',
+          fontStyle: 'bold'
+        })
+        .setOrigin(0, 0)
+        .setResolution(2);
+
+      const cRule = this.add
+        .text(cx + 50, cy + 30, '', {
+          fontFamily: MATH_FONT_FAMILY,
+          fontSize: '11.5px',
+          color: CHALK_WHITE_CSS,
+          wordWrap: { width: cardW - 60 }
+        })
+        .setOrigin(0, 0)
+        .setResolution(2);
+
+      const cNote = this.add
+        .text(cx + 50, cy + 56, '', {
+          fontFamily: MATH_FONT_FAMILY,
+          fontSize: '10.5px',
+          color: '#94A3B8',
+          fontStyle: 'italic'
+        })
+        .setOrigin(0, 0)
+        .setResolution(2);
+
+      children.push(cTitle, cRule, cNote);
+      this.carnetCards.push({ title: cTitle, rule: cRule, note: cNote });
+    }
 
     const footer = this.add
-      .text(480, 466, '[Tab / M] Fermer   ·   [Échap] Menu', {
-        fontFamily: 'Georgia, serif',
+      .text(480, 470, '[Tab / M] Fermer   ·   [Échap] Menu', {
+        fontFamily: MATH_FONT_FAMILY,
         fontSize: '12px',
         color: '#94A3B8'
       })
       .setOrigin(0.5)
       .setResolution(2);
+    children.push(footer);
 
     this.carnetPanel = this.add
-      .container(0, 0, [shade, frame, this.carnetTitle, this.carnetGfx, this.carnetBody, footer])
+      .container(0, 0, children)
       .setScrollFactor(0)
-      .setDepth(92)
+      .setDepth(95)
       .setVisible(false);
   }
 
@@ -270,17 +373,17 @@ export class PlayScene extends Phaser.Scene {
     const g = this.carnetGfx;
     g.clear();
 
-    const cellW = 106;
-    const cellH = 38;
+    // 1. Continuum Map (5 cells)
+    const cellW = 108;
+    const cellH = 34;
     const gap = 22;
     const totalW = 5 * cellW + 4 * gap;
     const startX = 480 - totalW / 2;
-    const rowY = 126;
+    const rowY = 108;
 
-    g.lineStyle(1.6, CHALK_WHITE_HEX, 0.45);
+    g.lineStyle(1.4, CHALK_WHITE_HEX, 0.4);
     g.lineBetween(startX + cellW / 2, rowY + cellH / 2, startX + totalW - cellW / 2, rowY + cellH / 2);
 
-    const awakenedSet = new Set(this.saveData.awakenedDomains);
     for (const s of PHASE0_SCREENS) {
       const visited = this.saveData.visitedScreens.includes(s.id);
       const x = startX + s.mapPos.gx * (cellW + gap);
@@ -288,71 +391,104 @@ export class PlayScene extends Phaser.Scene {
       const isCurrent = s.id === this.screen.id;
       const accent = getDomainMeta(s.domain).accentHex;
 
-      g.fillStyle(INK_BG_HEX, 0.96);
+      g.fillStyle(INK_BG_HEX, 0.98);
       g.fillRect(x, y, cellW, cellH);
-      g.lineStyle(isCurrent ? 2.2 : 1.2, visited ? accent : 0x334155, visited ? 0.95 : 0.45);
+      g.lineStyle(isCurrent ? 2 : 1.1, visited ? accent : 0x334155, visited ? 0.92 : 0.45);
       g.strokeRect(x, y, cellW, cellH);
 
       if (isCurrent) {
         const cx = x + cellW / 2;
         const cy = y + cellH / 2;
-        g.lineStyle(2, CHALK_WHITE_HEX, 1);
+        g.lineStyle(1.8, CHALK_WHITE_HEX, 1);
         g.beginPath();
-        g.moveTo(cx, cy - 7);
-        g.lineTo(cx + 6, cy);
-        g.lineTo(cx, cy + 7);
-        g.lineTo(cx - 6, cy);
+        g.moveTo(cx, cy - 6.5);
+        g.lineTo(cx + 5.5, cy);
+        g.lineTo(cx, cy + 6.5);
+        g.lineTo(cx - 5.5, cy);
         g.closePath();
         g.strokePath();
       }
     }
 
-    g.lineStyle(1, CHALK_WHITE_HEX, 0.25);
-    g.lineBetween(122, 192, 838, 192);
+    g.lineStyle(1, CHALK_WHITE_HEX, 0.22);
+    g.lineBetween(106, 176, 854, 176);
 
+    // 2. 2x3 Card Grid for Discovered Entries
     const entries = this.combat.discoveredNotebook
       .map((id) => NOTEBOOK_CATALOG[id])
-      .filter(Boolean);
+      .filter(Boolean)
+      .slice(0, 6);
 
-    if (entries.length === 0) {
-      this.carnetBody.setText(
-        'Aucune loi encore consignée.\nExplorez vers l’Ouest, observez les signes = et parez les opérateurs.'
-      );
-      return;
-    }
+    this.carnetEmptyText.setVisible(entries.length === 0);
 
-    const lines: string[] = [];
-    entries.forEach((e, idx) => {
-      const iy = 224 + idx * 32;
-      const pulse = Math.sin(this.elapsed * 3.2 + idx) * 2.2;
-      g.lineStyle(1.5, getDomainMeta(e.domain).accentHex, 0.92);
-      g.strokeCircle(110, iy, 8.5);
-      if (e.diagramKind === 'balance-pair') {
-        g.lineBetween(105, iy - 2 + pulse * 0.3, 115, iy - 2 - pulse * 0.3);
-        g.lineBetween(105, iy + 2 - pulse * 0.3, 115, iy + 2 + pulse * 0.3);
-      } else if (e.diagramKind === 'invert-sign') {
-        g.lineBetween(105, iy, 115, iy);
-      } else if (e.diagramKind === 'superposition') {
+    const cardW = 364;
+    const cardH = 74;
+    const colGap = 20;
+    const rowGap = 12;
+    const gridX = 480 - (cardW * 2 + colGap) / 2;
+    const gridY = 192;
+
+    this.carnetCards.forEach((slot, idx) => {
+      const entry = entries[idx];
+      if (!entry) {
+        slot.title.setVisible(false);
+        slot.rule.setVisible(false);
+        slot.note.setVisible(false);
+        return;
+      }
+
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const cx = gridX + col * (cardW + colGap);
+      const cy = gridY + row * (cardH + rowGap);
+      const accent = getDomainMeta(entry.domain).accentHex;
+
+      // Card border & background
+      g.fillStyle(0x0b0f1a, 0.88);
+      g.fillRect(cx, cy, cardW, cardH);
+      g.lineStyle(1.1, accent, 0.48);
+      g.strokeRect(cx, cy, cardW, cardH);
+
+      // Animated mini vector diagram in left slot
+      const ix = cx + 25;
+      const iy = cy + cardH / 2;
+      const pulse = Math.sin(this.elapsed * 3.2 + idx) * 2.4;
+      g.lineStyle(1.4, accent, 0.9);
+      g.strokeCircle(ix, iy, 12);
+      g.lineStyle(1.6, CHALK_WHITE_HEX, 0.95);
+      if (entry.diagramKind === 'balance-pair') {
+        g.lineBetween(ix - 6, iy - 2.5 + pulse * 0.35, ix + 6, iy - 2.5 - pulse * 0.35);
+        g.lineBetween(ix - 6, iy + 2.5 - pulse * 0.35, ix + 6, iy + 2.5 + pulse * 0.35);
+      } else if (entry.diagramKind === 'invert-sign') {
+        g.lineBetween(ix - 6, iy, ix + 6, iy);
+      } else if (entry.diagramKind === 'superposition') {
         g.beginPath();
-        g.moveTo(110, iy - 4.5);
-        g.lineTo(114.5, iy);
-        g.lineTo(110, iy + 4.5);
-        g.lineTo(105.5, iy);
+        g.moveTo(ix, iy - 6);
+        g.lineTo(ix + 5, iy);
+        g.lineTo(ix, iy + 6);
+        g.lineTo(ix - 5, iy);
         g.closePath();
         g.strokePath();
       } else {
-        g.strokeRect(106, iy - 4, 8, 8);
+        g.strokeRect(ix - 5, iy - 5, 10, 10);
       }
 
-      lines.push(`[ ${e.symbol} ]  ${e.title}  —  ${e.intuitiveRule}   (${e.mathNote})`);
+      slot.title.setText(`${entry.title}`).setVisible(true);
+      slot.rule.setText(entry.intuitiveRule).setVisible(true);
+      slot.note.setText(entry.mathNote).setVisible(true);
     });
+  }
 
-    if (awakenedSet.has('algebra')) {
-      lines.push('');
-      lines.push('◇  Sceau d’Algèbre éveillé — Les Nœuds de Superposition à L’Origine sont solides.');
+  private setCarnetVisible(visible: boolean): void {
+    this.showCarnet = visible;
+    this.carnetPanel.setVisible(visible);
+    // P0 Fix: completely hide HUD, boss bar & [Tab] Carnet hint while Carnet modal is open!
+    this.hudGfx.setVisible(!visible);
+    this.cornerHint.setVisible(!visible);
+    if (visible) {
+      this.bossLabel.setVisible(false);
+      this.refreshCarnetOverlay();
     }
-
-    this.carnetBody.setText(lines.join('\n'));
   }
 
   private persistSave(): void {
@@ -376,6 +512,8 @@ export class PlayScene extends Phaser.Scene {
     this.projectiles = [];
     this.constructions = [];
     this.impulseWaves = [];
+    this.hitstopShakeIds.clear();
+    this.minimalRenderer.clearDynamicSprites();
     this.rigRenderer.clearLabels();
 
     this.rigs = (this.screen.enemies ?? []).map((spec) => {
@@ -422,6 +560,64 @@ export class PlayScene extends Phaser.Scene {
     return this.player.facing === 1 ? 'right' : 'left';
   }
 
+  /** P2 — Executes '= 0' Mathematical Annihilation shockwave damaging nearby enemies */
+  private triggerAnnihilationZero(originX: number, originY: number, sourceRigId: string): void {
+    this.hitstopTimer = 0.11;
+    this.hitstopShakeIds.add(sourceRigId);
+    this.combat = addResonance(this.combat, 35);
+    this.minimalRenderer.pushAnnihilationBurst(originX, originY);
+    this.heroRenderer.emitVectorSparks(originX, originY, 0xe6c67a, 24);
+    this.audio.annihilationZero();
+    this.kickCamera(0, -6);
+
+    // Shockwave damages nearby enemies within 135px
+    this.rigs = this.rigs.map((other) => {
+      if (!other.alive || other.id === sourceRigId) return other;
+      if (Math.hypot(other.x - originX, other.y - originY) <= 135) {
+        this.hitstopShakeIds.add(other.id);
+        return damageGlyphRig({ ...other, invulnTimer: 0 }, 2, originX, 0.6).rig;
+      }
+      return other;
+    });
+  }
+
+  private renderAllVisualLayers(): void {
+    const awakenedSet = new Set(this.saveData.awakenedDomains);
+    const linkedAnchors = new Map<string, Vec2>();
+    for (const r of this.rigs) {
+      if (r.alive) linkedAnchors.set(r.id, { x: r.x, y: r.y });
+    }
+    const arenaLockedEast = this.rigs.some((r) => isRigBoss(r.archetype) && r.alive);
+    const unusedPropertyPulse =
+      this.combat.absorbedProperty !== null && this.timeSinceImpulse > 3.5;
+
+    this.minimalRenderer.render(
+      this.screen,
+      { x: this.player.x, y: this.player.y },
+      this.cameras.main.scrollX,
+      awakenedSet,
+      this.mechanisms,
+      this.constructions,
+      this.elapsed,
+      this.saveData.reachedBelvedere,
+      linkedAnchors,
+      this.impulseWaves,
+      arenaLockedEast
+    );
+    this.rigRenderer.render(
+      this.rigs,
+      this.projectiles,
+      this.elapsed,
+      this.hitstopTimer > 0 ? this.hitstopShakeIds : new Set()
+    );
+    this.heroRenderer.render(this.player, this.combat, this.elapsed, unusedPropertyPulse);
+
+    if (!this.showCarnet) {
+      this.renderMinimalHud();
+    }
+    this.renderDebug();
+  }
+
   update(_time: number, delta: number): void {
     const dt = Math.min(delta / 1000, 0.05);
     this.elapsed += dt;
@@ -434,10 +630,8 @@ export class PlayScene extends Phaser.Scene {
     }
 
     if (input.journalJustPressed || input.mapJustPressed) {
-      this.showCarnet = !this.showCarnet;
-      this.carnetPanel.setVisible(this.showCarnet);
       this.audio.uiTick();
-      if (this.showCarnet) this.refreshCarnetOverlay();
+      this.setCarnetVisible(!this.showCarnet);
     }
 
     if (this.showCarnet) {
@@ -450,19 +644,22 @@ export class PlayScene extends Phaser.Scene {
       this.debugLabel.setVisible(this.showDebug);
     }
 
-    if (this.invertFlashTimer > 0) {
-      this.invertFlashTimer = Math.max(0, this.invertFlashTimer - dt);
-      this.cameras.main.setBackgroundColor(this.invertFlashTimer > 0 ? 0xf2f5fa : INK_BG_HEX);
-    }
-
+    // P0 — During hitstop, keep rendering ±2px micro-shake & impact bursts instead of dead freeze!
     if (this.hitstopTimer > 0) {
       this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
+      if (this.hitstopTimer === 0) this.hitstopShakeIds.clear();
+      this.minimalRenderer.stepEffects(this.minimalRenderer.getCombatFocus() > 0.5, dt * 0.35);
+      this.renderAllVisualLayers();
       return;
     }
 
     if (this.belvedereTimer > 0) {
       this.belvedereTimer = Math.max(0, this.belvedereTimer - dt);
       this.belvedereCrest.setAlpha(Math.min(1, this.belvedereTimer / 0.6));
+    }
+
+    if (this.combat.absorbedProperty) {
+      this.timeSinceImpulse += dt;
     }
 
     this.emptyCorePulseTimer = Math.max(0, this.emptyCorePulseTimer - dt);
@@ -481,7 +678,7 @@ export class PlayScene extends Phaser.Scene {
     if (wasDash <= 0 && this.player.dashTimer > 0) {
       this.audio.dash();
       this.kickCamera(this.player.facing * 5, 0);
-      this.heroRenderer.triggerSquash(1.32, 0.76);
+      this.heroRenderer.triggerSquash(1.3, 0.78);
       this.heroRenderer.triggerActionEpure(
         this.player.x,
         this.player.y,
@@ -489,14 +686,14 @@ export class PlayScene extends Phaser.Scene {
         'dash',
         this.combat.activeDomain
       );
-      this.heroRenderer.emitVectorSparks(this.player.x, this.player.y, CHALK_WHITE_HEX, 9);
+      this.heroRenderer.emitVectorSparks(this.player.x, this.player.y, CHALK_WHITE_HEX, 8);
     }
     if (wasGrounded && !this.player.grounded && this.player.vy < 0) {
       this.audio.jump();
-      this.heroRenderer.triggerSquash(0.8, 1.26);
+      this.heroRenderer.triggerSquash(0.82, 1.24);
     } else if (!wasGrounded && this.player.grounded) {
       this.audio.land();
-      this.heroRenderer.triggerSquash(1.24, 0.78);
+      this.heroRenderer.triggerSquash(1.22, 0.8);
     }
 
     if (this.player.dashTimer > 0) {
@@ -510,7 +707,7 @@ export class PlayScene extends Phaser.Scene {
       }
     }
 
-    // 2. Step Equality Pair Mechanisms (=) — 5A immediate silent feedback
+    // 2. Step Equality Pair Mechanisms (=) — P3 expressive silent feedback!
     const mechStep = stepMechanismStates(
       this.mechanisms,
       this.player.x,
@@ -521,6 +718,7 @@ export class PlayScene extends Phaser.Scene {
     this.mechanisms = mechStep.mechanisms;
     if (mechStep.movedSignificantly) {
       this.audio.mechanismPulse();
+      this.kickCamera(0, 3);
       this.combat = recordNotebookEntry(this.combat, 'alg_balance_pair');
     }
 
@@ -575,25 +773,31 @@ export class PlayScene extends Phaser.Scene {
       if (slashRes.hitIds.length > 0) {
         this.combat = addResonance(this.combat, combo.resonanceOnHit);
         this.audio.impact(combo.stepUsed);
+        for (const id of slashRes.hitIds) this.hitstopShakeIds.add(id);
+
         const dirSign = aimDir === 'right' ? 1 : aimDir === 'left' ? -1 : 0;
         const hx = this.player.x + dirSign * 26;
-        const hy = aimDir === 'up' ? this.player.y - 24 : aimDir === 'down' ? this.player.y + 22 : this.player.y - 4;
-        this.minimalRenderer.pushImpact(hx, hy, 118);
+        const hy = aimDir === 'up' ? this.player.y - 24 : aimDir === 'down' ? this.player.y + 22 : this.player.y - 6;
+        this.minimalRenderer.pushImpact(hx, hy, 110);
         this.heroRenderer.emitVectorSparks(hx, hy, CHALK_WHITE_HEX, 14);
 
         if (slashRes.equilibriumBreak) {
           this.hitstopTimer = COMBAT_CONSTANTS.hitstopBreakMs / 1000;
-          this.invertFlashTimer = 0.032;
+          this.minimalRenderer.pushLocalFlash(hx, hy, 96, 0xe6c67a, 0.12);
           this.kickCamera(dirSign * 9, -4);
         } else {
           this.hitstopTimer = combo.hitstopMs / 1000;
+          this.minimalRenderer.pushLocalFlash(hx, hy, 46, CHALK_WHITE_HEX, 0.04);
           this.kickCamera(dirSign * 5.5, aimDir === 'down' ? -5 : 0);
         }
 
         if (slashRes.absorbedFromBreak && !this.combat.absorbedProperty) {
+          const isFirst = !this.hasEverAbsorbed;
+          this.hasEverAbsorbed = true;
+          this.timeSinceImpulse = 0;
           const abs = resolveParryAbsorption(this.combat, slashRes.absorbedFromBreak, false);
           this.combat = abs.state;
-          this.heroRenderer.triggerAbsorptionTether(hx, hy, slashRes.absorbedFromBreak);
+          this.heroRenderer.triggerAbsorptionTether(hx, hy, slashRes.absorbedFromBreak, isFirst);
           this.audio.parryAbsorb();
           this.persistSave();
         }
@@ -623,6 +827,7 @@ export class PlayScene extends Phaser.Scene {
         const nearB = rectsOverlap(cx - 22, cy - 18, 44, 36, rB.x, rB.y, rB.width, rB.height);
         if (nearA || nearB) {
           this.audio.mechanismPulse();
+          this.kickCamera(0, 3);
           this.minimalRenderer.pushImpact(cx, cy, 86);
           this.combat = recordNotebookEntry(this.combat, 'alg_balance_pair');
           if (aimDir === 'down' && !this.player.grounded) pogoHit = true;
@@ -631,7 +836,6 @@ export class PlayScene extends Phaser.Scene {
         return m;
       });
 
-      // Downward pogo off active 3B '=' Constructions
       if (aimDir === 'down' && !this.player.grounded) {
         for (const c of this.constructions) {
           if (
@@ -679,8 +883,8 @@ export class PlayScene extends Phaser.Scene {
 
       this.projectiles = this.projectiles.map((p) => {
         if (p.friendly) return p;
-        const dist = Math.hypot(p.x - this.player.x, p.y - (this.player.y - 6));
-        if (dist <= 38) {
+        const dist = Math.hypot(p.x - this.player.x, p.y - (this.player.y - 8));
+        if (dist <= 40) {
           absorbedProp = p.property;
           tetherSrc = { x: p.x, y: p.y };
           return { ...p, friendly: true, vx: -p.vx * 1.5, vy: -p.vy * 1.15, life: 3.0 };
@@ -692,9 +896,10 @@ export class PlayScene extends Phaser.Scene {
         this.rigs = this.rigs.map((r) => {
           if (!r.alive || absorbedProp) return r;
           const dist = Math.hypot(r.x - this.player.x, r.y - this.player.y);
-          if (dist <= 62 && (r.aiState === 'attack' || r.aiState === 'telegraph')) {
+          if (dist <= 64 && (r.aiState === 'attack' || r.aiState === 'telegraph')) {
             absorbedProp = r.absorbableProperty;
             tetherSrc = { x: r.x, y: r.y };
+            this.hitstopShakeIds.add(r.id);
             return { ...r, aiState: 'staggered', aiTimer: 1.2, telegraph: null, flashTimer: 0.04 };
           }
           return r;
@@ -702,30 +907,35 @@ export class PlayScene extends Phaser.Scene {
       }
 
       if (absorbedProp) {
+        const isFirst = !this.hasEverAbsorbed;
+        this.hasEverAbsorbed = true;
+        this.timeSinceImpulse = 0;
         const abs = resolveParryAbsorption(this.combat, absorbedProp);
         this.combat = abs.state;
         this.hitstopTimer = abs.hitstopMs / 1000;
         this.kickCamera(-this.player.facing * 6, -3);
         this.audio.parryAbsorb();
-        this.minimalRenderer.pushImpact(this.player.x, this.player.y, 140);
-        this.heroRenderer.triggerAbsorptionTether(tetherSrc.x, tetherSrc.y, absorbedProp);
+        this.minimalRenderer.pushLocalFlash(this.player.x, this.player.y - 12, 76, 0xe6c67a, 0.09);
+        this.minimalRenderer.pushImpact(this.player.x, this.player.y, 130);
+        this.heroRenderer.triggerAbsorptionTether(tetherSrc.x, tetherSrc.y, absorbedProp, isFirst);
         this.heroRenderer.emitVectorSparks(this.player.x, this.player.y - 8, 0xe6c67a, 20);
         this.persistSave();
       }
     }
 
-    // 6. Verb 3 — 3C Dedicated Physical ImpulseWave (0 ms latency vs Construction!)
+    // 6. Verb 3 — 3C Dedicated Physical ImpulseWave
     if (input.impulseJustPressed) {
       if (!this.combat.absorbedProperty) {
         this.emptyCorePulseTimer = 0.25;
         this.audio.uiTick();
       } else if (this.combat.impulseCooldownTimer <= 0) {
+        this.timeSinceImpulse = 0;
         const dirX = aimDir === 'right' ? 1 : aimDir === 'left' ? -1 : 0;
         const dirY = aimDir === 'up' ? -1 : aimDir === 'down' ? 1 : 0;
         const fired = spawnImpulseWave(
           this.combat,
           this.player.x,
-          this.player.y - 8,
+          this.player.y - 10,
           dirX || this.player.facing,
           dirY
         );
@@ -745,7 +955,6 @@ export class PlayScene extends Phaser.Scene {
       }
     }
 
-    // Step & collide travelling ImpulseWaves against projectiles, GlyphRigs & '=' Mechanisms!
     this.impulseWaves = stepImpulseWaves(
       this.impulseWaves,
       dt,
@@ -764,7 +973,7 @@ export class PlayScene extends Phaser.Scene {
           wave.consumed = true;
           this.combat = addResonance(this.combat, 22);
           this.hitstopTimer = COMBAT_CONSTANTS.hitstopParryOrImpulseMs / 1000;
-          this.minimalRenderer.pushImpact(p.x, p.y, 115);
+          this.minimalRenderer.pushLocalFlash(p.x, p.y, 64, 0xe6c67a, 0.08);
           this.heroRenderer.emitVectorSparks(p.x, p.y, 0xe6c67a, 14);
           this.audio.impact(1);
           break;
@@ -772,30 +981,38 @@ export class PlayScene extends Phaser.Scene {
       }
       if (wave.consumed) continue;
 
-      // B) Strike GlyphRigs (mobs & boss!)
+      // B) Strike GlyphRigs (with P2 '= 0' Mathematical Annihilation when − hits +!)
       for (let ri = 0; ri < this.rigs.length; ri++) {
         const r = this.rigs[ri];
-        if (!r.alive) continue;
+        if (!r.alive || r.aiState === 'assemble') continue;
         const hitPart = r.parts.some(
           (pt) => Math.hypot(r.x + pt.x - wave.x, r.y + pt.y - wave.y) <= wave.radius + pt.radius + 6
         );
         if (hitPart) {
           wave.consumed = true;
           this.combat = addResonance(this.combat, 24);
+          const sourcePol = wave.property === 'invert' ? (-1 as const) : undefined;
           const dmg = damageGlyphRig(
             { ...r, invulnTimer: 0 },
             2,
             wave.x,
             0.85,
             wave.property === 'invert',
-            wave.property === 'balance'
+            wave.property === 'balance',
+            sourcePol
           );
           this.rigs[ri] = dmg.rig;
-          this.hitstopTimer = COMBAT_CONSTANTS.hitstopParryOrImpulseMs / 1000;
-          this.kickCamera(wave.vx >= 0 ? 7 : -7, -2);
-          this.minimalRenderer.pushImpact(wave.x, wave.y, 130);
-          this.heroRenderer.emitVectorSparks(wave.x, wave.y, 0xe6c67a, 18);
-          this.audio.impact(2);
+          this.hitstopShakeIds.add(r.id);
+
+          if (dmg.annihilated) {
+            this.triggerAnnihilationZero(r.x, r.y, r.id);
+          } else {
+            this.hitstopTimer = COMBAT_CONSTANTS.hitstopParryOrImpulseMs / 1000;
+            this.minimalRenderer.pushLocalFlash(wave.x, wave.y, 76, 0xe6c67a, 0.09);
+            this.kickCamera(wave.vx >= 0 ? 7 : -7, -2);
+            this.heroRenderer.emitVectorSparks(wave.x, wave.y, 0xe6c67a, 18);
+            this.audio.impact(2);
+          }
           break;
         }
       }
@@ -844,7 +1061,7 @@ export class PlayScene extends Phaser.Scene {
             wave.property === 'invert' ? 'invert' : 'balance'
           );
           this.hitstopTimer = COMBAT_CONSTANTS.hitstopParryOrImpulseMs / 1000;
-          this.minimalRenderer.pushImpact(midX, midY, 130);
+          this.minimalRenderer.pushLocalFlash(midX, midY, 88, 0xe6c67a, 0.08);
           this.heroRenderer.emitVectorSparks(midX, midY, 0xe6c67a, 16);
           this.audio.parryAbsorb();
           this.persistSave();
@@ -877,7 +1094,7 @@ export class PlayScene extends Phaser.Scene {
         this.hitstopTimer = built.hitstopMs / 1000;
         this.audio.construct();
         this.kickCamera(0, -4);
-        this.minimalRenderer.pushImpact(built.construction.x, built.construction.y, 140);
+        this.minimalRenderer.pushLocalFlash(built.construction.x, built.construction.y, 92, 0xe6c67a, 0.08);
         this.heroRenderer.emitVectorSparks(built.construction.x, built.construction.y, 0xe6c67a, 20);
         this.heroRenderer.triggerActionEpure(
           this.player.x,
@@ -895,14 +1112,18 @@ export class PlayScene extends Phaser.Scene {
     this.rigs = this.rigs.map((r) => {
       const step = stepGlyphRig(r, this.player, dt, this.elapsed);
       if (step.spawnedProjectiles.length > 0) newProjectiles.push(...step.spawnedProjectiles);
-      if (step.rig.justEmittedAudioPulse) {
+      if (step.rig.justLockedAssembly) {
+        this.audio.bossAssemblyLock();
+        this.minimalRenderer.pushLocalFlash(step.rig.x, step.rig.y, 130, 0xe6c67a, 0.11);
+        this.kickCamera(0, -6);
+      } else if (step.rig.justEmittedAudioPulse) {
         this.audio.enemyPulse(isRigBoss(step.rig.archetype));
       }
       if (step.rig.justBrokePhase) {
         this.hitstopTimer = COMBAT_CONSTANTS.hitstopBreakMs / 1000;
-        this.invertFlashTimer = 0.04;
+        this.hitstopShakeIds.add(step.rig.id);
+        this.minimalRenderer.pushLocalFlash(step.rig.x, step.rig.y, 150, 0xe6c67a, 0.12);
         this.kickCamera(0, -8);
-        this.minimalRenderer.pushImpact(step.rig.x, step.rig.y, 180);
         this.combat = recordNotebookEntry(this.combat, 'boss_sovereign_equation');
       }
       return step.rig;
@@ -932,30 +1153,44 @@ export class PlayScene extends Phaser.Scene {
           )
         ) {
           this.audio.impulse();
-          this.minimalRenderer.pushImpact(p.x, p.y, 90);
+          this.minimalRenderer.pushLocalFlash(p.x, p.y, 58, 0xe6c67a, 0.06);
           return { ...p, friendly: true, vx: -p.vx * 1.45, vy: -p.vy * 1.1, life: 2.8 };
         }
       }
       return p;
     });
 
-    // Friendly projectiles strike enemies / boss
+    // Friendly projectiles strike enemies / boss (with '= 0' Annihilation on opposite sign!)
     for (let pi = this.projectiles.length - 1; pi >= 0; pi--) {
       const p = this.projectiles[pi];
       if (!p.friendly) continue;
       let consumed = false;
+      const projPolarity: 1 | -1 = p.glyph === '−' ? -1 : 1;
       this.rigs = this.rigs.map((r) => {
-        if (consumed || !r.alive) return r;
+        if (consumed || !r.alive || r.aiState === 'assemble') return r;
         for (const part of r.parts) {
           const d = Math.hypot(r.x + part.x - p.x, r.y + part.y - p.y);
-          if (d <= part.radius + p.radius + 5) {
+          if (d <= part.radius + p.radius + 6) {
             consumed = true;
-            const dmg = damageGlyphRig({ ...r, invulnTimer: 0 }, 3, p.x, 0.8, p.property === 'invert');
-            this.audio.impact(2);
-            this.hitstopTimer = COMBAT_CONSTANTS.hitstopParryOrImpulseMs / 1000;
-            this.kickCamera(p.vx >= 0 ? 6 : -6, -2);
-            this.minimalRenderer.pushImpact(p.x, p.y, 130);
-            this.heroRenderer.emitVectorSparks(p.x, p.y, 0xe6c67a, 18);
+            const dmg = damageGlyphRig(
+              { ...r, invulnTimer: 0 },
+              3,
+              p.x,
+              0.8,
+              p.property === 'invert',
+              false,
+              projPolarity
+            );
+            this.hitstopShakeIds.add(r.id);
+            if (dmg.annihilated) {
+              this.triggerAnnihilationZero(r.x, r.y, r.id);
+            } else {
+              this.audio.impact(2);
+              this.hitstopTimer = COMBAT_CONSTANTS.hitstopParryOrImpulseMs / 1000;
+              this.kickCamera(p.vx >= 0 ? 6 : -6, -2);
+              this.minimalRenderer.pushLocalFlash(p.x, p.y, 84, 0xe6c67a, 0.09);
+              this.heroRenderer.emitVectorSparks(p.x, p.y, 0xe6c67a, 18);
+            }
             return dmg.rig;
           }
         }
@@ -976,8 +1211,8 @@ export class PlayScene extends Phaser.Scene {
         this.persistSave();
 
         this.hitstopTimer = COMBAT_CONSTANTS.hitstopBreakMs / 1000;
-        this.invertFlashTimer = 0.05;
         this.kickCamera(0, -10);
+        this.minimalRenderer.pushLocalFlash(r.x, r.y, 220, 0xe6c67a, 0.14);
         this.minimalRenderer.triggerAxiomWave(r.x, r.y, 'algebra');
         this.heroRenderer.emitVectorSparks(r.x, r.y, 0xe6c67a, 32);
         this.audio.playAxiomClimax('algebra');
@@ -1042,7 +1277,8 @@ export class PlayScene extends Phaser.Scene {
       }
     }
 
-    // 10. Seamless Portal-Free Edge Transitions (6A)
+    // 10. Seamless Portal-Free Edge Transitions (East locked during active Boss duel!)
+    const arenaLockedEast = this.rigs.some((r) => isRigBoss(r.archetype) && r.alive);
     const movingWest = input.left || (this.player.dashTimer > 0 && this.player.dashDir === -1);
     const movingEast = input.right || (this.player.dashTimer > 0 && this.player.dashDir === 1);
     for (const edge of this.screen.edges) {
@@ -1059,6 +1295,7 @@ export class PlayScene extends Phaser.Scene {
       }
       if (
         edge.edge === 'east' &&
+        !arenaLockedEast &&
         this.player.x >= this.screen.width - this.player.width / 2 - 2 &&
         movingEast &&
         this.player.y >= (edge.minCoord ?? 0) &&
@@ -1070,7 +1307,7 @@ export class PlayScene extends Phaser.Scene {
       }
     }
 
-    // 11. Step visual systems & render 100% vector layers!
+    // 11. Step visual systems & render all layers
     const hasAliveEnemies = this.rigs.some((r) => r.alive);
     const inCombatFocus = Boolean(this.screen.isCombatZone && hasAliveEnemies);
     this.minimalRenderer.stepEffects(inCombatFocus, dt);
@@ -1079,28 +1316,7 @@ export class PlayScene extends Phaser.Scene {
     this.cameraTarget.x = this.player.x + this.player.facing * 22 + this.camKick.x;
     this.cameraTarget.y = this.player.y - 8 + this.camKick.y;
 
-    const awakenedSet = new Set(this.saveData.awakenedDomains);
-    const linkedAnchors = new Map<string, Vec2>();
-    for (const r of this.rigs) {
-      if (r.alive) linkedAnchors.set(r.id, { x: r.x, y: r.y });
-    }
-    this.minimalRenderer.render(
-      this.screen,
-      { x: this.player.x, y: this.player.y },
-      this.cameras.main.scrollX,
-      awakenedSet,
-      this.mechanisms,
-      this.constructions,
-      this.elapsed,
-      this.saveData.reachedBelvedere,
-      linkedAnchors,
-      this.impulseWaves
-    );
-    this.rigRenderer.render(this.rigs, this.projectiles, this.elapsed);
-    this.heroRenderer.render(this.player, this.combat, this.elapsed);
-
-    this.renderMinimalHud();
-    this.renderDebug();
+    this.renderAllVisualLayers();
   }
 
   private renderMinimalHud(): void {
@@ -1111,67 +1327,55 @@ export class PlayScene extends Phaser.Scene {
       ? getDomainMeta(this.combat.activeDomain).accentHex
       : CHALK_WHITE_HEX;
 
-    // 1. Top-Left Luminous Hollow Diamond Core Emblem + Resonance Ring
+    // 1. Acclaimed Minimalist Top-Left HUD (Hollow Diamond Core + Resonance Arc + 5 Chalk Shards)
     const cx = 38;
     const cy = 36;
     const resRatio = this.combat.resonance / COMBAT_CONSTANTS.maxResonance;
     const resFull = canConstruct(this.combat);
     const emptyKick = this.emptyCorePulseTimer > 0 ? Math.sin(this.elapsed * 40) * 2.5 : 0;
 
-    if (resFull) {
-      const pulseR = 23 + Math.sin(this.elapsed * 6) * 2.5;
-      g.lineStyle(4.5, 0xe6c67a, 0.2);
-      g.strokeCircle(cx, cy, pulseR);
-    }
-
-    g.lineStyle(1.4, 0x334155, 0.75);
-    g.strokeCircle(cx, cy, 21);
+    g.lineStyle(1.3, 0x334155, 0.72);
+    g.strokeCircle(cx, cy, 20);
     if (resRatio > 0) {
-      g.lineStyle(resFull ? 2.8 : 2.1, resFull ? 0xe6c67a : CHALK_WHITE_HEX, 1);
+      g.lineStyle(resFull ? 2.6 : 1.9, resFull ? 0xe6c67a : CHALK_WHITE_HEX, 1);
       g.beginPath();
-      g.arc(cx, cy, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * resRatio, false);
+      g.arc(cx, cy, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * resRatio, false);
       g.strokePath();
     }
 
     const dx = cx + emptyKick;
-    g.lineStyle(5, coreAccent, 0.16);
-    g.beginPath();
-    g.moveTo(dx, cy - 13);
-    g.lineTo(dx + 10.5, cy);
-    g.lineTo(dx, cy + 13);
-    g.lineTo(dx - 10.5, cy);
-    g.closePath();
-    g.strokePath();
-
     g.fillStyle(INK_BG_HEX, 0.98);
+    g.beginPath();
+    g.moveTo(dx, cy - 12);
+    g.lineTo(dx + 9.5, cy);
+    g.lineTo(dx, cy + 12);
+    g.lineTo(dx - 9.5, cy);
+    g.closePath();
     g.fillPath();
-    g.lineStyle(2.1, CHALK_WHITE_HEX, 1);
+    g.lineStyle(2, coreAccent, 1);
     g.strokePath();
 
     if (this.combat.absorbedProperty) {
       const sym = PROPERTY_METADATA[this.combat.absorbedProperty].symbol;
-      g.lineStyle(2.2, coreAccent, 1);
+      g.lineStyle(2, CHALK_WHITE_HEX, 1);
       if (sym === '−') {
-        g.lineBetween(dx - 4.5, cy, dx + 4.5, cy);
+        g.lineBetween(dx - 4, cy, dx + 4, cy);
       } else if (sym === '=') {
-        g.lineBetween(dx - 4.5, cy - 2, dx + 4.5, cy - 2);
-        g.lineBetween(dx - 4.5, cy + 2, dx + 4.5, cy + 2);
+        g.lineBetween(dx - 4, cy - 1.8, dx + 4, cy - 1.8);
+        g.lineBetween(dx - 4, cy + 1.8, dx + 4, cy + 1.8);
       }
     }
 
-    // 2. 5 Sculpted Chalk Vitality Diamonds
     for (let i = 0; i < this.player.maxHp; i++) {
-      const hx = 78 + i * 23;
+      const hx = 78 + i * 22;
       const hy = 36;
       g.beginPath();
-      g.moveTo(hx, hy - 8.5);
-      g.lineTo(hx + 6.2, hy);
-      g.lineTo(hx, hy + 8.5);
-      g.lineTo(hx - 6.2, hy);
+      g.moveTo(hx, hy - 8);
+      g.lineTo(hx + 5.8, hy);
+      g.lineTo(hx, hy + 8);
+      g.lineTo(hx - 5.8, hy);
       g.closePath();
       if (i < this.player.hp) {
-        g.lineStyle(4, CHALK_WHITE_HEX, 0.14);
-        g.strokePath();
         g.fillStyle(CHALK_WHITE_HEX, 0.96);
         g.fillPath();
       } else {
@@ -1180,25 +1384,39 @@ export class PlayScene extends Phaser.Scene {
       }
     }
 
-    // 3. Minimalist Boss Equation Line + Balance Needle (ONLY during L'Équation Souveraine)
+    // 2. P2 — Diegetic Compact Graduated Boss Equilibrium Line (280px instead of generic 440px bar!)
     const boss = this.rigs.find((r) => isRigBoss(r.archetype) && r.alive);
     if (boss) {
-      const barW = 440;
+      const barW = 280;
       const barX = 480 - barW / 2;
       const barY = 502;
-      g.lineStyle(1, 0x475569, 0.8);
+
+      // Graduated track + 50% Phase 2 notch
+      g.lineStyle(1, 0x475569, 0.82);
       g.lineBetween(barX, barY, barX + barW, barY);
+      g.lineBetween(barX, barY - 4, barX, barY + 4);
+      g.lineBetween(barX + barW, barY - 4, barX + barW, barY + 4);
+      g.lineStyle(1.2, 0xe6c67a, 0.7);
+      g.lineBetween(480, barY - 5, 480, barY + 5);
 
-      const hpW = barW * (boss.hp / boss.maxHp);
-      g.lineStyle(5, 0xe6c67a, 0.16);
-      g.lineBetween(barX, barY, barX + hpW, barY);
-      g.lineStyle(3, boss.phase === 2 ? 0xe6c67a : CHALK_WHITE_HEX, 0.98);
-      g.lineBetween(barX, barY, barX + hpW, barY);
+      // Symmetrical shrinking equilibrium vitality line from center outward!
+      const halfHp = (barW / 2) * (boss.hp / boss.maxHp);
+      g.lineStyle(2.6, boss.phase === 2 ? 0xe6c67a : CHALK_WHITE_HEX, 0.98);
+      g.lineBetween(480 - halfHp, barY, 480 + halfHp, barY);
 
-      // Live Equilibrium Tilt Indicator along center of bar!
-      const needleX = 480 + boss.balanceTilt * 75;
-      g.lineStyle(1.6, 0xe6c67a, 0.95);
-      g.lineBetween(needleX, barY - 6, needleX, barY + 6);
+      // Live balance tilt diamond pivot
+      const pivotX = 480 + boss.balanceTilt * 56;
+      g.fillStyle(INK_BG_HEX, 1);
+      g.beginPath();
+      g.moveTo(pivotX, barY - 5);
+      g.lineTo(pivotX + 4.5, barY);
+      g.lineTo(pivotX, barY + 5);
+      g.lineTo(pivotX - 4.5, barY);
+      g.closePath();
+      g.fillPath();
+      g.lineStyle(1.4, 0xe6c67a, 1);
+      g.strokePath();
+
       this.bossLabel.setVisible(true);
     } else {
       this.bossLabel.setVisible(false);

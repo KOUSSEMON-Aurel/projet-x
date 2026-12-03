@@ -78,7 +78,7 @@ export const NOTEBOOK_CATALOG: Record<string, NotebookEntry> = {
     domain: 'algebra',
     symbol: '=',
     title: 'Plateformes Liées',
-    intuitiveRule: 'Agir sur un membre du signe = déplace immédiatement son jumeau.',
+    intuitiveRule: 'Agir sur un côté de = déplace aussitôt son jumeau.',
     mathNote: 'Égalité conservée : ΔA = ±ΔB',
     diagramKind: 'balance-pair'
   },
@@ -87,7 +87,7 @@ export const NOTEBOOK_CATALOG: Record<string, NotebookEntry> = {
     domain: 'algebra',
     symbol: '−',
     title: 'Propriété : Inversion',
-    intuitiveRule: 'Parer un tir − l’absorbe dans le noyau ; l’Impulsion renverse ennemis, tirs et ponts.',
+    intuitiveRule: 'Parer − le stocke ; l’Impulsion renverse tirs et ponts.',
     mathNote: 'Opposé : −(+x) = −x, −(−x) = +x',
     diagramKind: 'invert-sign'
   },
@@ -96,7 +96,7 @@ export const NOTEBOOK_CATALOG: Record<string, NotebookEntry> = {
     domain: 'algebra',
     symbol: '=',
     title: 'Propriété : Équilibre',
-    intuitiveRule: 'Parer un terme + stocke = ; l’Impulsion stabilise les balances et propage les chocs.',
+    intuitiveRule: 'Parer + stocke = ; l’Impulsion stabilise les balances.',
     mathNote: 'Symétrie de la relation d’égalité',
     diagramKind: 'balance-pair'
   },
@@ -105,7 +105,7 @@ export const NOTEBOOK_CATALOG: Record<string, NotebookEntry> = {
     domain: 'algebra',
     symbol: '[=]',
     title: 'Construction : Lien d’Égalité',
-    intuitiveRule: 'À pleine Résonance, crée une barre = qui renvoie les tirs et relie deux cibles.',
+    intuitiveRule: 'À 100 % Résonance, crée un = qui renvoie et relie.',
     mathNote: 'Couplage linéaire en arène',
     diagramKind: 'equality-link'
   },
@@ -114,7 +114,7 @@ export const NOTEBOOK_CATALOG: Record<string, NotebookEntry> = {
     domain: 'algebra',
     symbol: '−=',
     title: 'Pont Inversé',
-    intuitiveRule: 'Une Impulsion − sur une balance inversée retourne son sens et aligne le passage.',
+    intuitiveRule: 'Une Impulsion − sur une balance = aligne le passage.',
     mathNote: 'Inversion du signe de contrainte',
     diagramKind: 'invert-sign'
   },
@@ -123,7 +123,7 @@ export const NOTEBOOK_CATALOG: Record<string, NotebookEntry> = {
     domain: 'algebra',
     symbol: '+x = −a',
     title: 'L’Équation Souveraine',
-    intuitiveRule: 'Frapper un seul bord fait pencher = ; passer au-dessus de = inverse le signe des termes.',
+    intuitiveRule: 'Frapper un bord fait pencher = ; sauter inverse le signe.',
     mathNote: 'Transposition : A + b = C ⇔ A = C − b',
     diagramKind: 'transpose-boss'
   },
@@ -132,7 +132,7 @@ export const NOTEBOOK_CATALOG: Record<string, NotebookEntry> = {
     domain: 'algebra',
     symbol: '◇',
     title: 'Onde d’Axiome : Algèbre',
-    intuitiveRule: 'Éveiller l’Algèbre solidifie les Nœuds de Superposition dormants à L’Origine.',
+    intuitiveRule: 'Éveiller l’Algèbre solidifie les Nœuds à L’Origine.',
     mathNote: 'Loi globale éveillée dans le Continuum',
     diagramKind: 'superposition'
   }

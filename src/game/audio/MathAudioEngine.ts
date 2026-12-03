@@ -9,12 +9,11 @@ const IMPACT_COOLDOWN_MS = 60;
 const MAX_ENEMY_VOICES = 2;
 
 /**
- * 7C — Soft, Harmonically Quantized Procedural Web Audio Engine
- * - Warm filtered timbres only (felted piano, dry wood/marimba, soft chalk brush, round sub-bass)
- * - ZERO harsh raw square/sawtooth bleeps
- * - Every pitch locked to the active domain's soft consonant scale
- * - Strict anti-fatigue guardrails: 60ms impact cooldown, max 2 concurrent enemy rhythmic layers,
- *   and 450ms pure respiratory silence + resolved chord on boss victory / Axiom Wave.
+ * 7C + P3 — Soft, Harmonically Quantized Procedural Web Audio Engine
+ * - Warm filtered timbres only (felted piano, dry wood/marimba, chalk brush, round sub-bass)
+ * - Soft domain-tuned filtered harmonic ambient drone (gain ~0.036) that fades gracefully during
+ *   the 450ms respiratory silence of playAxiomClimax()!
+ * - Strict anti-fatigue guardrails: 60ms impact cooldown, max 2 concurrent enemy rhythmic layers.
  */
 export class MathAudioEngine {
   private ctx: AudioContext | null = null;
@@ -24,8 +23,20 @@ export class MathAudioEngine {
   private stepCounter = 0;
   private mutedUntilTime = 0;
 
+  // P3 Soft filtered harmonic ambient pad
+  private droneRootOsc: OscillatorNode | null = null;
+  private droneFifthOsc: OscillatorNode | null = null;
+  private droneGain: GainNode | null = null;
+
   setDomain(domain: CoreDomainId): void {
     this.activeDomain = domain;
+    if (this.ctx && this.droneRootOsc && this.droneFifthOsc) {
+      const rootHz = getScaleFrequency(domain, 0, -2);
+      const fifthHz = rootHz * 1.5;
+      const t = this.ctx.currentTime;
+      this.droneRootOsc.frequency.setTargetAtTime(rootHz, t, 0.45);
+      this.droneFifthOsc.frequency.setTargetAtTime(fifthHz, t, 0.45);
+    }
   }
 
   unlock(): void {
@@ -33,6 +44,7 @@ export class MathAudioEngine {
       if (this.ctx.state === 'suspended') {
         void this.ctx.resume();
       }
+      this.ensureAmbientPad();
       return;
     }
     const AudioCtx =
@@ -40,7 +52,52 @@ export class MathAudioEngine {
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (AudioCtx) {
       this.ctx = new AudioCtx();
+      this.ensureAmbientPad();
     }
+  }
+
+  private ensureAmbientPad(): void {
+    if (!this.ctx || this.droneRootOsc) return;
+    const t0 = this.ctx.currentTime;
+    const rootHz = getScaleFrequency(this.activeDomain, 0, -2);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(240, t0);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(0.036, t0 + 1.4);
+
+    const osc1 = this.ctx.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(rootHz, t0);
+
+    const osc2 = this.ctx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(rootHz * 1.5, t0);
+    const fifthGain = this.ctx.createGain();
+    fifthGain.gain.setValueAtTime(0.45, t0);
+
+    osc1.connect(filter);
+    osc2.connect(fifthGain);
+    fifthGain.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc1.start(t0);
+    osc2.start(t0);
+
+    this.droneRootOsc = osc1;
+    this.droneFifthOsc = osc2;
+    this.droneGain = gain;
+  }
+
+  stopAmbient(): void {
+    if (!this.ctx || !this.droneGain) return;
+    const t = this.ctx.currentTime;
+    this.droneGain.gain.cancelScheduledValues(t);
+    this.droneGain.gain.setTargetAtTime(0.0001, t, 0.15);
   }
 
   private ready(): AudioContext | null {
@@ -49,7 +106,6 @@ export class MathAudioEngine {
     return this.ctx;
   }
 
-  /** Warm felted piano voice (filtered sine + gentle 2nd harmonic) */
   private playFeltedPiano(freq: number, volume: number, duration: number, startOffset = 0): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
@@ -87,7 +143,6 @@ export class MathAudioEngine {
     osc2.stop(t0 + duration + 0.02);
   }
 
-  /** Dry wood / marimba tap */
   private playDryWood(freq: number, volume: number, duration: number): void {
     const ctx = this.ready();
     if (!ctx) return;
@@ -115,7 +170,6 @@ export class MathAudioEngine {
     osc.stop(t0 + duration + 0.01);
   }
 
-  /** Soft filtered chalk brush sweep */
   private playChalkBrush(volume: number, duration: number, centerHz = 2200): void {
     const ctx = this.ready();
     if (!ctx) return;
@@ -144,7 +198,6 @@ export class MathAudioEngine {
     src.start();
   }
 
-  /** Round sub-bass thump */
   private playRoundBass(freq: number, volume: number, duration: number, startOffset = 0): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
@@ -174,13 +227,11 @@ export class MathAudioEngine {
   }
 
   jump(): void {
-    const f = getScaleFrequency(this.activeDomain, 2, 0);
-    this.playDryWood(f, 0.055, 0.11);
+    this.playDryWood(getScaleFrequency(this.activeDomain, 2, 0), 0.055, 0.11);
   }
 
   land(): void {
-    const f = getScaleFrequency(this.activeDomain, 0, -1);
-    this.playDryWood(f, 0.04, 0.08);
+    this.playDryWood(getScaleFrequency(this.activeDomain, 0, -1), 0.04, 0.08);
   }
 
   dash(): void {
@@ -195,18 +246,15 @@ export class MathAudioEngine {
     if (!this.allowImpact()) return;
     const ctx = this.ready();
     if (!ctx) return;
-    const freq = getScaleFrequency(this.activeDomain, comboStep + 1, 0);
-    this.playDryWood(freq, 0.09, 0.14);
+    this.playDryWood(getScaleFrequency(this.activeDomain, comboStep + 1, 0), 0.09, 0.14);
     this.playRoundBass(getScaleFrequency(this.activeDomain, 0, -2), 0.08, 0.14);
   }
 
   parryAbsorb(): void {
     const ctx = this.ready();
     if (!ctx) return;
-    const f1 = getScaleFrequency(this.activeDomain, 2, 0);
-    const f2 = getScaleFrequency(this.activeDomain, 4, 1);
-    this.playFeltedPiano(f1, 0.1, 0.36);
-    this.playFeltedPiano(f2, 0.085, 0.48, 0.055);
+    this.playFeltedPiano(getScaleFrequency(this.activeDomain, 2, 0), 0.1, 0.36);
+    this.playFeltedPiano(getScaleFrequency(this.activeDomain, 4, 1), 0.085, 0.48, 0.055);
     this.playRoundBass(getScaleFrequency(this.activeDomain, 0, -2), 0.11, 0.24);
   }
 
@@ -214,9 +262,26 @@ export class MathAudioEngine {
     if (!this.allowImpact()) return;
     const ctx = this.ready();
     if (!ctx) return;
-    const f = getScaleFrequency(this.activeDomain, 3, 0);
-    this.playFeltedPiano(f, 0.095, 0.28);
+    this.playFeltedPiano(getScaleFrequency(this.activeDomain, 3, 0), 0.095, 0.28);
     this.playChalkBrush(0.05, 0.1, 2600);
+  }
+
+  /** P2 — Crisp magnetic lock snap when Boss L'Équation Souveraine finishes 1.4s assembly */
+  bossAssemblyLock(): void {
+    const ctx = this.ready();
+    if (!ctx) return;
+    this.playRoundBass(getScaleFrequency(this.activeDomain, 0, -2), 0.14, 0.55);
+    this.playFeltedPiano(getScaleFrequency(this.activeDomain, 0, 0), 0.095, 0.65);
+    this.playFeltedPiano(getScaleFrequency(this.activeDomain, 3, 0), 0.085, 0.72, 0.04);
+  }
+
+  /** P2 — Resonant '= 0' Mathematical Annihilation chord */
+  annihilationZero(): void {
+    const ctx = this.ready();
+    if (!ctx) return;
+    this.playRoundBass(getScaleFrequency(this.activeDomain, 0, -2), 0.13, 0.38);
+    this.playFeltedPiano(getScaleFrequency(this.activeDomain, 0, 1), 0.1, 0.48);
+    this.playFeltedPiano(getScaleFrequency(this.activeDomain, 4, 1), 0.08, 0.56, 0.045);
   }
 
   construct(): void {
@@ -234,7 +299,6 @@ export class MathAudioEngine {
     this.playDryWood(f, 0.07, 0.16);
   }
 
-  /** Respects strict cap of maximum 2 concurrent enemy rhythmic layers */
   enemyPulse(isBoss = false): void {
     const ctx = this.ready();
     if (!ctx || this.activeEnemyVoices >= MAX_ENEMY_VOICES) return;
@@ -255,16 +319,24 @@ export class MathAudioEngine {
   }
 
   uiTick(): void {
-    const f = getScaleFrequency(this.activeDomain, 4, 0);
-    this.playDryWood(f, 0.045, 0.07);
+    this.playDryWood(getScaleFrequency(this.activeDomain, 4, 0), 0.045, 0.07);
   }
 
   /**
-   * 7C Climax: 450ms pure respiratory silence followed by a shimmering resolved chord!
+   * 7C + P3 Climax: fades ambient drone to pure silence for 450ms -> shimmering resolved chord!
    */
   playAxiomClimax(domain: CoreDomainId): void {
     if (!this.ctx || this.ctx.state !== 'running') return;
-    this.mutedUntilTime = this.ctx.currentTime + 0.45;
+    const t = this.ctx.currentTime;
+    this.mutedUntilTime = t + 0.45;
+
+    if (this.droneGain) {
+      this.droneGain.gain.cancelScheduledValues(t);
+      this.droneGain.gain.linearRampToValueAtTime(0.0001, t + 0.06);
+      this.droneGain.gain.setValueAtTime(0.0001, t + 0.48);
+      this.droneGain.gain.linearRampToValueAtTime(0.036, t + 1.8);
+    }
+
     const chord = getDomainMeta(domain).resolvedChordMidi;
     chord.forEach((midi, idx) => {
       const delay = 0.46 + idx * 0.065;

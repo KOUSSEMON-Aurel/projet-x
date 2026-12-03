@@ -95,17 +95,25 @@ export interface GlyphRigEntity {
   /** Boss Phase 2 transposition progress (0..1) */
   transposeProgress: number;
   transposeCount: number;
-  aiState: 'idle' | 'telegraph' | 'attack' | 'recover' | 'transpose' | 'staggered';
+  /** Boss magnetic entry assembly progress (0..1 over 1.4s) */
+  assemblyProgress: number;
+  /** Active countdown while detachable term-aux operates autonomously (6.5s) */
+  detachedTimer: number;
+  detachedShotTimer: number;
+  aiState: 'assemble' | 'idle' | 'telegraph' | 'attack' | 'recover' | 'transpose' | 'staggered';
   aiTimer: number;
   flashTimer: number;
   invulnTimer: number;
+  justLockedAssembly: boolean;
   justEmittedAudioPulse: boolean;
   justBrokePhase: boolean;
   justDefeated: boolean;
 }
 
 export const TELEGRAPH_DURATION = 0.45;
-export const WHITE_FLASH_DURATION = 0.036; // ~2 frames at 60 FPS
+export const ASSEMBLY_DURATION = 1.4;
+export const DETACHED_DURATION = 6.5;
+export const WHITE_FLASH_DURATION = 0.04;
 
 function makePart(
   id: string,
@@ -115,19 +123,21 @@ function makePart(
   relY: number,
   radius: number,
   polarity: 1 | -1 | 0,
-  detachable = false
+  detachable = false,
+  startX = relX,
+  startY = relY
 ): GlyphPart {
   return {
     id,
     glyph,
     shape,
-    x: relX,
-    y: relY,
+    x: startX,
+    y: startY,
     vx: 0,
     vy: 0,
     targetX: relX,
     targetY: relY,
-    stiffness: 180,
+    stiffness: 185,
     damping: 16,
     scaleX: 1,
     scaleY: 1,
@@ -167,18 +177,22 @@ export function createGlyphRig(spec: GlyphRigSpawnSpec): GlyphRigEntity {
       absorbableProperty: 'balance',
       parts: [
         makePart('core', '+', 'plus-blade', 0, 0, 16, 1, false),
-        makePart('bracket-l', '[', 'bracket', -18, 0, 7, 0, true),
-        makePart('bracket-r', ']', 'bracket', 18, 0, 7, 0, true)
+        makePart('bracket-l', '[', 'bracket', -19, 0, 7, 0, true),
+        makePart('bracket-r', ']', 'bracket', 19, 0, 7, 0, true)
       ],
       telegraph: null,
       phase: 1,
       balanceTilt: 0,
       transposeProgress: 0,
       transposeCount: 0,
+      assemblyProgress: 1,
+      detachedTimer: 0,
+      detachedShotTimer: 0,
       aiState: 'idle',
       aiTimer: 0.75,
       flashTimer: 0,
       invulnTimer: 0,
+      justLockedAssembly: false,
       justEmittedAudioPulse: false,
       justBrokePhase: false,
       justDefeated: false
@@ -212,17 +226,21 @@ export function createGlyphRig(spec: GlyphRigSpawnSpec): GlyphRigEntity {
       balanceTilt: 0,
       transposeProgress: 0,
       transposeCount: 0,
+      assemblyProgress: 1,
+      detachedTimer: 0,
+      detachedShotTimer: 0,
       aiState: 'idle',
       aiTimer: 0.9,
       flashTimer: 0,
       invulnTimer: 0,
+      justLockedAssembly: false,
       justEmittedAudioPulse: false,
       justBrokePhase: false,
       justDefeated: false
     };
   }
 
-  // Boss 4C: L'Équation Souveraine (3-4 clean vector modules around central =)
+  // Boss 4C: Monumental L'Équation Souveraine (starts in 1.4s magnetic assembly!)
   return {
     id: spec.id,
     archetype: 'sovereign-equation',
@@ -240,20 +258,24 @@ export function createGlyphRig(spec: GlyphRigSpawnSpec): GlyphRigEntity {
     polarity: 1,
     absorbableProperty: 'invert',
     parts: [
-      makePart('eq-core', '=', 'bar', 0, -8, 26, 0, false),
-      makePart('term-left', '+x', 'var-x', -92, -4, 22, 1, true),
-      makePart('term-right', '−a', 'var-a', 92, -4, 22, -1, true),
-      makePart('term-aux', '+2', 'crown-apex', 0, -64, 16, 1, true)
+      makePart('eq-core', '=', 'bar', 0, -10, 34, 0, false, 0, -180),
+      makePart('term-left', '+x', 'var-x', -126, -6, 28, 1, true, -340, -90),
+      makePart('term-right', '−a', 'var-a', 126, -6, 28, -1, true, 340, -90),
+      makePart('term-aux', '+2', 'crown-apex', 0, -76, 18, 1, true, 0, -210)
     ],
     telegraph: null,
     phase: 1,
     balanceTilt: 0,
     transposeProgress: 0,
     transposeCount: 0,
-    aiState: 'idle',
-    aiTimer: 1.1,
+    assemblyProgress: 0,
+    detachedTimer: 0,
+    detachedShotTimer: 0,
+    aiState: 'assemble',
+    aiTimer: ASSEMBLY_DURATION,
     flashTimer: 0,
-    invulnTimer: 0,
+    invulnTimer: ASSEMBLY_DURATION,
+    justLockedAssembly: false,
     justEmittedAudioPulse: false,
     justBrokePhase: false,
     justDefeated: false
@@ -268,8 +290,8 @@ function stepPartSprings(parts: GlyphPart[], dt: number): GlyphPart[] {
     const vy = p.vy + ay * dt;
     const x = p.x + vx * dt;
     const y = p.y + vy * dt;
-    const scaleX = p.scaleX + (1 - p.scaleX) * Math.min(1, dt * 14);
-    const scaleY = p.scaleY + (1 - p.scaleY) * Math.min(1, dt * 14);
+    const scaleX = p.scaleX + (1 - p.scaleX) * Math.min(1, dt * 13);
+    const scaleY = p.scaleY + (1 - p.scaleY) * Math.min(1, dt * 13);
     const rotation = p.rotation + (p.targetRotation - p.rotation) * Math.min(1, dt * 10);
     return { ...p, x, y, vx, vy, scaleX, scaleY, rotation };
   });
@@ -288,7 +310,8 @@ export interface StepRigResult {
 }
 
 /**
- * Advances a procedural GlyphRig deterministically (spring animation, 0.45s telegraphs, boss phases).
+ * Advances a procedural GlyphRig deterministically (spring animation, 1.4s assembly,
+ * 0.45s telegraphs, boss balance/transposition phases, and active detachable satellite module).
  */
 export function stepGlyphRig(
   prev: GlyphRigEntity,
@@ -298,7 +321,13 @@ export function stepGlyphRig(
 ): StepRigResult {
   if (!prev.alive) {
     return {
-      rig: { ...prev, justEmittedAudioPulse: false, justBrokePhase: false, justDefeated: false },
+      rig: {
+        ...prev,
+        justLockedAssembly: false,
+        justEmittedAudioPulse: false,
+        justBrokePhase: false,
+        justDefeated: false
+      },
       spawnedProjectiles: []
     };
   }
@@ -317,12 +346,16 @@ export function stepGlyphRig(
     balanceTilt,
     transposeProgress,
     transposeCount,
+    assemblyProgress,
+    detachedTimer,
+    detachedShotTimer,
     aiState,
     aiTimer,
     flashTimer,
     invulnTimer
   } = prev;
 
+  let justLockedAssembly = false;
   let justEmittedAudioPulse = false;
   let justBrokePhase = false;
 
@@ -342,15 +375,16 @@ export function stepGlyphRig(
       }
     } else if (aiState === 'idle') {
       telegraph = null;
-      vx = dirToPlayer * 32;
+      vx = dirToPlayer * 34;
       x = Math.max(prev.patrolMinX, Math.min(prev.patrolMaxX, x + vx * safeDt));
-      if (aiTimer <= 0 && Math.abs(player.x - x) < 230) {
+      if (aiTimer <= 0 && Math.abs(player.x - x) < 240) {
         aiState = 'telegraph';
         aiTimer = TELEGRAPH_DURATION;
         vx = 0;
-        const dashEnd = Math.max(prev.patrolMinX, Math.min(prev.patrolMaxX, x + dirToPlayer * 115));
+        const dashEnd = Math.max(prev.patrolMinX, Math.min(prev.patrolMaxX, x + dirToPlayer * 124));
         telegraph = { kind: 'line', x0: x, y0: y, x1: dashEnd, y1: y, progress: 0 };
-        parts = applyPartSquash(parts, 0.72, 1.32);
+        // Strong P2 telegraph squash & stretch (0.65 / 1.45)!
+        parts = applyPartSquash(parts, 0.65, 1.45);
       }
     } else if (aiState === 'telegraph') {
       if (telegraph) {
@@ -360,23 +394,23 @@ export function stepGlyphRig(
         aiState = 'attack';
         aiTimer = 0.28;
         const dashDir = telegraph && telegraph.x1 >= x ? 1 : -1;
-        vx = dashDir * 290;
+        vx = dashDir * 305;
         telegraph = null;
-        parts = applyPartSquash(parts, 1.4, 0.72);
+        parts = applyPartSquash(parts, 1.45, 0.65);
         justEmittedAudioPulse = true;
       }
     } else if (aiState === 'attack') {
       x = Math.max(prev.patrolMinX, Math.min(prev.patrolMaxX, x + vx * safeDt));
       if (aiTimer <= 0) {
         aiState = 'recover';
-        aiTimer = 0.75;
+        aiTimer = 0.72;
         vx = 0;
       }
     } else if (aiState === 'recover') {
       vx = 0;
       if (aiTimer <= 0) {
         aiState = 'idle';
-        aiTimer = 0.7;
+        aiTimer = 0.65;
       }
     }
 
@@ -386,10 +420,10 @@ export function stepGlyphRig(
           ...p,
           glyph: prev.polarity === 1 ? '+' : '−',
           polarity: prev.polarity,
-          targetRotation: aiState === 'attack' ? (vx >= 0 ? 0.35 : -0.35) : 0
+          targetRotation: aiState === 'attack' ? (vx >= 0 ? 0.38 : -0.38) : 0
         };
       }
-      const spread = aiState === 'telegraph' ? 20 : 15;
+      const spread = aiState === 'telegraph' ? 24 : 18;
       return {
         ...p,
         targetX: p.id === 'bracket-l' ? -spread : spread,
@@ -406,18 +440,18 @@ export function stepGlyphRig(
       }
     } else if (aiState === 'idle') {
       telegraph = null;
-      if (aiTimer <= 0 && Math.abs(player.x - x) < 320) {
+      if (aiTimer <= 0 && Math.abs(player.x - x) < 330) {
         aiState = 'telegraph';
         aiTimer = TELEGRAPH_DURATION;
         telegraph = {
           kind: 'line',
           x0: x,
           y0: y,
-          x1: x + dirToPlayer * 180,
+          x1: x + dirToPlayer * 190,
           y1: y,
           progress: 0
         };
-        parts = applyPartSquash(parts, 1.35, 0.72);
+        parts = applyPartSquash(parts, 1.45, 0.65);
       }
     } else if (aiState === 'telegraph') {
       if (telegraph) {
@@ -427,20 +461,20 @@ export function stepGlyphRig(
         const shotDir = telegraph && telegraph.x1 >= x ? 1 : -1;
         spawnedProjectiles.push({
           id: `proj-${prev.id}-${Math.round(elapsedSeconds * 1000)}`,
-          x: x + shotDir * 14,
+          x: x + shotDir * 16,
           y,
-          vx: shotDir * 142,
+          vx: shotDir * 145,
           vy: 0,
           glyph: prev.polarity === -1 ? '−' : '+',
           property: 'invert',
           friendly: false,
-          radius: 9,
+          radius: 10,
           life: 3.2
         });
         aiState = 'recover';
         aiTimer = 1.15;
         telegraph = null;
-        parts = applyPartSquash(parts, 0.75, 1.28);
+        parts = applyPartSquash(parts, 0.65, 1.4);
         justEmittedAudioPulse = true;
       }
     } else if (aiState === 'recover') {
@@ -457,12 +491,50 @@ export function stepGlyphRig(
       const orbitAngle = elapsedSeconds * 3.8 + (p.id === 'tick-top' ? 0 : Math.PI);
       return {
         ...p,
-        targetX: Math.cos(orbitAngle) * 16,
-        targetY: Math.sin(orbitAngle) * 12
+        targetX: Math.cos(orbitAngle) * 18,
+        targetY: Math.sin(orbitAngle) * 13
       };
     });
   } else {
-    // Boss 4C: L'Équation Souveraine
+    // =========================================================================
+    // Boss 4C: Monumental L'Équation Souveraine
+    // =========================================================================
+    if (aiState === 'assemble') {
+      assemblyProgress = Math.min(1, 1 - aiTimer / ASSEMBLY_DURATION);
+      const ease = 1 - Math.pow(1 - assemblyProgress, 3);
+      parts = parts.map((p) => {
+        if (p.id === 'eq-core') return { ...p, targetX: 0, targetY: -180 + 170 * ease };
+        if (p.id === 'term-left') return { ...p, targetX: -340 + 214 * ease, targetY: -90 + 84 * ease };
+        if (p.id === 'term-right') return { ...p, targetX: 340 - 214 * ease, targetY: -90 + 84 * ease };
+        return { ...p, targetX: 0, targetY: -210 + 134 * ease };
+      });
+      if (aiTimer <= 0) {
+        assemblyProgress = 1;
+        aiState = 'idle';
+        aiTimer = 0.8;
+        invulnTimer = 0;
+        justLockedAssembly = true;
+        justEmittedAudioPulse = true;
+        parts = applyPartSquash(parts, 1.38, 0.72);
+      }
+      parts = stepPartSprings(parts, safeDt);
+      return {
+        rig: {
+          ...prev,
+          parts,
+          assemblyProgress,
+          aiState,
+          aiTimer,
+          invulnTimer,
+          justLockedAssembly,
+          justEmittedAudioPulse,
+          justBrokePhase: false,
+          justDefeated: false
+        },
+        spawnedProjectiles: []
+      };
+    }
+
     const nextPhase: 1 | 2 = prev.hp <= prev.maxHp / 2 ? 2 : 1;
     if (nextPhase !== phase) {
       phase = nextPhase;
@@ -471,13 +543,46 @@ export function stepGlyphRig(
       aiState = 'transpose';
       aiTimer = TELEGRAPH_DURATION + 0.55;
       transposeProgress = 0;
+      // Detach satellite module on Phase 2 shift!
+      detachedTimer = DETACHED_DURATION;
+      detachedShotTimer = 1.6;
+      parts = parts.map((p) => (p.id === 'term-aux' ? { ...p, detached: true } : p));
       parts = applyPartSquash(parts, 1.45, 0.65);
     }
 
-    // Subtle harmonic drift of the central = monument
-    const hoverY = Math.sin(elapsedSeconds * 2.2) * 4;
+    // Active detached module lifecycle (hunts player & fires a slow pulse, then re-magnets!)
+    if (detachedTimer > 0) {
+      detachedTimer = Math.max(0, detachedTimer - safeDt);
+      detachedShotTimer -= safeDt;
+      const auxPart = parts.find((p) => p.id === 'term-aux');
+      if (auxPart && auxPart.detached && detachedShotTimer <= 0) {
+        detachedShotTimer = 2.1;
+        const ax = x + auxPart.x;
+        const ay = y + auxPart.y;
+        const dx = player.x - ax;
+        const dy = player.y - ay;
+        const d = Math.hypot(dx, dy) || 1;
+        spawnedProjectiles.push({
+          id: `boss-aux-${Math.round(elapsedSeconds * 1000)}`,
+          x: ax,
+          y: ay,
+          vx: (dx / d) * 128,
+          vy: (dy / d) * 105,
+          glyph: '−',
+          property: 'invert',
+          friendly: false,
+          radius: 9,
+          life: 2.8
+        });
+      }
+      if (detachedTimer <= 0) {
+        parts = parts.map((p) => (p.id === 'term-aux' ? { ...p, detached: false } : p));
+      }
+    }
+
+    const hoverY = Math.sin(elapsedSeconds * 2.1) * 4;
     y = prev.baseY + hoverY;
-    balanceTilt *= Math.pow(0.88, safeDt); // gentle natural centering
+    balanceTilt *= Math.pow(0.88, safeDt);
 
     if (aiState === 'staggered') {
       telegraph = null;
@@ -486,16 +591,15 @@ export function stepGlyphRig(
         aiTimer = phase === 2 ? 0.65 : 0.9;
       }
     } else if (aiState === 'transpose') {
-      // Phase 2 signature: terms arc physically over the central = and invert their sign!
       const totalDuration = TELEGRAPH_DURATION + 0.55;
       const elapsed = totalDuration - aiTimer;
       if (elapsed < TELEGRAPH_DURATION) {
         telegraph = {
           kind: 'transpose-arc',
-          x0: x - 92,
-          y0: y - 4,
-          x1: x + 92,
-          y1: y - 4,
+          x0: x - 126,
+          y0: y - 6,
+          x1: x + 126,
+          y1: y - 6,
           progress: elapsed / TELEGRAPH_DURATION
         };
         transposeProgress = 0;
@@ -503,18 +607,17 @@ export function stepGlyphRig(
         telegraph = null;
         const prevProg = transposeProgress;
         transposeProgress = Math.min(1, (elapsed - TELEGRAPH_DURATION) / 0.55);
-        // Flip signs cleanly at apex (midpoint)!
         if (prevProg < 0.5 && transposeProgress >= 0.5) {
           transposeCount += 1;
           justEmittedAudioPulse = true;
           parts = parts.map((p) => {
             if (p.id === 'term-left') {
               const nextPol = (p.polarity === 1 ? -1 : 1) as 1 | -1;
-              return { ...p, polarity: nextPol, glyph: nextPol === 1 ? '+x' : '−x', scaleX: 1.4, scaleY: 0.7 };
+              return { ...p, polarity: nextPol, glyph: nextPol === 1 ? '+x' : '−x', scaleX: 1.45, scaleY: 0.65 };
             }
             if (p.id === 'term-right') {
               const nextPol = (p.polarity === 1 ? -1 : 1) as 1 | -1;
-              return { ...p, polarity: nextPol, glyph: nextPol === 1 ? '+a' : '−a', scaleX: 1.4, scaleY: 0.7 };
+              return { ...p, polarity: nextPol, glyph: nextPol === 1 ? '+a' : '−a', scaleX: 1.45, scaleY: 0.65 };
             }
             return p;
           });
@@ -525,11 +628,10 @@ export function stepGlyphRig(
         aiState = 'telegraph';
         aiTimer = TELEGRAPH_DURATION;
         transposeProgress = 0;
-        // Fire dual attack according to newly flipped signs!
         const leftPart = parts.find((p) => p.id === 'term-left');
         const rightPart = parts.find((p) => p.id === 'term-right');
         const shooter = leftPart?.polarity === -1 ? leftPart : rightPart;
-        const sx = x + (shooter?.x ?? 74);
+        const sx = x + (shooter?.x ?? 126);
         const sy = y + (shooter?.y ?? 0);
         telegraph = {
           kind: 'wave',
@@ -542,17 +644,16 @@ export function stepGlyphRig(
       }
     } else if (aiState === 'idle') {
       telegraph = null;
-      // In Phase 1, excessive balance tilt triggers immediate compensation retaliation!
       if (Math.abs(balanceTilt) >= 0.45) {
         aiState = 'telegraph';
         aiTimer = TELEGRAPH_DURATION;
-        const oppSide = balanceTilt > 0 ? -1 : 1; // If right was hit, compensate from left (or vice versa)
+        const oppSide = balanceTilt > 0 ? -1 : 1;
         telegraph = {
           kind: 'column',
-          x0: x + oppSide * 86,
-          y0: y - 50,
-          x1: x + oppSide * 86,
-          y1: prev.baseY + 55,
+          x0: x + oppSide * 126,
+          y0: y - 54,
+          x1: x + oppSide * 126,
+          y1: prev.baseY + 70,
           progress: 0
         };
       } else if (aiTimer <= 0) {
@@ -566,10 +667,10 @@ export function stepGlyphRig(
           const atkSide = player.x < x ? -1 : 1;
           telegraph = {
             kind: 'wave',
-            x0: x + atkSide * 74,
+            x0: x + atkSide * 126,
             y0: y,
             x1: player.x,
-            y1: prev.baseY + 34,
+            y1: prev.baseY + 42,
             progress: 0
           };
         }
@@ -581,37 +682,35 @@ export function stepGlyphRig(
       if (aiTimer <= 0) {
         justEmittedAudioPulse = true;
         if (telegraph?.kind === 'column') {
-          // Compensation shockwave: two ground pulses + 1 parryable − orb!
           const cx = telegraph.x0;
           spawnedProjectiles.push(
             {
               id: `boss-comp-l-${Math.round(elapsedSeconds * 1000)}`,
-              x: cx - 10,
-              y: prev.baseY + 26,
-              vx: -135,
+              x: cx - 12,
+              y: prev.baseY + 48,
+              vx: -145,
               vy: 0,
               glyph: '−',
               property: 'invert',
               friendly: false,
-              radius: 9,
+              radius: 10,
               life: 2.8
             },
             {
               id: `boss-comp-r-${Math.round(elapsedSeconds * 1000)}`,
-              x: cx + 10,
-              y: prev.baseY + 26,
-              vx: 135,
+              x: cx + 12,
+              y: prev.baseY + 48,
+              vx: 145,
               vy: 0,
               glyph: '=',
               property: 'balance',
               friendly: false,
-              radius: 9,
+              radius: 10,
               life: 2.8
             }
           );
           balanceTilt = 0;
         } else {
-          // Targeted inversion orb + sweeping + term pulse
           const sx = telegraph?.x0 ?? x;
           const sy = telegraph?.y0 ?? y;
           const dx = player.x - sx;
@@ -621,36 +720,35 @@ export function stepGlyphRig(
             id: `boss-orb-${Math.round(elapsedSeconds * 1000)}`,
             x: sx,
             y: sy,
-            vx: (dx / len) * (phase === 2 ? 158 : 132),
-            vy: (dy / len) * (phase === 2 ? 110 : 88),
+            vx: (dx / len) * (phase === 2 ? 160 : 134),
+            vy: (dy / len) * (phase === 2 ? 112 : 88),
             glyph: '−',
             property: 'invert',
             friendly: false,
-            radius: 10,
+            radius: 10.5,
             life: 3.4
           });
           if (phase === 2) {
-            // Second parallel ground wave from opposite term
-            const oppX = sx < x ? x + 74 : x - 74;
+            const oppX = sx < x ? x + 126 : x - 126;
             const gDir = player.x >= oppX ? 1 : -1;
             spawnedProjectiles.push({
               id: `boss-sweep-${Math.round(elapsedSeconds * 1000)}`,
               x: oppX,
-              y: prev.baseY + 26,
-              vx: gDir * 165,
+              y: prev.baseY + 48,
+              vx: gDir * 170,
               vy: 0,
               glyph: '+',
               property: 'balance',
               friendly: false,
-              radius: 9,
+              radius: 9.5,
               life: 2.6
             });
           }
         }
         telegraph = null;
         aiState = 'recover';
-        aiTimer = phase === 2 ? 0.95 : 1.2;
-        parts = applyPartSquash(parts, 1.25, 0.82);
+        aiTimer = phase === 2 ? 0.95 : 1.15;
+        parts = applyPartSquash(parts, 1.28, 0.78);
         if (phase === 2) {
           transposeCount += 1;
         }
@@ -658,18 +756,17 @@ export function stepGlyphRig(
     } else if (aiState === 'recover') {
       if (aiTimer <= 0) {
         aiState = 'idle';
-        aiTimer = phase === 2 ? 0.65 : 0.95;
+        aiTimer = phase === 2 ? 0.65 : 0.9;
       }
     }
 
-    // Update target positions of the 4 clean boss modules
     const swapParity = transposeCount % 2 === 1 ? -1 : 1;
     parts = parts.map((p) => {
       if (p.id === 'eq-core') {
         return {
           ...p,
           targetX: 0,
-          targetY: -6,
+          targetY: -10,
           targetRotation: balanceTilt * 0.44
         };
       }
@@ -677,31 +774,40 @@ export function stepGlyphRig(
         const baseSide = p.id === 'term-left' ? -1 : 1;
         const side = baseSide * swapParity;
         if (aiState === 'transpose' && transposeProgress > 0) {
-          // Smooth semicircular transposition arc over the central =
-          const startX = -side * 92;
-          const endX = side * 92;
+          const startX = -side * 126;
+          const endX = side * 126;
           const curX = startX + (endX - startX) * transposeProgress;
-          const arcLift = Math.sin(transposeProgress * Math.PI) * 78;
+          const arcLift = Math.sin(transposeProgress * Math.PI) * 86;
           return {
             ...p,
             targetX: curX,
-            targetY: -4 - arcLift,
-            targetRotation: (transposeProgress - 0.5) * 0.55
+            targetY: -6 - arcLift,
+            targetRotation: (transposeProgress - 0.5) * 0.5
           };
         }
-        const tiltY = side * balanceTilt * 28;
+        const tiltY = side * balanceTilt * 32;
         return {
           ...p,
-          targetX: side * 92,
-          targetY: -4 + tiltY + Math.sin(elapsedSeconds * 3 + side) * 3.5,
+          targetX: side * 126,
+          targetY: -6 + tiltY + Math.sin(elapsedSeconds * 2.8 + side) * 3.5,
           targetRotation: 0
         };
       }
-      // term-aux (+2 crown)
+      // term-aux: autonomous harassing orbit when detached!
+      if (p.detached) {
+        const targetRelX = Math.max(-240, Math.min(240, player.x - x + Math.sin(elapsedSeconds * 2.6) * 75));
+        const targetRelY = -28 + Math.cos(elapsedSeconds * 3.4) * 34;
+        return {
+          ...p,
+          targetX: targetRelX,
+          targetY: targetRelY,
+          targetRotation: Math.sin(elapsedSeconds * 5) * 0.3
+        };
+      }
       return {
         ...p,
-        targetX: Math.sin(elapsedSeconds * 1.8) * (phase === 2 ? 32 : 10),
-        targetY: phase === 2 ? -56 : -62,
+        targetX: Math.sin(elapsedSeconds * 1.8) * (phase === 2 ? 36 : 12),
+        targetY: phase === 2 ? -72 : -78,
         targetRotation: balanceTilt * 0.25
       };
     });
@@ -722,10 +828,14 @@ export function stepGlyphRig(
       balanceTilt,
       transposeProgress,
       transposeCount,
+      assemblyProgress,
+      detachedTimer,
+      detachedShotTimer,
       aiState,
       aiTimer,
       flashTimer,
       invulnTimer,
+      justLockedAssembly,
       justEmittedAudioPulse,
       justBrokePhase,
       justDefeated: false
@@ -754,7 +864,9 @@ export function stepRigProjectiles(
 }
 
 export function playerTouchesRig(player: PlayerState, rig: GlyphRigEntity): boolean {
-  if (!player.alive || !rig.alive || rig.aiState === 'staggered') return false;
+  if (!player.alive || !rig.alive || rig.aiState === 'staggered' || rig.aiState === 'assemble') {
+    return false;
+  }
   for (const p of rig.parts) {
     if (p.shape === 'bracket') continue;
     const px = rig.x + p.x;
@@ -796,11 +908,14 @@ export interface RigDamageResult {
   hit: boolean;
   hitPartId: string | null;
   equilibriumBreak: boolean;
+  /** P2 — Opposite-sign collision (+ meets −) triggered '= 0' Annihilation shockwave! */
+  annihilated: boolean;
   justDefeated: boolean;
 }
 
 /**
- * Damages a GlyphRig on a specific world point/box, updating boss balanceTilt and squash & stretch.
+ * Damages a GlyphRig, updating boss balanceTilt, triggering detachable satellite on Equilibrium Break,
+ * and triggering '= 0' Mathematical Annihilation when opposite signs collide on mobs!
  */
 export function damageGlyphRig(
   rig: GlyphRigEntity,
@@ -808,19 +923,31 @@ export function damageGlyphRig(
   sourceX: number,
   staggerSeconds = 0,
   invertPolarity = false,
-  equalizeBalance = false
+  equalizeBalance = false,
+  sourcePolarity?: 1 | -1
 ): RigDamageResult {
-  if (!rig.alive || rig.invulnTimer > 0) {
-    return { rig, hit: false, hitPartId: null, equilibriumBreak: false, justDefeated: false };
+  if (!rig.alive || rig.invulnTimer > 0 || rig.aiState === 'assemble') {
+    return {
+      rig,
+      hit: false,
+      hitPartId: null,
+      equilibriumBreak: false,
+      annihilated: false,
+      justDefeated: false
+    };
   }
 
   let balanceTilt = rig.balanceTilt;
   let equilibriumBreak = false;
+  let annihilated = false;
   let bonusDamage = 0;
   let polarity = rig.polarity;
+  let parts = rig.parts;
+  let detachedTimer = rig.detachedTimer;
+  let detachedShotTimer = rig.detachedShotTimer;
 
   if (rig.archetype === 'sovereign-equation') {
-    const hitSide = sourceX < rig.x - 16 ? -1 : sourceX > rig.x + 16 ? 1 : 0;
+    const hitSide = sourceX < rig.x - 24 ? -1 : sourceX > rig.x + 24 ? 1 : 0;
     if (equalizeBalance) {
       balanceTilt = 0;
       equilibriumBreak = true;
@@ -830,7 +957,6 @@ export function damageGlyphRig(
       equilibriumBreak = true;
       bonusDamage = 1;
     } else if (hitSide !== 0) {
-      // Hitting opposite side of current tilt restores equilibrium -> crisp bonus!
       if ((balanceTilt > 0.2 && hitSide < 0) || (balanceTilt < -0.2 && hitSide > 0)) {
         balanceTilt = 0;
         equilibriumBreak = true;
@@ -839,14 +965,30 @@ export function damageGlyphRig(
         balanceTilt = Math.max(-1, Math.min(1, balanceTilt + hitSide * 0.34));
       }
     }
-  } else if (invertPolarity) {
-    polarity = (rig.polarity === 1 ? -1 : 1) as 1 | -1;
+
+    // Activate detachable module on Equilibrium Break!
+    if (equilibriumBreak && detachedTimer <= 0) {
+      detachedTimer = DETACHED_DURATION;
+      detachedShotTimer = 1.5;
+      parts = parts.map((p) => (p.id === 'term-aux' ? { ...p, detached: true } : p));
+    }
+  } else {
+    // P2 — Mathematical Annihilation (= 0): opposite sign (− on + or + on −) fuses into luminous 0!
+    const oppositeSignHit =
+      (sourcePolarity !== undefined && sourcePolarity === -rig.polarity) ||
+      (invertPolarity && rig.polarity === 1 && rig.hp <= 3);
+    if (oppositeSignHit) {
+      annihilated = true;
+      bonusDamage = 4; // Clean dramatic annihilation!
+    } else if (invertPolarity) {
+      polarity = (rig.polarity === 1 ? -1 : 1) as 1 | -1;
+    }
   }
 
   const nextHp = Math.max(0, rig.hp - (damage + bonusDamage));
   const alive = nextHp > 0;
   const justDefeated = !alive;
-  const knockX = isRigBoss(rig.archetype) ? 0 : (rig.x >= sourceX ? 1 : -1) * 12;
+  const knockX = isRigBoss(rig.archetype) ? 0 : (rig.x >= sourceX ? 1 : -1) * 14;
   const nextX = Math.max(rig.patrolMinX, Math.min(rig.patrolMaxX, rig.x + knockX));
 
   return {
@@ -857,9 +999,11 @@ export function damageGlyphRig(
       alive,
       polarity,
       balanceTilt,
-      parts: applyPartSquash(rig.parts, 1.38, 0.7),
+      detachedTimer,
+      detachedShotTimer,
+      parts: applyPartSquash(parts, 1.4, 0.68),
       aiState: staggerSeconds > 0 || equilibriumBreak ? 'staggered' : rig.aiState,
-      aiTimer: staggerSeconds > 0 ? staggerSeconds : equilibriumBreak ? 0.85 : rig.aiTimer,
+      aiTimer: staggerSeconds > 0 ? staggerSeconds : equilibriumBreak ? 0.9 : rig.aiTimer,
       telegraph: staggerSeconds > 0 || equilibriumBreak ? null : rig.telegraph,
       flashTimer: WHITE_FLASH_DURATION,
       invulnTimer: 0.16,
@@ -868,6 +1012,7 @@ export function damageGlyphRig(
     hit: true,
     hitPartId: rig.parts[0]?.id ?? null,
     equilibriumBreak,
+    annihilated,
     justDefeated
   };
 }
@@ -912,7 +1057,7 @@ export function applyMartialSlashToRigs(
   let absorbedFromBreak: MathProperty | null = null;
 
   const nextRigs = rigs.map((rig) => {
-    if (!rig.alive || rig.invulnTimer > 0) return rig;
+    if (!rig.alive || rig.invulnTimer > 0 || rig.aiState === 'assemble') return rig;
     let touched = false;
     let hitWorldX = rig.x;
     for (const part of rig.parts) {

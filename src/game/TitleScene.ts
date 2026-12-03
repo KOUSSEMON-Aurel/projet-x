@@ -5,8 +5,13 @@ import {
   DOMAIN_REGISTRY,
   INK_BG_HEX
 } from '../core/domains/DomainTypes';
+import type { Vec2 } from '../core/math/symmetry';
 import { MathAudioEngine } from './audio/MathAudioEngine';
 import { ContinuumSaveStore } from './LocalSaveStore';
+import {
+  ensureProceduralTextures,
+  MATH_FONT_FAMILY
+} from './render/ProceduralTextureFactory';
 
 interface MenuItem {
   label: string;
@@ -19,16 +24,29 @@ interface TitleDroplet {
   x: number;
   y: number;
   vy: number;
-  r: number;
-  alpha: number;
+  scale: number;
+  sprite: Phaser.GameObjects.Image;
+}
+
+function sampleQuad(p0: Vec2, ctrl: Vec2, p1: Vec2, steps: number): Vec2[] {
+  const pts: Vec2[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const inv = 1 - t;
+    pts.push({
+      x: inv * inv * p0.x + 2 * inv * t * ctrl.x + t * t * p1.x,
+      y: inv * inv * p0.y + 2 * inv * t * ctrl.y + t * t * p1.y
+    });
+  }
+  return pts;
 }
 
 /**
- * V2 Sculptural Vector Title Tableau (1C + 2B)
- * Asymmetric Hollow-Knight-inspired composition:
- * - Left: Full-stature articulated L'Inconnu (2B) perched on a drafted chalk plinth with rising ink wisps & radiant ◇ core
- * - Background: Monumental celestial astrolabe & gently swaying Algebra balance scale (12-16% opacity)
- * - Right: Razor-sharp architectural title & menu options
+ * V2 Sculptural Vector Title Tableau (P1 Polished)
+ * - Keeps the acclaimed right-hand architectural title & bracket menu untouched in balance/elegance
+ * - Rebuilds the left-hand L'Inconnu silhouette using organic Bézier curves, flowing ink cloak ribbon,
+ *   organic particle-ink-drop teardrops (ZERO soap bubbles!), properly proportioned crisp hollow diamond
+ *   head with separate soft ADD glow, and wide clear [ ] brackets (+22px beyond hands)!
  */
 export class TitleScene extends Phaser.Scene {
   private readonly saveStore = new ContinuumSaveStore();
@@ -41,6 +59,8 @@ export class TitleScene extends Phaser.Scene {
   private bgGfx!: Phaser.GameObjects.Graphics;
   private heroGfx!: Phaser.GameObjects.Graphics;
   private menuGfx!: Phaser.GameObjects.Graphics;
+  private heroBackGlow!: Phaser.GameObjects.Image;
+  private headGlow!: Phaser.GameObjects.Image;
   private controlsModal!: Phaser.GameObjects.Container;
   private droplets: TitleDroplet[] = [];
 
@@ -49,6 +69,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    ensureProceduralTextures(this);
     this.cameras.main.setBackgroundColor(INK_BG_HEX);
     this.audio.setDomain('algebra');
     this.hasSave = this.saveStore.hasSave();
@@ -57,24 +78,60 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', () => this.audio.unlock());
     this.input.on('pointerdown', () => this.audio.unlock());
 
-    this.droplets = Array.from({ length: 26 }, (_, i) => ({
-      x: 190 + ((i * 37) % 150),
-      y: 220 + ((i * 43) % 210),
-      vy: 14 + (i % 4) * 7,
-      r: 1.2 + (i % 3) * 0.9,
-      alpha: 0.25 + (i % 3) * 0.2
-    }));
+    // Atmospheric obsidian void backdrop (#0B0F1A -> #04060B)
+    this.add.image(480, 270, 'bg-void-gradient').setDepth(-10);
+
+    // Subtle soft ADD glows (balance pivot, plinth ledge, hero back rim & diamond head)
+    this.add
+      .image(270, 146, 'radial-glow-gold')
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDisplaySize(140, 140)
+      .setAlpha(0.16)
+      .setDepth(1);
+    this.add
+      .image(260, 434, 'chalk-edge-glow')
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDisplaySize(350, 18)
+      .setAlpha(0.45)
+      .setDepth(5);
+
+    this.heroBackGlow = this.add
+      .image(264, 344, 'radial-glow-white')
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDisplaySize(140, 180)
+      .setAlpha(0.14)
+      .setDepth(3);
+
+    this.headGlow = this.add
+      .image(264, 294, 'radial-glow-gold')
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDisplaySize(76, 86)
+      .setAlpha(0.38)
+      .setDepth(3);
+
+    // Organic rising ink teardrops (particle-ink-drop — zero soap bubbles!)
+    this.droplets = Array.from({ length: 14 }, (_, i) => {
+      const x = 198 + ((i * 39) % 136);
+      const y = 240 + ((i * 47) % 186);
+      const scale = 0.28 + (i % 3) * 0.14;
+      const sprite = this.add
+        .image(x, y, 'particle-ink-drop')
+        .setScale(scale)
+        .setAlpha(0.45 + (i % 3) * 0.14)
+        .setDepth(3);
+      return { x, y, vy: 12 + (i % 4) * 5, scale, sprite };
+    });
 
     this.bgGfx = this.add.graphics().setDepth(0);
     this.heroGfx = this.add.graphics().setDepth(4);
     this.menuGfx = this.add.graphics().setDepth(6);
 
-    // Right-hand Architectural Title Block
+    // Acclaimed Right-Hand Architectural Title Block (preserved cleanly!)
     const menuX = 640;
 
     this.add
       .text(menuX, 118, 'PROJET  X', {
-        fontFamily: 'Georgia, "Times New Roman", serif',
+        fontFamily: MATH_FONT_FAMILY,
         fontSize: '58px',
         color: CHALK_WHITE_CSS
       })
@@ -84,7 +141,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.add
       .text(menuX, 168, 'É V E I L   ·   A L G È B R E', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: MATH_FONT_FAMILY,
         fontSize: '13px',
         color: DOMAIN_REGISTRY.algebra.accentCss
       })
@@ -118,7 +175,7 @@ export class TitleScene extends Phaser.Scene {
       const y = 268 + idx * 50;
       const txt = this.add
         .text(menuX, y, opt.label, {
-          fontFamily: 'Georgia, serif',
+          fontFamily: MATH_FONT_FAMILY,
           fontSize: '21px',
           color: opt.enabled ? CHALK_WHITE_CSS : '#475569'
         })
@@ -151,7 +208,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.add
       .text(menuX, 468, footerText, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: MATH_FONT_FAMILY,
         fontSize: '12px',
         color: '#94A3B8'
       })
@@ -178,15 +235,15 @@ export class TitleScene extends Phaser.Scene {
 
   private createControlsModal(): void {
     const shade = this.add
-      .rectangle(480, 270, 960, 540, INK_BG_HEX, 0.9)
+      .rectangle(480, 270, 960, 540, INK_BG_HEX, 0.94)
       .setInteractive()
       .on('pointerdown', () => this.toggleControls(false));
     const card = this.add
       .rectangle(480, 270, 760, 370, INK_BG_HEX, 0.98)
-      .setStrokeStyle(1.6, CHALK_WHITE_HEX, 0.88);
+      .setStrokeStyle(1.4, CHALK_WHITE_HEX, 0.85);
     const title = this.add
       .text(480, 120, 'COMMANDES  ·  4 VERBES DÉDIÉS (0 MS LATENCE)', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: MATH_FONT_FAMILY,
         fontSize: '17px',
         color: DOMAIN_REGISTRY.algebra.accentCss
       })
@@ -219,7 +276,7 @@ export class TitleScene extends Phaser.Scene {
       .setResolution(2);
     const closeHint = this.add
       .text(480, 428, 'Cliquez ou appuyez sur Échap / Entrée', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: MATH_FONT_FAMILY,
         fontSize: '12px',
         color: '#94A3B8'
       })
@@ -266,8 +323,7 @@ export class TitleScene extends Phaser.Scene {
     const gold = DOMAIN_REGISTRY.algebra.accentHex;
     const menuX = 640;
 
-    // Architectural drafting divider under PROJET X
-    g.lineStyle(1, CHALK_WHITE_HEX, 0.35);
+    g.lineStyle(1, CHALK_WHITE_HEX, 0.32);
     g.lineBetween(menuX - 170, 196, menuX + 170, 196);
     g.lineStyle(2, gold, 0.9);
     g.lineBetween(menuX - 28, 196, menuX + 28, 196);
@@ -276,14 +332,10 @@ export class TitleScene extends Phaser.Scene {
       const y = 268 + idx * 50;
       const selected = idx === this.selectedIndex;
       if (selected) {
-        // Luminous multi-pass underline + Vitruvian bracket tips
-        g.lineStyle(5, gold, 0.16);
-        g.lineBetween(menuX - 125, y + 17, menuX + 125, y + 17);
         g.lineStyle(1.6, gold, 0.95);
         g.lineBetween(menuX - 125, y + 17, menuX + 125, y + 17);
 
-        // Crisp [ ] selection brackets
-        g.lineStyle(1.6, CHALK_WHITE_HEX, 0.95);
+        g.lineStyle(1.5, CHALK_WHITE_HEX, 0.92);
         g.lineBetween(menuX - 134, y - 10, menuX - 140, y - 10);
         g.lineBetween(menuX - 140, y - 10, menuX - 140, y + 10);
         g.lineBetween(menuX - 140, y + 10, menuX - 134, y + 10);
@@ -300,33 +352,46 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
-  private drawTaperedLimb(
+  private drawOrganicLimb(
     g: Phaser.GameObjects.Graphics,
-    x0: number,
-    y0: number,
-    w0: number,
-    x1: number,
-    y1: number,
-    w1: number,
+    p0: Vec2,
+    ctrl: Vec2,
+    p1: Vec2,
+    wStart: number,
+    wEnd: number,
     rimAlpha: number
   ): void {
-    const dx = x1 - x0;
-    const dy = y1 - y0;
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len;
-    const ny = dx / len;
+    const spine = sampleQuad(p0, ctrl, p1, 10);
+    const leftEdge: Vec2[] = [];
+    const rightEdge: Vec2[] = [];
 
-    g.fillStyle(0x020308, 1);
+    for (let i = 0; i < spine.length; i++) {
+      const prev = spine[Math.max(0, i - 1)];
+      const next = spine[Math.min(spine.length - 1, i + 1)];
+      const dx = next.x - prev.x;
+      const dy = next.y - prev.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const t = i / (spine.length - 1);
+      const w = wStart + (wEnd - wStart) * t;
+      leftEdge.push({ x: spine[i].x + nx * w, y: spine[i].y + ny * w });
+      rightEdge.push({ x: spine[i].x - nx * w, y: spine[i].y - ny * w });
+    }
+
+    g.fillStyle(0x03050b, 1);
     g.beginPath();
-    g.moveTo(x0 + nx * w0, y0 + ny * w0);
-    g.lineTo(x1 + nx * w1, y1 + ny * w1);
-    g.lineTo(x1 - nx * w1, y1 - ny * w1);
-    g.lineTo(x0 - nx * w0, y0 - ny * w0);
+    g.moveTo(leftEdge[0].x, leftEdge[0].y);
+    for (let i = 1; i < leftEdge.length; i++) g.lineTo(leftEdge[i].x, leftEdge[i].y);
+    for (let i = rightEdge.length - 1; i >= 0; i--) g.lineTo(rightEdge[i].x, rightEdge[i].y);
     g.closePath();
     g.fillPath();
 
-    g.lineStyle(1.5, CHALK_WHITE_HEX, rimAlpha);
-    g.lineBetween(x0 + nx * w0, y0 + ny * w0, x1 + nx * w1, y1 + ny * w1);
+    g.lineStyle(1.3, CHALK_WHITE_HEX, rimAlpha);
+    g.beginPath();
+    g.moveTo(leftEdge[0].x, leftEdge[0].y);
+    for (let i = 1; i < leftEdge.length; i++) g.lineTo(leftEdge[i].x, leftEdge[i].y);
+    g.strokePath();
   }
 
   update(time: number, delta: number): void {
@@ -334,175 +399,203 @@ export class TitleScene extends Phaser.Scene {
     const t = time * 0.001;
     const gold = DOMAIN_REGISTRY.algebra.accentHex;
 
-    // 1. Monumental Background Astrolabe & Swaying Celestial Scale
+    // 1. Monumental Background Astrolabe & Swaying Celestial Scale (clean, no harsh diagonals)
     const bg = this.bgGfx;
     bg.clear();
 
     const ax = 270;
-    const ay = 265;
-    bg.lineStyle(1.1, CHALK_WHITE_HEX, 0.11);
-    bg.strokeCircle(ax, ay, 220);
-    bg.strokeCircle(ax, ay, 152);
-    bg.lineBetween(0, ay, 960, ay);
-    bg.lineBetween(ax, 0, ax, 540);
-    bg.lineBetween(40, 40, 620, 500);
+    const ay = 268;
+    bg.lineStyle(1, CHALK_WHITE_HEX, 0.1);
+    bg.strokeCircle(ax, ay, 218);
+    bg.strokeCircle(ax, ay, 148);
+    bg.lineBetween(40, ay, 920, ay);
+    bg.lineBetween(ax, 24, ax, 434);
 
-    // Swaying Algebra balance beam in parallax
-    const sway = Math.sin(t * 0.65) * 0.06;
-    bg.lineStyle(1.4, gold, 0.18);
-    bg.strokeCircle(ax, ay, 184);
-    const bSpan = 180;
+    const sway = Math.sin(t * 0.6) * 0.05;
+    bg.lineStyle(1.3, gold, 0.16);
+    bg.strokeCircle(ax, ay, 182);
+    const bSpan = 175;
     const bx0 = ax - Math.cos(sway) * bSpan;
-    const by0 = 135 - Math.sin(sway) * bSpan;
+    const by0 = 146 - Math.sin(sway) * bSpan;
     const bx1 = ax + Math.cos(sway) * bSpan;
-    const by1 = 135 + Math.sin(sway) * bSpan;
+    const by1 = 146 + Math.sin(sway) * bSpan;
     bg.lineBetween(bx0, by0, bx1, by1);
-    bg.lineBetween(bx0, by0, bx0 - 26, by0 + 68);
-    bg.lineBetween(bx0, by0, bx0 + 26, by0 + 68);
-    bg.lineBetween(bx0 - 32, by0 + 68, bx0 + 32, by0 + 68);
-    bg.lineBetween(bx1, by1, bx1 - 26, by1 + 68);
-    bg.lineBetween(bx1, by1, bx1 + 26, by1 + 68);
-    bg.lineBetween(bx1 - 32, by1 + 68, bx1 + 32, by1 + 68);
+    bg.lineBetween(bx0, by0, bx0 - 24, by0 + 64);
+    bg.lineBetween(bx0, by0, bx0 + 24, by0 + 64);
+    bg.lineBetween(bx0 - 30, by0 + 64, bx0 + 30, by0 + 64);
+    bg.lineBetween(bx1, by1, bx1 - 24, by1 + 64);
+    bg.lineBetween(bx1, by1, bx1 + 24, by1 + 64);
+    bg.lineBetween(bx1 - 30, by1 + 64, bx1 + 30, by1 + 64);
 
-    const rot = t * 0.18;
+    const rot = t * 0.15;
     for (let i = 0; i < 12; i++) {
       const a = rot + (i * Math.PI) / 6;
       bg.lineBetween(
-        ax + Math.cos(a) * 152,
-        ay + Math.sin(a) * 152,
-        ax + Math.cos(a) * 172,
-        ay + Math.sin(a) * 172
+        ax + Math.cos(a) * 148,
+        ay + Math.sin(a) * 148,
+        ax + Math.cos(a) * 166,
+        ay + Math.sin(a) * 166
       );
     }
 
-    // 2. Foreground Drafted Chalk Plinth + Full-Stature 2B Hero Tableau
+    // 2. Refined Open-Bottom Plinth + Organic Bézier 2B Hero Tableau!
     const hg = this.heroGfx;
     hg.clear();
 
-    // Drafted monolith plinth on left
     const px = 90;
-    const py = 432;
+    const py = 434;
     const pw = 340;
-    const ph = 108;
-    hg.fillStyle(0x04060c, 0.98);
+    const ph = 106;
+    hg.fillGradientStyle(0x03050a, 0x03050a, 0x07090f, 0x07090f, 0.96, 0.96, 0.2, 0.2);
     hg.fillRect(px, py, pw, ph);
-    hg.lineStyle(1, CHALK_WHITE_HEX, 0.1);
-    for (let hx = px + 18; hx < px + pw + ph; hx += 20) {
+    hg.lineStyle(1, CHALK_WHITE_HEX, 0.06);
+    for (let hx = px + 20; hx < px + pw + ph; hx += 22) {
       const x0 = Math.min(px + pw, hx);
       const y0 = py + Math.max(0, hx - (px + pw));
       const x1 = Math.max(px, hx - ph);
       const y1 = Math.min(py + ph, py + (hx - x1));
       hg.lineBetween(x0, y0, x1, y1);
     }
-    hg.lineStyle(6, gold, 0.12);
+    hg.lineStyle(1.1, CHALK_WHITE_HEX, 0.35);
+    hg.lineBetween(px, py, px, py + 58);
+    hg.lineBetween(px + pw, py, px + pw, py + 58);
+    hg.lineStyle(2.2, CHALK_WHITE_HEX, 0.98);
     hg.lineBetween(px, py, px + pw, py);
-    hg.lineStyle(2.4, CHALK_WHITE_HEX, 0.98);
-    hg.lineBetween(px, py, px + pw, py);
-    hg.lineStyle(1.2, CHALK_WHITE_HEX, 0.55);
-    hg.strokeRect(px, py, pw, ph);
-    for (let tx = px + 24; tx < px + pw - 12; tx += 24) {
-      hg.lineBetween(tx, py, tx, py + (tx % 72 === 0 ? 9 : 4));
-    }
 
-    // Rising detached ink droplets around L'Inconnu
+    // Organic rising ink teardrops
     for (const dr of this.droplets) {
       dr.y -= dr.vy * dt;
-      if (dr.y < 185) dr.y = 425;
-      hg.fillStyle(0x020308, 0.95);
-      hg.fillCircle(dr.x + Math.sin(t * 2 + dr.y * 0.05) * 4, dr.y, dr.r + 1);
-      hg.lineStyle(1, CHALK_WHITE_HEX, dr.alpha);
-      hg.strokeCircle(dr.x + Math.sin(t * 2 + dr.y * 0.05) * 4, dr.y, dr.r);
+      if (dr.y < 215) dr.y = 428;
+      dr.sprite.setPosition(dr.x + Math.sin(t * 1.8 + dr.y * 0.04) * 5, dr.y);
     }
 
-    // Full-stature (~132px tall) L'Inconnu (2B) poised on the plinth!
+    // Full-stature Organic Bézier L'Inconnu (~138px tall)
     const hx = 264;
-    const breathe = Math.sin(t * 2.2) * 3.5;
+    const breathe = Math.sin(t * 2.1) * 3;
     const hipY = py - 56 + breathe * 0.4;
-    const shoulderY = py - 98 + breathe;
+    const shoulderY = py - 102 + breathe;
     const headY = py - 134 + breathe * 1.1;
 
-    // Upward swirling ink flames from shoulders
-    for (let k = -2; k <= 2; k++) {
-      const sx0 = hx + k * 9;
-      const wave = Math.sin(t * 4.5 + k * 1.4) * 10;
-      hg.lineStyle(2.4 - Math.abs(k) * 0.3, CHALK_WHITE_HEX, 0.36);
-      hg.lineBetween(sx0, shoulderY + 2, sx0 - 12 + wave, shoulderY - 26 - Math.abs(k) * 5);
+    this.heroBackGlow.setPosition(hx, (shoulderY + hipY) * 0.5);
+    this.headGlow.setPosition(hx, headY);
+
+    // Flowing organic ink cloak ribbons streaming softly behind shoulders
+    for (const dir of [-1, 1]) {
+      const ribbon = sampleQuad(
+        { x: hx + dir * 12, y: shoulderY + 4 },
+        { x: hx + dir * 32 + Math.sin(t * 2.5 + dir) * 8, y: shoulderY - 12 },
+        { x: hx + dir * 48 + Math.sin(t * 2.1 + dir) * 14, y: shoulderY - 38 },
+        10
+      );
+      const leftPts: Vec2[] = [];
+      const rightPts: Vec2[] = [];
+      for (let i = 0; i < ribbon.length; i++) {
+        const ratio = 1 - i / (ribbon.length - 1);
+        const w = 6 * Math.pow(ratio, 0.85);
+        leftPts.push({ x: ribbon[i].x, y: ribbon[i].y - w });
+        rightPts.push({ x: ribbon[i].x, y: ribbon[i].y + w });
+      }
+      hg.fillStyle(0x03050b, 0.95);
+      hg.beginPath();
+      hg.moveTo(leftPts[0].x, leftPts[0].y);
+      for (let i = 1; i < leftPts.length; i++) hg.lineTo(leftPts[i].x, leftPts[i].y);
+      for (let i = rightPts.length - 1; i >= 0; i--) hg.lineTo(rightPts[i].x, rightPts[i].y);
+      hg.closePath();
+      hg.fillPath();
+      hg.lineStyle(1, CHALK_WHITE_HEX, 0.34);
+      hg.beginPath();
+      hg.moveTo(leftPts[0].x, leftPts[0].y);
+      for (let i = 1; i < leftPts.length; i++) hg.lineTo(leftPts[i].x, leftPts[i].y);
+      hg.strokePath();
     }
 
-    // Articulated 2-Bone Legs planted on plinth
-    this.drawTaperedLimb(hg, hx - 7, hipY, 8.5, hx - 18, py - 28, 5.5, 0.55);
-    this.drawTaperedLimb(hg, hx - 18, py - 28, 5.5, hx - 24, py, 2.2, 0.65);
+    // Organic Bézier Legs
+    this.drawOrganicLimb(hg, { x: hx - 6, y: hipY }, { x: hx - 20, y: py - 26 }, { x: hx - 22, y: py }, 9, 2.5, 0.55);
+    this.drawOrganicLimb(hg, { x: hx + 6, y: hipY }, { x: hx + 20, y: py - 26 }, { x: hx + 22, y: py }, 9.5, 2.5, 0.9);
 
-    this.drawTaperedLimb(hg, hx + 7, hipY, 9.0, hx + 18, py - 28, 6.0, 0.95);
-    this.drawTaperedLimb(hg, hx + 18, py - 28, 6.0, hx + 22, py, 2.4, 0.98);
+    // Organic Bézier Arms (gracefully curved, clear of brackets!)
+    this.drawOrganicLimb(
+      hg,
+      { x: hx - 14, y: shoulderY + 4 },
+      { x: hx - 30, y: shoulderY + 24 },
+      { x: hx - 32, y: shoulderY + 48 },
+      6.5,
+      2.2,
+      0.55
+    );
+    this.drawOrganicLimb(
+      hg,
+      { x: hx + 14, y: shoulderY + 4 },
+      { x: hx + 30, y: shoulderY + 24 },
+      { x: hx + 34, y: shoulderY + 46 },
+      6.8,
+      2.2,
+      0.92
+    );
 
-    // Back Arm
-    this.drawTaperedLimb(hg, hx - 14, shoulderY + 4, 6.5, hx - 28, shoulderY + 24, 4.5, 0.55);
-    this.drawTaperedLimb(hg, hx - 28, shoulderY + 24, 4.5, hx - 34, shoulderY + 46, 2.2, 0.65);
+    // Sculpted Organic Bézier Torso
+    const rTorso = sampleQuad(
+      { x: hx + 19, y: shoulderY + 2 },
+      { x: hx + 11, y: (shoulderY + hipY) * 0.5 + 4 },
+      { x: hx + 10, y: hipY + 2 },
+      8
+    );
+    const lTorso = sampleQuad(
+      { x: hx - 10, y: hipY + 2 },
+      { x: hx - 11, y: (shoulderY + hipY) * 0.5 + 4 },
+      { x: hx - 19, y: shoulderY + 2 },
+      8
+    );
+    const shoulders = sampleQuad(
+      { x: hx - 19, y: shoulderY + 2 },
+      { x: hx, y: shoulderY - 8 },
+      { x: hx + 19, y: shoulderY + 2 },
+      8
+    );
 
-    // Sculpted Calligraphic V-Torso
-    hg.fillStyle(0x020308, 1);
+    hg.fillStyle(0x03050b, 1);
     hg.beginPath();
-    hg.moveTo(hx - 21, shoulderY);
-    hg.lineTo(hx + 21, shoulderY);
-    hg.lineTo(hx + 11, hipY);
-    hg.lineTo(hx - 11, hipY);
+    hg.moveTo(shoulders[0].x, shoulders[0].y);
+    for (const p of shoulders) hg.lineTo(p.x, p.y);
+    for (const p of rTorso) hg.lineTo(p.x, p.y);
+    for (const p of lTorso) hg.lineTo(p.x, p.y);
     hg.closePath();
     hg.fillPath();
-    hg.lineStyle(1.8, CHALK_WHITE_HEX, 0.92);
+
+    hg.lineStyle(1.4, CHALK_WHITE_HEX, 0.78);
+    hg.beginPath();
+    hg.moveTo(rTorso[0].x, rTorso[0].y);
+    for (let i = 1; i < rTorso.length; i++) hg.lineTo(rTorso[i].x, rTorso[i].y);
     hg.strokePath();
 
-    // Front Arm
-    this.drawTaperedLimb(hg, hx + 14, shoulderY + 4, 7.0, hx + 29, shoulderY + 22, 4.8, 0.92);
-    this.drawTaperedLimb(hg, hx + 29, shoulderY + 22, 4.8, hx + 38, shoulderY + 42, 2.4, 0.96);
-
-    // Orbiting [ ] Algebra Brackets & Calligraphic Marks (Illustration 2!)
-    const bSpread = 42 + Math.sin(t * 2.5) * 3;
+    // Wide Clear [ ] Brackets (+24px OUTSIDE hands so ZERO overlap!)
+    const bSpread = 62 + Math.sin(t * 2.2) * 3;
     const midTorsoY = (shoulderY + hipY) * 0.5;
-    hg.lineStyle(5, gold, 0.16);
-    hg.lineBetween(hx - bSpread, midTorsoY - 16, hx - bSpread, midTorsoY + 16);
-    hg.lineBetween(hx + bSpread, midTorsoY - 16, hx + bSpread, midTorsoY + 16);
+    hg.lineStyle(1.8, gold, 0.86);
+    hg.lineBetween(hx - bSpread + 9, midTorsoY - 18, hx - bSpread, midTorsoY - 18);
+    hg.lineBetween(hx - bSpread, midTorsoY - 18, hx - bSpread, midTorsoY + 18);
+    hg.lineBetween(hx - bSpread, midTorsoY + 18, hx - bSpread + 9, midTorsoY + 18);
 
-    hg.lineStyle(2, CHALK_WHITE_HEX, 0.92);
-    hg.lineBetween(hx - bSpread + 8, midTorsoY - 16, hx - bSpread, midTorsoY - 16);
-    hg.lineBetween(hx - bSpread, midTorsoY - 16, hx - bSpread, midTorsoY + 16);
-    hg.lineBetween(hx - bSpread, midTorsoY + 16, hx - bSpread + 8, midTorsoY + 16);
+    hg.lineBetween(hx + bSpread - 9, midTorsoY - 18, hx + bSpread, midTorsoY - 18);
+    hg.lineBetween(hx + bSpread, midTorsoY - 18, hx + bSpread, midTorsoY + 18);
+    hg.lineBetween(hx + bSpread, midTorsoY + 18, hx + bSpread - 9, midTorsoY + 18);
 
-    hg.lineBetween(hx + bSpread - 8, midTorsoY - 16, hx + bSpread, midTorsoY - 16);
-    hg.lineBetween(hx + bSpread, midTorsoY - 16, hx + bSpread, midTorsoY + 16);
-    hg.lineBetween(hx + bSpread, midTorsoY + 16, hx + bSpread - 8, midTorsoY + 16);
-
-    // Orbiting shoulder glyphs
-    for (let m = 0; m < 5; m++) {
-      const ang = t * 0.9 + (m * Math.PI * 2) / 5;
-      const ox = hx + Math.cos(ang) * 66;
-      const oy = shoulderY - 6 + Math.sin(ang) * 16;
-      hg.lineStyle(1.4, gold, 0.72);
-      hg.lineBetween(ox - 4, oy - 4, ox + 3, oy);
-      hg.lineBetween(ox + 3, oy, ox - 4, oy + 4);
-    }
-
-    // Iconic Multi-Pass Radiant Hollow Diamond Head (◇)
-    const dw = 20;
-    const dh = 28;
-    hg.lineStyle(12, gold, 0.12);
+    // Properly Proportioned Crisp Hollow Diamond Head (dh=17px -> ~24% of body height, crisp 2.2px rim, deep black void center!)
+    const dw = 12;
+    const dh = 17.5;
+    hg.fillStyle(INK_BG_HEX, 1);
     hg.beginPath();
     hg.moveTo(hx, headY - dh);
     hg.lineTo(hx + dw, headY);
     hg.lineTo(hx, headY + dh);
     hg.lineTo(hx - dw, headY);
     hg.closePath();
-    hg.strokePath();
-
-    hg.lineStyle(5, CHALK_WHITE_HEX, 0.28);
-    hg.strokePath();
-
-    hg.fillStyle(INK_BG_HEX, 1);
     hg.fillPath();
-    hg.lineStyle(3, CHALK_WHITE_HEX, 1);
+
+    hg.lineStyle(2.2, CHALK_WHITE_HEX, 1);
     hg.strokePath();
 
-    hg.lineStyle(1.3, gold, 0.78);
+    hg.lineStyle(1, gold, 0.72);
     hg.beginPath();
     hg.moveTo(hx, headY - dh * 0.56);
     hg.lineTo(hx + dw * 0.56, headY);
