@@ -1,0 +1,90 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/mobs/mob_glyph.gd" id="1_k17be"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="2_a3i4y"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_minus_gold.png" id="3_73mlx"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_fi5it"]
+radius = 28.0
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_0ypmg"]
+blend_mode = 1
+
+[sub_resource type="Animation" id="Animation_ad3u8"]
+length = 0.28
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("GlyphSprite:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.28),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(0.3, 0.16), Vector2(0.22, 0.22)]
+}
+
+[sub_resource type="Animation" id="Animation_qunsm"]
+length = 0.16
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("GlyphSprite:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.16),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(0.29, 0.15), Vector2(0.22, 0.22)]
+}
+
+[sub_resource type="Animation" id="Animation_ikrrr"]
+length = 0.42
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("GlyphSprite:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.24, 0.42),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector2(0.22, 0.22), Vector2(0.16, 0.28), Vector2(0.28, 0.16)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_fa7cf"]
+_data = {
+&"charge": SubResource("Animation_ad3u8"),
+&"hurt": SubResource("Animation_qunsm"),
+&"telegraph": SubResource("Animation_ikrrr")
+}
+
+[node name="MobMinus" type="CharacterBody2D" unique_id=650684270]
+z_index = 13
+collision_layer = 4
+collision_mask = 17
+script = ExtResource("1_k17be")
+sign_value = -1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2108408168]
+shape = SubResource("CircleShape2D_fi5it")
+
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=58813640]
+material = SubResource("CanvasItemMaterial_0ypmg")
+scale = Vector2(0.62, 0.62)
+texture = ExtResource("2_a3i4y")
+
+[node name="GlyphSprite" type="Sprite2D" parent="." unique_id=923854294]
+scale = Vector2(0.22, 0.22)
+texture = ExtResource("3_73mlx")
+
+[node name="TelegraphLine" type="Line2D" parent="." unique_id=376769502]
+visible = false
+width = 2.5
+default_color = Color(0.95, 0.84, 0.54, 0.65)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=2082790430]
+libraries/ = SubResource("AnimationLibrary_fa7cf")

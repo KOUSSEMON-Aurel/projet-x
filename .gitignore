@@ -1,5 +1,7 @@
 # Godot 4 ignores
 .godot/
+godot-projet-x/.godot/
 *.translation
 export_presets.cfg
 captures/
+captures-godot-s1/

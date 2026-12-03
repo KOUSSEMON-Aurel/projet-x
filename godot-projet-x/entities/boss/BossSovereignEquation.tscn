@@ -1,0 +1,161 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/boss/boss_sovereign_equation.gd" id="1_b4pec"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="2_v7215"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_equals_bar.png" id="3_u3wkv"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_plus.png" id="4_ormeh"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_x.png" id="5_tr30q"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_minus_gold.png" id="6_t76gl"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_a.png" id="7_8uy8k"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_2.png" id="8_1krlj"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_qgtw6"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_klklb"]
+size = Vector2(176, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7k8tj"]
+size = Vector2(176, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_muh3i"]
+size = Vector2(138, 108)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_j2eb4"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m5t52"]
+size = Vector2(138, 108)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_aspcx"]
+blend_mode = 1
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_2q31h"]
+radius = 36.0
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_1oej3"]
+blend_mode = 1
+
+[node name="BossSovereignEquation" type="Node2D" unique_id=198528263]
+z_index = 15
+script = ExtResource("1_b4pec")
+
+[node name="TelegraphLine" type="Line2D" parent="." unique_id=158805459]
+visible = false
+z_index = -2
+width = 3.0
+default_color = Color(0.96, 0.84, 0.52, 0.55)
+
+[node name="TelegraphLine2" type="Line2D" parent="." unique_id=1256246268]
+visible = false
+z_index = -2
+width = 3.0
+default_color = Color(0.96, 0.84, 0.52, 0.55)
+
+[node name="EqualsCore" type="Node2D" parent="." unique_id=19947787]
+position = Vector2(800, 320)
+
+[node name="CoreGlow" type="Sprite2D" parent="EqualsCore" unique_id=1925966181]
+modulate = Color(0.95, 0.86, 0.62, 0.34)
+material = SubResource("CanvasItemMaterial_qgtw6")
+scale = Vector2(1.45, 1.15)
+texture = ExtResource("2_v7215")
+
+[node name="EqBarTop" type="Area2D" parent="EqualsCore" unique_id=1160925431]
+position = Vector2(0, -24)
+collision_layer = 4
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EqualsCore/EqBarTop" unique_id=306206211]
+shape = SubResource("RectangleShape2D_klklb")
+
+[node name="BarSprite" type="Sprite2D" parent="EqualsCore/EqBarTop" unique_id=1776162445]
+modulate = Color(1.18, 1.2, 1.26, 1)
+scale = Vector2(0.38, 0.42)
+texture = ExtResource("3_u3wkv")
+
+[node name="EqBarBottom" type="Area2D" parent="EqualsCore" unique_id=325702995]
+position = Vector2(0, 24)
+collision_layer = 4
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EqualsCore/EqBarBottom" unique_id=1808575012]
+shape = SubResource("RectangleShape2D_7k8tj")
+
+[node name="BarSprite" type="Sprite2D" parent="EqualsCore/EqBarBottom" unique_id=1825828388]
+modulate = Color(1.18, 1.2, 1.26, 1)
+scale = Vector2(0.38, 0.42)
+texture = ExtResource("3_u3wkv")
+
+[node name="TermLeft" type="Area2D" parent="." unique_id=1019285744]
+position = Vector2(565, 320)
+collision_layer = 4
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TermLeft" unique_id=1490933125]
+shape = SubResource("RectangleShape2D_muh3i")
+
+[node name="SoftGlow" type="Sprite2D" parent="TermLeft" unique_id=1056573887]
+modulate = Color(0.88, 0.92, 1, 0.36)
+material = SubResource("CanvasItemMaterial_j2eb4")
+scale = Vector2(1.15, 0.95)
+texture = ExtResource("2_v7215")
+
+[node name="SignSprite" type="Sprite2D" parent="TermLeft" unique_id=1550782712]
+modulate = Color(1.16, 1.18, 1.24, 1)
+position = Vector2(-46, 0)
+scale = Vector2(0.24, 0.24)
+texture = ExtResource("4_ormeh")
+
+[node name="VarSprite" type="Sprite2D" parent="TermLeft" unique_id=1392578394]
+modulate = Color(1.18, 1.18, 1.22, 1)
+position = Vector2(32, -2)
+scale = Vector2(0.32, 0.32)
+texture = ExtResource("5_tr30q")
+
+[node name="TermRight" type="Area2D" parent="." unique_id=1241811404]
+position = Vector2(1035, 320)
+collision_layer = 4
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TermRight" unique_id=827763222]
+shape = SubResource("RectangleShape2D_m5t52")
+
+[node name="SoftGlow" type="Sprite2D" parent="TermRight" unique_id=263630266]
+modulate = Color(0.94, 0.8, 0.48, 0.4)
+material = SubResource("CanvasItemMaterial_aspcx")
+scale = Vector2(1.15, 0.95)
+texture = ExtResource("2_v7215")
+
+[node name="SignSprite" type="Sprite2D" parent="TermRight" unique_id=360625576]
+modulate = Color(1.16, 1.18, 1.24, 1)
+position = Vector2(-46, 0)
+scale = Vector2(0.24, 0.24)
+texture = ExtResource("6_t76gl")
+
+[node name="VarSprite" type="Sprite2D" parent="TermRight" unique_id=1508835258]
+modulate = Color(1.18, 1.18, 1.22, 1)
+position = Vector2(32, -2)
+scale = Vector2(0.32, 0.32)
+texture = ExtResource("7_8uy8k")
+
+[node name="Satellite2" type="Area2D" parent="." unique_id=137004316]
+position = Vector2(800, 178)
+collision_layer = 4
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Satellite2" unique_id=1022086435]
+shape = SubResource("CircleShape2D_2q31h")
+
+[node name="SoftGlow" type="Sprite2D" parent="Satellite2" unique_id=2038731848]
+modulate = Color(0.95, 0.82, 0.48, 0.42)
+material = SubResource("CanvasItemMaterial_1oej3")
+scale = Vector2(0.68, 0.68)
+texture = ExtResource("2_v7215")
+
+[node name="GlyphSprite" type="Sprite2D" parent="Satellite2" unique_id=1092335633]
+modulate = Color(1.22, 1.14, 0.9, 1)
+scale = Vector2(0.24, 0.24)
+texture = ExtResource("8_1krlj")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=25696507]

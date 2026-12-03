@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "godot-mcp-toolkit": {
+      "command": "node",
+      "args": [
+        "/home/aurel/.npm-global/lib/node_modules/@npgamedev/godot-mcp-server/dist/index.js"
+      ],
+      "env": {
+        "GODOT_MCP_CONFIG_VERSION": "1"
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/vfx/impulse_wave.gd" id="1_4ejj7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="2_8qd58"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_minus_gold.png" id="3_5tnih"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_1td4k"]
+radius = 28.0
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_qgb0q"]
+blend_mode = 1
+
+[node name="ImpulseWave" type="Area2D" unique_id=2034323405]
+z_index = 18
+collision_layer = 8
+collision_mask = 5
+script = ExtResource("1_4ejj7")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1445225339]
+shape = SubResource("CircleShape2D_1td4k")
+
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=94493688]
+modulate = Color(1, 0.86, 0.52, 0.65)
+material = SubResource("CanvasItemMaterial_qgb0q")
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("2_8qd58")
+
+[node name="GlyphSprite" type="Sprite2D" parent="." unique_id=44964786]
+scale = Vector2(0.16, 0.16)
+texture = ExtResource("3_5tnih")
