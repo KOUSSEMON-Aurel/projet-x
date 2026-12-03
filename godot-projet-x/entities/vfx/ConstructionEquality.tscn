@@ -13,39 +13,39 @@ blend_mode = 1
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_b2r6v"]
 size = Vector2(170, 48)
 
-[node name="ConstructionEquality" type="StaticBody2D" unique_id=1836491606]
+[node name="ConstructionEquality" type="StaticBody2D" unique_id=1885448989]
 z_index = 12
 collision_layer = 16
 collision_mask = 0
 script = ExtResource("1_1n0l2")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=653269747]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=758300414]
 shape = SubResource("RectangleShape2D_u5gr4")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=2141951990]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=553471518]
 modulate = Color(0.86, 0.74, 0.49, 0.32)
 material = SubResource("CanvasItemMaterial_jn4vw")
 scale = Vector2(0.9, 0.32)
 texture = ExtResource("2_ps7ln")
 
-[node name="BarTop" type="Sprite2D" parent="." unique_id=1735147562]
+[node name="BarTop" type="Sprite2D" parent="." unique_id=1364810064]
 position = Vector2(0, -9)
 scale = Vector2(0.32, 0.28)
 texture = ExtResource("3_mne34")
 
-[node name="BarBottom" type="Sprite2D" parent="." unique_id=1605370290]
+[node name="BarBottom" type="Sprite2D" parent="." unique_id=1742000207]
 position = Vector2(0, 9)
 scale = Vector2(0.32, 0.28)
 texture = ExtResource("3_mne34")
 
-[node name="LinkLine" type="Line2D" parent="." unique_id=1430706856]
+[node name="LinkLine" type="Line2D" parent="." unique_id=1382548426]
 visible = false
 width = 2.2
 default_color = Color(0.86, 0.74, 0.49, 0.7)
 
-[node name="ReflectArea" type="Area2D" parent="." unique_id=1569179974]
+[node name="ReflectArea" type="Area2D" parent="." unique_id=406187237]
 collision_layer = 16
 collision_mask = 12
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ReflectArea" unique_id=366550198]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ReflectArea" unique_id=1790152989]
 shape = SubResource("RectangleShape2D_b2r6v")

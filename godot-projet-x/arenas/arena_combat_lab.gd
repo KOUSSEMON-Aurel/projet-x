@@ -25,13 +25,17 @@ const BOSS_SCENE: PackedScene = preload("res://entities/boss/BossSovereignEquati
 @onready var boss_hp_fill: ColorRect = $HudLayer/BossHud/HpBg/HpFill
 @onready var boss_needle: ColorRect = $HudLayer/BossHud/EqBg/EqNeedle
 @onready var status_banner: Label = $HudLayer/StatusBanner
+@onready var pause_menu: Control = $HudLayer/PauseMenu
 
 var _active_boss: BossSovereignEquation = null
 var _hero_spawn: Vector2 = Vector2(360.0, 610.0)
 var _banner_timer: float = 0.0
+var _is_paused: bool = false
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	$Entities.process_mode = Node.PROCESS_MODE_PAUSABLE
 	juice.setup(camera, shockwave_rect, bg_rect, audio)
 	hero.juice = juice
 	hero.hp_changed.connect(_on_hero_hp_changed)
@@ -41,6 +45,8 @@ func _ready() -> void:
 
 	boss_hud.visible = false
 	shockwave_rect.visible = false
+	pause_menu.visible = false
+	_wire_pause_menu_buttons()
 	_on_hero_hp_changed(hero.hp, hero.max_hp)
 	_on_property_changed(hero.property_system.held_property)
 	_on_resonance_changed(0.0, PropertySystem.MAX_RESONANCE)
@@ -49,7 +55,52 @@ func _ready() -> void:
 	call_deferred("spawn_mob_wave")
 
 
+func _wire_pause_menu_buttons() -> void:
+	var btn_resume: Button = pause_menu.get_node_or_null("Card/Buttons/BtnResume") as Button
+	var btn_mobs: Button = pause_menu.get_node_or_null("Card/Buttons/BtnMobs") as Button
+	var btn_boss: Button = pause_menu.get_node_or_null("Card/Buttons/BtnBoss") as Button
+	var btn_reset: Button = pause_menu.get_node_or_null("Card/Buttons/BtnReset") as Button
+	var btn_quit: Button = pause_menu.get_node_or_null("Card/Buttons/BtnQuit") as Button
+	if btn_resume:
+		btn_resume.pressed.connect(func() -> void: set_paused(false))
+	if btn_mobs:
+		btn_mobs.pressed.connect(func() -> void:
+			set_paused(false)
+			spawn_mob_wave()
+		)
+	if btn_boss:
+		btn_boss.pressed.connect(func() -> void:
+			set_paused(false)
+			spawn_boss()
+		)
+	if btn_reset:
+		btn_reset.pressed.connect(func() -> void:
+			set_paused(false)
+			reset_arena()
+		)
+	if btn_quit:
+		btn_quit.pressed.connect(func() -> void:
+			get_tree().paused = false
+			get_tree().quit(0)
+		)
+
+
+func set_paused(paused: bool) -> void:
+	_is_paused = paused
+	get_tree().paused = paused
+	pause_menu.visible = paused
+	if paused:
+		var btn_resume: Button = pause_menu.get_node_or_null("Card/Buttons/BtnResume") as Button
+		if btn_resume:
+			btn_resume.grab_focus()
+
+
 func _process(delta: float) -> void:
+	if Input.is_action_just_pressed("pause_menu"):
+		set_paused(not _is_paused)
+		return
+	if _is_paused:
+		return
 	if Input.is_action_just_pressed("debug_spawn_mobs"):
 		spawn_mob_wave()
 	elif Input.is_action_just_pressed("debug_spawn_boss"):

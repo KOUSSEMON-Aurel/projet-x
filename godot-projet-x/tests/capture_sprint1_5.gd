@@ -74,6 +74,13 @@ func _run_showcase() -> void:
 		await get_tree().create_timer(0.84).timeout
 		await _snap("05-boss-attack-action.png")
 
+	# 6. Vérification visuelle du Menu Pause & Commandes (Échap)
+	arena.set_paused(true)
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/06-pause-menu.png")
+	arena.set_paused(false)
+
 	print("=== SPRINT 1.5 PLAYTEST & 5 LIVE VULKAN CAPTURES COMPLETE ===")
 	arena.queue_free()
 	await get_tree().process_frame

@@ -16,10 +16,10 @@ func trigger(world_pos: Vector2, arena_juice: ArenaJuice, hero_node: Node = null
 	var sprite: Sprite2D = $GlyphZero
 	var glow: Sprite2D = $SoftGlow
 	sprite.scale = Vector2(0.08, 0.08)
-	# P1: '0' serif blanc craie fin + liseré champagne calme (zéro bloc jaune fluo!)
-	sprite.modulate = Color(1.08, 1.07, 1.05, 1.0)
+	# Blanc craie lumineux vif (> threshold 1.15) avec léger liseré champagne sur l'anneau — claque dans la shockwave !
+	sprite.modulate = Color(1.34, 1.36, 1.40, 1.0)
 	glow.scale = Vector2(0.24, 0.24)
-	glow.modulate = Color(0.90, 0.78, 0.50, 0.42)
+	glow.modulate = Color(0.95, 0.88, 0.70, 0.52)
 
 	if juice:
 		juice.trigger_hitstop(0.115, sprite)

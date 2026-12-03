@@ -103,8 +103,8 @@ _data = [Vector2(0, 0.96), 0.0, 0.0, 0, 0, Vector2(0.35, 0.78), 0.0, 0.0, 0, 0, 
 point_count = 4
 
 [sub_resource type="Gradient" id="Gradient_q60i5"]
-offsets = PackedFloat32Array(0, 0.6, 1)
-colors = PackedColorArray(0.05, 0.07, 0.12, 0.96, 0.86, 0.9, 0.96, 0.22, 1, 1, 1, 1)
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.1, 0.14, 0.22, 0.98, 0.92, 0.95, 1, 0.42, 1, 1, 1, 1)
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_xpoxh"]
 blend_mode = 1
@@ -1107,73 +1107,109 @@ shader_parameter/thickness = null
 shader_parameter/force = null
 shader_parameter/ring_tint = null
 
-[node name="ArenaCombatLab" type="Node2D" unique_id=407737033]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_88y3u"]
+bg_color = Color(0.038, 0.048, 0.08, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.90196, 0.77647, 0.47843, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lsfdk"]
+bg_color = Color(0.07, 0.09, 0.15, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.86, 0.9, 0.96, 0.35)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exkqc"]
+bg_color = Color(0.13, 0.16, 0.25, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.90196, 0.77647, 0.47843, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="ArenaCombatLab" type="Node2D" unique_id=347784823]
 script = ExtResource("1_iexj4")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=362537084]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=395269435]
 environment = SubResource("Environment_vnjsp")
 
-[node name="ArenaJuice" type="Node" parent="." unique_id=654409834]
+[node name="ArenaJuice" type="Node" parent="." unique_id=1038311554]
 script = ExtResource("2_s6ywt")
 
-[node name="MathAudioEngine" type="Node" parent="." unique_id=1237263361]
+[node name="MathAudioEngine" type="Node" parent="." unique_id=1120276691]
 script = ExtResource("3_tijbs")
 
-[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=1086853713]
+[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=1402466514]
 layer = -10
 
-[node name="BgVoidRect" type="ColorRect" parent="BackgroundLayer" unique_id=209485734]
+[node name="BgVoidRect" type="ColorRect" parent="BackgroundLayer" unique_id=1937035593]
 material = SubResource("ShaderMaterial_r6o4w")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=33865564]
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1735216683]
 z_index = -6
 scroll_scale = Vector2(0.14, 0.08)
 
-[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=255171248]
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=917550776]
 texture = ExtResource("5_i8t2u")
 centered = false
 
-[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=1871893297]
+[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=1878172872]
 z_index = -4
 scroll_scale = Vector2(0.28, 0.14)
 
-[node name="AlgebraMid" type="Sprite2D" parent="ParallaxMid" unique_id=220950730]
+[node name="AlgebraMid" type="Sprite2D" parent="ParallaxMid" unique_id=1849905510]
 texture = ExtResource("6_y55r4")
 centered = false
 
-[node name="ArenaTileMap" type="TileMapLayer" parent="." unique_id=485514954]
+[node name="ArenaTileMap" type="TileMapLayer" parent="." unique_id=1827145799]
 z_index = 2
 scale = Vector2(0.5, 0.5)
 tile_map_data = PackedByteArray("AAABAAoAAAAAAAAAAAABAAsAAAABAAEAAAACAAoAAAAAAAAAAAACAAsAAAABAAEAAAADAAoAAAABAAAAAAADAAsAAAABAAEAAAAEAAoAAAAAAAAAAAAEAAsAAAABAAEAAAAFAAoAAAACAAAAAAAFAAsAAAABAAEAAAAGAAoAAAAAAAAAAAAGAAsAAAABAAEAAAAHAAoAAAABAAAAAAAHAAsAAAABAAEAAAAIAAoAAAAAAAAAAAAIAAsAAAABAAEAAAAJAAoAAAAAAAAAAAAJAAsAAAABAAEAAAAKAAoAAAADAAAAAAAKAAsAAAABAAEAAAALAAoAAAAAAAAAAAALAAsAAAABAAEAAAAMAAoAAAABAAAAAAAMAAsAAAABAAEAAAANAAoAAAAAAAAAAAANAAsAAAABAAEAAAAOAAoAAAACAAAAAAAOAAsAAAABAAEAAAAPAAoAAAAAAAAAAAAPAAsAAAABAAEAAAAQAAoAAAAAAAAAAAAQAAsAAAABAAEAAAARAAoAAAABAAAAAAARAAsAAAABAAEAAAASAAoAAAAAAAAAAAASAAsAAAABAAEAAAATAAoAAAADAAAAAAATAAsAAAABAAEAAAAUAAoAAAAAAAAAAAAUAAsAAAABAAEAAAAVAAoAAAAAAAAAAAAVAAsAAAABAAEAAAAWAAoAAAABAAAAAAAWAAsAAAABAAEAAAAXAAoAAAAAAAAAAAAXAAsAAAABAAEAAAAAAAAAAAACAAEAAAAYAAAAAAAAAAEAAAAAAAEAAAACAAEAAAAYAAEAAAAAAAEAAAAAAAIAAAACAAEAAAAYAAIAAAAAAAEAAAAAAAMAAAACAAEAAAAYAAMAAAAAAAEAAAAAAAQAAAACAAEAAAAYAAQAAAAAAAEAAAAAAAUAAAADAAEAAAAYAAUAAAABAAMAAAAAAAYAAAADAAEAAAAYAAYAAAABAAMAAAAAAAcAAAADAAEAAAAYAAcAAAABAAMAAAAAAAgAAAADAAEAAAAYAAgAAAABAAMAAAAAAAkAAAACAAEAAAAYAAkAAAAAAAEAAAAAAAoAAAACAAEAAAAYAAoAAAAAAAEAAAAAAAsAAAACAAEAAAAYAAsAAAAAAAEAAAAEAAgAAAAAAAMAAAAEAAkAAAAAAAMAAAAUAAgAAAAAAAMAAAAUAAkAAAAAAAMAAAADAAcAAAAAAAIAAAAEAAcAAAABAAIAAAAFAAcAAAADAAIAAAAGAAcAAAACAAIAAAASAAcAAAAAAAIAAAATAAcAAAADAAIAAAAUAAcAAAABAAIAAAAVAAcAAAACAAIAAAABAAQAAAAAAAIAAAACAAQAAAACAAIAAAAWAAQAAAAAAAIAAAAXAAQAAAACAAIAAAA=")
 tile_set = SubResource("TileSet_apfe4")
 
-[node name="SurfableCurve" type="Node2D" parent="." unique_id=1566697982]
+[node name="SurfableCurve" type="Node2D" parent="." unique_id=438756742]
 z_index = 4
 
-[node name="ParabolaPath" type="Path2D" parent="SurfableCurve" unique_id=1139836843]
+[node name="ParabolaPath" type="Path2D" parent="SurfableCurve" unique_id=815407596]
 curve = SubResource("Curve2D_a3omo")
 
-[node name="CurveBody" type="StaticBody2D" parent="SurfableCurve" unique_id=838365698]
+[node name="CurveBody" type="StaticBody2D" parent="SurfableCurve" unique_id=150812999]
 collision_mask = 0
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableCurve/CurveBody" unique_id=1588995516]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableCurve/CurveBody" unique_id=1126284234]
 polygon = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640, 1088, 650, 512, 650)
 
-[node name="CurveFill" type="Polygon2D" parent="SurfableCurve" unique_id=1273405382]
+[node name="CurveFill" type="Polygon2D" parent="SurfableCurve" unique_id=75327846]
 color = Color(0.032, 0.042, 0.072, 0.94)
 polygon = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640, 1088, 650, 512, 650)
 
-[node name="CurveGoldUnder" type="Line2D" parent="SurfableCurve" unique_id=1736809128]
+[node name="CurveGoldUnder" type="Line2D" parent="SurfableCurve" unique_id=459076569]
 position = Vector2(0, 3)
 points = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640)
 width = 6.5
 default_color = Color(0.86, 0.74, 0.49, 0.34)
 joint_mode = 2
 
-[node name="CurveChalkLine" type="Line2D" parent="SurfableCurve" unique_id=480415832]
+[node name="CurveChalkLine" type="Line2D" parent="SurfableCurve" unique_id=992493421]
 points = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640)
 width = 4.2
 width_curve = SubResource("Curve_k3bfi")
@@ -1181,9 +1217,9 @@ default_color = Color(1.12, 1.15, 1.2, 1)
 joint_mode = 2
 antialiased = true
 
-[node name="Entities" type="Node2D" parent="." unique_id=1544717021]
+[node name="Entities" type="Node2D" parent="." unique_id=9482173]
 
-[node name="Hero" type="CharacterBody2D" parent="Entities" unique_id=1124621956 instance=ExtResource("8_0kuc4")]
+[node name="Hero" type="CharacterBody2D" parent="Entities" unique_id=744702971 instance=ExtResource("8_0kuc4")]
 z_index = 14
 position = Vector2(360, 610)
 collision_layer = 2
@@ -1192,11 +1228,11 @@ floor_max_angle = 0.9075712
 floor_snap_length = 8.0
 script = ExtResource("9_ukglp")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Hero" unique_id=570388313]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Hero" unique_id=697784681]
 position = Vector2(0, -27)
 shape = SubResource("CapsuleShape2D_st58e")
 
-[node name="CapeLine" type="Line2D" parent="Entities/Hero" unique_id=1952470044]
+[node name="CapeLine" type="Line2D" parent="Entities/Hero" unique_id=1495867287]
 z_index = -1
 width = 10.5
 width_curve = SubResource("Curve_l7gyt")
@@ -1206,7 +1242,7 @@ begin_cap_mode = 2
 end_cap_mode = 2
 antialiased = true
 
-[node name="Epure2C" type="Sprite2D" parent="Entities/Hero" unique_id=1395910870]
+[node name="Epure2C" type="Sprite2D" parent="Entities/Hero" unique_id=1786861852]
 visible = false
 z_index = 5
 material = SubResource("CanvasItemMaterial_xpoxh")
@@ -1214,7 +1250,7 @@ position = Vector2(0, -38)
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("10_jgj36")
 
-[node name="ParryGuard3A" type="Sprite2D" parent="Entities/Hero" unique_id=99371856]
+[node name="ParryGuard3A" type="Sprite2D" parent="Entities/Hero" unique_id=308277218]
 visible = false
 z_index = 6
 material = SubResource("CanvasItemMaterial_d87vl")
@@ -1222,52 +1258,52 @@ position = Vector2(0, -34)
 scale = Vector2(0.36, 0.36)
 texture = ExtResource("11_ulyvx")
 
-[node name="AbsorptionTether" type="Line2D" parent="Entities/Hero" unique_id=1178864293]
+[node name="AbsorptionTether" type="Line2D" parent="Entities/Hero" unique_id=705477145]
 visible = false
 z_index = 8
 width = 3.2
 default_color = Color(0.9, 0.78, 0.5, 0.92)
 
-[node name="RigRoot" type="Node2D" parent="Entities/Hero" unique_id=1847272135]
+[node name="RigRoot" type="Node2D" parent="Entities/Hero" unique_id=926393413]
 
-[node name="BodyBackGlow" type="Sprite2D" parent="Entities/Hero/RigRoot" unique_id=1486873703]
-modulate = Color(0.75, 0.84, 1, 0.22)
+[node name="BodyBackGlow" type="Sprite2D" parent="Entities/Hero/RigRoot" unique_id=2082758109]
+modulate = Color(0.76, 0.86, 1, 0.34)
 z_index = -2
 material = SubResource("CanvasItemMaterial_ab01m")
-position = Vector2(0, -36)
-scale = Vector2(0.46, 0.58)
+position = Vector2(0, -34)
+scale = Vector2(0.56, 0.7)
 texture = ExtResource("12_wskbd")
 
-[node name="Skeleton2D" type="Skeleton2D" parent="Entities/Hero/RigRoot" unique_id=1510467595]
+[node name="Skeleton2D" type="Skeleton2D" parent="Entities/Hero/RigRoot" unique_id=1596863158]
 
-[node name="Hip" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D" unique_id=1316378810]
+[node name="Hip" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D" unique_id=126569301]
 position = Vector2(0, -33)
 rest = Transform2D(1, 0, 0, 1, 0, -33)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="Torso" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip" unique_id=173114847]
+[node name="Torso" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip" unique_id=1122988909]
 position = Vector2(0, -6)
 rest = Transform2D(1, 0, 0, 1, 0, -6)
 auto_calculate_length_and_angle = false
 length = 22.0
 bone_angle = 90.0
 
-[node name="TorsoSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=1196900305]
+[node name="TorsoSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=649206925]
 z_index = 2
 position = Vector2(0, -10)
 scale = Vector2(0.095, 0.095)
 texture = ExtResource("13_mr4ha")
 
-[node name="Head" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=1963353274]
+[node name="Head" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=111432580]
 position = Vector2(0, -24)
 rest = Transform2D(1, 0, 0, 1, 0, -24)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="CoreGlow" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=57176271]
+[node name="CoreGlow" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=914926110]
 modulate = Color(0.86, 0.92, 1, 0.32)
 z_index = 2
 material = SubResource("CanvasItemMaterial_ttbni")
@@ -1275,14 +1311,14 @@ position = Vector2(0, -11)
 scale = Vector2(0.2, 0.2)
 texture = ExtResource("12_wskbd")
 
-[node name="HeadSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=1047842030]
+[node name="HeadSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=828377938]
 modulate = Color(1.06, 1.08, 1.12, 1)
 z_index = 4
 position = Vector2(0, -11)
 scale = Vector2(0.074, 0.074)
 texture = ExtResource("14_b4t1u")
 
-[node name="CoreSymbol" type="Label" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=1419720134]
+[node name="CoreSymbol" type="Label" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=502695440]
 z_index = 5
 offset_left = -12.0
 offset_top = -24.0
@@ -1293,132 +1329,132 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ArmBackUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=372403745]
+[node name="ArmBackUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=1150627505]
 position = Vector2(-6.5, -18)
 rest = Transform2D(1, 0, 0, 1, -6.5, -18)
 auto_calculate_length_and_angle = false
 length = 14.0
 bone_angle = 90.0
 
-[node name="ArmBackUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper" unique_id=158143343]
+[node name="ArmBackUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper" unique_id=879944206]
 modulate = Color(0.76, 0.8, 0.88, 1)
 position = Vector2(0, 7)
 scale = Vector2(0.078, 0.078)
 texture = ExtResource("16_xvxop")
 
-[node name="ArmBackLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper" unique_id=797920611]
+[node name="ArmBackLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper" unique_id=1491573319]
 position = Vector2(0, 14)
 rest = Transform2D(1, 0, 0, 1, 0, 14)
 auto_calculate_length_and_angle = false
 length = 14.0
 bone_angle = 90.0
 
-[node name="ArmBackLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper/ArmBackLower" unique_id=679959784]
+[node name="ArmBackLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper/ArmBackLower" unique_id=212032892]
 modulate = Color(0.76, 0.8, 0.88, 1)
 position = Vector2(0, 7)
 scale = Vector2(0.078, 0.078)
 texture = ExtResource("17_cunw8")
 
-[node name="ArmFrontUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=773491234]
+[node name="ArmFrontUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=1107983267]
 position = Vector2(6.5, -18)
 rest = Transform2D(1, 0, 0, 1, 6.5, -18)
 auto_calculate_length_and_angle = false
 length = 14.0
 bone_angle = 90.0
 
-[node name="ArmFrontUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper" unique_id=696430552]
+[node name="ArmFrontUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper" unique_id=1472527221]
 z_index = 3
 position = Vector2(0, 7)
 scale = Vector2(0.08, 0.08)
 texture = ExtResource("16_xvxop")
 
-[node name="ArmFrontLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper" unique_id=169586698]
+[node name="ArmFrontLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper" unique_id=649335982]
 position = Vector2(0, 14)
 rest = Transform2D(1, 0, 0, 1, 0, 14)
 auto_calculate_length_and_angle = false
 length = 14.0
 bone_angle = 90.0
 
-[node name="ArmFrontLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower" unique_id=898215582]
+[node name="ArmFrontLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower" unique_id=1895053097]
 z_index = 3
 position = Vector2(0, 7)
 scale = Vector2(0.08, 0.08)
 texture = ExtResource("17_cunw8")
 
-[node name="LegBackUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip" unique_id=1005075267]
+[node name="LegBackUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip" unique_id=1262921888]
 position = Vector2(-4, 1)
 rest = Transform2D(1, 0, 0, 1, -4, 1)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="LegBackUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegBackUpper" unique_id=234151148]
+[node name="LegBackUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegBackUpper" unique_id=1642011156]
 modulate = Color(0.78, 0.82, 0.9, 1)
 z_index = 1
 position = Vector2(0, 8)
 scale = Vector2(0.082, 0.082)
 texture = ExtResource("18_4dqes")
 
-[node name="LegBackLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegBackUpper" unique_id=496681849]
+[node name="LegBackLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegBackUpper" unique_id=156777142]
 position = Vector2(0, 15)
 rest = Transform2D(1, 0, 0, 1, 0, 15)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="LegBackLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegBackUpper/LegBackLower" unique_id=1673909112]
+[node name="LegBackLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegBackUpper/LegBackLower" unique_id=1259959272]
 modulate = Color(0.78, 0.82, 0.9, 1)
 z_index = 1
 position = Vector2(0, 8)
 scale = Vector2(0.082, 0.082)
 texture = ExtResource("19_qtoo7")
 
-[node name="LegFrontUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip" unique_id=2136408973]
+[node name="LegFrontUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip" unique_id=655679074]
 position = Vector2(4, 1)
 rest = Transform2D(1, 0, 0, 1, 4, 1)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="LegFrontUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegFrontUpper" unique_id=272158022]
+[node name="LegFrontUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegFrontUpper" unique_id=406367609]
 z_index = 2
 position = Vector2(0, 8)
 scale = Vector2(0.084, 0.084)
 texture = ExtResource("18_4dqes")
 
-[node name="LegFrontLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegFrontUpper" unique_id=1314292981]
+[node name="LegFrontLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegFrontUpper" unique_id=901059011]
 position = Vector2(0, 15)
 rest = Transform2D(1, 0, 0, 1, 0, 15)
 auto_calculate_length_and_angle = false
 length = 16.0
 bone_angle = 90.0
 
-[node name="LegFrontLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower" unique_id=904502102]
+[node name="LegFrontLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower" unique_id=785356038]
 z_index = 2
 position = Vector2(0, 8)
 scale = Vector2(0.084, 0.084)
 texture = ExtResource("19_qtoo7")
 
-[node name="SlashSmear" type="Sprite2D" parent="Entities/Hero/RigRoot" unique_id=1167349123]
+[node name="SlashSmear" type="Sprite2D" parent="Entities/Hero/RigRoot" unique_id=268507336]
 visible = false
 z_index = 6
 position = Vector2(38, -30)
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("20_f2ob4")
 
-[node name="AttackArea" type="Area2D" parent="Entities/Hero/RigRoot" unique_id=1517020534]
+[node name="AttackArea" type="Area2D" parent="Entities/Hero/RigRoot" unique_id=1298254422]
 position = Vector2(46, -28)
 collision_layer = 0
 collision_mask = 28
 monitoring = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Hero/RigRoot/AttackArea" unique_id=856389205]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Hero/RigRoot/AttackArea" unique_id=522547788]
 shape = SubResource("RectangleShape2D_2h4we")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Entities/Hero" unique_id=1005698153]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Entities/Hero" unique_id=455696634]
 libraries/ = SubResource("AnimationLibrary_px8bh")
 
-[node name="Camera2D" type="Camera2D" parent="Entities/Hero" unique_id=2090955948]
+[node name="Camera2D" type="Camera2D" parent="Entities/Hero" unique_id=304743694]
 position = Vector2(0, -56)
 limit_left = 64
 limit_top = 0
@@ -1427,10 +1463,10 @@ limit_bottom = 760
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 
-[node name="PostFXLayer" type="CanvasLayer" parent="." unique_id=67541831]
+[node name="PostFXLayer" type="CanvasLayer" parent="." unique_id=1076486846]
 layer = 10
 
-[node name="ShockwaveRect" type="ColorRect" parent="PostFXLayer" unique_id=1130294881]
+[node name="ShockwaveRect" type="ColorRect" parent="PostFXLayer" unique_id=1239227025]
 visible = false
 material = SubResource("ShaderMaterial_2hmg8")
 anchors_preset = 15
@@ -1438,10 +1474,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="HudLayer" type="CanvasLayer" parent="." unique_id=1334021419]
+[node name="HudLayer" type="CanvasLayer" parent="." unique_id=912185738]
 layer = 20
 
-[node name="TopLeft" type="Control" parent="HudLayer" unique_id=1738311504]
+[node name="TopLeft" type="Control" parent="HudLayer" unique_id=900771612]
 layout_mode = 3
 anchors_preset = 0
 offset_left = 26.0
@@ -1449,14 +1485,14 @@ offset_top = 20.0
 offset_right = 26.0
 offset_bottom = 20.0
 
-[node name="HpPips" type="Label" parent="HudLayer/TopLeft" unique_id=469359905]
+[node name="HpPips" type="Label" parent="HudLayer/TopLeft" unique_id=229067289]
 layout_mode = 0
 theme_override_fonts/font = ExtResource("15_louq2")
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◆ ◆ ◆ ◆ ◆ ◆"
 
-[node name="PropBadge" type="Label" parent="HudLayer/TopLeft" unique_id=116947571]
+[node name="PropBadge" type="Label" parent="HudLayer/TopLeft" unique_id=2122694515]
 layout_mode = 0
 offset_top = 26.0
 offset_bottom = 26.0
@@ -1465,19 +1501,19 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◇  NOYAU VIERGE"
 
-[node name="ResonanceBg" type="ColorRect" parent="HudLayer/TopLeft" unique_id=1737243415]
+[node name="ResonanceBg" type="ColorRect" parent="HudLayer/TopLeft" unique_id=571756859]
 layout_mode = 0
 offset_top = 49.0
 offset_right = 186.0
 offset_bottom = 54.0
 color = Color(0.14, 0.17, 0.24, 0.78)
 
-[node name="ResonanceFill" type="ColorRect" parent="HudLayer/TopLeft/ResonanceBg" unique_id=2045484497]
+[node name="ResonanceFill" type="ColorRect" parent="HudLayer/TopLeft/ResonanceBg" unique_id=1581955321]
 layout_mode = 0
 offset_bottom = 5.0
 color = Color(0.94902, 0.96078, 0.98039, 1)
 
-[node name="BossHud" type="Control" parent="HudLayer" unique_id=1709211019]
+[node name="BossHud" type="Control" parent="HudLayer" unique_id=1253241411]
 visible = false
 layout_mode = 3
 anchors_preset = 0
@@ -1486,7 +1522,7 @@ offset_top = 18.0
 offset_right = 470.0
 offset_bottom = 18.0
 
-[node name="BossTitle" type="Label" parent="HudLayer/BossHud" unique_id=1278009416]
+[node name="BossTitle" type="Label" parent="HudLayer/BossHud" unique_id=275808485]
 layout_mode = 0
 offset_right = 340.0
 offset_bottom = 23.0
@@ -1496,27 +1532,27 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "L'ÉQUATION SOUVERAINE"
 horizontal_alignment = 1
 
-[node name="HpBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=952848535]
+[node name="HpBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=826628277]
 layout_mode = 0
 offset_top = 24.0
 offset_right = 340.0
 offset_bottom = 30.0
 color = Color(0.12, 0.15, 0.22, 0.86)
 
-[node name="HpFill" type="ColorRect" parent="HudLayer/BossHud/HpBg" unique_id=2010662357]
+[node name="HpFill" type="ColorRect" parent="HudLayer/BossHud/HpBg" unique_id=781944279]
 layout_mode = 0
 offset_right = 340.0
 offset_bottom = 6.0
 color = Color(0.94902, 0.96078, 0.98039, 1)
 
-[node name="EqBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=1009233872]
+[node name="EqBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=179993204]
 layout_mode = 0
 offset_top = 35.0
 offset_right = 340.0
 offset_bottom = 39.0
 color = Color(0.22, 0.26, 0.36, 0.72)
 
-[node name="EqNeedle" type="ColorRect" parent="HudLayer/BossHud/EqBg" unique_id=1485227058]
+[node name="EqNeedle" type="ColorRect" parent="HudLayer/BossHud/EqBg" unique_id=1346897272]
 layout_mode = 0
 offset_left = 166.0
 offset_top = -3.0
@@ -1524,7 +1560,7 @@ offset_right = 174.0
 offset_bottom = 7.0
 color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="StatusBanner" type="Label" parent="HudLayer" unique_id=1806335797]
+[node name="StatusBanner" type="Label" parent="HudLayer" unique_id=724756617]
 visible = false
 offset_left = 340.0
 offset_top = 62.0
@@ -1535,7 +1571,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 horizontal_alignment = 1
 
-[node name="ControlsHint" type="Label" parent="HudLayer" unique_id=2048156861]
+[node name="ControlsHint" type="Label" parent="HudLayer" unique_id=2059224360]
 visible = false
 offset_left = 24.0
 offset_top = 688.0
@@ -1543,6 +1579,161 @@ offset_right = 1256.0
 offset_bottom = 712.0
 theme_override_fonts/font = ExtResource("22_xkxxc")
 theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.65)
-text = "ZQSD/Flèches Déplacer  ·  Espace Saut/Pogo  ·  Shift Dash  ·  ClicG/J Attaque  ·  ClicD/K Parade 3A  ·  E Impulsion 3C  ·  F/A Construction =  ·  [F1] Mobs  [F2] Boss  [R] Reset  [H] Aide"
+theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.72)
+text = "ZQSD/Flèches Déplacer  ·  Espace Saut/Pogo  ·  Shift Dash  ·  ClicG/J Attaque  ·  ClicD/K Parade 3A  ·  E Impulsion 3C  ·  F/A Construction =  ·  [F1] Mobs  [F2] Boss  [R] Reset  [Échap] Menu"
 horizontal_alignment = 1
+
+[node name="CornerMenuHint" type="Label" parent="HudLayer" unique_id=1482990063]
+offset_left = 1010.0
+offset_top = 18.0
+offset_right = 1256.0
+offset_bottom = 41.0
+theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.36)
+text = "[Échap] Menu   ·   [H] Touches"
+horizontal_alignment = 2
+
+[node name="PauseMenu" type="Control" parent="HudLayer" unique_id=1517176198]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Veil" type="ColorRect" parent="HudLayer/PauseMenu" unique_id=188705868]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.024, 0.031, 0.052, 0.88)
+
+[node name="Card" type="Panel" parent="HudLayer/PauseMenu" unique_id=1889074305]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 110.0
+offset_right = 1060.0
+offset_bottom = 610.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_88y3u")
+
+[node name="MenuTitle" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1252104647]
+layout_mode = 0
+offset_top = 22.0
+offset_right = 840.0
+offset_bottom = 56.0
+theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "PROJET X  —  L'ARÈNE PURE"
+horizontal_alignment = 1
+
+[node name="MenuSub" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1912442004]
+layout_mode = 0
+offset_top = 54.0
+offset_right = 840.0
+offset_bottom = 77.0
+theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "DOMAINE ALGÈBRE  ·  SPRINT 1.5"
+horizontal_alignment = 1
+
+[node name="Buttons" type="VBoxContainer" parent="HudLayer/PauseMenu/Card" unique_id=733828216]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 108.0
+offset_right = 300.0
+offset_bottom = 448.0
+theme_override_constants/separation = 14
+
+[node name="BtnResume" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=553037075]
+custom_minimum_size = Vector2(260, 44)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_lsfdk")
+theme_override_styles/hover = SubResource("StyleBoxFlat_exkqc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_exkqc")
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_font_sizes/font_size = 15
+text = "Reprendre  [Échap]"
+
+[node name="BtnMobs" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=949950991]
+custom_minimum_size = Vector2(260, 44)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_lsfdk")
+theme_override_styles/hover = SubResource("StyleBoxFlat_exkqc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_exkqc")
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_font_sizes/font_size = 15
+text = "Vague Mobs (+ / −)  [F1]"
+
+[node name="BtnBoss" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=134040604]
+custom_minimum_size = Vector2(260, 44)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_lsfdk")
+theme_override_styles/hover = SubResource("StyleBoxFlat_exkqc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_exkqc")
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_font_sizes/font_size = 15
+text = "Boss Souverain  [F2]"
+
+[node name="BtnReset" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=804227696]
+custom_minimum_size = Vector2(260, 44)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_lsfdk")
+theme_override_styles/hover = SubResource("StyleBoxFlat_exkqc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_exkqc")
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_font_sizes/font_size = 15
+text = "Réinitialiser Arène  [R]"
+
+[node name="BtnQuit" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=145895750]
+custom_minimum_size = Vector2(260, 44)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_lsfdk")
+theme_override_styles/hover = SubResource("StyleBoxFlat_exkqc")
+theme_override_styles/focus = SubResource("StyleBoxFlat_exkqc")
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_font_sizes/font_size = 15
+text = "Quitter le jeu"
+
+[node name="ControlsGuide" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1384142897]
+layout_mode = 0
+offset_left = 336.0
+offset_top = 108.0
+offset_right = 806.0
+offset_bottom = 468.0
+theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.89, 0.92, 0.97, 0.92)
+text = "COMMANDES (CLAVIER+SOURIS  /  CLAVIER  /  MANETTE)
+
+Déplacer & Viser    :  ZQSD / WASD  ·  Flèches  ·  Stick
+Saut / Wall-Jump   :  Espace  ·  Manette A / Croix
+Dash (i-frames)     :  Shift / L  ·  Manette B / RB
+Attaque & Pogo     :  Clic Gauche / J / X  ·  Manette X
+   (Bas + Attaque en l'air = rebond Pogo sur ennemis & '=')
+
+Parade / Absorption 3A :  Clic Droit / K / C  ·  LB
+   Pare une charge pour absorber [ − ] ou [ = ] dans le noyau.
+
+Impulsion 3C             :  E / U / V  ·  Manette Y
+   Projette [ − ] : inverse la vitesse d'un mob vers un mur
+   ou déclenche l'Annulation (= 0) sur un signe opposé !
+
+Construction '=' 3B     :  F / A / I  ·  Manette RT
+   (À 100 % Résonance : pose un '=' solide pogo & lien dégâts)"

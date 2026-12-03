@@ -28,6 +28,41 @@ def clean_alpha(png_path: str) -> tuple[int, int, float]:
     return img.width, img.height, cov
 
 
+def add_silky_hero_contour(png_path: str, stroke_px: int = 5):
+    """
+    Adds a continuous anti-aliased crisp chalk-white outer silhouette contour around Hero body parts
+    (at 512x512 / 384x384 before 4x downscale -> ~1.3px razor-clean continuous line in-game, ZERO dotted legs!)
+    and subtly lifts the obsidian body core to rich midnight-indigo so the anatomy reads at 60 FPS!
+    """
+    img = Image.open(png_path).convert("RGBA")
+    arr = np.array(img, dtype=np.float32)
+    alpha = arr[:, :, 3]
+
+    # Slightly lift deep body shadow so the calligraphic mass separates from #07090F void
+    body_mask = alpha > 40.0
+    arr[body_mask, 0] = np.clip(arr[body_mask, 0] * 1.15 + 10.0, 0, 255)
+    arr[body_mask, 1] = np.clip(arr[body_mask, 1] * 1.18 + 14.0, 0, 255)
+    arr[body_mask, 2] = np.clip(arr[body_mask, 2] * 1.25 + 24.0, 0, 255)
+    lifted = Image.fromarray(arr.astype(np.uint8), "RGBA")
+
+    # Build smooth anti-aliased dilated alpha ring for continuous chalk outer contour
+    alpha_img = Image.fromarray(alpha.astype(np.uint8), "L")
+    dilated = alpha_img.filter(ImageFilter.MaxFilter(size=stroke_px * 2 + 1))
+    dilated = dilated.filter(ImageFilter.GaussianBlur(radius=1.1))
+    dil_arr = np.array(dilated, dtype=np.float32)
+
+    contour = np.zeros_like(arr)
+    contour[:, :, 0] = 236.0
+    contour[:, :, 1] = 241.0
+    contour[:, :, 2] = 250.0
+    contour[:, :, 3] = np.clip(dil_arr * 0.94, 0, 255)
+    contour_img = Image.fromarray(contour.astype(np.uint8), "RGBA")
+
+    # Composite lifted obsidian body cleanly OVER the continuous chalk contour!
+    final = Image.alpha_composite(contour_img, lifted)
+    final.save(png_path, "PNG", optimize=True)
+
+
 def generate_vfx_sprites():
     # Soft radial glow (smooth exponential falloff)
     size = 256
@@ -76,52 +111,51 @@ def generate_soft_monumental_parallax():
     """
     W, H = 1600, 760
 
-    # --- Layer 1 (Far): Celestial Balance & Faint Concentric Astrolabe Arcs (10-13% opacity) ---
+    # --- Layer 1 (Far): Celestial Balance & Concentric Astrolabe Arcs (clear 16-20% 1B depth!) ---
     far = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(far)
     cx, cy = W // 2, 238
-    # Soft vertical meridian beam
-    d.rectangle([cx - 2, 16, cx + 2, H - 80], fill=(222, 230, 242, 20))
-    # Concentric serene astrolabe rings
-    d.ellipse([cx - 110, cy - 110, cx + 110, cy + 110], outline=(224, 194, 126, 26), width=2)
-    d.ellipse([cx - 220, cy - 220, cx + 220, cy + 220], outline=(218, 226, 240, 16), width=2)
-    d.ellipse([cx - 340, cy - 340, cx + 340, cy + 340], outline=(224, 194, 126, 13), width=2)
-    # Monumental tilted celestial balance bar + subtle suspended parabolic bowls
-    d.line([(180, cy + 44), (W - 180, cy - 44)], fill=(224, 194, 126, 24), width=3)
-    for bx, by in [(320, cy + 32), (W - 320, cy - 32)]:
-        d.line([(bx, by), (bx, by + 185)], fill=(216, 224, 238, 16), width=2)
-        d.arc([bx - 130, by + 115, bx + 130, by + 265], start=14, end=166, fill=(224, 194, 126, 24), width=3)
-    far = far.filter(ImageFilter.GaussianBlur(radius=1.1))
+    # Monumental vertical meridian shaft + subtle cross-axis
+    d.rectangle([cx - 3, 16, cx + 3, H - 70], fill=(224, 232, 245, 42))
+    # Concentric celestial astrolabe rings
+    d.ellipse([cx - 115, cy - 115, cx + 115, cy + 115], outline=(230, 198, 122, 54), width=3)
+    d.ellipse([cx - 230, cy - 230, cx + 230, cy + 230], outline=(220, 228, 244, 34), width=2)
+    d.ellipse([cx - 355, cy - 355, cx + 355, cy + 355], outline=(230, 198, 122, 28), width=2)
+    # Monumental tilted celestial balance beam + suspended parabolic arcs
+    d.line([(160, cy + 48), (W - 160, cy - 48)], fill=(230, 198, 122, 48), width=4)
+    for bx, by in [(310, cy + 34), (W - 310, cy - 34)]:
+        d.line([(bx, by), (bx, by + 195)], fill=(220, 228, 244, 36), width=2)
+        d.arc([bx - 135, by + 120, bx + 135, by + 275], start=14, end=166, fill=(230, 198, 122, 48), width=3)
+    far = far.filter(ImageFilter.GaussianBlur(radius=0.9))
     far.save(os.path.join(OUT_BG, "bg_algebra_far.png"))
 
-    # --- Layer 2 (Mid): Monumental Soft-Silhouette Arches (NO wireframe rectangle boxes!) ---
+    # --- Layer 2 (Mid): Monumental Soft-Silhouette Cathedral Arches (distinct 1B architectural depth!) ---
     mid = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d2 = ImageDraw.Draw(mid)
 
-    # 3 sweeping cathedral-math silhouetted arches rising gently out of the mist
     arch_specs = [
-        (260, 175, 290),   # left grand arch
-        (800, 120, 440),   # center monumental arch framing the Sovereign arena
-        (1340, 175, 290),  # right grand arch
+        (260, 165, 300),   # left grand arch
+        (800, 105, 460),   # center monumental arch framing the Sovereign arena
+        (1340, 165, 300),  # right grand arch
     ]
     for ax, top_y, span in arch_specs:
         half = span // 2
-        # Soft translucent obsidian arch pillars fading gracefully upward (solid mass, zero wireframe lines!)
-        pillar_w = 54
-        d2.rectangle([ax - half - pillar_w, top_y + half, ax - half, H], fill=(16, 21, 34, 82))
-        d2.rectangle([ax + half, top_y + half, ax + half + pillar_w, H], fill=(16, 21, 34, 82))
-        # Soft arched vault silhouette
+        pillar_w = 56
+        # Rich smoky blue-obsidian cathedral stone mass (readable against #07090F void!)
+        d2.rectangle([ax - half - pillar_w, top_y + half, ax - half, H], fill=(28, 36, 56, 138))
+        d2.rectangle([ax + half, top_y + half, ax + half + pillar_w, H], fill=(28, 36, 56, 138))
         d2.arc([ax - half - pillar_w // 2, top_y, ax + half + pillar_w // 2, top_y + span + pillar_w // 2],
-               start=180, end=360, fill=(18, 24, 38, 92), width=pillar_w)
-        # Whisper-subtle inner arch highlight rim (12% opacity, soft atmospheric glow)
+               start=180, end=360, fill=(30, 38, 60, 146), width=pillar_w)
+        # Delicate atmospheric inner arch highlight rim in muted chalk & champagne
         d2.arc([ax - half, top_y + pillar_w // 2, ax + half, top_y + span],
-               start=186, end=354, fill=(224, 194, 126, 24), width=2)
+               start=184, end=356, fill=(230, 198, 122, 54), width=3)
+        d2.line([(ax - half, top_y + half), (ax - half, H)], fill=(210, 220, 238, 34), width=2)
+        d2.line([(ax + half, top_y + half), (ax + half, H)], fill=(210, 220, 238, 34), width=2)
 
-    # Apply smooth vertical fade mask so the arches emerge softly from deep abyssal mist
-    mid = mid.filter(ImageFilter.GaussianBlur(radius=2.2))
+    mid = mid.filter(ImageFilter.GaussianBlur(radius=1.8))
     arr = np.array(mid, dtype=np.float32)
     yy = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None]
-    fade = np.clip((yy - 0.08) * 1.45, 0.0, 1.0) * np.clip((1.02 - yy) * 3.8, 0.0, 1.0)
+    fade = np.clip((yy - 0.04) * 1.55, 0.0, 1.0) * np.clip((1.02 - yy) * 4.2, 0.0, 1.0)
     arr[:, :, 3] *= fade
     Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA").save(os.path.join(OUT_BG, "bg_algebra_mid.png"))
 
@@ -170,6 +204,18 @@ def main():
         for fn in sorted(files):
             if fn.endswith(".png"):
                 clean_alpha(os.path.join(root, fn))
+    # Add continuous crisp silky chalk contour around Hero body parts so silhouette pops 100% in combat!
+    hero_body_parts = [
+        ("hero/hero_torso.png", 6),
+        ("hero/hero_arm_upper.png", 5),
+        ("hero/hero_arm_lower.png", 5),
+        ("hero/hero_leg_upper.png", 5),
+        ("hero/hero_leg_lower.png", 5),
+    ]
+    for rel, px in hero_body_parts:
+        p = os.path.join(SPRITES_DIR, rel)
+        if os.path.exists(p):
+            add_silky_hero_contour(p, stroke_px=px)
     generate_vfx_sprites()
     generate_soft_monumental_parallax()
     build_contact_sheet()

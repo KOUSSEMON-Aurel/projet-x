@@ -196,9 +196,9 @@ func _build_hero_scene() -> void:
 	wc.add_point(Vector2(1.0, 0.04))
 	cape.width_curve = wc
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0.05, 0.07, 0.12, 0.96))
-	grad.add_point(0.60, Color(0.16, 0.21, 0.32, 0.80))
-	grad.set_color(1, Color(0.86, 0.90, 0.96, 0.22))
+	grad.set_color(0, Color(0.10, 0.14, 0.22, 0.98))
+	grad.add_point(0.55, Color(0.32, 0.39, 0.54, 0.88))
+	grad.set_color(1, Color(0.92, 0.95, 1.0, 0.42))
 	cape.gradient = grad
 	cape.joint_mode = Line2D.LINE_JOINT_ROUND
 	cape.begin_cap_mode = Line2D.LINE_CAP_ROUND
@@ -239,13 +239,13 @@ func _build_hero_scene() -> void:
 	rig.name = "RigRoot"
 	root.add_child(rig)
 
-	# Subtil halo dorsal pour découper la silhouette d'encre contre l'obsidienne
+	# Contre-jour lunaire subtil derrière le torse & la cape pour une lisibilité immédiate en plein combat
 	var body_glow := Sprite2D.new()
 	body_glow.name = "BodyBackGlow"
 	body_glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	body_glow.position = Vector2(0.0, -36.0)
-	body_glow.scale = Vector2(0.46, 0.58)
-	body_glow.modulate = Color(0.75, 0.84, 1.0, 0.22)
+	body_glow.position = Vector2(0.0, -34.0)
+	body_glow.scale = Vector2(0.56, 0.70)
+	body_glow.modulate = Color(0.76, 0.86, 1.0, 0.34)
 	body_glow.material = _make_add_mat()
 	body_glow.z_index = -2
 	rig.add_child(body_glow)
@@ -624,7 +624,7 @@ func _build_mob_plus_scene() -> void:
 	var tele := Line2D.new()
 	tele.name = "TelegraphLine"
 	tele.width = 2.2
-	tele.default_color = Color(0.86, 0.74, 0.49, 0.62)
+	tele.default_color = Color(0.92, 0.95, 1.0, 0.68)
 	tele.visible = false
 	root.add_child(tele)
 
@@ -1279,11 +1279,142 @@ func _build_minimal_hud() -> CanvasLayer:
 	hint.position = Vector2(24.0, 688.0)
 	hint.size = Vector2(1232.0, 24.0)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.text = "ZQSD/Flèches Déplacer  ·  Espace Saut/Pogo  ·  Shift Dash  ·  ClicG/J Attaque  ·  ClicD/K Parade 3A  ·  E Impulsion 3C  ·  F/A Construction =  ·  [F1] Mobs  [F2] Boss  [R] Reset  [H] Aide"
+	hint.text = "ZQSD/Flèches Déplacer  ·  Espace Saut/Pogo  ·  Shift Dash  ·  ClicG/J Attaque  ·  ClicD/K Parade 3A  ·  E Impulsion 3C  ·  F/A Construction =  ·  [F1] Mobs  [F2] Boss  [R] Reset  [Échap] Menu"
 	hint.add_theme_font_override("font", font_text)
 	hint.add_theme_font_size_override("font_size", 12)
-	hint.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.65))
+	hint.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.72))
 	hint.visible = false
 	hud.add_child(hint)
+
+	# Discret repère haut-droite pour rappeler [Échap] Menu · [H] Touches sans polluer l'écran
+	var corner := Label.new()
+	corner.name = "CornerMenuHint"
+	corner.position = Vector2(1010.0, 18.0)
+	corner.size = Vector2(246.0, 22.0)
+	corner.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	corner.text = "[Échap] Menu   ·   [H] Touches"
+	corner.add_theme_font_override("font", font_text)
+	corner.add_theme_font_size_override("font_size", 12)
+	corner.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.36))
+	hud.add_child(corner)
+
+	# Menu Pause & Commandes élégant (accessible via Échap ou Start manette, met l'arène en pause proprement)
+	var pause_root := Control.new()
+	pause_root.name = "PauseMenu"
+	pause_root.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause_root.offset_right = 0.0
+	pause_root.offset_bottom = 0.0
+	pause_root.visible = false
+	hud.add_child(pause_root)
+
+	var veil := ColorRect.new()
+	veil.name = "Veil"
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.offset_right = 0.0
+	veil.offset_bottom = 0.0
+	veil.color = Color(0.024, 0.031, 0.052, 0.88)
+	pause_root.add_child(veil)
+
+	var card := Panel.new()
+	card.name = "Card"
+	card.position = Vector2(220.0, 110.0)
+	card.size = Vector2(840.0, 500.0)
+	var panel_sb := StyleBoxFlat.new()
+	panel_sb.bg_color = Color(0.038, 0.048, 0.080, 0.96)
+	panel_sb.border_color = DomainRegistry.COLOR_GOLD
+	panel_sb.set_border_width_all(1)
+	panel_sb.set_corner_radius_all(4)
+	card.add_theme_stylebox_override("panel", panel_sb)
+	pause_root.add_child(card)
+
+	var mtitle := Label.new()
+	mtitle.name = "MenuTitle"
+	mtitle.position = Vector2(0.0, 22.0)
+	mtitle.size = Vector2(840.0, 34.0)
+	mtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mtitle.text = "PROJET X  —  L'ARÈNE PURE"
+	mtitle.add_theme_font_override("font", font_text)
+	mtitle.add_theme_font_size_override("font_size", 22)
+	mtitle.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
+	card.add_child(mtitle)
+
+	var msub := Label.new()
+	msub.name = "MenuSub"
+	msub.position = Vector2(0.0, 54.0)
+	msub.size = Vector2(840.0, 22.0)
+	msub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msub.text = "DOMAINE ALGÈBRE  ·  SPRINT 1.5"
+	msub.add_theme_font_override("font", font_text)
+	msub.add_theme_font_size_override("font_size", 12)
+	msub.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
+	card.add_child(msub)
+
+	# Colonne gauche : Actions rapides
+	var btns := VBoxContainer.new()
+	btns.name = "Buttons"
+	btns.position = Vector2(40.0, 108.0)
+	btns.size = Vector2(260.0, 340.0)
+	btns.add_theme_constant_override("separation", 14)
+	card.add_child(btns)
+
+	var btn_style := StyleBoxFlat.new()
+	btn_style.bg_color = Color(0.07, 0.09, 0.15, 0.95)
+	btn_style.border_color = Color(0.86, 0.90, 0.96, 0.35)
+	btn_style.set_border_width_all(1)
+	btn_style.set_corner_radius_all(3)
+
+	var btn_hover := StyleBoxFlat.new()
+	btn_hover.bg_color = Color(0.13, 0.16, 0.25, 1.0)
+	btn_hover.border_color = DomainRegistry.COLOR_GOLD
+	btn_hover.set_border_width_all(2)
+	btn_hover.set_corner_radius_all(3)
+
+	var btn_specs: Array = [
+		["BtnResume", "Reprendre  [Échap]"],
+		["BtnMobs", "Vague Mobs (+ / −)  [F1]"],
+		["BtnBoss", "Boss Souverain  [F2]"],
+		["BtnReset", "Réinitialiser Arène  [R]"],
+		["BtnQuit", "Quitter le jeu"],
+	]
+	for spec in btn_specs:
+		var b := Button.new()
+		b.name = spec[0]
+		b.text = spec[1]
+		b.custom_minimum_size = Vector2(260.0, 44.0)
+		b.add_theme_font_override("font", font_text)
+		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
+		b.add_theme_color_override("font_hover_color", DomainRegistry.COLOR_GOLD)
+		b.add_theme_color_override("font_focus_color", DomainRegistry.COLOR_GOLD)
+		b.add_theme_stylebox_override("normal", btn_style)
+		b.add_theme_stylebox_override("hover", btn_hover)
+		b.add_theme_stylebox_override("focus", btn_hover)
+		btns.add_child(b)
+
+	# Colonne droite : Guide clair des Commandes & 4 Verbes
+	var guide := Label.new()
+	guide.name = "ControlsGuide"
+	guide.position = Vector2(336.0, 108.0)
+	guide.size = Vector2(470.0, 360.0)
+	guide.add_theme_font_override("font", font_text)
+	guide.add_theme_font_size_override("font_size", 14)
+	guide.add_theme_color_override("font_color", Color(0.89, 0.92, 0.97, 0.92))
+	guide.text = (
+		"COMMANDES (CLAVIER+SOURIS  /  CLAVIER  /  MANETTE)\n\n"
+		+ "Déplacer & Viser    :  ZQSD / WASD  ·  Flèches  ·  Stick\n"
+		+ "Saut / Wall-Jump   :  Espace  ·  Manette A / Croix\n"
+		+ "Dash (i-frames)     :  Shift / L  ·  Manette B / RB\n"
+		+ "Attaque & Pogo     :  Clic Gauche / J / X  ·  Manette X\n"
+		+ "   (Bas + Attaque en l'air = rebond Pogo sur ennemis & '=')\n\n"
+		+ "Parade / Absorption 3A :  Clic Droit / K / C  ·  LB\n"
+		+ "   Pare une charge pour absorber [ − ] ou [ = ] dans le noyau.\n\n"
+		+ "Impulsion 3C             :  E / U / V  ·  Manette Y\n"
+		+ "   Projette [ − ] : inverse la vitesse d'un mob vers un mur\n"
+		+ "   ou déclenche l'Annulation (= 0) sur un signe opposé !\n\n"
+		+ "Construction '=' 3B     :  F / A / I  ·  Manette RT\n"
+		+ "   (À 100 % Résonance : pose un '=' solide pogo & lien dégâts)"
+	)
+	card.add_child(guide)
 
 	return hud

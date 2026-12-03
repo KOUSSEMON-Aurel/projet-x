@@ -139,15 +139,20 @@ func _begin_telegraph(dir_x: float) -> void:
 	telegraph_line.clear_points()
 	telegraph_line.add_point(Vector2.ZERO)
 	telegraph_line.add_point(Vector2(dir_x * 320.0, 0.0))
+	# Règle couleur universelle : Blanc craie = Positif (+), Or champagne = Négatif / Parable (−)
+	telegraph_line.default_color = Color(0.92, 0.95, 1.0, 0.68) if sign_value > 0 else Color(0.88, 0.76, 0.50, 0.72)
 	if not is_in_group("parryable"):
 		add_to_group("parryable")
 
 
 func _process_telegraph(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 820.0 * delta)
-	# Pitch d'anticipation rapace + lueur champagne sobre (JAMAIS jaune fluo!)
+	# Pitch d'anticipation rapace + code couleur strict : '+' reste BLANC CRAIE pur, '−' luit OR CHAMPAGNE !
 	body_pivot.rotation = lerpf(body_pivot.rotation, -_charge_dir * 0.34, delta * 12.0)
-	body_pivot.modulate = Color(1.06, 0.99, 0.84, 1.0)
+	if sign_value > 0:
+		body_pivot.modulate = Color(1.18, 1.22, 1.28, 1.0)
+	else:
+		body_pivot.modulate = Color(1.06, 0.99, 0.84, 1.0)
 	if _state_timer <= 0.0:
 		state = State.CHARGE
 		_state_timer = 0.44
@@ -319,8 +324,10 @@ func _die() -> void:
 
 
 func _update_visual_tint() -> void:
-	body_pivot.modulate = Color.WHITE
 	if sign_value < 0:
-		glow_sprite.modulate = Color(0.86, 0.74, 0.49, 0.24)
+		body_pivot.modulate = Color(1.02, 0.96, 0.86, 1.0)
+		glow_sprite.modulate = Color(0.86, 0.74, 0.49, 0.28)
 	else:
-		glow_sprite.modulate = Color(0.86, 0.90, 0.98, 0.22)
+		# Mob '+' strictement BLANC CRAIE lumineux (zéro teinte dorée)
+		body_pivot.modulate = Color(1.12, 1.15, 1.22, 1.0)
+		glow_sprite.modulate = Color(0.88, 0.93, 1.0, 0.28)

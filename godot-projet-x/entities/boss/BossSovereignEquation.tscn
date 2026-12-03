@@ -56,170 +56,170 @@ radius = 38.0
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_h2phd"]
 blend_mode = 1
 
-[node name="BossSovereignEquation" type="Node2D" unique_id=1970387930]
+[node name="BossSovereignEquation" type="Node2D" unique_id=405976415]
 z_index = 15
 script = ExtResource("1_tr30q")
 
-[node name="TensionLineLeft" type="Line2D" parent="." unique_id=1058417287]
+[node name="TensionLineLeft" type="Line2D" parent="." unique_id=1312116247]
 z_index = -3
 width = 2.0
 default_color = Color(0.86, 0.74, 0.49, 0.26)
 antialiased = true
 
-[node name="TensionLineRight" type="Line2D" parent="." unique_id=1173584724]
+[node name="TensionLineRight" type="Line2D" parent="." unique_id=1186738035]
 z_index = -3
 width = 2.0
 default_color = Color(0.86, 0.74, 0.49, 0.26)
 antialiased = true
 
-[node name="TelegraphLine" type="Line2D" parent="." unique_id=2024134574]
+[node name="TelegraphLine" type="Line2D" parent="." unique_id=1615226678]
 visible = false
 z_index = -2
 width = 3.0
 default_color = Color(0.86, 0.74, 0.49, 0.5)
 
-[node name="TelegraphLine2" type="Line2D" parent="." unique_id=1077776336]
+[node name="TelegraphLine2" type="Line2D" parent="." unique_id=643390639]
 visible = false
 z_index = -2
 width = 3.0
 default_color = Color(0.86, 0.74, 0.49, 0.5)
 
-[node name="BladeTrailTop" type="Line2D" parent="." unique_id=953003093]
+[node name="BladeTrailTop" type="Line2D" parent="." unique_id=420202922]
 visible = false
 z_index = -1
 width = 16.0
 width_curve = SubResource("Curve_1oej3")
 gradient = SubResource("Gradient_i3oht")
 
-[node name="BladeTrailBottom" type="Line2D" parent="." unique_id=1006172895]
+[node name="BladeTrailBottom" type="Line2D" parent="." unique_id=409864346]
 visible = false
 z_index = -1
 width = 16.0
 width_curve = SubResource("Curve_f2xcy")
 gradient = SubResource("Gradient_t1tfw")
 
-[node name="EqualsCore" type="Node2D" parent="." unique_id=124666919]
+[node name="EqualsCore" type="Node2D" parent="." unique_id=1299412992]
 position = Vector2(800, 296)
 
-[node name="CoreGlow" type="Sprite2D" parent="EqualsCore" unique_id=1909046369]
+[node name="CoreGlow" type="Sprite2D" parent="EqualsCore" unique_id=1418760008]
 modulate = Color(0.86, 0.74, 0.49, 0.24)
 material = SubResource("CanvasItemMaterial_j4wjs")
 scale = Vector2(1.25, 1.1)
 texture = ExtResource("2_t76gl")
 
-[node name="AstrolabeRing" type="Sprite2D" parent="EqualsCore" unique_id=215673387]
+[node name="AstrolabeRing" type="Sprite2D" parent="EqualsCore" unique_id=831927413]
 modulate = Color(1, 0.98, 0.94, 0.85)
 scale = Vector2(0.42, 0.42)
 texture = ExtResource("3_8uy8k")
 
-[node name="PivotNeedle" type="Sprite2D" parent="EqualsCore" unique_id=542877770]
+[node name="PivotNeedle" type="Sprite2D" parent="EqualsCore" unique_id=181913492]
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("4_1krlj")
 
-[node name="EqBarTop" type="Area2D" parent="EqualsCore" unique_id=1818277558]
+[node name="EqBarTop" type="Area2D" parent="EqualsCore" unique_id=1636412182]
 position = Vector2(0, -24)
 collision_layer = 4
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="EqualsCore/EqBarTop" unique_id=1557057542]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EqualsCore/EqBarTop" unique_id=519858044]
 shape = SubResource("RectangleShape2D_gf1dr")
 
-[node name="BarSprite" type="Sprite2D" parent="EqualsCore/EqBarTop" unique_id=905345937]
+[node name="BarSprite" type="Sprite2D" parent="EqualsCore/EqBarTop" unique_id=20054054]
 modulate = Color(1.04, 1.05, 1.08, 1)
 scale = Vector2(0.42, 0.42)
 texture = ExtResource("5_qgtw6")
 
-[node name="EqBarBottom" type="Area2D" parent="EqualsCore" unique_id=1524519903]
+[node name="EqBarBottom" type="Area2D" parent="EqualsCore" unique_id=410604611]
 position = Vector2(0, 24)
 collision_layer = 4
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="EqualsCore/EqBarBottom" unique_id=1415926367]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EqualsCore/EqBarBottom" unique_id=2100048574]
 shape = SubResource("RectangleShape2D_7nodc")
 
-[node name="BarSprite" type="Sprite2D" parent="EqualsCore/EqBarBottom" unique_id=1939236003]
+[node name="BarSprite" type="Sprite2D" parent="EqualsCore/EqBarBottom" unique_id=742656054]
 modulate = Color(1.04, 1.05, 1.08, 1)
 scale = Vector2(0.42, 0.42)
 texture = ExtResource("5_qgtw6")
 
-[node name="TermLeft" type="Area2D" parent="." unique_id=1460109101]
+[node name="TermLeft" type="Area2D" parent="." unique_id=1027574337]
 position = Vector2(532, 296)
 collision_layer = 4
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="TermLeft" unique_id=732737594]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TermLeft" unique_id=147565661]
 shape = SubResource("RectangleShape2D_qtjqk")
 
-[node name="SoftGlow" type="Sprite2D" parent="TermLeft" unique_id=1930647671]
+[node name="SoftGlow" type="Sprite2D" parent="TermLeft" unique_id=1509308675]
 modulate = Color(0.86, 0.9, 0.98, 0.24)
 material = SubResource("CanvasItemMaterial_i0dv8")
 scale = Vector2(1.05, 0.92)
 texture = ExtResource("2_t76gl")
 
-[node name="ArmatureSprite" type="Sprite2D" parent="TermLeft" unique_id=1096590319]
+[node name="ArmatureSprite" type="Sprite2D" parent="TermLeft" unique_id=1628701391]
 position = Vector2(-12, -4)
 scale = Vector2(0.42, 0.42)
 texture = ExtResource("6_klklb")
 
-[node name="SignSprite" type="Sprite2D" parent="TermLeft" unique_id=1898993763]
+[node name="SignSprite" type="Sprite2D" parent="TermLeft" unique_id=448974938]
 modulate = Color(1.02, 1.02, 1.04, 1)
 position = Vector2(-42, 2)
 scale = Vector2(0.2, 0.2)
 texture = ExtResource("7_7k8tj")
 
-[node name="VarSprite" type="Sprite2D" parent="TermLeft" unique_id=1986620115]
+[node name="VarSprite" type="Sprite2D" parent="TermLeft" unique_id=1754573326]
 modulate = Color(1.03, 1.03, 1.05, 1)
 position = Vector2(22, 0)
 scale = Vector2(0.27, 0.27)
 texture = ExtResource("8_muh3i")
 
-[node name="TermRight" type="Area2D" parent="." unique_id=1967798745]
+[node name="TermRight" type="Area2D" parent="." unique_id=89235026]
 position = Vector2(1068, 296)
 collision_layer = 4
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="TermRight" unique_id=1069122288]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TermRight" unique_id=784294303]
 shape = SubResource("RectangleShape2D_h00s0")
 
-[node name="SoftGlow" type="Sprite2D" parent="TermRight" unique_id=1467080332]
+[node name="SoftGlow" type="Sprite2D" parent="TermRight" unique_id=531493783]
 modulate = Color(0.86, 0.74, 0.49, 0.26)
 material = SubResource("CanvasItemMaterial_fjiod")
 scale = Vector2(1.05, 0.92)
 texture = ExtResource("2_t76gl")
 
-[node name="ArmatureSprite" type="Sprite2D" parent="TermRight" unique_id=1814014394]
+[node name="ArmatureSprite" type="Sprite2D" parent="TermRight" unique_id=861375378]
 position = Vector2(12, -4)
 scale = Vector2(0.42, 0.42)
 texture = ExtResource("9_j2eb4")
 
-[node name="SignSprite" type="Sprite2D" parent="TermRight" unique_id=2024622633]
+[node name="SignSprite" type="Sprite2D" parent="TermRight" unique_id=1103520610]
 modulate = Color(1.02, 1.02, 1.04, 1)
 position = Vector2(-42, 2)
 scale = Vector2(0.2, 0.2)
 texture = ExtResource("10_m5t52")
 
-[node name="VarSprite" type="Sprite2D" parent="TermRight" unique_id=1401088092]
+[node name="VarSprite" type="Sprite2D" parent="TermRight" unique_id=10353386]
 modulate = Color(1.03, 1.03, 1.05, 1)
 position = Vector2(22, 0)
 scale = Vector2(0.27, 0.27)
 texture = ExtResource("11_aspcx")
 
-[node name="Satellite2" type="Area2D" parent="." unique_id=2065855690]
+[node name="Satellite2" type="Area2D" parent="." unique_id=764403758]
 position = Vector2(800, 134)
 collision_layer = 4
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Satellite2" unique_id=194400645]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Satellite2" unique_id=1768068486]
 shape = SubResource("CircleShape2D_o6jet")
 
-[node name="SoftGlow" type="Sprite2D" parent="Satellite2" unique_id=2110555495]
+[node name="SoftGlow" type="Sprite2D" parent="Satellite2" unique_id=1521337026]
 modulate = Color(0.86, 0.74, 0.49, 0.28)
 material = SubResource("CanvasItemMaterial_h2phd")
 scale = Vector2(0.58, 0.58)
 texture = ExtResource("2_t76gl")
 
-[node name="CrownSprite" type="Sprite2D" parent="Satellite2" unique_id=1013441754]
+[node name="CrownSprite" type="Sprite2D" parent="Satellite2" unique_id=92636631]
 scale = Vector2(0.24, 0.24)
 texture = ExtResource("12_2q31h")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1636221072]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1182999210]

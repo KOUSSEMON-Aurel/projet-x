@@ -62,7 +62,12 @@ func _process(delta: float) -> void:
 				randf_range(-1.0, 1.0) * 14.0 * sq
 			)
 			var kick: Vector2 = _shake_dir * (11.0 * sq)
-			camera.offset = _lookahead_offset + jitter + kick
+			var raw_off: Vector2 = _lookahead_offset + jitter + kick
+			if camera.global_position.x < 740.0:
+				raw_off.x = maxf(0.0, raw_off.x)
+			elif camera.global_position.x > 860.0:
+				raw_off.x = minf(0.0, raw_off.x)
+			camera.offset = raw_off
 		else:
 			camera.offset = camera.offset.lerp(_lookahead_offset, minf(1.0, delta * 10.0))
 
@@ -77,7 +82,13 @@ func _process(delta: float) -> void:
 
 
 func update_hero_tracking(hero_world_pos: Vector2, look_dir_x: float, delta: float) -> void:
-	var target_look := Vector2(look_dir_x * 46.0, -14.0)
+	var raw_look_x: float = look_dir_x * 42.0
+	# Ne jamais laisser le lookahead/shake tirer la caméra hors des murs d'arène (x=64..1536)
+	if hero_world_pos.x < 740.0:
+		raw_look_x = maxf(0.0, raw_look_x)
+	elif hero_world_pos.x > 860.0:
+		raw_look_x = minf(0.0, raw_look_x)
+	var target_look := Vector2(raw_look_x, -14.0)
 	_lookahead_offset = _lookahead_offset.lerp(target_look, minf(1.0, delta * 4.5))
 	if is_instance_valid(bg_rect) and bg_rect.material is ShaderMaterial:
 		var mat: ShaderMaterial = bg_rect.material as ShaderMaterial
