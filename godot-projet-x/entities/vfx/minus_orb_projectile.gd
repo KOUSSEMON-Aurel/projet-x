@@ -46,7 +46,7 @@ func _physics_process(delta: float) -> void:
 	if orb_sprite:
 		orb_sprite.rotation = velocity.angle()
 	lifetime -= delta
-	if lifetime <= 0.0 or global_position.x < 50.0 or global_position.x > 1550.0 or global_position.y < 10.0 or global_position.y > 700.0:
+	if lifetime <= 0.0 or global_position.x < -120.0 or global_position.x > 2600.0 or global_position.y < -120.0 or global_position.y > 1200.0:
 		_destroy()
 
 
@@ -63,6 +63,19 @@ func reflect_from_equality(_eq_pos: Vector2) -> void:
 	if reflected:
 		return
 	_reflect_toward_enemies()
+
+
+func apply_impulse_property(_prop: PropertySystem.PropertyType, _dir: Vector2, hero_node: Node) -> void:
+	if reflected:
+		return
+	hero_ref = hero_node
+	_reflect_toward_enemies()
+	if juice:
+		juice.trigger_hitstop(0.055)
+		juice.trigger_shockwave(global_position, 0.26, 0.032, 0.22, DomainRegistry.COLOR_GOLD)
+		juice.spawn_particles(get_parent(), global_position, "gold", velocity, 12)
+		if juice.audio:
+			juice.audio.play_parry_absorb()
 
 
 func _reflect_toward_enemies() -> void:

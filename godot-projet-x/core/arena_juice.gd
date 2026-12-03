@@ -27,6 +27,14 @@ var _impact_strength: float = 0.0
 var _focus_target: float = 0.0
 var _focus_current: float = 0.0
 var _lookahead_offset: Vector2 = Vector2.ZERO
+var room_size: Vector2 = Vector2(1600.0, 760.0)
+
+
+func set_room_bounds(sz: Vector2) -> void:
+	room_size = Vector2(maxf(1280.0, sz.x), maxf(720.0, sz.y))
+	_lookahead_offset = Vector2.ZERO
+	if is_instance_valid(camera):
+		camera.offset = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -86,10 +94,15 @@ func _process(delta: float) -> void:
 			)
 			var kick: Vector2 = _shake_dir * (11.0 * sq)
 			var raw_off: Vector2 = _lookahead_offset + jitter + kick
-			if camera.global_position.x < 740.0:
-				raw_off.x = maxf(0.0, raw_off.x)
-			elif camera.global_position.x > 860.0:
-				raw_off.x = minf(0.0, raw_off.x)
+			if room_size.x <= 1360.0:
+				raw_off.x = jitter.x * 0.45
+			else:
+				var min_cam_x: float = 720.0
+				var max_cam_x: float = maxf(min_cam_x, room_size.x - 720.0)
+				if camera.global_position.x < min_cam_x:
+					raw_off.x = maxf(0.0, raw_off.x)
+				elif camera.global_position.x > max_cam_x:
+					raw_off.x = minf(0.0, raw_off.x)
 			camera.offset = raw_off
 		else:
 			camera.offset = camera.offset.lerp(_lookahead_offset, minf(1.0, delta * 10.0))
@@ -104,18 +117,22 @@ func _process(delta: float) -> void:
 
 
 func update_hero_tracking(hero_world_pos: Vector2, look_dir_x: float, delta: float) -> void:
-	var raw_look_x: float = look_dir_x * 42.0
-	if hero_world_pos.x < 740.0:
-		raw_look_x = maxf(0.0, raw_look_x)
-	elif hero_world_pos.x > 860.0:
-		raw_look_x = minf(0.0, raw_look_x)
-	var target_look := Vector2(raw_look_x, -14.0)
+	var raw_look_x: float = 0.0
+	if room_size.x > 1360.0:
+		raw_look_x = look_dir_x * 42.0
+		var min_cam_x: float = 720.0
+		var max_cam_x: float = maxf(min_cam_x, room_size.x - 720.0)
+		if hero_world_pos.x < min_cam_x:
+			raw_look_x = maxf(0.0, raw_look_x)
+		elif hero_world_pos.x > max_cam_x:
+			raw_look_x = minf(0.0, raw_look_x)
+	var target_look := Vector2(raw_look_x, -12.0 if room_size.y > 740.0 else 0.0)
 	_lookahead_offset = _lookahead_offset.lerp(target_look, minf(1.0, delta * 4.5))
 	if is_instance_valid(bg_rect) and bg_rect.material is ShaderMaterial:
 		var mat: ShaderMaterial = bg_rect.material as ShaderMaterial
 		mat.set_shader_parameter("hero_uv", Vector2(
-			clampf(hero_world_pos.x / 1600.0, 0.0, 1.0),
-			clampf(hero_world_pos.y / 760.0, 0.0, 1.0)
+			clampf(hero_world_pos.x / maxf(1.0, room_size.x), 0.0, 1.0),
+			clampf(hero_world_pos.y / maxf(1.0, room_size.y), 0.0, 1.0)
 		))
 
 
@@ -146,8 +163,8 @@ func pulse_impact_grid(world_pos: Vector2, strength: float = 1.0) -> void:
 	if is_instance_valid(bg_rect) and bg_rect.material is ShaderMaterial:
 		var mat: ShaderMaterial = bg_rect.material as ShaderMaterial
 		mat.set_shader_parameter("impact_uv", Vector2(
-			clampf(world_pos.x / 1600.0, 0.0, 1.0),
-			clampf(world_pos.y / 760.0, 0.0, 1.0)
+			clampf(world_pos.x / maxf(1.0, room_size.x), 0.0, 1.0),
+			clampf(world_pos.y / maxf(1.0, room_size.y), 0.0, 1.0)
 		))
 
 

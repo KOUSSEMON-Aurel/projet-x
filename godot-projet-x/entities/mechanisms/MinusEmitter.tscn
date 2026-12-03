@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/mechanisms/minus_emitter.gd" id="1_qe1h5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="2_vw4c4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_emitter_minus.png" id="3_2f5xp"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_gt4vs"]
+blend_mode = 1
+
+[node name="MinusEmitter" type="Node2D" unique_id=541049667]
+z_index = 6
+script = ExtResource("1_qe1h5")
+
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=2096283471]
+modulate = Color(0.9, 0.78, 0.5, 0.32)
+material = SubResource("CanvasItemMaterial_gt4vs")
+position = Vector2(0, -52)
+scale = Vector2(0.62, 0.62)
+texture = ExtResource("2_vw4c4")
+
+[node name="ObeliskSprite" type="Sprite2D" parent="." unique_id=1015497892]
+position = Vector2(0, -54)
+scale = Vector2(0.24, 0.24)
+texture = ExtResource("3_2f5xp")

@@ -1,0 +1,555 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/world_manager.gd" id="1_ygt1w"]
+[ext_resource type="Script" path="res://core/arena_juice.gd" id="2_jid05"]
+[ext_resource type="Script" path="res://audio/math_audio_engine.gd" id="3_wr6st"]
+[ext_resource type="Shader" path="res://shaders/bg_void.gdshader" id="4_7ywjf"]
+[ext_resource type="PackedScene" path="res://entities/hero/Hero.tscn" id="5_norbb"]
+[ext_resource type="Script" path="res://entities/hero/hero_controller.gd" id="6_icg2r"]
+[ext_resource type="Shader" path="res://shaders/shockwave.gdshader" id="7_cu8dc"]
+[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoMath-Regular.ttf" id="8_aw016"]
+[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText-Regular.ttf" id="9_xek3n"]
+[ext_resource type="PackedScene" path="res://ui/CarnetOverlay.tscn" id="10_t27pw"]
+[ext_resource type="Script" path="res://ui/carnet_overlay.gd" id="11_ubad0"]
+
+[sub_resource type="Environment" id="Environment_upnso"]
+background_mode = 3
+glow_enabled = true
+glow_levels/2 = 0.45
+glow_levels/3 = 0.58
+glow_levels/4 = 0.24
+glow_intensity = 0.34
+glow_strength = 0.72
+glow_bloom = 0.08
+glow_blend_mode = 0
+glow_hdr_threshold = 1.15
+glow_hdr_scale = 1.5
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_oupxh"]
+shader = ExtResource("4_7ywjf")
+shader_parameter/focus_amount = null
+shader_parameter/hero_uv = null
+shader_parameter/impact_uv = null
+shader_parameter/impact_strength = null
+shader_parameter/accent_color = null
+shader_parameter/time_sec = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2x43l"]
+shader = ExtResource("7_cu8dc")
+shader_parameter/center = null
+shader_parameter/radius = null
+shader_parameter/thickness = null
+shader_parameter/force = null
+shader_parameter/ring_tint = null
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xvvq2"]
+bg_color = Color(0.038, 0.048, 0.08, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.90196, 0.77647, 0.47843, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pxgig"]
+bg_color = Color(0.07, 0.09, 0.15, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.86, 0.9, 0.96, 0.34)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xexs7"]
+bg_color = Color(0.13, 0.16, 0.25, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.90196, 0.77647, 0.47843, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_krivr"]
+bg_color = Color(0.036, 0.046, 0.076, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.90196, 0.77647, 0.47843, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7rmw5"]
+bg_color = Color(0.08, 0.1, 0.16, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.90196, 0.77647, 0.47843, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="WorldRoot" type="Node2D" unique_id=1381598537]
+script = ExtResource("1_ygt1w")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1117826312]
+environment = SubResource("Environment_upnso")
+
+[node name="ArenaJuice" type="Node" parent="." unique_id=1580749754]
+script = ExtResource("2_jid05")
+
+[node name="MathAudioEngine" type="Node" parent="." unique_id=1565691511]
+script = ExtResource("3_wr6st")
+
+[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=1843620538]
+layer = -10
+
+[node name="BgVoidRect" type="ColorRect" parent="BackgroundLayer" unique_id=926571229]
+material = SubResource("ShaderMaterial_oupxh")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="CurrentRoomSlot" type="Node2D" parent="." unique_id=189881222]
+
+[node name="Hero" type="CharacterBody2D" parent="." unique_id=351997335 instance=ExtResource("5_norbb")]
+z_index = 14
+position = Vector2(900, 758)
+collision_layer = 2
+collision_mask = 17
+floor_max_angle = 0.9075712
+floor_snap_length = 8.0
+script = ExtResource("6_icg2r")
+
+[node name="PostFXLayer" type="CanvasLayer" parent="." unique_id=1783771654]
+layer = 10
+
+[node name="ShockwaveRect" type="ColorRect" parent="PostFXLayer" unique_id=1624888699]
+visible = false
+material = SubResource("ShaderMaterial_2x43l")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="HudLayer" type="CanvasLayer" parent="." unique_id=1334085253]
+layer = 20
+
+[node name="TopLeft" type="Control" parent="HudLayer" unique_id=1019179448]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 26.0
+offset_top = 20.0
+offset_right = 26.0
+offset_bottom = 20.0
+
+[node name="HpPips" type="Label" parent="HudLayer/TopLeft" unique_id=1188744643]
+layout_mode = 0
+theme_override_fonts/font = ExtResource("8_aw016")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆ ◆ ◆ ◆ ◆ ◆"
+
+[node name="PropBadge" type="Label" parent="HudLayer/TopLeft" unique_id=1430747061]
+layout_mode = 0
+offset_top = 26.0
+offset_bottom = 26.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◇  NOYAU VIERGE"
+
+[node name="ResonanceBg" type="ColorRect" parent="HudLayer/TopLeft" unique_id=2134938169]
+layout_mode = 0
+offset_top = 49.0
+offset_right = 186.0
+offset_bottom = 54.0
+color = Color(0.14, 0.17, 0.24, 0.78)
+
+[node name="ResonanceFill" type="ColorRect" parent="HudLayer/TopLeft/ResonanceBg" unique_id=1928936152]
+layout_mode = 0
+offset_bottom = 5.0
+color = Color(0.94902, 0.96078, 0.98039, 1)
+
+[node name="BossHud" type="Control" parent="HudLayer" unique_id=1299557370]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_left = 470.0
+offset_top = 18.0
+offset_right = 470.0
+offset_bottom = 18.0
+
+[node name="BossTitle" type="Label" parent="HudLayer/BossHud" unique_id=2016695564]
+layout_mode = 0
+offset_right = 340.0
+offset_bottom = 23.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "L'ÉQUATION SOUVERAINE"
+horizontal_alignment = 1
+
+[node name="HpBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=165161999]
+layout_mode = 0
+offset_top = 24.0
+offset_right = 340.0
+offset_bottom = 30.0
+color = Color(0.12, 0.15, 0.22, 0.86)
+
+[node name="HpFill" type="ColorRect" parent="HudLayer/BossHud/HpBg" unique_id=1862364696]
+layout_mode = 0
+offset_right = 340.0
+offset_bottom = 6.0
+color = Color(0.94902, 0.96078, 0.98039, 1)
+
+[node name="EqBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=718751201]
+layout_mode = 0
+offset_top = 35.0
+offset_right = 340.0
+offset_bottom = 39.0
+color = Color(0.22, 0.26, 0.36, 0.72)
+
+[node name="EqNeedle" type="ColorRect" parent="HudLayer/BossHud/EqBg" unique_id=1602259130]
+layout_mode = 0
+offset_left = 166.0
+offset_top = -3.0
+offset_right = 174.0
+offset_bottom = 7.0
+color = Color(0.90196, 0.77647, 0.47843, 1)
+
+[node name="RoomBanner" type="Label" parent="HudLayer" unique_id=1247949439]
+visible = false
+offset_left = 320.0
+offset_top = 76.0
+offset_right = 960.0
+offset_bottom = 106.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+horizontal_alignment = 1
+
+[node name="CarnetToast" type="Label" parent="HudLayer" unique_id=970176010]
+visible = false
+offset_left = 890.0
+offset_top = 668.0
+offset_right = 1254.0
+offset_bottom = 694.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+horizontal_alignment = 2
+
+[node name="CornerHint" type="Label" parent="HudLayer" unique_id=1640210199]
+offset_left = 970.0
+offset_top = 18.0
+offset_right = 1254.0
+offset_bottom = 41.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.36)
+text = "[Tab] Carnet   ·   [Échap] Pause"
+horizontal_alignment = 2
+
+[node name="OverlayLayer" type="CanvasLayer" parent="." unique_id=1307607857]
+layer = 30
+
+[node name="CarnetOverlay" type="Control" parent="OverlayLayer" unique_id=923822562 instance=ExtResource("10_t27pw")]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("11_ubad0")
+
+[node name="PauseMenu" type="Control" parent="OverlayLayer" unique_id=170215039]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Veil" type="ColorRect" parent="OverlayLayer/PauseMenu" unique_id=2008606480]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.022, 0.028, 0.048, 0.88)
+
+[node name="Card" type="Panel" parent="OverlayLayer/PauseMenu" unique_id=466102843]
+layout_mode = 0
+offset_left = 440.0
+offset_top = 134.0
+offset_right = 840.0
+offset_bottom = 586.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_xvvq2")
+
+[node name="@Label@24" type="Label" parent="OverlayLayer/PauseMenu/Card" unique_id=771395867]
+layout_mode = 0
+offset_top = 26.0
+offset_right = 400.0
+offset_bottom = 60.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "PAUSE"
+horizontal_alignment = 1
+
+[node name="@Label@25" type="Label" parent="OverlayLayer/PauseMenu/Card" unique_id=1281341365]
+layout_mode = 0
+offset_top = 60.0
+offset_right = 400.0
+offset_bottom = 83.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "PROJET X  ·  CONTINUUM"
+horizontal_alignment = 1
+
+[node name="Buttons" type="VBoxContainer" parent="OverlayLayer/PauseMenu/Card" unique_id=541624697]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 108.0
+offset_right = 344.0
+offset_bottom = 418.0
+theme_override_constants/separation = 14
+
+[node name="BtnResume" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=1570431295]
+custom_minimum_size = Vector2(288, 44)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_pxgig")
+theme_override_styles/hover = SubResource("StyleBoxFlat_xexs7")
+theme_override_styles/focus = SubResource("StyleBoxFlat_xexs7")
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 16
+text = "Reprendre  [Échap]"
+
+[node name="BtnCarnet" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=401657539]
+custom_minimum_size = Vector2(288, 44)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_pxgig")
+theme_override_styles/hover = SubResource("StyleBoxFlat_xexs7")
+theme_override_styles/focus = SubResource("StyleBoxFlat_xexs7")
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 16
+text = "Carnet de Terrain  [Tab]"
+
+[node name="BtnControls" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=142453197]
+custom_minimum_size = Vector2(288, 44)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_pxgig")
+theme_override_styles/hover = SubResource("StyleBoxFlat_xexs7")
+theme_override_styles/focus = SubResource("StyleBoxFlat_xexs7")
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 16
+text = "Commandes"
+
+[node name="BtnTitle" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=1317075497]
+custom_minimum_size = Vector2(288, 44)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_pxgig")
+theme_override_styles/hover = SubResource("StyleBoxFlat_xexs7")
+theme_override_styles/focus = SubResource("StyleBoxFlat_xexs7")
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 16
+text = "Retour Écran Titre"
+
+[node name="BtnQuit" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=193469757]
+custom_minimum_size = Vector2(288, 44)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_pxgig")
+theme_override_styles/hover = SubResource("StyleBoxFlat_xexs7")
+theme_override_styles/focus = SubResource("StyleBoxFlat_xexs7")
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 16
+text = "Quitter"
+
+[node name="ControlsPanel" type="Control" parent="OverlayLayer" unique_id=193488179]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Veil" type="ColorRect" parent="OverlayLayer/ControlsPanel" unique_id=2050792755]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.026, 0.044, 0.92)
+
+[node name="Card" type="Panel" parent="OverlayLayer/ControlsPanel" unique_id=1820384768]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 86.0
+offset_right = 1160.0
+offset_bottom = 634.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_krivr")
+
+[node name="Title" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=575145523]
+layout_mode = 0
+offset_top = 26.0
+offset_right = 1040.0
+offset_bottom = 60.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "COMMANDES  ·  4 VERBES  (0 ms DE LATENCE)"
+horizontal_alignment = 1
+
+[node name="@ColorRect@26" type="ColorRect" parent="OverlayLayer/ControlsPanel/Card" unique_id=273290040]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 72.0
+offset_right = 980.0
+offset_bottom = 73.0
+color = Color(0.9, 0.78, 0.48, 0.35)
+
+[node name="@Label@27" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=1777671844]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 96.0
+offset_right = 348.0
+offset_bottom = 122.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "PC · CLAVIER + SOURIS"
+
+[node name="@Label@28" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=2000923508]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 134.0
+offset_right = 352.0
+offset_bottom = 454.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 0.92)
+text = "Déplacer / Viser    :  ZQSD / WASD
+Saut / Wall-Jump   :  Espace
+Dash (i-frames)     :  Shift
+
+Attaque & Pogo     :  Clic Gauche
+Parade / Absorb 3A :  Clic Droit
+Impulsion 3C        :  E  /  Pouce Souris
+Construction = 3B  :  F  /  A
+
+Carnet & Carte      :  Tab  /  M
+Pause               :  Échap"
+
+[node name="@Label@29" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=392987900]
+layout_mode = 0
+offset_left = 372.0
+offset_top = 96.0
+offset_right = 672.0
+offset_bottom = 122.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "PC · 100 % CLAVIER"
+
+[node name="@Label@30" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=1821581126]
+layout_mode = 0
+offset_left = 372.0
+offset_top = 134.0
+offset_right = 676.0
+offset_bottom = 454.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 0.92)
+text = "Déplacer / Viser    :  Flèches / ZQSD
+Saut / Wall-Jump   :  Espace
+Dash (i-frames)     :  L  /  Shift
+
+Attaque & Pogo     :  J  /  X
+Parade / Absorb 3A :  K  /  C
+Impulsion 3C        :  U  /  V  /  E
+Construction = 3B  :  I  /  F
+
+Carnet & Carte      :  Tab  /  M
+Pause               :  Échap"
+
+[node name="@Label@31" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=914157326]
+layout_mode = 0
+offset_left = 696.0
+offset_top = 96.0
+offset_right = 996.0
+offset_bottom = 122.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "MANETTE"
+
+[node name="@Label@32" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=593201313]
+layout_mode = 0
+offset_left = 696.0
+offset_top = 134.0
+offset_right = 1000.0
+offset_bottom = 454.0
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 0.92)
+text = "Déplacer / Viser    :  Stick G / Croix
+Saut / Wall-Jump   :  A / Croix
+Dash (i-frames)     :  B / RB
+
+Attaque & Pogo     :  X / Carré
+Parade / Absorb 3A :  LB / L1
+Impulsion 3C        :  Y / Triangle
+Construction = 3B  :  RT / R2
+
+Carnet & Carte      :  Select / View
+Pause               :  Start / Menu"
+
+[node name="BtnCloseControls" type="Button" parent="OverlayLayer/ControlsPanel/Card" unique_id=632436169]
+layout_mode = 0
+offset_left = 410.0
+offset_top = 476.0
+offset_right = 630.0
+offset_bottom = 520.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_7rmw5")
+theme_override_styles/hover = SubResource("StyleBoxFlat_7rmw5")
+theme_override_styles/focus = SubResource("StyleBoxFlat_7rmw5")
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("9_xek3n")
+theme_override_font_sizes/font_size = 15
+text = "[  Fermer  ·  Échap  ]"
+
+[node name="TransitionLayer" type="CanvasLayer" parent="." unique_id=1175518670]
+layer = 40
+
+[node name="FadeRect" type="ColorRect" parent="TransitionLayer" unique_id=1350226842]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.027, 0.035, 0.059, 0)

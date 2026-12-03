@@ -1,0 +1,115 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://world/continuum_room.gd" id="1_equlx"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_far.png" id="2_5vl1u"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_mid.png" id="3_w8ca1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_spark_gold.png" id="4_ws14t"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tileset/tileset_obsidian_chalk.png" id="5_f0q2s"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/SanctuaryZero.tscn" id="6_kar6m"]
+[ext_resource type="Script" path="res://entities/mechanisms/sanctuary_zero.gd" id="7_yu38e"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_wiamg"]
+emission_shape = 3
+emission_box_extents = Vector3(614.4, 308, 0)
+direction = Vector3(0, -1, 0)
+spread = 22.0
+initial_velocity_min = 8.0
+initial_velocity_max = 24.0
+gravity = Vector3(0, -4, 0)
+scale_min = 0.06
+scale_max = 0.14
+color = Color(0.92, 0.8, 0.52, 0.42)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2wghv"]
+texture = ExtResource("5_f0q2s")
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:0/0 = 0
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:1/0 = 0
+1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+2:2/0 = 0
+2:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+0:3/0 = 0
+1:3/0 = 0
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:3/0 = 0
+3:3/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_t7apy"]
+tile_size = Vector2i(128, 128)
+physics_layer_0/collision_layer = 1
+physics_layer_0/collision_mask = 0
+sources/0 = SubResource("TileSetAtlasSource_2wghv")
+
+[node name="Alg04_Antichambre" type="Node2D" unique_id=2024467429]
+script = ExtResource("1_equlx")
+room_id = "Alg04_Antichambre"
+room_title = "ANTICHAMBRE DU PIVOT"
+room_size = Vector2(1280, 720)
+domain_id = 1
+edge_west_room = "Alg05_BossArena"
+edge_east_room = "Alg03_ChambreSignes"
+has_west_wall = false
+has_east_wall = false
+
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1348815734]
+z_index = -6
+scroll_scale = Vector2(0.14, 0.08)
+
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=450553458]
+modulate = Color(1.04, 0.98, 0.88, 0.44)
+position = Vector2(-260, -110)
+texture = ExtResource("2_5vl1u")
+centered = false
+
+[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=957824851]
+z_index = -4
+scroll_scale = Vector2(0.28, 0.14)
+
+[node name="AlgebraMid" type="Sprite2D" parent="ParallaxMid" unique_id=552256933]
+modulate = Color(1.1, 1.08, 1.06, 0.9)
+position = Vector2(-200, -110)
+texture = ExtResource("3_w8ca1")
+centered = false
+
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=1968068624]
+z_index = -1
+position = Vector2(640, 350)
+amount = 24
+texture = ExtResource("4_ws14t")
+lifetime = 6.5
+preprocess = 3.5
+process_material = SubResource("ParticleProcessMaterial_wiamg")
+
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=2017175312]
+z_index = 2
+scale = Vector2(0.5, 0.5)
+tile_map_data = PackedByteArray("AAAAAAkAAAAAAAAAAAAAAAoAAAABAAEAAAAAAAsAAAABAAEAAAABAAkAAAAAAAAAAAABAAoAAAABAAEAAAABAAsAAAABAAEAAAACAAkAAAABAAAAAAACAAoAAAABAAEAAAACAAsAAAABAAEAAAADAAkAAAAAAAAAAAADAAoAAAABAAEAAAADAAsAAAABAAEAAAAEAAkAAAACAAAAAAAEAAoAAAABAAEAAAAEAAsAAAABAAEAAAAFAAkAAAAAAAAAAAAFAAoAAAABAAEAAAAFAAsAAAABAAEAAAAGAAkAAAABAAAAAAAGAAoAAAABAAEAAAAGAAsAAAABAAEAAAAHAAkAAAAAAAAAAAAHAAoAAAABAAEAAAAHAAsAAAABAAEAAAAIAAkAAAAAAAAAAAAIAAoAAAABAAEAAAAIAAsAAAABAAEAAAAJAAkAAAADAAAAAAAJAAoAAAABAAEAAAAJAAsAAAABAAEAAAAKAAkAAAAAAAAAAAAKAAoAAAABAAEAAAAKAAsAAAABAAEAAAALAAkAAAABAAAAAAALAAoAAAABAAEAAAALAAsAAAABAAEAAAAMAAkAAAAAAAAAAAAMAAoAAAABAAEAAAAMAAsAAAABAAEAAAANAAkAAAACAAAAAAANAAoAAAABAAEAAAANAAsAAAABAAEAAAAOAAkAAAAAAAAAAAAOAAoAAAABAAEAAAAOAAsAAAABAAEAAAAPAAkAAAAAAAAAAAAPAAoAAAABAAEAAAAPAAsAAAABAAEAAAAQAAkAAAAAAAAAAAAQAAoAAAABAAEAAAAQAAsAAAABAAEAAAARAAkAAAABAAAAAAARAAoAAAABAAEAAAARAAsAAAABAAEAAAASAAkAAAAAAAAAAAASAAoAAAABAAEAAAASAAsAAAABAAEAAAATAAkAAAACAAAAAAATAAoAAAABAAEAAAATAAsAAAABAAEAAAAUAAkAAAAAAAAAAAAUAAoAAAABAAEAAAAUAAsAAAABAAEAAAAAAAAAAAACAAEAAAAAAAEAAAACAAEAAAAAAAIAAAACAAEAAAAAAAMAAAACAAEAAAATAAAAAAAAAAEAAAATAAEAAAAAAAEAAAATAAIAAAAAAAEAAAATAAMAAAAAAAEAAAA=")
+tile_set = SubResource("TileSet_t7apy")
+
+[node name="SanctuaryZero" type="Area2D" parent="." unique_id=1770819880 instance=ExtResource("6_kar6m")]
+z_index = 6
+position = Vector2(640, 526)
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("7_yu38e")
+
+[node name="Entities" type="Node2D" parent="." unique_id=1859052283]

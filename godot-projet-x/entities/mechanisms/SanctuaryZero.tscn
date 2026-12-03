@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/mechanisms/sanctuary_zero.gd" id="1_i1inj"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="2_6hvmf"]
+[ext_resource type="Texture2D" path="res://assets/sprites/epures/epure_parry_guard.png" id="3_76wx6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_sanctuary_zero.png" id="4_sm36a"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_72acb"]
+radius = 74.0
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_omn5g"]
+blend_mode = 1
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_362nd"]
+blend_mode = 1
+
+[node name="SanctuaryZero" type="Area2D" unique_id=1770819880]
+z_index = 6
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("1_i1inj")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2147154708]
+shape = SubResource("CircleShape2D_72acb")
+
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=929440021]
+modulate = Color(0.9, 0.78, 0.5, 0.36)
+material = SubResource("CanvasItemMaterial_omn5g")
+position = Vector2(0, -18)
+scale = Vector2(1.05, 1.05)
+texture = ExtResource("2_6hvmf")
+
+[node name="AuraRing" type="Sprite2D" parent="." unique_id=1679518379]
+modulate = Color(0.9, 0.78, 0.5, 0.32)
+material = SubResource("CanvasItemMaterial_362nd")
+position = Vector2(0, -24)
+scale = Vector2(0.46, 0.46)
+texture = ExtResource("3_76wx6")
+
+[node name="AltarSprite" type="Sprite2D" parent="." unique_id=2030580109]
+position = Vector2(0, -16)
+scale = Vector2(0.32, 0.32)
+texture = ExtResource("4_sm36a")

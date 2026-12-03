@@ -23,7 +23,8 @@ func launch(prop: PropertySystem.PropertyType, dir: Vector2, arena_juice: ArenaJ
 
 	var spr: Sprite2D = $GlyphSprite
 	spr.texture = TEX_MINUS_GOLD if prop == PropertySystem.PropertyType.NEGATE else TEX_EQUALS
-	spr.modulate = Color(1.32, 1.18, 0.78, 1.0) if prop == PropertySystem.PropertyType.NEGATE else Color(1.22, 1.28, 1.40, 1.0)
+	# Calibré sous le seuil HDR 1.15 : or champagne velouté (zéro jaune citron fluo !)
+	spr.modulate = Color(1.06, 0.94, 0.68, 1.0) if prop == PropertySystem.PropertyType.NEGATE else Color(1.06, 1.10, 1.16, 1.0)
 	rotation = direction.angle()
 	scale = Vector2(0.65, 0.65)
 	var tw := create_tween()

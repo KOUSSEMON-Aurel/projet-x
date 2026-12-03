@@ -79,7 +79,7 @@ func _build_impulse_wave_scene() -> void:
 	var root := Area2D.new()
 	root.name = "ImpulseWave"
 	root.collision_layer = 8
-	root.collision_mask = 1 | 4
+	root.collision_mask = 1 | 4 | 8 | 16
 	root.z_index = 18
 	root.set_script(load("res://entities/vfx/impulse_wave.gd"))
 

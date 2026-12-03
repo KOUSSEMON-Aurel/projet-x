@@ -28,6 +28,11 @@ func absorb_property(prop: PropertyType, bonus_resonance: float = 22.0) -> void:
 	add_resonance(bonus_resonance)
 
 
+func set_held_property(prop: PropertyType) -> void:
+	held_property = prop
+	property_changed.emit(held_property)
+
+
 func has_property() -> bool:
 	return held_property != PropertyType.NONE
 

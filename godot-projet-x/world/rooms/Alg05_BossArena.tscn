@@ -1,0 +1,155 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://world/continuum_room.gd" id="1_rtaxp"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_far.png" id="2_mea1x"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_mid.png" id="3_smy4n"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_spark_gold.png" id="4_au2bu"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tileset/tileset_obsidian_chalk.png" id="5_kad7g"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/ArenaLockBarrier.tscn" id="6_12y7l"]
+[ext_resource type="Script" path="res://entities/mechanisms/arena_lock_barrier.gd" id="7_bhkis"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ac5kf"]
+emission_shape = 3
+emission_box_extents = Vector3(768, 325.6, 0)
+direction = Vector3(0, -1, 0)
+spread = 22.0
+initial_velocity_min = 8.0
+initial_velocity_max = 24.0
+gravity = Vector3(0, -4, 0)
+scale_min = 0.06
+scale_max = 0.14
+color = Color(0.9, 0.78, 0.5, 0.3)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2wghv"]
+texture = ExtResource("5_kad7g")
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:0/0 = 0
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:1/0 = 0
+1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+2:2/0 = 0
+2:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+0:3/0 = 0
+1:3/0 = 0
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:3/0 = 0
+3:3/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_t7apy"]
+tile_size = Vector2i(128, 128)
+physics_layer_0/collision_layer = 1
+physics_layer_0/collision_mask = 0
+sources/0 = SubResource("TileSetAtlasSource_2wghv")
+
+[sub_resource type="Curve2D" id="Curve2D_3gxa2"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 512, 640, 0, 0, 0, 0, 530, 630.7969, 0, 0, 0, 0, 548, 622.1875, 0, 0, 0, 0, 566, 614.1719, 0, 0, 0, 0, 584, 606.75, 0, 0, 0, 0, 602, 599.9219, 0, 0, 0, 0, 620, 593.6875, 0, 0, 0, 0, 638, 588.0469, 0, 0, 0, 0, 656, 583, 0, 0, 0, 0, 674, 578.5469, 0, 0, 0, 0, 692, 574.6875, 0, 0, 0, 0, 710, 571.4219, 0, 0, 0, 0, 728, 568.75, 0, 0, 0, 0, 746, 566.6719, 0, 0, 0, 0, 764, 565.1875, 0, 0, 0, 0, 782, 564.2969, 0, 0, 0, 0, 800, 564, 0, 0, 0, 0, 818, 564.2969, 0, 0, 0, 0, 836, 565.1875, 0, 0, 0, 0, 854, 566.6719, 0, 0, 0, 0, 872, 568.75, 0, 0, 0, 0, 890, 571.4219, 0, 0, 0, 0, 908, 574.6875, 0, 0, 0, 0, 926, 578.5469, 0, 0, 0, 0, 944, 583, 0, 0, 0, 0, 962, 588.0469, 0, 0, 0, 0, 980, 593.6875, 0, 0, 0, 0, 998, 599.9219, 0, 0, 0, 0, 1016, 606.75, 0, 0, 0, 0, 1034, 614.1719, 0, 0, 0, 0, 1052, 622.1875, 0, 0, 0, 0, 1070, 630.7969, 0, 0, 0, 0, 1088, 640)
+}
+point_count = 33
+
+[sub_resource type="Curve" id="Curve_rlvyn"]
+_data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.55), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[node name="Alg05_BossArena" type="Node2D" unique_id=926753299]
+script = ExtResource("1_rtaxp")
+room_id = "Alg05_BossArena"
+room_title = "ARÈNE SOUVERAINE"
+room_size = Vector2(1600, 760)
+domain_id = 1
+edge_east_room = "Alg04_Antichambre"
+auto_combat_focus = true
+has_east_wall = false
+is_boss_room = true
+
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=941644224]
+z_index = -6
+scroll_scale = Vector2(0.14, 0.08)
+
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=1363889093]
+modulate = Color(1.04, 0.98, 0.88, 0.44)
+position = Vector2(-80, -70)
+texture = ExtResource("2_mea1x")
+centered = false
+
+[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=39591929]
+z_index = -4
+scroll_scale = Vector2(0.28, 0.14)
+
+[node name="AlgebraMid" type="Sprite2D" parent="ParallaxMid" unique_id=108048795]
+modulate = Color(1.1, 1.08, 1.06, 0.9)
+position = Vector2(-60, -70)
+texture = ExtResource("3_smy4n")
+centered = false
+
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=275867551]
+z_index = -1
+position = Vector2(800, 370)
+amount = 28
+texture = ExtResource("4_au2bu")
+lifetime = 6.5
+preprocess = 3.5
+process_material = SubResource("ParticleProcessMaterial_ac5kf")
+
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=902595178]
+z_index = 2
+scale = Vector2(0.5, 0.5)
+tile_map_data = PackedByteArray("AAAAAAoAAAACAAEAAAAAAAsAAAACAAEAAAAAAAwAAAABAAEAAAABAAoAAAAAAAAAAAABAAsAAAABAAEAAAABAAwAAAABAAEAAAACAAoAAAABAAAAAAACAAsAAAABAAEAAAACAAwAAAABAAEAAAADAAoAAAAAAAAAAAADAAsAAAABAAEAAAADAAwAAAABAAEAAAAEAAoAAAACAAAAAAAEAAsAAAABAAEAAAAEAAwAAAABAAEAAAAFAAoAAAAAAAAAAAAFAAsAAAABAAEAAAAFAAwAAAABAAEAAAAGAAoAAAABAAAAAAAGAAsAAAABAAEAAAAGAAwAAAABAAEAAAAHAAoAAAAAAAAAAAAHAAsAAAABAAEAAAAHAAwAAAABAAEAAAAIAAoAAAAAAAAAAAAIAAsAAAABAAEAAAAIAAwAAAABAAEAAAAJAAoAAAADAAAAAAAJAAsAAAABAAEAAAAJAAwAAAABAAEAAAAKAAoAAAAAAAAAAAAKAAsAAAABAAEAAAAKAAwAAAABAAEAAAALAAoAAAABAAAAAAALAAsAAAABAAEAAAALAAwAAAABAAEAAAAMAAoAAAAAAAAAAAAMAAsAAAABAAEAAAAMAAwAAAABAAEAAAANAAoAAAACAAAAAAANAAsAAAABAAEAAAANAAwAAAABAAEAAAAOAAoAAAAAAAAAAAAOAAsAAAABAAEAAAAOAAwAAAABAAEAAAAPAAoAAAAAAAAAAAAPAAsAAAABAAEAAAAPAAwAAAABAAEAAAAQAAoAAAAAAAAAAAAQAAsAAAABAAEAAAAQAAwAAAABAAEAAAARAAoAAAABAAAAAAARAAsAAAABAAEAAAARAAwAAAABAAEAAAASAAoAAAAAAAAAAAASAAsAAAABAAEAAAASAAwAAAABAAEAAAATAAoAAAACAAAAAAATAAsAAAABAAEAAAATAAwAAAABAAEAAAAUAAoAAAAAAAAAAAAUAAsAAAABAAEAAAAUAAwAAAABAAEAAAAVAAoAAAABAAAAAAAVAAsAAAABAAEAAAAVAAwAAAABAAEAAAAWAAoAAAAAAAAAAAAWAAsAAAABAAEAAAAWAAwAAAABAAEAAAAXAAoAAAAAAAAAAAAXAAsAAAABAAEAAAAXAAwAAAABAAEAAAAYAAoAAAADAAAAAAAYAAsAAAABAAEAAAAYAAwAAAABAAEAAAAZAAoAAAAAAAAAAAAZAAsAAAABAAEAAAAZAAwAAAABAAEAAAAAAAAAAAACAAEAAAAAAAEAAAACAAEAAAAAAAIAAAACAAEAAAAAAAMAAAADAAEAAAAAAAQAAAADAAEAAAAAAAUAAAADAAEAAAAAAAYAAAADAAEAAAAAAAcAAAADAAEAAAAAAAgAAAADAAEAAAAAAAkAAAADAAEAAAAYAAAAAAAAAAEAAAAYAAEAAAAAAAEAAAAYAAIAAAAAAAEAAAAYAAMAAAABAAMAAAAYAAQAAAAAAAEAAAAYAAUAAAAAAAEAAAAEAAgAAAAAAAMAAAAEAAkAAAAAAAMAAAAUAAgAAAAAAAMAAAAUAAkAAAAAAAMAAAADAAcAAAAAAAIAAAAEAAcAAAABAAIAAAAFAAcAAAADAAIAAAAGAAcAAAACAAIAAAASAAcAAAAAAAIAAAATAAcAAAADAAIAAAAUAAcAAAABAAIAAAAVAAcAAAACAAIAAAABAAQAAAAAAAIAAAACAAQAAAACAAIAAAAWAAQAAAAAAAIAAAAXAAQAAAACAAIAAAA=")
+tile_set = SubResource("TileSet_t7apy")
+
+[node name="BossArenaParabola" type="Node2D" parent="." unique_id=1017947508]
+z_index = 4
+
+[node name="CurvePath" type="Path2D" parent="BossArenaParabola" unique_id=1507909347]
+curve = SubResource("Curve2D_3gxa2")
+
+[node name="CurveBody" type="StaticBody2D" parent="BossArenaParabola" unique_id=646921484]
+collision_mask = 0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="BossArenaParabola/CurveBody" unique_id=1612382093]
+polygon = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640, 1088, 652, 512, 652)
+
+[node name="CurveFill" type="Polygon2D" parent="BossArenaParabola" unique_id=389180125]
+color = Color(0.032, 0.042, 0.072, 0.94)
+polygon = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640, 1088, 652, 512, 652)
+
+[node name="CurveGoldUnder" type="Line2D" parent="BossArenaParabola" unique_id=324332409]
+position = Vector2(0, 3)
+points = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640)
+width = 6.2
+default_color = Color(0.86, 0.74, 0.49, 0.34)
+joint_mode = 2
+
+[node name="CurveChalkLine" type="Line2D" parent="BossArenaParabola" unique_id=1544138068]
+points = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640)
+width = 4.0
+width_curve = SubResource("Curve_rlvyn")
+default_color = Color(1.1, 1.14, 1.2, 1)
+joint_mode = 2
+antialiased = true
+
+[node name="EastLockBarrier" type="StaticBody2D" parent="." unique_id=1654109637 instance=ExtResource("6_12y7l")]
+z_index = 10
+position = Vector2(1518, 512)
+collision_mask = 0
+script = ExtResource("7_bhkis")
+
+[node name="Entities" type="Node2D" parent="." unique_id=478041699]

@@ -6,6 +6,8 @@ extends CharacterBody2D
 
 signal hp_changed(current: int, maximum: int)
 signal hero_died()
+signal property_absorbed(prop: PropertySystem.PropertyType)
+signal equality_constructed()
 
 const IMPULSE_WAVE_SCENE: PackedScene = preload("res://entities/vfx/ImpulseWave.tscn")
 const CONSTRUCT_EQ_SCENE: PackedScene = preload("res://entities/vfx/ConstructionEquality.tscn")
@@ -66,7 +68,9 @@ var _parry_succeeded: bool = false
 var _impulse_cd_timer: float = 0.0
 var _epure_timer: float = 0.0
 var _tether_timer: float = 0.0
+var _tether_duration: float = 0.36
 var _tether_from_world: Vector2 = Vector2.ZERO
+var first_absorption_slow: bool = true
 
 # Cape fluide physique (Line2D 12 points : retombe souplement au repos, s'étire en ruban en course/dash)
 var _cape_world_pts: PackedVector2Array = PackedVector2Array()
@@ -128,6 +132,48 @@ func reset_hero(spawn_pos: Vector2) -> void:
 	hp_changed.emit(hp, max_hp)
 
 
+func place_in_room(spawn_pos: Vector2, face_dir: int = 0) -> void:
+	global_position = spawn_pos
+	velocity = Vector2.ZERO
+	_dash_timer = 0.0
+	_attack_timer = 0.0
+	_parry_timer = 0.0
+	_hurt_timer = 0.0
+	_epure_timer = 0.0
+	_tether_timer = 0.0
+	if slash_sprite:
+		slash_sprite.visible = false
+	if attack_area:
+		attack_area.monitoring = false
+	if parry_sprite:
+		parry_sprite.visible = false
+	if epure_sprite:
+		epure_sprite.visible = false
+	if tether_line:
+		tether_line.visible = false
+	if face_dir != 0:
+		facing = 1 if face_dir > 0 else -1
+		if rig_root:
+			rig_root.scale.x = float(facing)
+	_init_cape()
+
+
+func heal_full() -> void:
+	hp = max_hp
+	hp_changed.emit(hp, max_hp)
+
+
+func set_camera_limits(room_size: Vector2, margin_left: int = 0, margin_right: int = 0) -> void:
+	var cam: Camera2D = get_node_or_null("Camera2D") as Camera2D
+	if cam == null:
+		return
+	cam.limit_left = margin_left
+	cam.limit_top = 0
+	cam.limit_right = int(room_size.x) - margin_right
+	cam.limit_bottom = int(room_size.y)
+	cam.reset_smoothing()
+
+
 func _physics_process(delta: float) -> void:
 	_tick_timers(delta)
 	_handle_combat_inputs()
@@ -186,7 +232,7 @@ func _tick_timers(delta: float) -> void:
 		tether_line.clear_points()
 		tether_line.add_point(to_local(_tether_from_world))
 		tether_line.add_point(Vector2(0.0, -40.0))
-		tether_line.modulate.a = clampf(_tether_timer / 0.34, 0.0, 1.0)
+		tether_line.modulate.a = clampf(_tether_timer / maxf(0.1, _tether_duration), 0.0, 1.0)
 		if _tether_timer <= 0.0:
 			tether_line.visible = false
 
@@ -472,10 +518,14 @@ func _complete_parry_absorb(source_node: Node) -> void:
 
 	if source_node is Node2D:
 		_tether_from_world = (source_node as Node2D).global_position
-		_tether_timer = 0.36
+		# Jalon 1 (Section 3.3) : +0.2s sur le tout premier lien lumineux vers le noyau ◇ pour rendre le stockage évident sans texte
+		_tether_duration = 0.56 if first_absorption_slow else 0.36
+		_tether_timer = _tether_duration
+		first_absorption_slow = false
 	if source_node.has_method("on_parried"):
 		source_node.call("on_parried", self)
 
+	property_absorbed.emit(prop)
 	_trigger_epure_2c_if_charged()
 	if juice:
 		juice.trigger_hitstop(0.085, head_sprite)
@@ -520,6 +570,7 @@ func _trigger_construction() -> void:
 	eq.global_position = global_position + Vector2(float(facing) * 92.0, -18.0)
 	_epure_timer = 0.30
 	epure_sprite.visible = true
+	equality_constructed.emit()
 	if juice:
 		juice.add_camera_shake(0.35, Vector2.DOWN)
 		juice.trigger_shockwave(eq.global_position, 0.34, 0.04, 0.28, DomainRegistry.COLOR_CHALK)

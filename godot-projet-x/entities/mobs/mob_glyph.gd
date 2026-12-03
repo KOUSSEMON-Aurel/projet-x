@@ -57,8 +57,17 @@ func _physics_process(delta: float) -> void:
 	_contact_cd = maxf(0.0, _contact_cd - delta)
 	_state_timer = maxf(0.0, _state_timer - delta)
 
-	if not is_on_floor():
-		velocity.y = minf(velocity.y + 1380.0 * delta, 940.0)
+	if sign_value > 0:
+		if not is_on_floor():
+			velocity.y = minf(velocity.y + 1380.0 * delta, 940.0)
+	else:
+		# Le Faucheur-Inverseur (−) lévite fluidement au-dessus du sol (unité à distance agile)
+		if state == State.LAUNCHED or state == State.STUNNED:
+			velocity.y = minf(velocity.y + 980.0 * delta, 720.0)
+		else:
+			var hover_target_y: float = (hero.global_position.y - 96.0) if is_instance_valid(hero) else 510.0
+			hover_target_y = clampf(hover_target_y, 290.0, 545.0)
+			velocity.y = lerpf(velocity.y, clampf((hover_target_y - global_position.y) * 4.2, -220.0, 220.0), delta * 6.0)
 
 	match state:
 		State.IDLE, State.CHASE:
@@ -145,7 +154,7 @@ func _process_chase(delta: float) -> void:
 			desired_vx = dir_x * (move_speed * 0.90) # Se rapproche à portée tactique
 		velocity.x = move_toward(velocity.x, desired_vx, 1000.0 * delta)
 		body_pivot.rotation = lerpf(body_pivot.rotation, dir_x * 0.16, delta * 8.0)
-		if dist >= 190.0 and dist <= 580.0 and _state_timer <= 0.0 and is_on_floor():
+		if dist >= 190.0 and dist <= 580.0 and _state_timer <= 0.0:
 			_begin_telegraph(dir_x)
 
 

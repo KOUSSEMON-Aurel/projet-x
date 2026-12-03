@@ -1,0 +1,158 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://world/continuum_room.gd" id="1_c64we"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_far.png" id="2_nnc7p"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_mid.png" id="3_aapbx"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_spark_gold.png" id="4_8caa0"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tileset/tileset_obsidian_chalk.png" id="5_uf4tg"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/EqualityBalancePair.tscn" id="6_6221j"]
+[ext_resource type="Script" path="res://entities/mechanisms/equality_balance_pair.gd" id="7_2p327"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_xdskp"]
+emission_shape = 3
+emission_box_extents = Vector3(768, 325.6, 0)
+direction = Vector3(0, -1, 0)
+spread = 22.0
+initial_velocity_min = 8.0
+initial_velocity_max = 24.0
+gravity = Vector3(0, -4, 0)
+scale_min = 0.06
+scale_max = 0.14
+color = Color(0.9, 0.78, 0.5, 0.34)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2wghv"]
+texture = ExtResource("5_uf4tg")
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:0/0 = 0
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:1/0 = 0
+1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+2:2/0 = 0
+2:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+0:3/0 = 0
+1:3/0 = 0
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:3/0 = 0
+3:3/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_t7apy"]
+tile_size = Vector2i(128, 128)
+physics_layer_0/collision_layer = 1
+physics_layer_0/collision_mask = 0
+sources/0 = SubResource("TileSetAtlasSource_2wghv")
+
+[sub_resource type="Curve2D" id="Curve2D_prqhr"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 420, 640, 0, 0, 0, 0, 443.75, 632.0078, 0, 0, 0, 0, 467.5, 624.53125, 0, 0, 0, 0, 491.25, 617.5703, 0, 0, 0, 0, 515, 611.125, 0, 0, 0, 0, 538.75, 605.1953, 0, 0, 0, 0, 562.5, 599.78125, 0, 0, 0, 0, 586.25, 594.8828, 0, 0, 0, 0, 610, 590.5, 0, 0, 0, 0, 633.75, 586.6328, 0, 0, 0, 0, 657.5, 583.28125, 0, 0, 0, 0, 681.25, 580.4453, 0, 0, 0, 0, 705, 578.125, 0, 0, 0, 0, 728.75, 576.3203, 0, 0, 0, 0, 752.5, 575.03125, 0, 0, 0, 0, 776.25, 574.2578, 0, 0, 0, 0, 800, 574, 0, 0, 0, 0, 823.75, 574.2578, 0, 0, 0, 0, 847.5, 575.03125, 0, 0, 0, 0, 871.25, 576.3203, 0, 0, 0, 0, 895, 578.125, 0, 0, 0, 0, 918.75, 580.4453, 0, 0, 0, 0, 942.5, 583.28125, 0, 0, 0, 0, 966.25, 586.6328, 0, 0, 0, 0, 990, 590.5, 0, 0, 0, 0, 1013.75, 594.8828, 0, 0, 0, 0, 1037.5, 599.78125, 0, 0, 0, 0, 1061.25, 605.1953, 0, 0, 0, 0, 1085, 611.125, 0, 0, 0, 0, 1108.75, 617.5703, 0, 0, 0, 0, 1132.5, 624.53125, 0, 0, 0, 0, 1156.25, 632.0078, 0, 0, 0, 0, 1180, 640)
+}
+point_count = 33
+
+[sub_resource type="Curve" id="Curve_nmond"]
+_data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.55), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[node name="Alg01_Seuil" type="Node2D" unique_id=885429583]
+script = ExtResource("1_c64we")
+room_id = "Alg01_Seuil"
+room_title = "SEUIL D'ALGÈBRE"
+room_size = Vector2(1600, 760)
+domain_id = 1
+edge_west_room = "Alg02_Couloir"
+edge_east_room = "OriginCore"
+has_west_wall = false
+has_east_wall = false
+
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1071632730]
+z_index = -6
+scroll_scale = Vector2(0.14, 0.08)
+
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=963577464]
+modulate = Color(1.04, 0.98, 0.88, 0.44)
+position = Vector2(-80, -70)
+texture = ExtResource("2_nnc7p")
+centered = false
+
+[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=1820194801]
+z_index = -4
+scroll_scale = Vector2(0.28, 0.14)
+
+[node name="AlgebraMid" type="Sprite2D" parent="ParallaxMid" unique_id=1441172085]
+modulate = Color(1.1, 1.08, 1.06, 0.9)
+position = Vector2(-60, -70)
+texture = ExtResource("3_aapbx")
+centered = false
+
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=561363045]
+z_index = -1
+position = Vector2(800, 370)
+amount = 26
+texture = ExtResource("4_8caa0")
+lifetime = 6.5
+preprocess = 3.5
+process_material = SubResource("ParticleProcessMaterial_xdskp")
+
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=270833309]
+z_index = 2
+scale = Vector2(0.5, 0.5)
+tile_map_data = PackedByteArray("AAAAAAoAAAAAAAAAAAAAAAsAAAABAAEAAAAAAAwAAAABAAEAAAABAAoAAAAAAAAAAAABAAsAAAABAAEAAAABAAwAAAABAAEAAAACAAoAAAABAAAAAAACAAsAAAABAAEAAAACAAwAAAABAAEAAAADAAoAAAAAAAAAAAADAAsAAAABAAEAAAADAAwAAAABAAEAAAAEAAoAAAACAAAAAAAEAAsAAAABAAEAAAAEAAwAAAABAAEAAAAFAAoAAAAAAAAAAAAFAAsAAAABAAEAAAAFAAwAAAABAAEAAAAGAAoAAAABAAAAAAAGAAsAAAABAAEAAAAGAAwAAAABAAEAAAAHAAoAAAAAAAAAAAAHAAsAAAABAAEAAAAHAAwAAAABAAEAAAAIAAoAAAAAAAAAAAAIAAsAAAABAAEAAAAIAAwAAAABAAEAAAAJAAoAAAADAAAAAAAJAAsAAAABAAEAAAAJAAwAAAABAAEAAAAKAAoAAAAAAAAAAAAKAAsAAAABAAEAAAAKAAwAAAABAAEAAAALAAoAAAABAAAAAAALAAsAAAABAAEAAAALAAwAAAABAAEAAAAMAAoAAAAAAAAAAAAMAAsAAAABAAEAAAAMAAwAAAABAAEAAAANAAoAAAACAAAAAAANAAsAAAABAAEAAAANAAwAAAABAAEAAAAOAAoAAAAAAAAAAAAOAAsAAAABAAEAAAAOAAwAAAABAAEAAAAPAAoAAAAAAAAAAAAPAAsAAAABAAEAAAAPAAwAAAABAAEAAAAQAAoAAAAAAAAAAAAQAAsAAAABAAEAAAAQAAwAAAABAAEAAAARAAoAAAABAAAAAAARAAsAAAABAAEAAAARAAwAAAABAAEAAAASAAoAAAAAAAAAAAASAAsAAAABAAEAAAASAAwAAAABAAEAAAATAAoAAAACAAAAAAATAAsAAAABAAEAAAATAAwAAAABAAEAAAAUAAoAAAAAAAAAAAAUAAsAAAABAAEAAAAUAAwAAAABAAEAAAAVAAoAAAABAAAAAAAVAAsAAAABAAEAAAAVAAwAAAABAAEAAAAWAAoAAAAAAAAAAAAWAAsAAAABAAEAAAAWAAwAAAABAAEAAAAXAAoAAAAAAAAAAAAXAAsAAAABAAEAAAAXAAwAAAABAAEAAAAYAAoAAAADAAAAAAAYAAsAAAABAAEAAAAYAAwAAAABAAEAAAAZAAoAAAAAAAAAAAAZAAsAAAABAAEAAAAZAAwAAAABAAEAAAAAAAAAAAACAAEAAAAAAAEAAAACAAEAAAAAAAIAAAACAAEAAAAAAAMAAAACAAEAAAAAAAQAAAACAAEAAAAYAAAAAAAAAAEAAAAYAAEAAAAAAAEAAAAYAAIAAAAAAAEAAAAYAAMAAAAAAAEAAAAYAAQAAAAAAAEAAAAMAAkAAAAAAAMAAAACAAUAAAAAAAIAAAADAAUAAAADAAIAAAAEAAUAAAABAAIAAAAFAAUAAAACAAIAAAATAAUAAAAAAAIAAAAUAAUAAAABAAIAAAAVAAUAAAADAAIAAAAWAAUAAAACAAIAAAA=")
+tile_set = SubResource("TileSet_t7apy")
+
+[node name="SurfableParabola5A" type="Node2D" parent="." unique_id=738021030]
+z_index = 4
+
+[node name="CurvePath" type="Path2D" parent="SurfableParabola5A" unique_id=1076007443]
+curve = SubResource("Curve2D_prqhr")
+
+[node name="CurveBody" type="StaticBody2D" parent="SurfableParabola5A" unique_id=2110631104]
+collision_mask = 0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableParabola5A/CurveBody" unique_id=594755414]
+polygon = PackedVector2Array(420, 640, 443.75, 632.0078, 467.5, 624.53125, 491.25, 617.5703, 515, 611.125, 538.75, 605.1953, 562.5, 599.78125, 586.25, 594.8828, 610, 590.5, 633.75, 586.6328, 657.5, 583.28125, 681.25, 580.4453, 705, 578.125, 728.75, 576.3203, 752.5, 575.03125, 776.25, 574.2578, 800, 574, 823.75, 574.2578, 847.5, 575.03125, 871.25, 576.3203, 895, 578.125, 918.75, 580.4453, 942.5, 583.28125, 966.25, 586.6328, 990, 590.5, 1013.75, 594.8828, 1037.5, 599.78125, 1061.25, 605.1953, 1085, 611.125, 1108.75, 617.5703, 1132.5, 624.53125, 1156.25, 632.0078, 1180, 640, 1180, 652, 420, 652)
+
+[node name="CurveFill" type="Polygon2D" parent="SurfableParabola5A" unique_id=107718944]
+color = Color(0.032, 0.042, 0.072, 0.94)
+polygon = PackedVector2Array(420, 640, 443.75, 632.0078, 467.5, 624.53125, 491.25, 617.5703, 515, 611.125, 538.75, 605.1953, 562.5, 599.78125, 586.25, 594.8828, 610, 590.5, 633.75, 586.6328, 657.5, 583.28125, 681.25, 580.4453, 705, 578.125, 728.75, 576.3203, 752.5, 575.03125, 776.25, 574.2578, 800, 574, 823.75, 574.2578, 847.5, 575.03125, 871.25, 576.3203, 895, 578.125, 918.75, 580.4453, 942.5, 583.28125, 966.25, 586.6328, 990, 590.5, 1013.75, 594.8828, 1037.5, 599.78125, 1061.25, 605.1953, 1085, 611.125, 1108.75, 617.5703, 1132.5, 624.53125, 1156.25, 632.0078, 1180, 640, 1180, 652, 420, 652)
+
+[node name="CurveGoldUnder" type="Line2D" parent="SurfableParabola5A" unique_id=1822169608]
+position = Vector2(0, 3)
+points = PackedVector2Array(420, 640, 443.75, 632.0078, 467.5, 624.53125, 491.25, 617.5703, 515, 611.125, 538.75, 605.1953, 562.5, 599.78125, 586.25, 594.8828, 610, 590.5, 633.75, 586.6328, 657.5, 583.28125, 681.25, 580.4453, 705, 578.125, 728.75, 576.3203, 752.5, 575.03125, 776.25, 574.2578, 800, 574, 823.75, 574.2578, 847.5, 575.03125, 871.25, 576.3203, 895, 578.125, 918.75, 580.4453, 942.5, 583.28125, 966.25, 586.6328, 990, 590.5, 1013.75, 594.8828, 1037.5, 599.78125, 1061.25, 605.1953, 1085, 611.125, 1108.75, 617.5703, 1132.5, 624.53125, 1156.25, 632.0078, 1180, 640)
+width = 6.2
+default_color = Color(0.86, 0.74, 0.49, 0.34)
+joint_mode = 2
+
+[node name="CurveChalkLine" type="Line2D" parent="SurfableParabola5A" unique_id=1306581866]
+points = PackedVector2Array(420, 640, 443.75, 632.0078, 467.5, 624.53125, 491.25, 617.5703, 515, 611.125, 538.75, 605.1953, 562.5, 599.78125, 586.25, 594.8828, 610, 590.5, 633.75, 586.6328, 657.5, 583.28125, 681.25, 580.4453, 705, 578.125, 728.75, 576.3203, 752.5, 575.03125, 776.25, 574.2578, 800, 574, 823.75, 574.2578, 847.5, 575.03125, 871.25, 576.3203, 895, 578.125, 918.75, 580.4453, 942.5, 583.28125, 966.25, 586.6328, 990, 590.5, 1013.75, 594.8828, 1037.5, 599.78125, 1061.25, 605.1953, 1085, 611.125, 1108.75, 617.5703, 1132.5, 624.53125, 1156.25, 632.0078, 1180, 640)
+width = 4.0
+width_curve = SubResource("Curve_nmond")
+default_color = Color(1.1, 1.14, 1.2, 1)
+joint_mode = 2
+antialiased = true
+
+[node name="EqualityBalance5A" type="Node2D" parent="." unique_id=408531945 instance=ExtResource("6_6221j")]
+z_index = 6
+position = Vector2(800, 520)
+script = ExtResource("7_2p327")
+lift_height = 118.0
+platform_a_base = Vector2(-248, 0)
+platform_b_base = Vector2(248, 0)
+fulcrum_base = Vector2(0, 32)
+
+[node name="Entities" type="Node2D" parent="." unique_id=508551523]

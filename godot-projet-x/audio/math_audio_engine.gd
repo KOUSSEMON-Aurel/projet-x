@@ -49,6 +49,15 @@ func _start_ambient_drone() -> void:
 	_drone_player.play()
 
 
+func set_domain(new_domain: DomainRegistry.DomainId) -> void:
+	if new_domain == _domain:
+		return
+	_domain = new_domain
+	_cache.clear()
+	if is_instance_valid(_drone_player):
+		_start_ambient_drone()
+
+
 func _play_stream(stream: AudioStreamWAV, volume_db: float = -6.0, pitch: float = 1.0) -> void:
 	if _voices.is_empty():
 		return
@@ -195,6 +204,30 @@ func play_victory_climax() -> void:
 		)
 		tw.tween_interval(1.2)
 		tw.tween_property(_drone_player, "volume_db", _drone_base_db, 1.6)
+
+
+func play_mechanism_shift() -> void:
+	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
+	var s := _get_cached("mech_shift", func() -> AudioStreamWAV:
+		return _synth_chord([scale_hz[0], scale_hz[4]], 0.30, 0.015)
+	)
+	_play_stream(s, -8.5, randf_range(0.98, 1.03))
+
+
+func play_sanctuary_heal() -> void:
+	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
+	var s := _get_cached("sanctuary_heal", func() -> AudioStreamWAV:
+		return _synth_chord([scale_hz[0], scale_hz[2], scale_hz[4], scale_hz[6]], 0.95, 0.03)
+	)
+	_play_stream(s, -5.0, 1.0)
+
+
+func play_secret_shard() -> void:
+	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
+	var s := _get_cached("secret_shard", func() -> AudioStreamWAV:
+		return _synth_chord([scale_hz[1], scale_hz[3], scale_hz[5], scale_hz[6]], 1.1, 0.02)
+	)
+	_play_stream(s, -4.5, 1.0)
 
 
 # --- Soft PCM builders (16-bit mono WAV, smooth envelopes, zero harsh clipping) ---
