@@ -58,6 +58,9 @@ var _sat_vel: Vector2 = Vector2.ZERO
 var _sat_dive_timer: float = 1.6
 var _hit_cd: float = 0.0
 var _sweep_waves: Array[Dictionary] = []
+var _entry_tween: Tween = null
+var _transpose_tween: Tween = null
+var _pending_phase2_transposition: bool = false
 
 @onready var eq_center: Node2D = $EqualsCore
 @onready var astrolabe: Sprite2D = $EqualsCore/AstrolabeRing
@@ -88,6 +91,23 @@ func _ready() -> void:
 	_wire_part(eq_bar_top, 0)
 	_wire_part(eq_bar_bot, 0)
 	_refresh_term_sign_sprites()
+
+
+func _exit_tree() -> void:
+	_kill_active_tweens()
+	for d in _sweep_waves:
+		if is_instance_valid(d["node"]):
+			(d["node"] as Node).queue_free()
+	_sweep_waves.clear()
+
+
+func _kill_active_tweens() -> void:
+	if _entry_tween and _entry_tween.is_valid():
+		_entry_tween.kill()
+	_entry_tween = null
+	if _transpose_tween and _transpose_tween.is_valid():
+		_transpose_tween.kill()
+	_transpose_tween = null
 
 
 func _wire_part(area: Area2D, side: int) -> void:
@@ -126,13 +146,14 @@ func _begin_entry_choreography() -> void:
 	sat_two.position = Vector2(800.0, -140.0)
 	sat_two.visible = true
 
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(eq_center, "position", arena_center, 0.72).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
-	tw.tween_property(term_left, "position", arena_center + Vector2(-268.0, 0.0), 0.82).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.tween_property(term_right, "position", arena_center + Vector2(268.0, 0.0), 0.82).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.tween_property(sat_two, "position", arena_center + Vector2(0.0, -162.0), 0.92).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.chain().tween_callback(func() -> void:
+	_kill_active_tweens()
+	_entry_tween = create_tween()
+	_entry_tween.set_parallel(true)
+	_entry_tween.tween_property(eq_center, "position", arena_center, 0.72).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+	_entry_tween.tween_property(term_left, "position", arena_center + Vector2(-268.0, 0.0), 0.82).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	_entry_tween.tween_property(term_right, "position", arena_center + Vector2(268.0, 0.0), 0.82).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	_entry_tween.tween_property(sat_two, "position", arena_center + Vector2(0.0, -162.0), 0.92).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	_entry_tween.chain().tween_callback(func() -> void:
 		if juice:
 			juice.add_camera_shake(0.62, Vector2.DOWN)
 			juice.trigger_shockwave(arena_center, 0.48, 0.048, 0.40, DomainRegistry.COLOR_GOLD)
@@ -519,9 +540,11 @@ func _start_phase2_transposition() -> void:
 
 	var p_left: Vector2 = arena_center + Vector2(-268.0, 0.0)
 	var p_right: Vector2 = arena_center + Vector2(268.0, 0.0)
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_method(func(u: float) -> void:
+	if _transpose_tween and _transpose_tween.is_valid():
+		_transpose_tween.kill()
+	_transpose_tween = create_tween()
+	_transpose_tween.set_parallel(true)
+	_transpose_tween.tween_method(func(u: float) -> void:
 		var arc_h: float = sin(u * PI) * 235.0
 		term_left.position = p_left.lerp(p_right, u) + Vector2(0.0, -arc_h)
 		term_right.position = p_right.lerp(p_left, u) + Vector2(0.0, arc_h * 0.65)
@@ -529,7 +552,7 @@ func _start_phase2_transposition() -> void:
 		term_right.rotation = -u * TAU * 0.5
 		_update_tension_arcs(0.55)
 	, 0.0, 1.0, 0.86).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
-	tw.chain().tween_callback(func() -> void:
+	_transpose_tween.chain().tween_callback(func() -> void:
 		left_sign = -left_sign
 		right_sign = -right_sign
 		_refresh_term_sign_sprites()
@@ -584,6 +607,10 @@ func _process_satellite_harass(delta: float) -> void:
 func _trigger_collapse() -> void:
 	if state == BossState.COLLAPSED or state == BossState.DEFEATED:
 		return
+	# Coupe immédiatement tout tween de transposition en cours (zéro lutte entre tween et effondrement !)
+	if _transpose_tween and _transpose_tween.is_valid():
+		_transpose_tween.kill()
+		_transpose_tween = null
 	state = BossState.COLLAPSED
 	_timer = 2.5
 	tilt = 0.0
@@ -619,8 +646,12 @@ func _process_collapsed(delta: float) -> void:
 	sat_two.position = sat_two.position.lerp(Vector2(arena_center.x, floor_y - 115.0), delta * 7.0)
 	_update_tension_arcs(0.0)
 	if _timer <= 0.0:
-		state = BossState.HOVER
-		_timer = 0.65
+		if _pending_phase2_transposition:
+			_pending_phase2_transposition = false
+			_start_phase2_transposition()
+		else:
+			state = BossState.HOVER
+			_timer = 0.65
 
 
 func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> void:
@@ -645,7 +676,11 @@ func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> 
 	if phase == 1 and hp <= max_hp / 2 and hp > 0:
 		phase = 2
 		boss_hp_changed.emit(hp, max_hp, phase)
-		_start_phase2_transposition()
+		# Si le coup vient aussi de déclencher un effondrement, on laisse d'abord la fenêtre de 2.5s se jouer !
+		if state == BossState.COLLAPSED:
+			_pending_phase2_transposition = true
+		else:
+			_start_phase2_transposition()
 
 	if hp <= 0:
 		_trigger_defeat()
@@ -712,6 +747,7 @@ func _refresh_term_sign_sprites() -> void:
 
 
 func _trigger_defeat() -> void:
+	_kill_active_tweens()
 	state = BossState.DEFEATED
 	telegraph_line.visible = false
 	telegraph_line_2.visible = false

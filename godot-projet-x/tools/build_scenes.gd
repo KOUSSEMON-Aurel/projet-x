@@ -12,23 +12,27 @@ const FONT_TEXT_PATH := "res://assets/fonts/STIXTwoText-Regular.ttf"
 
 
 func _init() -> void:
-	print("=== GODOT 4 SCENE BUILDER (SPRINT 1.5 — P0..P3) ===")
+	print("=== GODOT 4 SCENE BUILDER (SPRINT 1.5b — P0..P3 + ZERO LEAKS) ===")
 	_build_annihilation_scene()
 	_build_impulse_wave_scene()
+	_build_minus_orb_projectile_scene()
 	_build_construction_equality_scene()
 	_build_hero_scene()
 	_build_mob_plus_scene()
 	_build_mob_minus_scene()
 	_build_boss_scene()
 	_build_arena_scene()
-	print("=== ALL 8 SPRINT 1.5 SCENES SAVED CLEANLY ===")
+	print("=== ALL 9 SPRINT 1.5b SCENES SAVED CLEANLY ===")
 	quit(0)
 
 
 func _set_owner_recursive(node: Node, root: Node) -> void:
 	for child in node.get_children():
 		child.owner = root
-		_set_owner_recursive(child, root)
+		# CRITIQUE : ne JAMAIS descendre dans une sous-scène instanciée (ex: Hero.tscn),
+		# sinon PackedScene.pack() duplique ses enfants et crée des fuites ObjectDB/RID !
+		if child.scene_file_path.is_empty():
+			_set_owner_recursive(child, root)
 
 
 func _save_scene(root: Node, path: String) -> void:
@@ -101,6 +105,44 @@ func _build_impulse_wave_scene() -> void:
 	root.add_child(spr)
 
 	_save_scene(root, "res://entities/vfx/ImpulseWave.tscn")
+
+
+func _build_minus_orb_projectile_scene() -> void:
+	var root := Area2D.new()
+	root.name = "MinusOrbProjectile"
+	root.collision_layer = 8
+	root.collision_mask = 1 | 2 | 4 | 16
+	root.z_index = 17
+	root.set_script(load("res://entities/vfx/minus_orb_projectile.gd"))
+
+	var cs := CollisionShape2D.new()
+	cs.name = "CollisionShape2D"
+	var sh := CircleShape2D.new()
+	sh.radius = 22.0
+	cs.shape = sh
+	root.add_child(cs)
+
+	var glow := Sprite2D.new()
+	glow.name = "SoftGlow"
+	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
+	glow.scale = Vector2(0.38, 0.38)
+	glow.modulate = Color(0.88, 0.76, 0.50, 0.42)
+	glow.material = _make_add_mat()
+	root.add_child(glow)
+
+	var ring := Sprite2D.new()
+	ring.name = "RingSprite"
+	ring.texture = load("res://assets/sprites/mobs/mob_minus_ring.png")
+	ring.scale = Vector2(0.14, 0.14)
+	root.add_child(ring)
+
+	var orb := Sprite2D.new()
+	orb.name = "OrbSprite"
+	orb.texture = load("res://assets/sprites/glyphs/glyph_minus_gold.png")
+	orb.scale = Vector2(0.13, 0.13)
+	root.add_child(orb)
+
+	_save_scene(root, "res://entities/vfx/MinusOrbProjectile.tscn")
 
 
 func _build_construction_equality_scene() -> void:

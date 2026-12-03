@@ -1,8 +1,8 @@
-# Projet X — Revue de Code GDScript Consolidée (Godot 4.7 · Sprint 1.5)
+# Projet X — Revue de Code GDScript Consolidée (Godot 4.7 · Patch 1.5b)
 
-> Export Markdown consolidé pour lecture directe dans Google Drive (remplace les fichiers `.gd` bruts non lisibles par Drive).
+> Export Markdown consolidé pour lecture directe dans Google Drive (10 scripts clés · 0 erreur / 0 fuite mémoire).
 
-## `entities/hero/hero_controller.gd` — HeroController — Physique, 4 verbes, pogo, dash i-frames, cape Line2D, épures 2C
+## `entities/hero/hero_controller.gd` — HeroController — Physique, 4 verbes, propriété persistante + cooldown 0.35s Impulsion, pogo, dash, cape
 
 ```gdscript
 class_name HeroController
@@ -70,6 +70,7 @@ var _pogo_bounced_this_swing: bool = false
 var _parry_timer: float = 0.0
 var _parry_cd_timer: float = 0.0
 var _parry_succeeded: bool = false
+var _impulse_cd_timer: float = 0.0
 var _epure_timer: float = 0.0
 var _tether_timer: float = 0.0
 var _tether_from_world: Vector2 = Vector2.ZERO
@@ -105,6 +106,12 @@ func _ready() -> void:
 	attack_area.monitoring = false
 	property_system.property_changed.connect(_on_property_changed)
 	_on_property_changed(property_system.held_property)
+
+
+func _exit_tree() -> void:
+	if property_system and property_system.property_changed.is_connected(_on_property_changed):
+		property_system.property_changed.disconnect(_on_property_changed)
+	property_system = null
 
 
 func _init_cape() -> void:
@@ -150,6 +157,7 @@ func _tick_timers(delta: float) -> void:
 	_hurt_timer = maxf(0.0, _hurt_timer - delta)
 	_attack_cd_timer = maxf(0.0, _attack_cd_timer - delta)
 	_parry_cd_timer = maxf(0.0, _parry_cd_timer - delta)
+	_impulse_cd_timer = maxf(0.0, _impulse_cd_timer - delta)
 	_combo_reset_timer = maxf(0.0, _combo_reset_timer - delta)
 	if _combo_reset_timer <= 0.0:
 		_combo_index = 0
@@ -486,9 +494,11 @@ func _complete_parry_absorb(source_node: Node) -> void:
 
 
 func _fire_impulse() -> void:
-	if not property_system.has_property():
+	if not property_system.has_property() or _impulse_cd_timer > 0.0:
 		return
-	var prop: PropertySystem.PropertyType = property_system.consume_property()
+	# Patch 1.5b : la propriété reste stockée dans le noyau jusqu'à absorption d'une autre (GDD V2 + 5C) !
+	var prop: PropertySystem.PropertyType = property_system.held_property
+	_impulse_cd_timer = 0.35
 	var wave: ImpulseWave = IMPULSE_WAVE_SCENE.instantiate() as ImpulseWave
 	get_parent().add_child(wave)
 	var aim := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
@@ -501,8 +511,8 @@ func _fire_impulse() -> void:
 	_epure_timer = 0.30
 	epure_sprite.visible = true
 	if juice:
-		juice.trigger_hitstop(0.065)
-		juice.add_camera_shake(0.32, -aim)
+		juice.trigger_hitstop(0.055)
+		juice.add_camera_shake(0.28, -aim)
 		juice.spawn_particles(get_parent(), wave.global_position, "gold", aim, 14)
 		if juice.audio:
 			juice.audio.play_impulse_invert()
@@ -655,7 +665,7 @@ func _play_anim(anim_name: String, force_restart: bool = false) -> void:
 
 ---
 
-## `entities/boss/boss_sovereign_equation.gd` — BossSovereignEquation — Titan articulé, inertie pivot =, 4 attaques physiques, Phase 2 & effondrement
+## `entities/boss/boss_sovereign_equation.gd` — BossSovereignEquation — Titan articulé, inertie pivot =, 4 attaques, Phase 2 / Effondrement sécurisés
 
 ```gdscript
 class_name BossSovereignEquation
@@ -718,6 +728,9 @@ var _sat_vel: Vector2 = Vector2.ZERO
 var _sat_dive_timer: float = 1.6
 var _hit_cd: float = 0.0
 var _sweep_waves: Array[Dictionary] = []
+var _entry_tween: Tween = null
+var _transpose_tween: Tween = null
+var _pending_phase2_transposition: bool = false
 
 @onready var eq_center: Node2D = $EqualsCore
 @onready var astrolabe: Sprite2D = $EqualsCore/AstrolabeRing
@@ -748,6 +761,23 @@ func _ready() -> void:
 	_wire_part(eq_bar_top, 0)
 	_wire_part(eq_bar_bot, 0)
 	_refresh_term_sign_sprites()
+
+
+func _exit_tree() -> void:
+	_kill_active_tweens()
+	for d in _sweep_waves:
+		if is_instance_valid(d["node"]):
+			(d["node"] as Node).queue_free()
+	_sweep_waves.clear()
+
+
+func _kill_active_tweens() -> void:
+	if _entry_tween and _entry_tween.is_valid():
+		_entry_tween.kill()
+	_entry_tween = null
+	if _transpose_tween and _transpose_tween.is_valid():
+		_transpose_tween.kill()
+	_transpose_tween = null
 
 
 func _wire_part(area: Area2D, side: int) -> void:
@@ -786,13 +816,14 @@ func _begin_entry_choreography() -> void:
 	sat_two.position = Vector2(800.0, -140.0)
 	sat_two.visible = true
 
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(eq_center, "position", arena_center, 0.72).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
-	tw.tween_property(term_left, "position", arena_center + Vector2(-268.0, 0.0), 0.82).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.tween_property(term_right, "position", arena_center + Vector2(268.0, 0.0), 0.82).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.tween_property(sat_two, "position", arena_center + Vector2(0.0, -162.0), 0.92).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.chain().tween_callback(func() -> void:
+	_kill_active_tweens()
+	_entry_tween = create_tween()
+	_entry_tween.set_parallel(true)
+	_entry_tween.tween_property(eq_center, "position", arena_center, 0.72).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+	_entry_tween.tween_property(term_left, "position", arena_center + Vector2(-268.0, 0.0), 0.82).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	_entry_tween.tween_property(term_right, "position", arena_center + Vector2(268.0, 0.0), 0.82).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	_entry_tween.tween_property(sat_two, "position", arena_center + Vector2(0.0, -162.0), 0.92).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	_entry_tween.chain().tween_callback(func() -> void:
 		if juice:
 			juice.add_camera_shake(0.62, Vector2.DOWN)
 			juice.trigger_shockwave(arena_center, 0.48, 0.048, 0.40, DomainRegistry.COLOR_GOLD)
@@ -1179,9 +1210,11 @@ func _start_phase2_transposition() -> void:
 
 	var p_left: Vector2 = arena_center + Vector2(-268.0, 0.0)
 	var p_right: Vector2 = arena_center + Vector2(268.0, 0.0)
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_method(func(u: float) -> void:
+	if _transpose_tween and _transpose_tween.is_valid():
+		_transpose_tween.kill()
+	_transpose_tween = create_tween()
+	_transpose_tween.set_parallel(true)
+	_transpose_tween.tween_method(func(u: float) -> void:
 		var arc_h: float = sin(u * PI) * 235.0
 		term_left.position = p_left.lerp(p_right, u) + Vector2(0.0, -arc_h)
 		term_right.position = p_right.lerp(p_left, u) + Vector2(0.0, arc_h * 0.65)
@@ -1189,7 +1222,7 @@ func _start_phase2_transposition() -> void:
 		term_right.rotation = -u * TAU * 0.5
 		_update_tension_arcs(0.55)
 	, 0.0, 1.0, 0.86).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
-	tw.chain().tween_callback(func() -> void:
+	_transpose_tween.chain().tween_callback(func() -> void:
 		left_sign = -left_sign
 		right_sign = -right_sign
 		_refresh_term_sign_sprites()
@@ -1244,6 +1277,10 @@ func _process_satellite_harass(delta: float) -> void:
 func _trigger_collapse() -> void:
 	if state == BossState.COLLAPSED or state == BossState.DEFEATED:
 		return
+	# Coupe immédiatement tout tween de transposition en cours (zéro lutte entre tween et effondrement !)
+	if _transpose_tween and _transpose_tween.is_valid():
+		_transpose_tween.kill()
+		_transpose_tween = null
 	state = BossState.COLLAPSED
 	_timer = 2.5
 	tilt = 0.0
@@ -1279,8 +1316,12 @@ func _process_collapsed(delta: float) -> void:
 	sat_two.position = sat_two.position.lerp(Vector2(arena_center.x, floor_y - 115.0), delta * 7.0)
 	_update_tension_arcs(0.0)
 	if _timer <= 0.0:
-		state = BossState.HOVER
-		_timer = 0.65
+		if _pending_phase2_transposition:
+			_pending_phase2_transposition = false
+			_start_phase2_transposition()
+		else:
+			state = BossState.HOVER
+			_timer = 0.65
 
 
 func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> void:
@@ -1305,7 +1346,11 @@ func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> 
 	if phase == 1 and hp <= max_hp / 2 and hp > 0:
 		phase = 2
 		boss_hp_changed.emit(hp, max_hp, phase)
-		_start_phase2_transposition()
+		# Si le coup vient aussi de déclencher un effondrement, on laisse d'abord la fenêtre de 2.5s se jouer !
+		if state == BossState.COLLAPSED:
+			_pending_phase2_transposition = true
+		else:
+			_start_phase2_transposition()
 
 	if hp <= 0:
 		_trigger_defeat()
@@ -1372,6 +1417,7 @@ func _refresh_term_sign_sprites() -> void:
 
 
 func _trigger_defeat() -> void:
+	_kill_active_tweens()
 	state = BossState.DEFEATED
 	telegraph_line.visible = false
 	telegraph_line_2.visible = false
@@ -1403,7 +1449,7 @@ func _trigger_defeat() -> void:
 
 ---
 
-## `entities/mobs/mob_glyph.gd` — MobGlyph — Le Bélier-Somme (+) & Le Faucheur-Inverseur (−), inversion 3C, Wall-Slam & Annulation = 0
+## `entities/mobs/mob_glyph.gd` — MobGlyph — Le Bélier-Somme (+) mêlée & Le Faucheur-Inverseur (−) distance + orbe parable
 
 ```gdscript
 class_name MobGlyph
@@ -1418,13 +1464,14 @@ extends CharacterBody2D
 signal died(mob: MobGlyph)
 
 const ANNIHILATION_SCENE: PackedScene = preload("res://entities/vfx/AnnihilationZero.tscn")
+const MINUS_ORB_SCENE_PATH: String = "res://entities/vfx/MinusOrbProjectile.tscn"
 
-@export var sign_value: int = 1 # +1 Le Bélier-Somme, -1 Le Faucheur-Inverseur
+@export var sign_value: int = 1 # +1 Le Bélier-Somme (mêlée), -1 Le Faucheur-Inverseur (distance)
 @export var max_hp: int = 44
 @export var move_speed: float = 175.0
 @export var charge_speed: float = 545.0
 
-enum State { IDLE, CHASE, TELEGRAPH, CHARGE, STUNNED, LAUNCHED }
+enum State { IDLE, CHASE, TELEGRAPH, CHARGE, SHOOT_RECOVER, STUNNED, LAUNCHED }
 
 var hp: int = 44
 var state: State = State.CHASE
@@ -1474,6 +1521,13 @@ func _physics_process(delta: float) -> void:
 			_process_telegraph(delta)
 		State.CHARGE:
 			_process_charge(delta)
+		State.SHOOT_RECOVER:
+			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+			body_pivot.rotation = lerpf(body_pivot.rotation, 0.0, delta * 8.0)
+			if _state_timer <= 0.0:
+				state = State.CHASE
+				_state_timer = 1.45
+				_update_visual_tint()
 		State.STUNNED:
 			velocity.x = move_toward(velocity.x, 0.0, 920.0 * delta)
 			if _state_timer <= 0.0:
@@ -1529,24 +1583,41 @@ func _process_chase(delta: float) -> void:
 	var dx: float = hero.global_position.x - global_position.x
 	var dist: float = absf(dx)
 	var dir_x: float = 1.0 if dx >= 0.0 else -1.0
-	velocity.x = move_toward(velocity.x, dir_x * move_speed, 1100.0 * delta)
-	body_pivot.rotation = lerpf(body_pivot.rotation, dir_x * (0.14 if sign_value > 0 else 0.22), delta * 8.0)
 
-	if dist < 350.0 and _state_timer <= 0.0 and is_on_floor():
-		_begin_telegraph(dir_x)
+	if sign_value > 0:
+		# Le Bélier-Somme (+) : charge agressive au corps-à-corps !
+		velocity.x = move_toward(velocity.x, dir_x * move_speed, 1100.0 * delta)
+		body_pivot.rotation = lerpf(body_pivot.rotation, dir_x * 0.14, delta * 8.0)
+		if dist < 350.0 and _state_timer <= 0.0 and is_on_floor():
+			_begin_telegraph(dir_x)
+	else:
+		# Le Faucheur-Inverseur (−) : skirmisher à distance — garde son écart et lance un orbe '−' parable !
+		var desired_vx: float = 0.0
+		if dist < 250.0:
+			desired_vx = -dir_x * (move_speed * 0.95) # Recule souplement si le héros colle trop
+		elif dist > 480.0:
+			desired_vx = dir_x * (move_speed * 0.90) # Se rapproche à portée tactique
+		velocity.x = move_toward(velocity.x, desired_vx, 1000.0 * delta)
+		body_pivot.rotation = lerpf(body_pivot.rotation, dir_x * 0.16, delta * 8.0)
+		if dist >= 190.0 and dist <= 580.0 and _state_timer <= 0.0 and is_on_floor():
+			_begin_telegraph(dir_x)
 
 
 func _begin_telegraph(dir_x: float) -> void:
 	state = State.TELEGRAPH
 	_charge_dir = dir_x
-	_state_timer = 0.44
-	velocity.x = -dir_x * 115.0
+	_state_timer = 0.44 if sign_value > 0 else 0.50
+	velocity.x = -dir_x * (115.0 if sign_value > 0 else 75.0)
 	if anim_player and anim_player.has_animation("telegraph"):
 		anim_player.play("telegraph")
 	telegraph_line.visible = true
 	telegraph_line.clear_points()
 	telegraph_line.add_point(Vector2.ZERO)
-	telegraph_line.add_point(Vector2(dir_x * 320.0, 0.0))
+	if sign_value > 0:
+		telegraph_line.add_point(Vector2(dir_x * 320.0, 0.0))
+	else:
+		var aim_vec: Vector2 = ((hero.global_position + Vector2(0.0, -28.0)) - global_position).normalized() if is_instance_valid(hero) else Vector2(dir_x, 0.0)
+		telegraph_line.add_point(aim_vec * 360.0)
 	# Règle couleur universelle : Blanc craie = Positif (+), Or champagne = Négatif / Parable (−)
 	telegraph_line.default_color = Color(0.92, 0.95, 1.0, 0.68) if sign_value > 0 else Color(0.88, 0.76, 0.50, 0.72)
 	if not is_in_group("parryable"):
@@ -1555,19 +1626,48 @@ func _begin_telegraph(dir_x: float) -> void:
 
 func _process_telegraph(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 820.0 * delta)
-	# Pitch d'anticipation rapace + code couleur strict : '+' reste BLANC CRAIE pur, '−' luit OR CHAMPAGNE !
 	body_pivot.rotation = lerpf(body_pivot.rotation, -_charge_dir * 0.34, delta * 12.0)
 	if sign_value > 0:
 		body_pivot.modulate = Color(1.18, 1.22, 1.28, 1.0)
 	else:
 		body_pivot.modulate = Color(1.06, 0.99, 0.84, 1.0)
+		if is_instance_valid(hero):
+			var aim_vec: Vector2 = ((hero.global_position + Vector2(0.0, -28.0)) - global_position).normalized()
+			telegraph_line.clear_points()
+			telegraph_line.add_point(Vector2.ZERO)
+			telegraph_line.add_point(aim_vec * 360.0)
 	if _state_timer <= 0.0:
-		state = State.CHARGE
-		_state_timer = 0.44
 		telegraph_line.visible = false
-		velocity = Vector2(_charge_dir * charge_speed, -130.0)
-		if anim_player and anim_player.has_animation("charge"):
-			anim_player.play("charge")
+		if sign_value > 0:
+			state = State.CHARGE
+			_state_timer = 0.44
+			velocity = Vector2(_charge_dir * charge_speed, -130.0)
+			if anim_player and anim_player.has_animation("charge"):
+				anim_player.play("charge")
+		else:
+			_fire_minus_orb()
+			if is_in_group("parryable"):
+				remove_from_group("parryable")
+			state = State.SHOOT_RECOVER
+			_state_timer = 0.36
+
+
+func _fire_minus_orb() -> void:
+	var scene_res: PackedScene = load(MINUS_ORB_SCENE_PATH) as PackedScene
+	if scene_res == null or get_parent() == null:
+		return
+	var orb: MinusOrbProjectile = scene_res.instantiate() as MinusOrbProjectile
+	get_parent().add_child(orb)
+	var aim_dir: Vector2 = Vector2(_charge_dir, 0.0)
+	if is_instance_valid(hero):
+		aim_dir = ((hero.global_position + Vector2(0.0, -28.0)) - global_position).normalized()
+	orb.global_position = global_position + aim_dir * 34.0
+	orb.launch(aim_dir, juice, self, hero, 350.0)
+	velocity.x = -_charge_dir * 120.0
+	if juice:
+		juice.spawn_particles(get_parent(), orb.global_position, "gold", aim_dir, 8)
+		if juice.audio:
+			juice.audio.play_slash(1)
 
 
 func _process_charge(delta: float) -> void:
@@ -1743,7 +1843,153 @@ func _update_visual_tint() -> void:
 
 ---
 
-## `core/property_system.gd` — PropertySystem — Noyau losange 3A, Résonance, Impulsion 3C, Construction 3B
+## `entities/vfx/minus_orb_projectile.gd` — MinusOrbProjectile — Projectile − parable 3A, renvoyable par Construction = et Annulation = 0
+
+```gdscript
+class_name MinusOrbProjectile
+extends Area2D
+
+## Projectile '−' lent et parable lancé par Le Faucheur-Inverseur (−).
+## Interactions systémiques (5C) :
+##   - Parable (3A) : absorbe [ − ] dans le noyau du héros et renvoie l'orbe vers les ennemis !
+##   - Renvoyable par la Construction '=' (3B) : rebondit vers les ennemis en mode allié !
+##   - Pogo-bounçable par le haut !
+##   - S'il est renvoyé et touche un mob '+' -> déclenche immédiatement l'Annulation (= 0) !
+
+const ANNIHILATION_SCENE: PackedScene = preload("res://entities/vfx/AnnihilationZero.tscn")
+
+var velocity: Vector2 = Vector2(-340.0, 0.0)
+var reflected: bool = false
+var lifetime: float = 4.2
+var juice: ArenaJuice
+var source_mob: Node = null
+var hero_ref: Node = null
+var _dead: bool = false
+
+@onready var orb_sprite: Sprite2D = $OrbSprite
+@onready var ring_sprite: Sprite2D = $RingSprite
+
+
+func launch(dir: Vector2, arena_juice: ArenaJuice, shooter: Node, target_hero: Node, speed: float = 345.0) -> void:
+	velocity = (dir.normalized() if dir.length_squared() > 0.01 else Vector2.LEFT) * speed
+	juice = arena_juice
+	source_mob = shooter
+	hero_ref = target_hero
+	reflected = false
+
+
+func _ready() -> void:
+	add_to_group("parryable")
+	add_to_group("pogo_targets")
+	body_entered.connect(_on_body_entered)
+	area_entered.connect(_on_area_entered)
+
+
+func _physics_process(delta: float) -> void:
+	if _dead:
+		return
+	global_position += velocity * delta
+	if ring_sprite:
+		ring_sprite.rotation += delta * (12.0 if reflected else 5.0)
+	if orb_sprite:
+		orb_sprite.rotation = velocity.angle()
+	lifetime -= delta
+	if lifetime <= 0.0 or global_position.x < 50.0 or global_position.x > 1550.0 or global_position.y < 10.0 or global_position.y > 700.0:
+		_destroy()
+
+
+func get_absorbable_property() -> PropertySystem.PropertyType:
+	return PropertySystem.PropertyType.NEGATE
+
+
+func on_parried(hero_node: Node) -> void:
+	hero_ref = hero_node
+	_reflect_toward_enemies()
+
+
+func reflect_from_equality(_eq_pos: Vector2) -> void:
+	if reflected:
+		return
+	_reflect_toward_enemies()
+
+
+func _reflect_toward_enemies() -> void:
+	reflected = true
+	lifetime = 2.4
+	if is_in_group("parryable"):
+		remove_from_group("parryable")
+	# Vise l'ennemi le plus proche (ou inverse purement le vecteur vitesse)
+	var target_dir: Vector2 = -velocity.normalized()
+	var best_dist: float = 1e9
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e is Node2D:
+			var d: float = (e as Node2D).global_position.distance_to(global_position)
+			if d < best_dist:
+				best_dist = d
+				target_dir = ((e as Node2D).global_position - global_position).normalized()
+	velocity = target_dir * 720.0
+	if orb_sprite:
+		orb_sprite.modulate = Color(1.22, 1.24, 1.30, 1.0)
+	if ring_sprite:
+		ring_sprite.modulate = Color(1.15, 1.04, 0.78, 1.0)
+
+
+func on_pogo_hit() -> void:
+	# Rebond pogo sur le projectile : le dévie vers le bas ou le détruit en éclats or champagne
+	if juice:
+		juice.spawn_particles(get_parent(), global_position, "gold", Vector2.DOWN, 10)
+	_destroy()
+
+
+func _on_body_entered(body: Node) -> void:
+	if _dead:
+		return
+	if not reflected:
+		if body is HeroController:
+			var parried: bool = (body as HeroController).receive_enemy_hit(1, Vector2(signf(velocity.x) * 280.0, -200.0), self)
+			if not parried:
+				_destroy()
+		elif body is TileMapLayer or (body is StaticBody2D and not body.is_in_group("constructs")):
+			if juice:
+				juice.spawn_particles(get_parent(), global_position, "gold", -velocity, 8)
+			_destroy()
+	else:
+		# Projectile '−' renvoyé contre les ennemis !
+		if body is MobGlyph:
+			var mob := body as MobGlyph
+			if mob.sign_value > 0:
+				# Orbe '−' renvoyé sur Mob '+' -> Annulation (= 0) immédiate !
+				var burst: AnnihilationZero = ANNIHILATION_SCENE.instantiate() as AnnihilationZero
+				get_parent().add_child(burst)
+				burst.trigger(mob.global_position, juice, hero_ref)
+				mob.call("_die")
+			else:
+				mob.take_hero_hit(26, velocity.normalized(), hero_ref)
+			_destroy()
+		elif body is TileMapLayer or (body is StaticBody2D and not body.is_in_group("constructs")):
+			if juice:
+				juice.spawn_particles(get_parent(), global_position, "gold", -velocity, 10)
+			_destroy()
+
+
+func _on_area_entered(area: Area2D) -> void:
+	if _dead or not reflected:
+		return
+	if area.has_method("apply_impulse_property"):
+		area.call("apply_impulse_property", PropertySystem.PropertyType.NEGATE, velocity.normalized(), hero_ref)
+		_destroy()
+
+
+func _destroy() -> void:
+	if _dead:
+		return
+	_dead = true
+	queue_free()
+```
+
+---
+
+## `core/property_system.gd` — PropertySystem — Noyau losange persistant 3A, Résonance, Impulsion 3C, Construction 3B
 
 ```gdscript
 class_name PropertySystem
@@ -1956,14 +2202,16 @@ static func get_drone_hz(domain: DomainId) -> PackedFloat32Array:
 
 ---
 
-## `core/arena_juice.gd` — ArenaJuice — Hitstop micro-shake, trauma camera shake, shockwave shader, particules GPU
+## `core/arena_juice.gd` — ArenaJuice — Hitstop temps réel wall-clock (real_delta), flash lambda-safe, camera shake, shockwave
 
 ```gdscript
 class_name ArenaJuice
 extends Node
 
-## Gestionnaire central du game feel : hitstop avec micro-vibration, trauma camera shake directionnel,
-## shader shockwave plein écran, flash blanc 2 frames sur cible et éclats GPUParticles2D.
+## Gestionnaire central du game feel (Patch 1.5b) :
+## - Hitstop calibré en TEMPS RÉEL (wall-clock usec, indépendant de Engine.time_scale !)
+## - Micro-vibration sur cible + trauma camera shake directionnel + lookahead borné à l'arène
+## - Shader shockwave plein écran, flash blanc 2 frames lambda-safe (lié au nœud cible) et GPUParticles2D.
 
 const HIT_FLASH_SHADER: Shader = preload("res://shaders/hit_flash.gdshader")
 const TEX_CHALK_SHARD: Texture2D = preload("res://assets/sprites/vfx/particle_chalk_shard.png")
@@ -1978,6 +2226,7 @@ var audio: MathAudioEngine
 var _trauma: float = 0.0
 var _shake_dir: Vector2 = Vector2.ZERO
 var _hitstop_timer: float = 0.0
+var _last_wall_usec: int = 0
 var _shake_target: Node2D = null
 var _shake_target_base_pos: Vector2 = Vector2.ZERO
 var _shockwave_tween: Tween = null
@@ -1989,6 +2238,14 @@ var _lookahead_offset: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_last_wall_usec = Time.get_ticks_usec()
+
+
+func _exit_tree() -> void:
+	clear_hitstop()
+	if _shockwave_tween and _shockwave_tween.is_valid():
+		_shockwave_tween.kill()
+	_shockwave_tween = null
 
 
 func setup(cam: Camera2D, shock_rect: ColorRect, bg: ColorRect, audio_engine: MathAudioEngine) -> void:
@@ -1998,25 +2255,37 @@ func setup(cam: Camera2D, shock_rect: ColorRect, bg: ColorRect, audio_engine: Ma
 	audio = audio_engine
 
 
+func clear_hitstop() -> void:
+	_hitstop_timer = 0.0
+	Engine.time_scale = 1.0
+	if is_instance_valid(_shake_target):
+		_shake_target.position = _shake_target_base_pos
+	_shake_target = null
+
+
 func _process(delta: float) -> void:
-	# Hitstop réel (Engine.time_scale = 0.02 pendant 35-120ms) + micro-vibration cible
+	# Temps réel wall-clock (insensible à Engine.time_scale = 0.03 -> 36 ms = exactement 36 ms !)
+	var now_usec: int = Time.get_ticks_usec()
+	var real_delta: float = clampf(float(now_usec - _last_wall_usec) * 0.000001, 0.0, 0.1)
+	_last_wall_usec = now_usec
+
+	if get_tree().paused:
+		return
+
 	if _hitstop_timer > 0.0:
-		_hitstop_timer -= delta
+		_hitstop_timer -= real_delta
 		if is_instance_valid(_shake_target):
 			_shake_target.position = _shake_target_base_pos + Vector2(
-				randf_range(-3.2, 3.2),
-				randf_range(-2.6, 2.6)
+				randf_range(-3.0, 3.0),
+				randf_range(-2.4, 2.4)
 			)
 		if _hitstop_timer <= 0.0:
-			Engine.time_scale = 1.0
-			if is_instance_valid(_shake_target):
-				_shake_target.position = _shake_target_base_pos
-			_shake_target = null
+			clear_hitstop()
 
-	# Trauma directional camera shake
+	# Trauma directional camera shake (calibré sur real_delta pour rester nerveux)
 	if is_instance_valid(camera):
 		if _trauma > 0.001:
-			_trauma = maxf(0.0, _trauma - delta * 2.4)
+			_trauma = maxf(0.0, _trauma - real_delta * 2.6)
 			var sq: float = _trauma * _trauma
 			var jitter := Vector2(
 				randf_range(-1.0, 1.0) * 14.0 * sq,
@@ -2032,9 +2301,8 @@ func _process(delta: float) -> void:
 		else:
 			camera.offset = camera.offset.lerp(_lookahead_offset, minf(1.0, delta * 10.0))
 
-	# Smooth background focus transition + impact grid ripple decay
-	_focus_current = lerpf(_focus_current, _focus_target, minf(1.0, delta * 2.2))
-	_impact_strength = maxf(0.0, _impact_strength - delta * 1.9)
+	_focus_current = lerpf(_focus_current, _focus_target, minf(1.0, real_delta * 2.2))
+	_impact_strength = maxf(0.0, _impact_strength - real_delta * 1.9)
 	if is_instance_valid(bg_rect) and bg_rect.material is ShaderMaterial:
 		var mat: ShaderMaterial = bg_rect.material as ShaderMaterial
 		mat.set_shader_parameter("focus_amount", _focus_current)
@@ -2044,7 +2312,6 @@ func _process(delta: float) -> void:
 
 func update_hero_tracking(hero_world_pos: Vector2, look_dir_x: float, delta: float) -> void:
 	var raw_look_x: float = look_dir_x * 42.0
-	# Ne jamais laisser le lookahead/shake tirer la caméra hors des murs d'arène (x=64..1536)
 	if hero_world_pos.x < 740.0:
 		raw_look_x = maxf(0.0, raw_look_x)
 	elif hero_world_pos.x > 860.0:
@@ -2114,7 +2381,9 @@ func trigger_shockwave(world_pos: Vector2, max_radius: float = 0.42, force: floa
 
 	if _shockwave_tween and _shockwave_tween.is_valid():
 		_shockwave_tween.kill()
-	_shockwave_tween = create_tween()
+	# Bind tween directly to shockwave_rect + use WeakRef (zero freed-lambda errors!)
+	var weak_rect: WeakRef = weakref(shockwave_rect)
+	_shockwave_tween = shockwave_rect.create_tween()
 	_shockwave_tween.set_parallel(true)
 	_shockwave_tween.tween_method(func(r: float) -> void:
 		mat.set_shader_parameter("radius", r)
@@ -2123,7 +2392,9 @@ func trigger_shockwave(world_pos: Vector2, max_radius: float = 0.42, force: floa
 		mat.set_shader_parameter("force", f)
 	, force, 0.0, duration).set_ease(Tween.EASE_IN)
 	_shockwave_tween.chain().tween_callback(func() -> void:
-		shockwave_rect.visible = false
+		var sr: Variant = weak_rect.get_ref()
+		if sr is CanvasItem:
+			(sr as CanvasItem).visible = false
 	)
 
 
@@ -2140,21 +2411,19 @@ static func ensure_flash_material(canvas_item: CanvasItem) -> ShaderMaterial:
 
 
 func flash_node(canvas_item: CanvasItem, color: Color = DomainRegistry.COLOR_CHALK, duration: float = 0.065) -> void:
-	if not is_instance_valid(canvas_item):
+	if not is_instance_valid(canvas_item) or not canvas_item.is_inside_tree():
 		return
 	var mat: ShaderMaterial = ensure_flash_material(canvas_item)
 	mat.set_shader_parameter("flash_color", color)
 	mat.set_shader_parameter("flash_amount", 1.0)
-	var tw := create_tween()
+	# Tween lié directement au canvas_item (s'autodétruit si la cible meurt -> ZÉRO Lambda capture freed!)
+	var tw := canvas_item.create_tween()
 	tw.tween_interval(duration)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(canvas_item) and canvas_item.material is ShaderMaterial:
-			(canvas_item.material as ShaderMaterial).set_shader_parameter("flash_amount", 0.0)
-	)
+	tw.tween_property(mat, "shader_parameter/flash_amount", 0.0, 0.01)
 
 
 func spawn_particles(parent: Node, world_pos: Vector2, kind: String, direction: Vector2 = Vector2.UP, count: int = 12) -> void:
-	if not is_instance_valid(parent):
+	if not is_instance_valid(parent) or not parent.is_inside_tree():
 		return
 	var p := GPUParticles2D.new()
 	p.global_position = world_pos
@@ -2177,7 +2446,7 @@ func spawn_particles(parent: Node, world_pos: Vector2, kind: String, direction: 
 			mat.gravity = Vector3(0.0, 680.0, 0.0)
 			mat.scale_min = 0.14
 			mat.scale_max = 0.28
-			mat.color = Color(1.15, 1.18, 1.25, 1.0)
+			mat.color = Color(1.12, 1.15, 1.20, 1.0)
 		"gold":
 			p.texture = TEX_SPARK_GOLD
 			p.lifetime = 0.48
@@ -2187,7 +2456,7 @@ func spawn_particles(parent: Node, world_pos: Vector2, kind: String, direction: 
 			mat.gravity = Vector3(0.0, 120.0, 0.0)
 			mat.scale_min = 0.16
 			mat.scale_max = 0.34
-			mat.color = Color(1.25, 1.08, 0.65, 1.0)
+			mat.color = Color(1.06, 0.95, 0.68, 1.0)
 		"dust":
 			p.texture = TEX_CHALK_SHARD
 			p.lifetime = 0.28
@@ -2199,7 +2468,6 @@ func spawn_particles(parent: Node, world_pos: Vector2, kind: String, direction: 
 			mat.scale_max = 0.17
 			mat.color = Color(0.85, 0.89, 0.96, 0.65)
 		_:
-			# Organic ink drops
 			p.texture = TEX_INK_DROP
 			p.lifetime = 0.44
 			mat.spread = 60.0
@@ -2220,7 +2488,7 @@ func spawn_particles(parent: Node, world_pos: Vector2, kind: String, direction: 
 
 ---
 
-## `arenas/arena_combat_lab.gd` — ArenaCombatLab — Arène unique, Menu Pause (Échap), contrôles F1/F2/R/H
+## `arenas/arena_combat_lab.gd` — ArenaCombatLab — Arène unique, Menu Pause (Échap), nettoyage hitstop & projectiles
 
 ```gdscript
 class_name ArenaCombatLab
@@ -2311,6 +2579,8 @@ func _wire_pause_menu_buttons() -> void:
 
 
 func set_paused(paused: bool) -> void:
+	if juice:
+		juice.clear_hitstop()
 	_is_paused = paused
 	get_tree().paused = paused
 	pause_menu.visible = paused
@@ -2354,6 +2624,9 @@ func _clear_enemies() -> void:
 	for c in get_tree().get_nodes_in_group("constructs"):
 		if is_instance_valid(c):
 			c.queue_free()
+	for p in get_tree().get_nodes_in_group("parryable"):
+		if is_instance_valid(p) and p is MinusOrbProjectile:
+			p.queue_free()
 
 
 func spawn_mob_wave() -> void:
@@ -2389,6 +2662,8 @@ func spawn_boss() -> void:
 
 
 func reset_arena() -> void:
+	if juice:
+		juice.clear_hitstop()
 	_clear_enemies()
 	hero.reset_hero(_hero_spawn)
 	juice.set_combat_focus(false)
@@ -2463,7 +2738,7 @@ func _show_banner(text: String) -> void:
 
 ---
 
-## `audio/math_audio_engine.gd` — MathAudioEngine — Synthèse PCM harmonique douce 7C + silence 0.45s victoire
+## `audio/math_audio_engine.gd` — MathAudioEngine — Synthèse PCM harmonique 7C + cooldown 60ms play_hit + nettoyage sortie
 
 ```gdscript
 class_name MathAudioEngine
@@ -2474,6 +2749,7 @@ extends Node
 
 const SAMPLE_RATE: int = 22050
 const POLY_VOICES: int = 10
+const HIT_COOLDOWN_MSEC: int = 60
 
 var _voices: Array[AudioStreamPlayer] = []
 var _voice_idx: int = 0
@@ -2481,6 +2757,7 @@ var _drone_player: AudioStreamPlayer
 var _drone_base_db: float = -24.0
 var _domain: DomainRegistry.DomainId = DomainRegistry.DomainId.ALGEBRA
 var _cache: Dictionary = {}
+var _last_hit_msec: int = 0
 
 
 func _ready() -> void:
@@ -2495,6 +2772,17 @@ func _ready() -> void:
 	_drone_player.volume_db = _drone_base_db
 	add_child(_drone_player)
 	_start_ambient_drone()
+
+
+func _exit_tree() -> void:
+	for v in _voices:
+		if is_instance_valid(v):
+			v.stop()
+			v.stream = null
+	if is_instance_valid(_drone_player):
+		_drone_player.stop()
+		_drone_player.stream = null
+	_cache.clear()
 
 
 func _start_ambient_drone() -> void:
@@ -2532,6 +2820,10 @@ func play_slash(combo_step: int) -> void:
 
 
 func play_hit(heavy: bool = false) -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _last_hit_msec < HIT_COOLDOWN_MSEC:
+		return
+	_last_hit_msec = now
 	var s := _get_cached("hit_%s" % str(heavy), func() -> AudioStreamWAV:
 		return _synth_impact(145.0 if heavy else 210.0, 0.16 if heavy else 0.10, heavy)
 	)

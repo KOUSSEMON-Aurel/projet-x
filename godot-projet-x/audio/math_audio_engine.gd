@@ -6,6 +6,7 @@ extends Node
 
 const SAMPLE_RATE: int = 22050
 const POLY_VOICES: int = 10
+const HIT_COOLDOWN_MSEC: int = 60
 
 var _voices: Array[AudioStreamPlayer] = []
 var _voice_idx: int = 0
@@ -13,6 +14,7 @@ var _drone_player: AudioStreamPlayer
 var _drone_base_db: float = -24.0
 var _domain: DomainRegistry.DomainId = DomainRegistry.DomainId.ALGEBRA
 var _cache: Dictionary = {}
+var _last_hit_msec: int = 0
 
 
 func _ready() -> void:
@@ -27,6 +29,17 @@ func _ready() -> void:
 	_drone_player.volume_db = _drone_base_db
 	add_child(_drone_player)
 	_start_ambient_drone()
+
+
+func _exit_tree() -> void:
+	for v in _voices:
+		if is_instance_valid(v):
+			v.stop()
+			v.stream = null
+	if is_instance_valid(_drone_player):
+		_drone_player.stop()
+		_drone_player.stream = null
+	_cache.clear()
 
 
 func _start_ambient_drone() -> void:
@@ -64,6 +77,10 @@ func play_slash(combo_step: int) -> void:
 
 
 func play_hit(heavy: bool = false) -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _last_hit_msec < HIT_COOLDOWN_MSEC:
+		return
+	_last_hit_msec = now
 	var s := _get_cached("hit_%s" % str(heavy), func() -> AudioStreamWAV:
 		return _synth_impact(145.0 if heavy else 210.0, 0.16 if heavy else 0.10, heavy)
 	)

@@ -1,29 +1,19 @@
 [gd_scene format=4]
 
-[ext_resource type="Script" path="res://arenas/arena_combat_lab.gd" id="1_iexj4"]
-[ext_resource type="Script" path="res://core/arena_juice.gd" id="2_s6ywt"]
-[ext_resource type="Script" path="res://audio/math_audio_engine.gd" id="3_tijbs"]
-[ext_resource type="Shader" path="res://shaders/bg_void.gdshader" id="4_bho53"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_far.png" id="5_i8t2u"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_mid.png" id="6_y55r4"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tileset/tileset_obsidian_chalk.png" id="7_cqnib"]
-[ext_resource type="PackedScene" path="res://entities/hero/Hero.tscn" id="8_0kuc4"]
-[ext_resource type="Script" path="res://entities/hero/hero_controller.gd" id="9_ukglp"]
-[ext_resource type="Texture2D" path="res://assets/sprites/epures/epure_algebra_action.png" id="10_jgj36"]
-[ext_resource type="Texture2D" path="res://assets/sprites/epures/epure_parry_guard.png" id="11_ulyvx"]
-[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="12_wskbd"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero/hero_torso.png" id="13_mr4ha"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero/hero_head_diamond.png" id="14_b4t1u"]
-[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoMath-Regular.ttf" id="15_louq2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero/hero_arm_upper.png" id="16_xvxop"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero/hero_arm_lower.png" id="17_cunw8"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero/hero_leg_upper.png" id="18_4dqes"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero/hero_leg_lower.png" id="19_qtoo7"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero/hero_slash_smear_1.png" id="20_f2ob4"]
-[ext_resource type="Shader" path="res://shaders/shockwave.gdshader" id="21_lsilr"]
-[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText-Regular.ttf" id="22_xkxxc"]
+[ext_resource type="Script" path="res://arenas/arena_combat_lab.gd" id="1_cjnr0"]
+[ext_resource type="Script" path="res://core/arena_juice.gd" id="2_kcsul"]
+[ext_resource type="Script" path="res://audio/math_audio_engine.gd" id="3_xn05b"]
+[ext_resource type="Shader" path="res://shaders/bg_void.gdshader" id="4_o2t4l"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_far.png" id="5_e1xmk"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_mid.png" id="6_4av67"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tileset/tileset_obsidian_chalk.png" id="7_drbuh"]
+[ext_resource type="PackedScene" path="res://entities/hero/Hero.tscn" id="8_ymbs0"]
+[ext_resource type="Script" path="res://entities/hero/hero_controller.gd" id="9_qqsbk"]
+[ext_resource type="Shader" path="res://shaders/shockwave.gdshader" id="10_cpswd"]
+[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoMath-Regular.ttf" id="11_iexj4"]
+[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText-Regular.ttf" id="12_s6ywt"]
 
-[sub_resource type="Environment" id="Environment_vnjsp"]
+[sub_resource type="Environment" id="Environment_tijbs"]
 background_mode = 3
 glow_enabled = true
 glow_levels/2 = 0.45
@@ -36,8 +26,8 @@ glow_blend_mode = 0
 glow_hdr_threshold = 1.15
 glow_hdr_scale = 1.5
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_r6o4w"]
-shader = ExtResource("4_bho53")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bho53"]
+shader = ExtResource("4_o2t4l")
 shader_parameter/focus_amount = null
 shader_parameter/hero_uv = null
 shader_parameter/impact_uv = null
@@ -45,8 +35,8 @@ shader_parameter/impact_strength = null
 shader_parameter/accent_color = null
 shader_parameter/time_sec = null
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vq4s5"]
-texture = ExtResource("7_cqnib")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_i8t2u"]
+texture = ExtResource("7_drbuh")
 texture_region_size = Vector2i(128, 128)
 0:0/0 = 0
 0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
@@ -78,1036 +68,31 @@ texture_region_size = Vector2i(128, 128)
 2:3/0 = 0
 3:3/0 = 0
 
-[sub_resource type="TileSet" id="TileSet_apfe4"]
+[sub_resource type="TileSet" id="TileSet_y55r4"]
 tile_size = Vector2i(128, 128)
 physics_layer_0/collision_layer = 1
 physics_layer_0/collision_mask = 0
-sources/0 = SubResource("TileSetAtlasSource_vq4s5")
+sources/0 = SubResource("TileSetAtlasSource_i8t2u")
 
-[sub_resource type="Curve2D" id="Curve2D_a3omo"]
+[sub_resource type="Curve2D" id="Curve2D_cqnib"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 512, 640, 0, 0, 0, 0, 530, 630.7969, 0, 0, 0, 0, 548, 622.1875, 0, 0, 0, 0, 566, 614.1719, 0, 0, 0, 0, 584, 606.75, 0, 0, 0, 0, 602, 599.9219, 0, 0, 0, 0, 620, 593.6875, 0, 0, 0, 0, 638, 588.0469, 0, 0, 0, 0, 656, 583, 0, 0, 0, 0, 674, 578.5469, 0, 0, 0, 0, 692, 574.6875, 0, 0, 0, 0, 710, 571.4219, 0, 0, 0, 0, 728, 568.75, 0, 0, 0, 0, 746, 566.6719, 0, 0, 0, 0, 764, 565.1875, 0, 0, 0, 0, 782, 564.2969, 0, 0, 0, 0, 800, 564, 0, 0, 0, 0, 818, 564.2969, 0, 0, 0, 0, 836, 565.1875, 0, 0, 0, 0, 854, 566.6719, 0, 0, 0, 0, 872, 568.75, 0, 0, 0, 0, 890, 571.4219, 0, 0, 0, 0, 908, 574.6875, 0, 0, 0, 0, 926, 578.5469, 0, 0, 0, 0, 944, 583, 0, 0, 0, 0, 962, 588.0469, 0, 0, 0, 0, 980, 593.6875, 0, 0, 0, 0, 998, 599.9219, 0, 0, 0, 0, 1016, 606.75, 0, 0, 0, 0, 1034, 614.1719, 0, 0, 0, 0, 1052, 622.1875, 0, 0, 0, 0, 1070, 630.7969, 0, 0, 0, 0, 1088, 640)
 }
 point_count = 33
 
-[sub_resource type="Curve" id="Curve_k3bfi"]
+[sub_resource type="Curve" id="Curve_0kuc4"]
 _data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.55), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_st58e"]
-radius = 14.0
-height = 54.0
-
-[sub_resource type="Curve" id="Curve_l7gyt"]
-_data = [Vector2(0, 0.96), 0.0, 0.0, 0, 0, Vector2(0.35, 0.78), 0.0, 0.0, 0, 0, Vector2(0.75, 0.34), 0.0, 0.0, 0, 0, Vector2(1, 0.04), 0.0, 0.0, 0, 0]
-point_count = 4
-
-[sub_resource type="Gradient" id="Gradient_q60i5"]
-offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(0.1, 0.14, 0.22, 0.98, 0.92, 0.95, 1, 0.42, 1, 1, 1, 1)
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_xpoxh"]
-blend_mode = 1
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_d87vl"]
-blend_mode = 1
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_ab01m"]
-blend_mode = 1
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_ttbni"]
-blend_mode = 1
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_2h4we"]
-size = Vector2(96, 76)
-
-[sub_resource type="Animation" id="Animation_el86j"]
-length = 0.18
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.12, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [-0.3839724354387525, 0.5585053606381855, 0.4537856055185257, 0.10471975511965978]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.12, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [-1.9198621771937625, -0.3141592653589793, 0.5934119456780721, 0.20943951023931956]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.12, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [-0.9075712110370514, 0.17453292519943295, -0.2792526803190927, -0.3839724354387525]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.6632251157578453, 1.0122909661567112, 0.3141592653589793]
-}
-tracks/4/type = "value"
-tracks/4/imported = false
-tracks/4/enabled = true
-tracks/4/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper:rotation")
-tracks/4/interp = 2
-tracks/4/loop_wrap = true
-tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.4886921905584123, -0.767944870877505, -0.24434609527920617]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper:rotation")
-tracks/5/interp = 2
-tracks/5/loop_wrap = true
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.4537856055185257, 0.7330382858376184, 0.24434609527920617]
-}
-
-[sub_resource type="Animation" id="Animation_dwvtm"]
-length = 0.18
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.12, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [0.4537856055185257, -0.3141592653589793, -0.20943951023931956, 0.08726646259971647]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.12, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [0.8377580409572782, -2.1642082724729685, -1.6755160819145565, 0.20943951023931956]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.3141592653589793, -0.24434609527920617, -0.3839724354387525]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.05, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.5235987755982988, 0.8028514559173916, 0.3141592653589793]
-}
-
-[sub_resource type="Animation" id="Animation_ep3rl"]
-length = 0.22
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip:position")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.22),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Vector2(-4, -31), Vector2(8, -33), Vector2(0, -33)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.14, 0.22),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [-0.5934119456780721, 0.767944870877505, 0.5934119456780721, 0.08726646259971647]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.14, 0.22),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [-2.4085543677521746, -0.7330382858376184, 0.7330382858376184, 0.20943951023931956]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.14, 0.22),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [-1.9547687622336491, -0.4188790204786391, 0.9075712110370514, 0.3141592653589793]
-}
-tracks/4/type = "value"
-tracks/4/imported = false
-tracks/4/enabled = true
-tracks/4/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper:rotation")
-tracks/4/interp = 2
-tracks/4/loop_wrap = true
-tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.22),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.4188790204786391, -0.942477796076938, -0.24434609527920617]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper:rotation")
-tracks/5/interp = 2
-tracks/5/loop_wrap = true
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.22),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.3490658503988659, 0.9075712110370514, 0.24434609527920617]
-}
-
-[sub_resource type="Animation" id="Animation_l3avj"]
-length = 0.16
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip:position")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.16),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector2(0, -30), Vector2(0, -30)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.16),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.8377580409572782, 0.767944870877505]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/Head:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.16),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-0.6283185307179586, -0.5585053606381855]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.16),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [1.0821041362364845, 1.1868238913561442]
-}
-tracks/4/type = "value"
-tracks/4/imported = false
-tracks/4/enabled = true
-tracks/4/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper:rotation")
-tracks/4/interp = 2
-tracks/4/loop_wrap = true
-tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.16),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.942477796076938, 1.0471975511965976]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper:rotation")
-tracks/5/interp = 2
-tracks/5/loop_wrap = true
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.16),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.8377580409572782, 0.942477796076938]
-}
-tracks/6/type = "value"
-tracks/6/imported = false
-tracks/6/enabled = true
-tracks/6/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper:rotation")
-tracks/6/interp = 2
-tracks/6/loop_wrap = true
-tracks/6/keys = {
-"times": PackedFloat32Array(0, 0.16),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [1.0821041362364845, 1.1868238913561442]
-}
-
-[sub_resource type="Animation" id="Animation_2lbcl"]
-length = 0.3
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-0.10471975511965978, -0.17453292519943295]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-0.4188790204786391, -0.3141592653589793]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.5585053606381855, 0.4188790204786391]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.4886921905584123, 0.5934119456780721]
-}
-tracks/4/type = "value"
-tracks/4/imported = false
-tracks/4/enabled = true
-tracks/4/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper/LegBackLower:rotation")
-tracks/4/interp = 2
-tracks/4/loop_wrap = true
-tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.6632251157578453, 0.8028514559173916]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/5/interp = 2
-tracks/5/loop_wrap = true
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-0.9773843811168246, -1.1519173063162575]
-}
-tracks/6/type = "value"
-tracks/6/imported = false
-tracks/6/enabled = true
-tracks/6/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper:rotation")
-tracks/6/interp = 2
-tracks/6/loop_wrap = true
-tracks/6/keys = {
-"times": PackedFloat32Array(0, 0.3),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.8377580409572782, 0.9773843811168246]
-}
-
-[sub_resource type="Animation" id="Animation_6v28d"]
-length = 0.22
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.12, 0.22),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.5934119456780721, -0.4537856055185257, 0.08726646259971647]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/Head:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.22),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-0.4886921905584123, 0.0]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.22),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-1.6580627893946132, 0.20943951023931956]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.22),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [1.291543646475804, 0.3141592653589793]
-}
-
-[sub_resource type="Animation" id="Animation_1554n"]
-length = 1.4
-loop_mode = 1
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip:position")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Vector2(0, -33), Vector2(0, -31.8), Vector2(0, -33)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.08726646259971647, 0.1308996938995747, 0.08726646259971647]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/Head:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.05235987755982989, 0.01745329251994329, -0.05235987755982989]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.20943951023931956, 0.2792526803190927, 0.20943951023931956]
-}
-tracks/4/type = "value"
-tracks/4/imported = false
-tracks/4/enabled = true
-tracks/4/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower:rotation")
-tracks/4/interp = 2
-tracks/4/loop_wrap = true
-tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.3839724354387525, -0.4537856055185257, -0.3839724354387525]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper:rotation")
-tracks/5/interp = 2
-tracks/5/loop_wrap = true
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.3141592653589793, 0.3839724354387525, 0.3141592653589793]
-}
-tracks/6/type = "value"
-tracks/6/imported = false
-tracks/6/enabled = true
-tracks/6/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper/ArmBackLower:rotation")
-tracks/6/interp = 2
-tracks/6/loop_wrap = true
-tracks/6/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.17453292519943295, -0.24434609527920617, -0.17453292519943295]
-}
-tracks/7/type = "value"
-tracks/7/imported = false
-tracks/7/enabled = true
-tracks/7/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper:rotation")
-tracks/7/interp = 2
-tracks/7/loop_wrap = true
-tracks/7/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.24434609527920617, -0.2792526803190927, -0.24434609527920617]
-}
-tracks/8/type = "value"
-tracks/8/imported = false
-tracks/8/enabled = true
-tracks/8/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower:rotation")
-tracks/8/interp = 2
-tracks/8/loop_wrap = true
-tracks/8/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.2617993877991494, 0.3141592653589793, 0.2617993877991494]
-}
-tracks/9/type = "value"
-tracks/9/imported = false
-tracks/9/enabled = true
-tracks/9/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper:rotation")
-tracks/9/interp = 2
-tracks/9/loop_wrap = true
-tracks/9/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.24434609527920617, 0.2792526803190927, 0.24434609527920617]
-}
-tracks/10/type = "value"
-tracks/10/imported = false
-tracks/10/enabled = true
-tracks/10/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper/LegBackLower:rotation")
-tracks/10/interp = 2
-tracks/10/loop_wrap = true
-tracks/10/keys = {
-"times": PackedFloat32Array(0, 0.7, 1.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.10471975511965978, 0.13962634015954636, 0.10471975511965978]
-}
-
-[sub_resource type="Animation" id="Animation_el05b"]
-length = 0.25
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip:position")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [Vector2(0, -34), Vector2(0, -36)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.20943951023931956, 0.13962634015954636]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-0.9075712110370514, -1.0821041362364845]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [1.291543646475804, 1.4311699866353502]
-}
-tracks/4/type = "value"
-tracks/4/imported = false
-tracks/4/enabled = true
-tracks/4/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper:rotation")
-tracks/4/interp = 2
-tracks/4/loop_wrap = true
-tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.2792526803190927, 0.3839724354387525]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper/LegBackLower:rotation")
-tracks/5/interp = 2
-tracks/5/loop_wrap = true
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.4188790204786391, 0.5585053606381855]
-}
-tracks/6/type = "value"
-tracks/6/imported = false
-tracks/6/enabled = true
-tracks/6/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/6/interp = 2
-tracks/6/loop_wrap = true
-tracks/6/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-0.5585053606381855, -0.7330382858376184]
-}
-tracks/7/type = "value"
-tracks/7/imported = false
-tracks/7/enabled = true
-tracks/7/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper:rotation")
-tracks/7/interp = 2
-tracks/7/loop_wrap = true
-tracks/7/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [0.5585053606381855, 0.7330382858376184]
-}
-
-[sub_resource type="Animation" id="Animation_nxg4d"]
-length = 0.24
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.08, 0.24),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.2792526803190927, -0.20943951023931956, 0.08726646259971647]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.12, 0.24),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-1.361356816555577, -1.2566370614359172, 0.20943951023931956]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.12, 0.24),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.8377580409572782, -0.767944870877505, -0.3839724354387525]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.12, 0.24),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.9773843811168246, -0.9075712110370514, 0.3141592653589793]
-}
-
-[sub_resource type="Animation" id="Animation_601ks"]
-length = 0.18
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.4537856055185257, 0.7330382858376184, 0.17453292519943295]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.4188790204786391, 0.4537856055185257, -0.4886921905584123]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.9773843811168246, -0.5934119456780721, -0.767944870877505]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.06, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [1.291543646475804, 0.7330382858376184, 1.0471975511965976]
-}
-
-[sub_resource type="Animation" id="Animation_cg1k0"]
-length = 0.44
-loop_mode = 1
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip:position")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.11, 0.22, 0.33, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector2(0, -31), Vector2(0, -35), Vector2(0, -31), Vector2(0, -35), Vector2(0, -31)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.22, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.3839724354387525, 0.4537856055185257, 0.3839724354387525]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/Head:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.22, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.24434609527920617, -0.3141592653589793, -0.24434609527920617]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.11, 0.22, 0.33, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [-0.8377580409572782, 0.13962634015954636, 0.8028514559173916, -0.20943951023931956, -0.8377580409572782]
-}
-tracks/4/type = "value"
-tracks/4/imported = false
-tracks/4/enabled = true
-tracks/4/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower:rotation")
-tracks/4/interp = 2
-tracks/4/loop_wrap = true
-tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.11, 0.22, 0.33, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [0.3490658503988659, 0.7330382858376184, 1.0821041362364845, 0.13962634015954636, 0.3490658503988659]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper:rotation")
-tracks/5/interp = 2
-tracks/5/loop_wrap = true
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.11, 0.22, 0.33, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [0.8028514559173916, -0.20943951023931956, -0.8377580409572782, 0.13962634015954636, 0.8028514559173916]
-}
-tracks/6/type = "value"
-tracks/6/imported = false
-tracks/6/enabled = true
-tracks/6/path = NodePath("RigRoot/Skeleton2D/Hip/LegBackUpper/LegBackLower:rotation")
-tracks/6/interp = 2
-tracks/6/loop_wrap = true
-tracks/6/keys = {
-"times": PackedFloat32Array(0, 0.11, 0.22, 0.33, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [1.0821041362364845, 0.13962634015954636, 0.3490658503988659, 0.7330382858376184, 1.0821041362364845]
-}
-tracks/7/type = "value"
-tracks/7/imported = false
-tracks/7/enabled = true
-tracks/7/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/7/interp = 2
-tracks/7/loop_wrap = true
-tracks/7/keys = {
-"times": PackedFloat32Array(0, 0.22, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [0.7330382858376184, -0.6632251157578453, 0.7330382858376184]
-}
-tracks/8/type = "value"
-tracks/8/imported = false
-tracks/8/enabled = true
-tracks/8/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower:rotation")
-tracks/8/interp = 2
-tracks/8/loop_wrap = true
-tracks/8/keys = {
-"times": PackedFloat32Array(0, 0.22, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.6632251157578453, -0.8028514559173916, -0.6632251157578453]
-}
-tracks/9/type = "value"
-tracks/9/imported = false
-tracks/9/enabled = true
-tracks/9/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper:rotation")
-tracks/9/interp = 2
-tracks/9/loop_wrap = true
-tracks/9/keys = {
-"times": PackedFloat32Array(0, 0.22, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.6632251157578453, 0.7330382858376184, -0.6632251157578453]
-}
-tracks/10/type = "value"
-tracks/10/imported = false
-tracks/10/enabled = true
-tracks/10/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper/ArmBackLower:rotation")
-tracks/10/interp = 2
-tracks/10/loop_wrap = true
-tracks/10/keys = {
-"times": PackedFloat32Array(0, 0.22, 0.44),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.7330382858376184, -0.4886921905584123, -0.7330382858376184]
-}
-
-[sub_resource type="Animation" id="Animation_wn8xw"]
-length = 0.25
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("RigRoot/Skeleton2D/Hip/Torso:rotation")
-tracks/0/interp = 2
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-0.24434609527920617, -0.24434609527920617]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper:rotation")
-tracks/1/interp = 2
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-1.4311699866353502, -1.4311699866353502]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower:rotation")
-tracks/2/interp = 2
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-0.3141592653589793, -0.3141592653589793]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper:rotation")
-tracks/3/interp = 2
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [-0.7853981633974483, -0.7853981633974483]
-}
-tracks/4/type = "value"
-tracks/4/imported = false
-tracks/4/enabled = true
-tracks/4/path = NodePath("RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower:rotation")
-tracks/4/interp = 2
-tracks/4/loop_wrap = true
-tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
-"update": 0,
-"values": [1.0821041362364845, 1.0821041362364845]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_px8bh"]
-_data = {
-&"attack_1": SubResource("Animation_el86j"),
-&"attack_2": SubResource("Animation_dwvtm"),
-&"attack_3": SubResource("Animation_ep3rl"),
-&"dash": SubResource("Animation_l3avj"),
-&"fall": SubResource("Animation_2lbcl"),
-&"hurt": SubResource("Animation_6v28d"),
-&"idle": SubResource("Animation_1554n"),
-&"jump_rise": SubResource("Animation_el05b"),
-&"parry": SubResource("Animation_nxg4d"),
-&"pogo_down": SubResource("Animation_601ks"),
-&"run": SubResource("Animation_cg1k0"),
-&"wall_slide": SubResource("Animation_wn8xw")
-}
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_2hmg8"]
-shader = ExtResource("21_lsilr")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ukglp"]
+shader = ExtResource("10_cpswd")
 shader_parameter/center = null
 shader_parameter/radius = null
 shader_parameter/thickness = null
 shader_parameter/force = null
 shader_parameter/ring_tint = null
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_88y3u"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jgj36"]
 bg_color = Color(0.038, 0.048, 0.08, 0.96)
 border_width_left = 1
 border_width_top = 1
@@ -1119,7 +104,7 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lsfdk"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ulyvx"]
 bg_color = Color(0.07, 0.09, 0.15, 0.95)
 border_width_left = 1
 border_width_top = 1
@@ -1131,7 +116,7 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exkqc"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wskbd"]
 bg_color = Color(0.13, 0.16, 0.25, 1)
 border_width_left = 2
 border_width_top = 2
@@ -1143,341 +128,106 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[node name="ArenaCombatLab" type="Node2D" unique_id=347784823]
-script = ExtResource("1_iexj4")
+[node name="ArenaCombatLab" type="Node2D" unique_id=130061494]
+script = ExtResource("1_cjnr0")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=395269435]
-environment = SubResource("Environment_vnjsp")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1361763142]
+environment = SubResource("Environment_tijbs")
 
-[node name="ArenaJuice" type="Node" parent="." unique_id=1038311554]
-script = ExtResource("2_s6ywt")
+[node name="ArenaJuice" type="Node" parent="." unique_id=646496626]
+script = ExtResource("2_kcsul")
 
-[node name="MathAudioEngine" type="Node" parent="." unique_id=1120276691]
-script = ExtResource("3_tijbs")
+[node name="MathAudioEngine" type="Node" parent="." unique_id=711073980]
+script = ExtResource("3_xn05b")
 
-[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=1402466514]
+[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=2109783712]
 layer = -10
 
-[node name="BgVoidRect" type="ColorRect" parent="BackgroundLayer" unique_id=1937035593]
-material = SubResource("ShaderMaterial_r6o4w")
+[node name="BgVoidRect" type="ColorRect" parent="BackgroundLayer" unique_id=1647454818]
+material = SubResource("ShaderMaterial_bho53")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1735216683]
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1518956390]
 z_index = -6
 scroll_scale = Vector2(0.14, 0.08)
 
-[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=917550776]
-texture = ExtResource("5_i8t2u")
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=477391721]
+texture = ExtResource("5_e1xmk")
 centered = false
 
-[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=1878172872]
+[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=1607120495]
 z_index = -4
 scroll_scale = Vector2(0.28, 0.14)
 
-[node name="AlgebraMid" type="Sprite2D" parent="ParallaxMid" unique_id=1849905510]
-texture = ExtResource("6_y55r4")
+[node name="AlgebraMid" type="Sprite2D" parent="ParallaxMid" unique_id=1842019062]
+texture = ExtResource("6_4av67")
 centered = false
 
-[node name="ArenaTileMap" type="TileMapLayer" parent="." unique_id=1827145799]
+[node name="ArenaTileMap" type="TileMapLayer" parent="." unique_id=1171053874]
 z_index = 2
 scale = Vector2(0.5, 0.5)
 tile_map_data = PackedByteArray("AAABAAoAAAAAAAAAAAABAAsAAAABAAEAAAACAAoAAAAAAAAAAAACAAsAAAABAAEAAAADAAoAAAABAAAAAAADAAsAAAABAAEAAAAEAAoAAAAAAAAAAAAEAAsAAAABAAEAAAAFAAoAAAACAAAAAAAFAAsAAAABAAEAAAAGAAoAAAAAAAAAAAAGAAsAAAABAAEAAAAHAAoAAAABAAAAAAAHAAsAAAABAAEAAAAIAAoAAAAAAAAAAAAIAAsAAAABAAEAAAAJAAoAAAAAAAAAAAAJAAsAAAABAAEAAAAKAAoAAAADAAAAAAAKAAsAAAABAAEAAAALAAoAAAAAAAAAAAALAAsAAAABAAEAAAAMAAoAAAABAAAAAAAMAAsAAAABAAEAAAANAAoAAAAAAAAAAAANAAsAAAABAAEAAAAOAAoAAAACAAAAAAAOAAsAAAABAAEAAAAPAAoAAAAAAAAAAAAPAAsAAAABAAEAAAAQAAoAAAAAAAAAAAAQAAsAAAABAAEAAAARAAoAAAABAAAAAAARAAsAAAABAAEAAAASAAoAAAAAAAAAAAASAAsAAAABAAEAAAATAAoAAAADAAAAAAATAAsAAAABAAEAAAAUAAoAAAAAAAAAAAAUAAsAAAABAAEAAAAVAAoAAAAAAAAAAAAVAAsAAAABAAEAAAAWAAoAAAABAAAAAAAWAAsAAAABAAEAAAAXAAoAAAAAAAAAAAAXAAsAAAABAAEAAAAAAAAAAAACAAEAAAAYAAAAAAAAAAEAAAAAAAEAAAACAAEAAAAYAAEAAAAAAAEAAAAAAAIAAAACAAEAAAAYAAIAAAAAAAEAAAAAAAMAAAACAAEAAAAYAAMAAAAAAAEAAAAAAAQAAAACAAEAAAAYAAQAAAAAAAEAAAAAAAUAAAADAAEAAAAYAAUAAAABAAMAAAAAAAYAAAADAAEAAAAYAAYAAAABAAMAAAAAAAcAAAADAAEAAAAYAAcAAAABAAMAAAAAAAgAAAADAAEAAAAYAAgAAAABAAMAAAAAAAkAAAACAAEAAAAYAAkAAAAAAAEAAAAAAAoAAAACAAEAAAAYAAoAAAAAAAEAAAAAAAsAAAACAAEAAAAYAAsAAAAAAAEAAAAEAAgAAAAAAAMAAAAEAAkAAAAAAAMAAAAUAAgAAAAAAAMAAAAUAAkAAAAAAAMAAAADAAcAAAAAAAIAAAAEAAcAAAABAAIAAAAFAAcAAAADAAIAAAAGAAcAAAACAAIAAAASAAcAAAAAAAIAAAATAAcAAAADAAIAAAAUAAcAAAABAAIAAAAVAAcAAAACAAIAAAABAAQAAAAAAAIAAAACAAQAAAACAAIAAAAWAAQAAAAAAAIAAAAXAAQAAAACAAIAAAA=")
-tile_set = SubResource("TileSet_apfe4")
+tile_set = SubResource("TileSet_y55r4")
 
-[node name="SurfableCurve" type="Node2D" parent="." unique_id=438756742]
+[node name="SurfableCurve" type="Node2D" parent="." unique_id=620244751]
 z_index = 4
 
-[node name="ParabolaPath" type="Path2D" parent="SurfableCurve" unique_id=815407596]
-curve = SubResource("Curve2D_a3omo")
+[node name="ParabolaPath" type="Path2D" parent="SurfableCurve" unique_id=637108041]
+curve = SubResource("Curve2D_cqnib")
 
-[node name="CurveBody" type="StaticBody2D" parent="SurfableCurve" unique_id=150812999]
+[node name="CurveBody" type="StaticBody2D" parent="SurfableCurve" unique_id=2127617786]
 collision_mask = 0
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableCurve/CurveBody" unique_id=1126284234]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableCurve/CurveBody" unique_id=1491200818]
 polygon = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640, 1088, 650, 512, 650)
 
-[node name="CurveFill" type="Polygon2D" parent="SurfableCurve" unique_id=75327846]
+[node name="CurveFill" type="Polygon2D" parent="SurfableCurve" unique_id=916548456]
 color = Color(0.032, 0.042, 0.072, 0.94)
 polygon = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640, 1088, 650, 512, 650)
 
-[node name="CurveGoldUnder" type="Line2D" parent="SurfableCurve" unique_id=459076569]
+[node name="CurveGoldUnder" type="Line2D" parent="SurfableCurve" unique_id=943463949]
 position = Vector2(0, 3)
 points = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640)
 width = 6.5
 default_color = Color(0.86, 0.74, 0.49, 0.34)
 joint_mode = 2
 
-[node name="CurveChalkLine" type="Line2D" parent="SurfableCurve" unique_id=992493421]
+[node name="CurveChalkLine" type="Line2D" parent="SurfableCurve" unique_id=674275651]
 points = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640)
 width = 4.2
-width_curve = SubResource("Curve_k3bfi")
+width_curve = SubResource("Curve_0kuc4")
 default_color = Color(1.12, 1.15, 1.2, 1)
 joint_mode = 2
 antialiased = true
 
-[node name="Entities" type="Node2D" parent="." unique_id=9482173]
+[node name="Entities" type="Node2D" parent="." unique_id=1551853845]
 
-[node name="Hero" type="CharacterBody2D" parent="Entities" unique_id=744702971 instance=ExtResource("8_0kuc4")]
+[node name="Hero" type="CharacterBody2D" parent="Entities" unique_id=211718770 instance=ExtResource("8_ymbs0")]
 z_index = 14
 position = Vector2(360, 610)
 collision_layer = 2
 collision_mask = 17
 floor_max_angle = 0.9075712
 floor_snap_length = 8.0
-script = ExtResource("9_ukglp")
+script = ExtResource("9_qqsbk")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Hero" unique_id=697784681]
-position = Vector2(0, -27)
-shape = SubResource("CapsuleShape2D_st58e")
-
-[node name="CapeLine" type="Line2D" parent="Entities/Hero" unique_id=1495867287]
-z_index = -1
-width = 10.5
-width_curve = SubResource("Curve_l7gyt")
-gradient = SubResource("Gradient_q60i5")
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
-antialiased = true
-
-[node name="Epure2C" type="Sprite2D" parent="Entities/Hero" unique_id=1786861852]
-visible = false
-z_index = 5
-material = SubResource("CanvasItemMaterial_xpoxh")
-position = Vector2(0, -38)
-scale = Vector2(0.32, 0.32)
-texture = ExtResource("10_jgj36")
-
-[node name="ParryGuard3A" type="Sprite2D" parent="Entities/Hero" unique_id=308277218]
-visible = false
-z_index = 6
-material = SubResource("CanvasItemMaterial_d87vl")
-position = Vector2(0, -34)
-scale = Vector2(0.36, 0.36)
-texture = ExtResource("11_ulyvx")
-
-[node name="AbsorptionTether" type="Line2D" parent="Entities/Hero" unique_id=705477145]
-visible = false
-z_index = 8
-width = 3.2
-default_color = Color(0.9, 0.78, 0.5, 0.92)
-
-[node name="RigRoot" type="Node2D" parent="Entities/Hero" unique_id=926393413]
-
-[node name="BodyBackGlow" type="Sprite2D" parent="Entities/Hero/RigRoot" unique_id=2082758109]
-modulate = Color(0.76, 0.86, 1, 0.34)
-z_index = -2
-material = SubResource("CanvasItemMaterial_ab01m")
-position = Vector2(0, -34)
-scale = Vector2(0.56, 0.7)
-texture = ExtResource("12_wskbd")
-
-[node name="Skeleton2D" type="Skeleton2D" parent="Entities/Hero/RigRoot" unique_id=1596863158]
-
-[node name="Hip" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D" unique_id=126569301]
-position = Vector2(0, -33)
-rest = Transform2D(1, 0, 0, 1, 0, -33)
-auto_calculate_length_and_angle = false
-length = 16.0
-bone_angle = 90.0
-
-[node name="Torso" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip" unique_id=1122988909]
-position = Vector2(0, -6)
-rest = Transform2D(1, 0, 0, 1, 0, -6)
-auto_calculate_length_and_angle = false
-length = 22.0
-bone_angle = 90.0
-
-[node name="TorsoSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=649206925]
-z_index = 2
-position = Vector2(0, -10)
-scale = Vector2(0.095, 0.095)
-texture = ExtResource("13_mr4ha")
-
-[node name="Head" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=111432580]
-position = Vector2(0, -24)
-rest = Transform2D(1, 0, 0, 1, 0, -24)
-auto_calculate_length_and_angle = false
-length = 16.0
-bone_angle = 90.0
-
-[node name="CoreGlow" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=914926110]
-modulate = Color(0.86, 0.92, 1, 0.32)
-z_index = 2
-material = SubResource("CanvasItemMaterial_ttbni")
-position = Vector2(0, -11)
-scale = Vector2(0.2, 0.2)
-texture = ExtResource("12_wskbd")
-
-[node name="HeadSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=828377938]
-modulate = Color(1.06, 1.08, 1.12, 1)
-z_index = 4
-position = Vector2(0, -11)
-scale = Vector2(0.074, 0.074)
-texture = ExtResource("14_b4t1u")
-
-[node name="CoreSymbol" type="Label" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/Head" unique_id=502695440]
-z_index = 5
-offset_left = -12.0
-offset_top = -24.0
-offset_right = 12.0
-theme_override_fonts/font = ExtResource("15_louq2")
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="ArmBackUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=1150627505]
-position = Vector2(-6.5, -18)
-rest = Transform2D(1, 0, 0, 1, -6.5, -18)
-auto_calculate_length_and_angle = false
-length = 14.0
-bone_angle = 90.0
-
-[node name="ArmBackUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper" unique_id=879944206]
-modulate = Color(0.76, 0.8, 0.88, 1)
-position = Vector2(0, 7)
-scale = Vector2(0.078, 0.078)
-texture = ExtResource("16_xvxop")
-
-[node name="ArmBackLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper" unique_id=1491573319]
-position = Vector2(0, 14)
-rest = Transform2D(1, 0, 0, 1, 0, 14)
-auto_calculate_length_and_angle = false
-length = 14.0
-bone_angle = 90.0
-
-[node name="ArmBackLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmBackUpper/ArmBackLower" unique_id=212032892]
-modulate = Color(0.76, 0.8, 0.88, 1)
-position = Vector2(0, 7)
-scale = Vector2(0.078, 0.078)
-texture = ExtResource("17_cunw8")
-
-[node name="ArmFrontUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso" unique_id=1107983267]
-position = Vector2(6.5, -18)
-rest = Transform2D(1, 0, 0, 1, 6.5, -18)
-auto_calculate_length_and_angle = false
-length = 14.0
-bone_angle = 90.0
-
-[node name="ArmFrontUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper" unique_id=1472527221]
-z_index = 3
-position = Vector2(0, 7)
-scale = Vector2(0.08, 0.08)
-texture = ExtResource("16_xvxop")
-
-[node name="ArmFrontLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper" unique_id=649335982]
-position = Vector2(0, 14)
-rest = Transform2D(1, 0, 0, 1, 0, 14)
-auto_calculate_length_and_angle = false
-length = 14.0
-bone_angle = 90.0
-
-[node name="ArmFrontLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/Torso/ArmFrontUpper/ArmFrontLower" unique_id=1895053097]
-z_index = 3
-position = Vector2(0, 7)
-scale = Vector2(0.08, 0.08)
-texture = ExtResource("17_cunw8")
-
-[node name="LegBackUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip" unique_id=1262921888]
-position = Vector2(-4, 1)
-rest = Transform2D(1, 0, 0, 1, -4, 1)
-auto_calculate_length_and_angle = false
-length = 16.0
-bone_angle = 90.0
-
-[node name="LegBackUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegBackUpper" unique_id=1642011156]
-modulate = Color(0.78, 0.82, 0.9, 1)
-z_index = 1
-position = Vector2(0, 8)
-scale = Vector2(0.082, 0.082)
-texture = ExtResource("18_4dqes")
-
-[node name="LegBackLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegBackUpper" unique_id=156777142]
-position = Vector2(0, 15)
-rest = Transform2D(1, 0, 0, 1, 0, 15)
-auto_calculate_length_and_angle = false
-length = 16.0
-bone_angle = 90.0
-
-[node name="LegBackLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegBackUpper/LegBackLower" unique_id=1259959272]
-modulate = Color(0.78, 0.82, 0.9, 1)
-z_index = 1
-position = Vector2(0, 8)
-scale = Vector2(0.082, 0.082)
-texture = ExtResource("19_qtoo7")
-
-[node name="LegFrontUpper" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip" unique_id=655679074]
-position = Vector2(4, 1)
-rest = Transform2D(1, 0, 0, 1, 4, 1)
-auto_calculate_length_and_angle = false
-length = 16.0
-bone_angle = 90.0
-
-[node name="LegFrontUpperSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegFrontUpper" unique_id=406367609]
-z_index = 2
-position = Vector2(0, 8)
-scale = Vector2(0.084, 0.084)
-texture = ExtResource("18_4dqes")
-
-[node name="LegFrontLower" type="Bone2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegFrontUpper" unique_id=901059011]
-position = Vector2(0, 15)
-rest = Transform2D(1, 0, 0, 1, 0, 15)
-auto_calculate_length_and_angle = false
-length = 16.0
-bone_angle = 90.0
-
-[node name="LegFrontLowerSprite" type="Sprite2D" parent="Entities/Hero/RigRoot/Skeleton2D/Hip/LegFrontUpper/LegFrontLower" unique_id=785356038]
-z_index = 2
-position = Vector2(0, 8)
-scale = Vector2(0.084, 0.084)
-texture = ExtResource("19_qtoo7")
-
-[node name="SlashSmear" type="Sprite2D" parent="Entities/Hero/RigRoot" unique_id=268507336]
-visible = false
-z_index = 6
-position = Vector2(38, -30)
-scale = Vector2(0.32, 0.32)
-texture = ExtResource("20_f2ob4")
-
-[node name="AttackArea" type="Area2D" parent="Entities/Hero/RigRoot" unique_id=1298254422]
-position = Vector2(46, -28)
-collision_layer = 0
-collision_mask = 28
-monitoring = false
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Entities/Hero/RigRoot/AttackArea" unique_id=522547788]
-shape = SubResource("RectangleShape2D_2h4we")
-
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Entities/Hero" unique_id=455696634]
-libraries/ = SubResource("AnimationLibrary_px8bh")
-
-[node name="Camera2D" type="Camera2D" parent="Entities/Hero" unique_id=304743694]
-position = Vector2(0, -56)
-limit_left = 64
-limit_top = 0
-limit_right = 1536
-limit_bottom = 760
-position_smoothing_enabled = true
-position_smoothing_speed = 8.0
-
-[node name="PostFXLayer" type="CanvasLayer" parent="." unique_id=1076486846]
+[node name="PostFXLayer" type="CanvasLayer" parent="." unique_id=725527360]
 layer = 10
 
-[node name="ShockwaveRect" type="ColorRect" parent="PostFXLayer" unique_id=1239227025]
+[node name="ShockwaveRect" type="ColorRect" parent="PostFXLayer" unique_id=1022304028]
 visible = false
-material = SubResource("ShaderMaterial_2hmg8")
+material = SubResource("ShaderMaterial_ukglp")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="HudLayer" type="CanvasLayer" parent="." unique_id=912185738]
+[node name="HudLayer" type="CanvasLayer" parent="." unique_id=884372128]
 layer = 20
 
-[node name="TopLeft" type="Control" parent="HudLayer" unique_id=900771612]
+[node name="TopLeft" type="Control" parent="HudLayer" unique_id=583946903]
 layout_mode = 3
 anchors_preset = 0
 offset_left = 26.0
@@ -1485,35 +235,35 @@ offset_top = 20.0
 offset_right = 26.0
 offset_bottom = 20.0
 
-[node name="HpPips" type="Label" parent="HudLayer/TopLeft" unique_id=229067289]
+[node name="HpPips" type="Label" parent="HudLayer/TopLeft" unique_id=1073976667]
 layout_mode = 0
-theme_override_fonts/font = ExtResource("15_louq2")
+theme_override_fonts/font = ExtResource("11_iexj4")
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◆ ◆ ◆ ◆ ◆ ◆"
 
-[node name="PropBadge" type="Label" parent="HudLayer/TopLeft" unique_id=2122694515]
+[node name="PropBadge" type="Label" parent="HudLayer/TopLeft" unique_id=1906547365]
 layout_mode = 0
 offset_top = 26.0
 offset_bottom = 26.0
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◇  NOYAU VIERGE"
 
-[node name="ResonanceBg" type="ColorRect" parent="HudLayer/TopLeft" unique_id=571756859]
+[node name="ResonanceBg" type="ColorRect" parent="HudLayer/TopLeft" unique_id=2062292718]
 layout_mode = 0
 offset_top = 49.0
 offset_right = 186.0
 offset_bottom = 54.0
 color = Color(0.14, 0.17, 0.24, 0.78)
 
-[node name="ResonanceFill" type="ColorRect" parent="HudLayer/TopLeft/ResonanceBg" unique_id=1581955321]
+[node name="ResonanceFill" type="ColorRect" parent="HudLayer/TopLeft/ResonanceBg" unique_id=1706555614]
 layout_mode = 0
 offset_bottom = 5.0
 color = Color(0.94902, 0.96078, 0.98039, 1)
 
-[node name="BossHud" type="Control" parent="HudLayer" unique_id=1253241411]
+[node name="BossHud" type="Control" parent="HudLayer" unique_id=421454926]
 visible = false
 layout_mode = 3
 anchors_preset = 0
@@ -1522,37 +272,37 @@ offset_top = 18.0
 offset_right = 470.0
 offset_bottom = 18.0
 
-[node name="BossTitle" type="Label" parent="HudLayer/BossHud" unique_id=275808485]
+[node name="BossTitle" type="Label" parent="HudLayer/BossHud" unique_id=376116748]
 layout_mode = 0
 offset_right = 340.0
 offset_bottom = 23.0
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "L'ÉQUATION SOUVERAINE"
 horizontal_alignment = 1
 
-[node name="HpBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=826628277]
+[node name="HpBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=305162411]
 layout_mode = 0
 offset_top = 24.0
 offset_right = 340.0
 offset_bottom = 30.0
 color = Color(0.12, 0.15, 0.22, 0.86)
 
-[node name="HpFill" type="ColorRect" parent="HudLayer/BossHud/HpBg" unique_id=781944279]
+[node name="HpFill" type="ColorRect" parent="HudLayer/BossHud/HpBg" unique_id=893597370]
 layout_mode = 0
 offset_right = 340.0
 offset_bottom = 6.0
 color = Color(0.94902, 0.96078, 0.98039, 1)
 
-[node name="EqBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=179993204]
+[node name="EqBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=1780211041]
 layout_mode = 0
 offset_top = 35.0
 offset_right = 340.0
 offset_bottom = 39.0
 color = Color(0.22, 0.26, 0.36, 0.72)
 
-[node name="EqNeedle" type="ColorRect" parent="HudLayer/BossHud/EqBg" unique_id=1346897272]
+[node name="EqNeedle" type="ColorRect" parent="HudLayer/BossHud/EqBg" unique_id=986641600]
 layout_mode = 0
 offset_left = 166.0
 offset_top = -3.0
@@ -1560,41 +310,41 @@ offset_right = 174.0
 offset_bottom = 7.0
 color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="StatusBanner" type="Label" parent="HudLayer" unique_id=724756617]
+[node name="StatusBanner" type="Label" parent="HudLayer" unique_id=1607387803]
 visible = false
 offset_left = 340.0
 offset_top = 62.0
 offset_right = 940.0
 offset_bottom = 90.0
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 horizontal_alignment = 1
 
-[node name="ControlsHint" type="Label" parent="HudLayer" unique_id=2059224360]
+[node name="ControlsHint" type="Label" parent="HudLayer" unique_id=1963559260]
 visible = false
 offset_left = 24.0
 offset_top = 688.0
 offset_right = 1256.0
 offset_bottom = 712.0
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.72)
 text = "ZQSD/Flèches Déplacer  ·  Espace Saut/Pogo  ·  Shift Dash  ·  ClicG/J Attaque  ·  ClicD/K Parade 3A  ·  E Impulsion 3C  ·  F/A Construction =  ·  [F1] Mobs  [F2] Boss  [R] Reset  [Échap] Menu"
 horizontal_alignment = 1
 
-[node name="CornerMenuHint" type="Label" parent="HudLayer" unique_id=1482990063]
+[node name="CornerMenuHint" type="Label" parent="HudLayer" unique_id=1047007853]
 offset_left = 1010.0
 offset_top = 18.0
 offset_right = 1256.0
 offset_bottom = 41.0
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.36)
 text = "[Échap] Menu   ·   [H] Touches"
 horizontal_alignment = 2
 
-[node name="PauseMenu" type="Control" parent="HudLayer" unique_id=1517176198]
+[node name="PauseMenu" type="Control" parent="HudLayer" unique_id=1232638718]
 process_mode = 3
 visible = false
 layout_mode = 3
@@ -1602,43 +352,43 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Veil" type="ColorRect" parent="HudLayer/PauseMenu" unique_id=188705868]
+[node name="Veil" type="ColorRect" parent="HudLayer/PauseMenu" unique_id=1259170740]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.024, 0.031, 0.052, 0.88)
 
-[node name="Card" type="Panel" parent="HudLayer/PauseMenu" unique_id=1889074305]
+[node name="Card" type="Panel" parent="HudLayer/PauseMenu" unique_id=1810191415]
 layout_mode = 0
 offset_left = 220.0
 offset_top = 110.0
 offset_right = 1060.0
 offset_bottom = 610.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_88y3u")
+theme_override_styles/panel = SubResource("StyleBoxFlat_jgj36")
 
-[node name="MenuTitle" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1252104647]
+[node name="MenuTitle" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1933208860]
 layout_mode = 0
 offset_top = 22.0
 offset_right = 840.0
 offset_bottom = 56.0
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "PROJET X  —  L'ARÈNE PURE"
 horizontal_alignment = 1
 
-[node name="MenuSub" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1912442004]
+[node name="MenuSub" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1717680867]
 layout_mode = 0
 offset_top = 54.0
 offset_right = 840.0
 offset_bottom = 77.0
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "DOMAINE ALGÈBRE  ·  SPRINT 1.5"
 horizontal_alignment = 1
 
-[node name="Buttons" type="VBoxContainer" parent="HudLayer/PauseMenu/Card" unique_id=733828216]
+[node name="Buttons" type="VBoxContainer" parent="HudLayer/PauseMenu/Card" unique_id=312485021]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 108.0
@@ -1646,78 +396,78 @@ offset_right = 300.0
 offset_bottom = 448.0
 theme_override_constants/separation = 14
 
-[node name="BtnResume" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=553037075]
+[node name="BtnResume" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=1378086270]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_lsfdk")
-theme_override_styles/hover = SubResource("StyleBoxFlat_exkqc")
-theme_override_styles/focus = SubResource("StyleBoxFlat_exkqc")
+theme_override_styles/normal = SubResource("StyleBoxFlat_ulyvx")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wskbd")
+theme_override_styles/focus = SubResource("StyleBoxFlat_wskbd")
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
 theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 15
 text = "Reprendre  [Échap]"
 
-[node name="BtnMobs" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=949950991]
+[node name="BtnMobs" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=302198905]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_lsfdk")
-theme_override_styles/hover = SubResource("StyleBoxFlat_exkqc")
-theme_override_styles/focus = SubResource("StyleBoxFlat_exkqc")
+theme_override_styles/normal = SubResource("StyleBoxFlat_ulyvx")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wskbd")
+theme_override_styles/focus = SubResource("StyleBoxFlat_wskbd")
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
 theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 15
 text = "Vague Mobs (+ / −)  [F1]"
 
-[node name="BtnBoss" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=134040604]
+[node name="BtnBoss" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=1564770057]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_lsfdk")
-theme_override_styles/hover = SubResource("StyleBoxFlat_exkqc")
-theme_override_styles/focus = SubResource("StyleBoxFlat_exkqc")
+theme_override_styles/normal = SubResource("StyleBoxFlat_ulyvx")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wskbd")
+theme_override_styles/focus = SubResource("StyleBoxFlat_wskbd")
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
 theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 15
 text = "Boss Souverain  [F2]"
 
-[node name="BtnReset" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=804227696]
+[node name="BtnReset" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=244143901]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_lsfdk")
-theme_override_styles/hover = SubResource("StyleBoxFlat_exkqc")
-theme_override_styles/focus = SubResource("StyleBoxFlat_exkqc")
+theme_override_styles/normal = SubResource("StyleBoxFlat_ulyvx")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wskbd")
+theme_override_styles/focus = SubResource("StyleBoxFlat_wskbd")
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
 theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 15
 text = "Réinitialiser Arène  [R]"
 
-[node name="BtnQuit" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=145895750]
+[node name="BtnQuit" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=1326266800]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_lsfdk")
-theme_override_styles/hover = SubResource("StyleBoxFlat_exkqc")
-theme_override_styles/focus = SubResource("StyleBoxFlat_exkqc")
+theme_override_styles/normal = SubResource("StyleBoxFlat_ulyvx")
+theme_override_styles/hover = SubResource("StyleBoxFlat_wskbd")
+theme_override_styles/focus = SubResource("StyleBoxFlat_wskbd")
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 theme_override_colors/font_focus_color = Color(0.90196, 0.77647, 0.47843, 1)
 theme_override_colors/font_hover_color = Color(0.90196, 0.77647, 0.47843, 1)
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 15
 text = "Quitter le jeu"
 
-[node name="ControlsGuide" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1384142897]
+[node name="ControlsGuide" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1827837911]
 layout_mode = 0
 offset_left = 336.0
 offset_top = 108.0
 offset_right = 806.0
 offset_bottom = 468.0
-theme_override_fonts/font = ExtResource("22_xkxxc")
+theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.89, 0.92, 0.97, 0.92)
 text = "COMMANDES (CLAVIER+SOURIS  /  CLAVIER  /  MANETTE)

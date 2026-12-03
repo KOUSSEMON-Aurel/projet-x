@@ -86,6 +86,8 @@ func _wire_pause_menu_buttons() -> void:
 
 
 func set_paused(paused: bool) -> void:
+	if juice:
+		juice.clear_hitstop()
 	_is_paused = paused
 	get_tree().paused = paused
 	pause_menu.visible = paused
@@ -129,6 +131,9 @@ func _clear_enemies() -> void:
 	for c in get_tree().get_nodes_in_group("constructs"):
 		if is_instance_valid(c):
 			c.queue_free()
+	for p in get_tree().get_nodes_in_group("parryable"):
+		if is_instance_valid(p) and p is MinusOrbProjectile:
+			p.queue_free()
 
 
 func spawn_mob_wave() -> void:
@@ -164,6 +169,8 @@ func spawn_boss() -> void:
 
 
 func reset_arena() -> void:
+	if juice:
+		juice.clear_hitstop()
 	_clear_enemies()
 	hero.reset_hero(_hero_spawn)
 	juice.set_combat_focus(false)

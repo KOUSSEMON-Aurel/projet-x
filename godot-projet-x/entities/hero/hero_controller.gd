@@ -63,6 +63,7 @@ var _pogo_bounced_this_swing: bool = false
 var _parry_timer: float = 0.0
 var _parry_cd_timer: float = 0.0
 var _parry_succeeded: bool = false
+var _impulse_cd_timer: float = 0.0
 var _epure_timer: float = 0.0
 var _tether_timer: float = 0.0
 var _tether_from_world: Vector2 = Vector2.ZERO
@@ -98,6 +99,12 @@ func _ready() -> void:
 	attack_area.monitoring = false
 	property_system.property_changed.connect(_on_property_changed)
 	_on_property_changed(property_system.held_property)
+
+
+func _exit_tree() -> void:
+	if property_system and property_system.property_changed.is_connected(_on_property_changed):
+		property_system.property_changed.disconnect(_on_property_changed)
+	property_system = null
 
 
 func _init_cape() -> void:
@@ -143,6 +150,7 @@ func _tick_timers(delta: float) -> void:
 	_hurt_timer = maxf(0.0, _hurt_timer - delta)
 	_attack_cd_timer = maxf(0.0, _attack_cd_timer - delta)
 	_parry_cd_timer = maxf(0.0, _parry_cd_timer - delta)
+	_impulse_cd_timer = maxf(0.0, _impulse_cd_timer - delta)
 	_combo_reset_timer = maxf(0.0, _combo_reset_timer - delta)
 	if _combo_reset_timer <= 0.0:
 		_combo_index = 0
@@ -479,9 +487,11 @@ func _complete_parry_absorb(source_node: Node) -> void:
 
 
 func _fire_impulse() -> void:
-	if not property_system.has_property():
+	if not property_system.has_property() or _impulse_cd_timer > 0.0:
 		return
-	var prop: PropertySystem.PropertyType = property_system.consume_property()
+	# Patch 1.5b : la propriété reste stockée dans le noyau jusqu'à absorption d'une autre (GDD V2 + 5C) !
+	var prop: PropertySystem.PropertyType = property_system.held_property
+	_impulse_cd_timer = 0.35
 	var wave: ImpulseWave = IMPULSE_WAVE_SCENE.instantiate() as ImpulseWave
 	get_parent().add_child(wave)
 	var aim := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
@@ -494,8 +504,8 @@ func _fire_impulse() -> void:
 	_epure_timer = 0.30
 	epure_sprite.visible = true
 	if juice:
-		juice.trigger_hitstop(0.065)
-		juice.add_camera_shake(0.32, -aim)
+		juice.trigger_hitstop(0.055)
+		juice.add_camera_shake(0.28, -aim)
 		juice.spawn_particles(get_parent(), wave.global_position, "gold", aim, 14)
 		if juice.audio:
 			juice.audio.play_impulse_invert()

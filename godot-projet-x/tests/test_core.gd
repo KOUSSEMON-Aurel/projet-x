@@ -30,11 +30,12 @@ func _test_property_system() -> void:
 	assert(ps.held_property == PropertySystem.PropertyType.NEGATE, "Held property must be NEGATE")
 	assert(is_equal_approx(ps.resonance, 30.0), "Resonance must increment on absorb")
 
-	var consumed: PropertySystem.PropertyType = ps.consume_property()
-	assert(consumed == PropertySystem.PropertyType.NEGATE, "Consumed property must be NEGATE")
-	assert(not ps.has_property(), "Core returns to virgin after 3C impulse")
+	# Patch 1.5b: Property stays persistent across Impulsion uses until replaced by another absorb!
+	assert(ps.held_property == PropertySystem.PropertyType.NEGATE, "Property persists until replaced")
+	ps.absorb_property(PropertySystem.PropertyType.EQUAL, 20.0)
+	assert(ps.held_property == PropertySystem.PropertyType.EQUAL, "New absorption replaces held property")
 
-	ps.add_resonance(80.0)
+	ps.add_resonance(60.0)
 	assert(ps.can_construct(), "Can construct at 100 resonance")
 	assert(ps.spend_construct(), "spend_construct returns true")
 	assert(is_equal_approx(ps.resonance, 0.0), "Resonance resets to 0 after 3B construct")

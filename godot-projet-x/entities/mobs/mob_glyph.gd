@@ -10,13 +10,14 @@ extends CharacterBody2D
 signal died(mob: MobGlyph)
 
 const ANNIHILATION_SCENE: PackedScene = preload("res://entities/vfx/AnnihilationZero.tscn")
+const MINUS_ORB_SCENE_PATH: String = "res://entities/vfx/MinusOrbProjectile.tscn"
 
-@export var sign_value: int = 1 # +1 Le Bélier-Somme, -1 Le Faucheur-Inverseur
+@export var sign_value: int = 1 # +1 Le Bélier-Somme (mêlée), -1 Le Faucheur-Inverseur (distance)
 @export var max_hp: int = 44
 @export var move_speed: float = 175.0
 @export var charge_speed: float = 545.0
 
-enum State { IDLE, CHASE, TELEGRAPH, CHARGE, STUNNED, LAUNCHED }
+enum State { IDLE, CHASE, TELEGRAPH, CHARGE, SHOOT_RECOVER, STUNNED, LAUNCHED }
 
 var hp: int = 44
 var state: State = State.CHASE
@@ -66,6 +67,13 @@ func _physics_process(delta: float) -> void:
 			_process_telegraph(delta)
 		State.CHARGE:
 			_process_charge(delta)
+		State.SHOOT_RECOVER:
+			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+			body_pivot.rotation = lerpf(body_pivot.rotation, 0.0, delta * 8.0)
+			if _state_timer <= 0.0:
+				state = State.CHASE
+				_state_timer = 1.45
+				_update_visual_tint()
 		State.STUNNED:
 			velocity.x = move_toward(velocity.x, 0.0, 920.0 * delta)
 			if _state_timer <= 0.0:
@@ -121,24 +129,41 @@ func _process_chase(delta: float) -> void:
 	var dx: float = hero.global_position.x - global_position.x
 	var dist: float = absf(dx)
 	var dir_x: float = 1.0 if dx >= 0.0 else -1.0
-	velocity.x = move_toward(velocity.x, dir_x * move_speed, 1100.0 * delta)
-	body_pivot.rotation = lerpf(body_pivot.rotation, dir_x * (0.14 if sign_value > 0 else 0.22), delta * 8.0)
 
-	if dist < 350.0 and _state_timer <= 0.0 and is_on_floor():
-		_begin_telegraph(dir_x)
+	if sign_value > 0:
+		# Le Bélier-Somme (+) : charge agressive au corps-à-corps !
+		velocity.x = move_toward(velocity.x, dir_x * move_speed, 1100.0 * delta)
+		body_pivot.rotation = lerpf(body_pivot.rotation, dir_x * 0.14, delta * 8.0)
+		if dist < 350.0 and _state_timer <= 0.0 and is_on_floor():
+			_begin_telegraph(dir_x)
+	else:
+		# Le Faucheur-Inverseur (−) : skirmisher à distance — garde son écart et lance un orbe '−' parable !
+		var desired_vx: float = 0.0
+		if dist < 250.0:
+			desired_vx = -dir_x * (move_speed * 0.95) # Recule souplement si le héros colle trop
+		elif dist > 480.0:
+			desired_vx = dir_x * (move_speed * 0.90) # Se rapproche à portée tactique
+		velocity.x = move_toward(velocity.x, desired_vx, 1000.0 * delta)
+		body_pivot.rotation = lerpf(body_pivot.rotation, dir_x * 0.16, delta * 8.0)
+		if dist >= 190.0 and dist <= 580.0 and _state_timer <= 0.0 and is_on_floor():
+			_begin_telegraph(dir_x)
 
 
 func _begin_telegraph(dir_x: float) -> void:
 	state = State.TELEGRAPH
 	_charge_dir = dir_x
-	_state_timer = 0.44
-	velocity.x = -dir_x * 115.0
+	_state_timer = 0.44 if sign_value > 0 else 0.50
+	velocity.x = -dir_x * (115.0 if sign_value > 0 else 75.0)
 	if anim_player and anim_player.has_animation("telegraph"):
 		anim_player.play("telegraph")
 	telegraph_line.visible = true
 	telegraph_line.clear_points()
 	telegraph_line.add_point(Vector2.ZERO)
-	telegraph_line.add_point(Vector2(dir_x * 320.0, 0.0))
+	if sign_value > 0:
+		telegraph_line.add_point(Vector2(dir_x * 320.0, 0.0))
+	else:
+		var aim_vec: Vector2 = ((hero.global_position + Vector2(0.0, -28.0)) - global_position).normalized() if is_instance_valid(hero) else Vector2(dir_x, 0.0)
+		telegraph_line.add_point(aim_vec * 360.0)
 	# Règle couleur universelle : Blanc craie = Positif (+), Or champagne = Négatif / Parable (−)
 	telegraph_line.default_color = Color(0.92, 0.95, 1.0, 0.68) if sign_value > 0 else Color(0.88, 0.76, 0.50, 0.72)
 	if not is_in_group("parryable"):
@@ -147,19 +172,48 @@ func _begin_telegraph(dir_x: float) -> void:
 
 func _process_telegraph(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 820.0 * delta)
-	# Pitch d'anticipation rapace + code couleur strict : '+' reste BLANC CRAIE pur, '−' luit OR CHAMPAGNE !
 	body_pivot.rotation = lerpf(body_pivot.rotation, -_charge_dir * 0.34, delta * 12.0)
 	if sign_value > 0:
 		body_pivot.modulate = Color(1.18, 1.22, 1.28, 1.0)
 	else:
 		body_pivot.modulate = Color(1.06, 0.99, 0.84, 1.0)
+		if is_instance_valid(hero):
+			var aim_vec: Vector2 = ((hero.global_position + Vector2(0.0, -28.0)) - global_position).normalized()
+			telegraph_line.clear_points()
+			telegraph_line.add_point(Vector2.ZERO)
+			telegraph_line.add_point(aim_vec * 360.0)
 	if _state_timer <= 0.0:
-		state = State.CHARGE
-		_state_timer = 0.44
 		telegraph_line.visible = false
-		velocity = Vector2(_charge_dir * charge_speed, -130.0)
-		if anim_player and anim_player.has_animation("charge"):
-			anim_player.play("charge")
+		if sign_value > 0:
+			state = State.CHARGE
+			_state_timer = 0.44
+			velocity = Vector2(_charge_dir * charge_speed, -130.0)
+			if anim_player and anim_player.has_animation("charge"):
+				anim_player.play("charge")
+		else:
+			_fire_minus_orb()
+			if is_in_group("parryable"):
+				remove_from_group("parryable")
+			state = State.SHOOT_RECOVER
+			_state_timer = 0.36
+
+
+func _fire_minus_orb() -> void:
+	var scene_res: PackedScene = load(MINUS_ORB_SCENE_PATH) as PackedScene
+	if scene_res == null or get_parent() == null:
+		return
+	var orb: MinusOrbProjectile = scene_res.instantiate() as MinusOrbProjectile
+	get_parent().add_child(orb)
+	var aim_dir: Vector2 = Vector2(_charge_dir, 0.0)
+	if is_instance_valid(hero):
+		aim_dir = ((hero.global_position + Vector2(0.0, -28.0)) - global_position).normalized()
+	orb.global_position = global_position + aim_dir * 34.0
+	orb.launch(aim_dir, juice, self, hero, 350.0)
+	velocity.x = -_charge_dir * 120.0
+	if juice:
+		juice.spawn_particles(get_parent(), orb.global_position, "gold", aim_dir, 8)
+		if juice.audio:
+			juice.audio.play_slash(1)
 
 
 func _process_charge(delta: float) -> void:
