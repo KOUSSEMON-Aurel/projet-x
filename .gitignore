@@ -1,7 +1,5 @@
-node_modules/
-dist/
-.DS_Store
-*.local
-__pycache__/
-*.pyc
+# Godot 4 ignores
+.godot/
+*.translation
+export_presets.cfg
 captures/
