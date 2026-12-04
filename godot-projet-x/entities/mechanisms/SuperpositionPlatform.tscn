@@ -11,28 +11,28 @@ size = Vector2(170, 26)
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_kvw65"]
 blend_mode = 1
 
-[node name="SuperpositionPlatform" type="StaticBody2D" unique_id=969550786]
+[node name="SuperpositionPlatform" type="StaticBody2D" unique_id=751780322]
 z_index = 6
 collision_mask = 0
 script = ExtResource("1_cq6hg")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1877799479]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=457260436]
 shape = SubResource("RectangleShape2D_8h3sy")
 disabled = true
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=146340902]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=779585846]
 visible = false
 modulate = Color(0.9, 0.78, 0.5, 0.32)
 material = SubResource("CanvasItemMaterial_kvw65")
 scale = Vector2(0.88, 0.28)
 texture = ExtResource("2_u4dq7")
 
-[node name="DormantSprite" type="Sprite2D" parent="." unique_id=1376587727]
+[node name="DormantSprite" type="Sprite2D" parent="." unique_id=822598083]
 modulate = Color(0.8, 0.85, 0.96, 0.74)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("3_0ne0y")
 
-[node name="ActiveSprite" type="Sprite2D" parent="." unique_id=1129205813]
+[node name="ActiveSprite" type="Sprite2D" parent="." unique_id=348578360]
 visible = false
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("4_4ffq3")

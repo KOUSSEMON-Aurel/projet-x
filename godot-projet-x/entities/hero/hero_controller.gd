@@ -1,48 +1,63 @@
 class_name HeroController
 extends CharacterBody2D
 
-## Héros « L'Inconnu » (Voie A : Skeleton2D + AnimationPlayer + Line2D cape fluide + GPUParticles2D + 4 verbes).
-## Zéro _draw() : 100 % pièces Blender HD + animations clés exagérées + épures 2C évolutives.
+## Héros « L'Inconnu » (V1.2 · Méthode Dead Cells : Spritesheets 3D->2D Blender Cycles dans AnimatedSprite2D).
+## Zéro _draw(), zéro pantin Skeleton2D raide, zéro cape cure-dent.
+## Game feel V1.2 verrouillé :
+##   - Input buffering temps réel wall-clock (120 ms) dans _unhandled_input() -> zéro touche mangée pendant hitstop !
+##   - Courbes surfables : floor_snap_length = 18.0 au sol, 100 % vitesse en montée, +185 px/s en descente conservé en saut !
+##   - Micro-lunge mêlée (+160 px/s) + squash dédié sur VisualSquash (jamais sur le nœud de flip).
+##   - Anti-spam : max 1 Construction '=' active simultanément ; Impulsion 3C à 2 charges en combat actif (infinie hors combat).
+##   - VFX strictement séparés (Slash intégré multi-frames, ParryGuard annulé sur attaque, Epure2C derrière à z=-1 / alpha 0.55).
 
 signal hp_changed(current: int, maximum: int)
 signal hero_died()
 signal property_absorbed(prop: PropertySystem.PropertyType)
 signal equality_constructed()
+signal hero_form_changed(form: HeroForm)
+
+enum HeroForm {
+	INK_2B_PURE,
+	RESOLVED_2C,
+}
 
 const IMPULSE_WAVE_SCENE: PackedScene = preload("res://entities/vfx/ImpulseWave.tscn")
 const CONSTRUCT_EQ_SCENE: PackedScene = preload("res://entities/vfx/ConstructionEquality.tscn")
-const TEX_SLASH_1: Texture2D = preload("res://assets/sprites/hero/hero_slash_smear_1.png")
-const TEX_SLASH_2: Texture2D = preload("res://assets/sprites/hero/hero_slash_smear_2.png")
-const TEX_SLASH_3: Texture2D = preload("res://assets/sprites/hero/hero_slash_smear_3.png")
-const TEX_POGO: Texture2D = preload("res://assets/sprites/hero/hero_pogo_smear.png")
+const TEX_SLASH_UP: Texture2D = preload("res://assets/sprites/hero/hero_2b_crescent_up.png")
 
-# Constantes de game feel calibrées pour l'arène 1280x720 / 1600x760 (Section 3.1)
+const INPUT_BUFFER_USEC: int = 120000 # 120 ms wall-clock !
+const BUFFERED_ACTIONS: Array[String] = ["jump", "dash", "attack", "parry", "impulse", "construct"]
+
 @export var move_speed: float = 368.0
 @export var ground_accel: float = 3400.0
 @export var ground_decel: float = 3800.0
 @export var air_accel: float = 2400.0
-@export var air_decel: float = 1600.0
+@export var air_decel: float = 1400.0
 @export var gravity_up: float = 1380.0
 @export var gravity_down: float = 1760.0
 @export var apex_threshold: float = 95.0
 @export var apex_gravity_mult: float = 0.56
-@export var jump_velocity: float = -625.0 # ~140 px de hauteur nette
-@export var pogo_velocity: float = -565.0 # ~85 % de la hauteur de saut
+@export var jump_velocity: float = -625.0
+@export var pogo_velocity: float = -565.0
 @export var wall_slide_speed: float = 140.0
 @export var wall_jump_velocity: Vector2 = Vector2(430.0, -595.0)
 @export var dash_speed: float = 750.0
 @export var dash_duration: float = 0.15
 @export var dash_cooldown: float = 0.34
 @export var max_hp: int = 6
+## Spritesheet 2B pure (forme de base Jalon 1 : encre noire fluide, losange blanc creux, mains nues)
+@export var frames_2b_pure: SpriteFrames = null
+## Slot dédié à la transformation 2C « État Résolu » (ref_hero_2c_resolved.jpg, débloquée post-Algèbre / Jalon 2)
+@export var frames_2c_resolved: SpriteFrames = null
 
 var hp: int = 6
 var facing: int = 1
+var current_form: HeroForm = HeroForm.INK_2B_PURE
 var property_system: PropertySystem = PropertySystem.new()
 var juice: ArenaJuice
 
 # Timers de game feel
 var _coyote_timer: float = 0.0
-var _jump_buffer_timer: float = 0.0
 var _wall_coyote_timer: float = 0.0
 var _last_wall_normal_x: float = 0.0
 var _dash_timer: float = 0.0
@@ -52,6 +67,12 @@ var _ghost_timer: float = 0.0
 var _invuln_timer: float = 0.0
 var _hurt_timer: float = 0.0
 var _was_on_floor: bool = false
+var _jump_snap_suppress: int = 0
+var _curve_boost_air_timer: float = 0.0
+var _last_curve_boost_vx: float = 0.0
+
+# Tampon d'inputs wall-clock (insensible à Engine.time_scale = 0.03 pendant les hitstops !)
+var _input_buf_usec: Dictionary = {}
 
 # Combat 4 verbes
 var _attack_timer: float = 0.0
@@ -61,6 +82,7 @@ var _combo_reset_timer: float = 0.0
 var _attack_dir: Vector2 = Vector2.RIGHT
 var _hit_this_swing: Array[int] = []
 var _pogo_bounced_this_swing: bool = false
+var _current_attack_anim: String = "attack_1"
 
 var _parry_timer: float = 0.0
 var _parry_cd_timer: float = 0.0
@@ -72,37 +94,60 @@ var _tether_duration: float = 0.36
 var _tether_from_world: Vector2 = Vector2.ZERO
 var first_absorption_slow: bool = true
 
-# Cape fluide physique (Line2D 12 points : retombe souplement au repos, s'étire en ruban en course/dash)
-var _cape_world_pts: PackedVector2Array = PackedVector2Array()
-const CAPE_SEGMENTS: int = 12
-const CAPE_SEG_LEN: float = 4.2
-
 @onready var rig_root: Node2D = $RigRoot
-@onready var skeleton: Skeleton2D = $RigRoot/Skeleton2D
-@onready var anim_player: AnimationPlayer = $AnimationPlayer
-@onready var head_sprite: Sprite2D = $RigRoot/Skeleton2D/Hip/Torso/Head/HeadSprite
-@onready var core_glow: Sprite2D = $RigRoot/Skeleton2D/Hip/Torso/Head/CoreGlow
-@onready var core_symbol_label: Label = $RigRoot/Skeleton2D/Hip/Torso/Head/CoreSymbol
-@onready var slash_sprite: Sprite2D = $RigRoot/SlashSmear
+@onready var visual_squash: Node2D = $RigRoot/VisualSquash
+@onready var anim_sprite: AnimatedSprite2D = $RigRoot/VisualSquash/HeroSprite
+@onready var core_glow: Sprite2D = $RigRoot/VisualSquash/CoreGlow
+@onready var core_symbol_label: Label = $RigRoot/VisualSquash/CoreSymbol
+@onready var slash_up_sprite: Sprite2D = $RigRoot/SlashUpSmear
 @onready var attack_area: Area2D = $RigRoot/AttackArea
-@onready var attack_shape: CollisionShape2D = $RigRoot/AttackArea/CollisionShape2D
 @onready var epure_sprite: Sprite2D = $Epure2C
 @onready var parry_sprite: Sprite2D = $ParryGuard3A
-@onready var cape_line: Line2D = $CapeLine
 @onready var tether_line: Line2D = $AbsorptionTether
 
 
 func _ready() -> void:
 	add_to_group("hero")
 	hp = max_hp
-	_init_cape()
-	slash_sprite.visible = false
-	epure_sprite.visible = false
-	parry_sprite.visible = false
-	tether_line.visible = false
-	attack_area.monitoring = false
+	floor_snap_length = 18.0
+	floor_constant_speed = true
+	if slash_up_sprite:
+		slash_up_sprite.visible = false
+	if epure_sprite:
+		epure_sprite.visible = false
+	if parry_sprite:
+		parry_sprite.visible = false
+	if tether_line:
+		tether_line.visible = false
+	if attack_area:
+		attack_area.monitoring = false
+	if anim_sprite:
+		if frames_2b_pure == null:
+			frames_2b_pure = anim_sprite.sprite_frames
+		anim_sprite.sprite_frames = frames_2b_pure
+	current_form = HeroForm.INK_2B_PURE
 	property_system.property_changed.connect(_on_property_changed)
 	_on_property_changed(property_system.held_property)
+	_play_anim("idle", true)
+
+
+func set_hero_form(target_form: HeroForm) -> bool:
+	## Bascule proprement entre la forme 2B pure et la forme 2C « État Résolu » sans perdre l'animation ni le pivot (128, 224).
+	var target_frames: SpriteFrames = frames_2b_pure if target_form == HeroForm.INK_2B_PURE else frames_2c_resolved
+	if target_frames == null or anim_sprite == null:
+		return false
+	var cur_anim: StringName = anim_sprite.animation
+	var cur_frame: int = anim_sprite.frame
+	var cur_prog: float = anim_sprite.frame_progress
+	anim_sprite.sprite_frames = target_frames
+	current_form = target_form
+	if target_frames.has_animation(cur_anim):
+		anim_sprite.play(cur_anim)
+		anim_sprite.set_frame_and_progress(mini(cur_frame, maxi(0, target_frames.get_frame_count(cur_anim) - 1)), cur_prog)
+	else:
+		anim_sprite.play(&"idle")
+	hero_form_changed.emit(current_form)
+	return true
 
 
 func _exit_tree() -> void:
@@ -111,12 +156,38 @@ func _exit_tree() -> void:
 	property_system = null
 
 
-func _init_cape() -> void:
-	_cape_world_pts.resize(CAPE_SEGMENTS)
-	var s: float = absf(global_scale.y)
-	for i in range(CAPE_SEGMENTS):
-		# Au repos, drape souplement derrière l'épaule et la jambe arrière (jamais entre les jambes)
-		_cape_world_pts[i] = global_position + Vector2(-float(facing) * (8.0 + i * 1.45) * s, (-44.0 + i * 3.1) * s)
+func _unhandled_input(event: InputEvent) -> void:
+	for action in BUFFERED_ACTIONS:
+		if event.is_action_pressed(action, false):
+			buffer_input_action(action)
+
+
+func buffer_input_action(action: String) -> void:
+	_input_buf_usec[action] = Time.get_ticks_usec()
+
+
+func _poll_direct_just_pressed() -> void:
+	# Compatibilité totale avec Input.action_press() simulé par les bots/tests
+	for action in BUFFERED_ACTIONS:
+		if Input.is_action_just_pressed(action):
+			buffer_input_action(action)
+
+
+func _has_buffered(action: String) -> bool:
+	if not _input_buf_usec.has(action):
+		return false
+	var age_usec: int = Time.get_ticks_usec() - int(_input_buf_usec[action])
+	if age_usec > INPUT_BUFFER_USEC:
+		_input_buf_usec.erase(action)
+		return false
+	return true
+
+
+func _consume_buffered(action: String) -> bool:
+	if _has_buffered(action):
+		_input_buf_usec.erase(action)
+		return true
+	return false
 
 
 func reset_hero(spawn_pos: Vector2) -> void:
@@ -128,9 +199,10 @@ func reset_hero(spawn_pos: Vector2) -> void:
 	_dash_timer = 0.0
 	_attack_timer = 0.0
 	_parry_timer = 0.0
+	_input_buf_usec.clear()
 	property_system.reset()
-	_init_cape()
 	hp_changed.emit(hp, max_hp)
+	_play_anim("idle", true)
 
 
 func place_in_room(spawn_pos: Vector2, face_dir: int = 0) -> void:
@@ -142,8 +214,10 @@ func place_in_room(spawn_pos: Vector2, face_dir: int = 0) -> void:
 	_hurt_timer = 0.0
 	_epure_timer = 0.0
 	_tether_timer = 0.0
-	if slash_sprite:
-		slash_sprite.visible = false
+	_curve_boost_air_timer = 0.0
+	_input_buf_usec.clear()
+	if slash_up_sprite:
+		slash_up_sprite.visible = false
 	if attack_area:
 		attack_area.monitoring = false
 	if parry_sprite:
@@ -156,11 +230,14 @@ func place_in_room(spawn_pos: Vector2, face_dir: int = 0) -> void:
 		facing = 1 if face_dir > 0 else -1
 		if rig_root:
 			rig_root.scale.x = float(facing)
-	_init_cape()
+	if visual_squash:
+		visual_squash.scale = Vector2.ONE
+	_play_anim("idle", true)
 
 
 func heal_full() -> void:
 	hp = max_hp
+	property_system.refill_impulse_charges()
 	hp_changed.emit(hp, max_hp)
 
 
@@ -176,13 +253,21 @@ func set_camera_limits(room_size: Vector2, margin_left: int = 0, margin_right: i
 
 
 func _physics_process(delta: float) -> void:
+	_poll_direct_just_pressed()
 	_tick_timers(delta)
 	_handle_combat_inputs()
 	_handle_movement(delta)
+
+	# Snap généreux sur les courbes surfables (18 px) sauf la frame exacte de saut !
+	if _jump_snap_suppress > 0:
+		floor_snap_length = 0.0
+		_jump_snap_suppress -= 1
+	else:
+		floor_snap_length = 18.0
+
 	move_and_slide()
 	_handle_landing_and_wall_feedback()
 	_check_attack_hits()
-	_update_cape_physics(delta)
 	_update_visual_animation(delta)
 	if juice:
 		juice.update_hero_tracking(global_position, float(facing), delta)
@@ -190,7 +275,6 @@ func _physics_process(delta: float) -> void:
 
 func _tick_timers(delta: float) -> void:
 	_coyote_timer = maxf(0.0, _coyote_timer - delta)
-	_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
 	_wall_coyote_timer = maxf(0.0, _wall_coyote_timer - delta)
 	_dash_cd_timer = maxf(0.0, _dash_cd_timer - delta)
 	_invuln_timer = maxf(0.0, _invuln_timer - delta)
@@ -199,6 +283,7 @@ func _tick_timers(delta: float) -> void:
 	_parry_cd_timer = maxf(0.0, _parry_cd_timer - delta)
 	_impulse_cd_timer = maxf(0.0, _impulse_cd_timer - delta)
 	_combo_reset_timer = maxf(0.0, _combo_reset_timer - delta)
+	_curve_boost_air_timer = maxf(0.0, _curve_boost_air_timer - delta)
 	if _combo_reset_timer <= 0.0:
 		_combo_index = 0
 
@@ -206,24 +291,26 @@ func _tick_timers(delta: float) -> void:
 		_attack_timer -= delta
 		if _attack_timer <= 0.0:
 			attack_area.monitoring = false
-			slash_sprite.visible = false
+			if slash_up_sprite:
+				slash_up_sprite.visible = false
 
 	if _parry_timer > 0.0:
 		_parry_timer -= delta
 		parry_sprite.visible = true
-		parry_sprite.rotation += delta * 5.2
+		parry_sprite.rotation += delta * 4.5
 		var p_ratio: float = clampf(_parry_timer / 0.24, 0.0, 1.0)
-		parry_sprite.modulate.a = p_ratio
+		parry_sprite.modulate.a = p_ratio * 0.88
 		if _parry_timer <= 0.0:
 			parry_sprite.visible = false
 
 	if _epure_timer > 0.0:
 		_epure_timer -= delta
 		epure_sprite.visible = true
-		epure_sprite.rotation += delta * 2.4
-		var e_ratio: float = clampf(_epure_timer / 0.30, 0.0, 1.0)
-		epure_sprite.scale = Vector2.ONE * lerpf(0.56, 0.34, e_ratio)
-		epure_sprite.modulate.a = e_ratio * 0.92
+		epure_sprite.rotation += delta * 1.6
+		# V1.2 : Épure 2C en arrière-plan (z=-1), rayon large, opacité sobre 0.55 qui s'efface en s'étendant !
+		var e_ratio: float = clampf(_epure_timer / 0.28, 0.0, 1.0)
+		epure_sprite.scale = Vector2.ONE * lerpf(0.68, 0.46, e_ratio)
+		epure_sprite.modulate.a = e_ratio * 0.55
 		if _epure_timer <= 0.0:
 			epure_sprite.visible = false
 
@@ -232,7 +319,7 @@ func _tick_timers(delta: float) -> void:
 		tether_line.visible = true
 		tether_line.clear_points()
 		tether_line.add_point(to_local(_tether_from_world))
-		tether_line.add_point(Vector2(0.0, -40.0))
+		tether_line.add_point(Vector2(0.0, -54.0))
 		tether_line.modulate.a = clampf(_tether_timer / maxf(0.1, _tether_duration), 0.0, 1.0)
 		if _tether_timer <= 0.0:
 			tether_line.visible = false
@@ -248,15 +335,13 @@ func _handle_movement(delta: float) -> void:
 		_coyote_timer = 0.11
 	if is_on_wall_only():
 		var wn: Vector2 = get_wall_normal()
-		if absf(wn.x) > 0.5:
+		if absf(wn.x) > 0.5 and not _is_touching_no_wall_jump():
 			_wall_coyote_timer = 0.13
 			_last_wall_normal_x = signf(wn.x)
 
-	if Input.is_action_just_pressed("jump"):
-		_jump_buffer_timer = 0.12
-
-	# Dash (i-frames + ghost afterimages)
-	if Input.is_action_just_pressed("dash") and _dash_cd_timer <= 0.0 and _dash_timer <= 0.0:
+	# Dash (i-frames + ghost afterimages, consommé depuis tampon wall-clock !)
+	if _has_buffered("dash") and _dash_cd_timer <= 0.0 and _dash_timer <= 0.0:
+		_consume_buffered("dash")
 		_dash_dir = float(facing) if absf(input_x) < 0.1 else signf(input_x)
 		facing = 1 if _dash_dir > 0.0 else -1
 		rig_root.scale.x = float(facing)
@@ -267,7 +352,7 @@ func _handle_movement(delta: float) -> void:
 		velocity = Vector2(_dash_dir * dash_speed, 0.0)
 		_trigger_epure_2c_if_charged()
 		if juice:
-			juice.spawn_particles(get_parent(), global_position + Vector2(0.0, -24.0), "ink", Vector2(-_dash_dir, -0.2), 10)
+			juice.spawn_particles(get_parent(), global_position + Vector2(0.0, -28.0), "ink", Vector2(-_dash_dir, -0.2), 10)
 			if juice.audio:
 				juice.audio.play_dash()
 
@@ -280,39 +365,60 @@ func _handle_movement(delta: float) -> void:
 			_spawn_dash_ghost()
 		return
 
-	# Saut normal ou Wall-Jump
-	if _jump_buffer_timer > 0.0:
+	# Saut normal ou Wall-Jump (consommé depuis tampon wall-clock 120 ms !)
+	if _has_buffered("jump"):
 		if _coyote_timer > 0.0:
+			_consume_buffered("jump")
+			_jump_snap_suppress = 2
 			velocity.y = jump_velocity
+			# Conserve l'élan horizontal de descente de courbe si le joueur saute en sortie de pente !
+			if absf(_last_curve_boost_vx) > move_speed:
+				velocity.x = _last_curve_boost_vx
+				_curve_boost_air_timer = 0.45
 			_coyote_timer = 0.0
-			_jump_buffer_timer = 0.0
 			if juice:
 				juice.spawn_particles(get_parent(), global_position, "dust", Vector2.UP, 8)
 		elif _wall_coyote_timer > 0.0:
+			_consume_buffered("jump")
+			_jump_snap_suppress = 2
 			velocity = Vector2(_last_wall_normal_x * wall_jump_velocity.x, wall_jump_velocity.y)
 			facing = 1 if _last_wall_normal_x > 0.0 else -1
 			rig_root.scale.x = float(facing)
 			_wall_coyote_timer = 0.0
-			_jump_buffer_timer = 0.0
 			if juice:
-				juice.spawn_particles(get_parent(), global_position + Vector2(-_last_wall_normal_x * 14.0, -20.0), "chalk", Vector2(_last_wall_normal_x, -0.6), 9)
+				juice.spawn_particles(get_parent(), global_position + Vector2(-_last_wall_normal_x * 14.0, -22.0), "chalk", Vector2(_last_wall_normal_x, -0.6), 9)
 
 	# Saut variable au relâchement de la touche
 	if Input.is_action_just_released("jump") and velocity.y < -180.0:
 		velocity.y *= 0.52
 
-	# Accélération horizontale sèche
+	# Accélération horizontale & Courbes surfables V1.2 (ZÉRO freinage en montée, boost +185 px/s en descente !)
 	if _hurt_timer <= 0.0:
 		var target_vx: float = input_x * move_speed
-		# Accélération fluide sur la courbe mathématique surfable (Path2D / parabole)
 		var on_curve: bool = _is_standing_on_surfable_curve()
-		if on_curve:
+		if on_curve and absf(input_x) > 0.05:
 			var fn: Vector2 = get_floor_normal()
-			var slope_dir_x: float = signf(fn.x)
-			if absf(fn.x) > 0.12:
-				target_vx += slope_dir_x * 215.0
-				if randf() < 0.45 and juice:
+			var slope_dir_x: float = signf(fn.x) # direction de la descente (normale pointe vers le haut-descente)
+			var is_downhill: bool = (absf(fn.x) > 0.05) and (signf(input_x) == slope_dir_x)
+			var is_uphill: bool = (absf(fn.x) > 0.05) and (signf(input_x) == -slope_dir_x)
+			if is_downhill:
+				target_vx = input_x * (move_speed + 185.0)
+				_last_curve_boost_vx = target_vx
+				if randf() < 0.40 and juice:
 					juice.spawn_particles(get_parent(), global_position, "chalk", Vector2(-slope_dir_x, -0.4), 2)
+			elif is_uphill:
+				# Compense la projection de pente (en Godot 2D, fn.y < 0 !) pour garantir >= 100 % de move_speed en montée !
+				var cos_slope: float = maxf(0.72, -fn.y)
+				target_vx = input_x * (move_speed / cos_slope)
+				_last_curve_boost_vx = 0.0
+			else:
+				_last_curve_boost_vx = 0.0
+		elif is_on_floor():
+			_last_curve_boost_vx = 0.0
+
+		# En l'air après un saut en descente de courbe, préserve l'élan horizontal tant que le joueur va dans le même sens
+		if not is_on_floor() and _curve_boost_air_timer > 0.0 and signf(input_x) == signf(_last_curve_boost_vx) and absf(velocity.x) > move_speed:
+			target_vx = velocity.x
 
 		var rate: float
 		if is_on_floor():
@@ -327,8 +433,17 @@ func _handle_movement(delta: float) -> void:
 		if absf(velocity.y) < apex_threshold:
 			g *= apex_gravity_mult
 		velocity.y = minf(velocity.y + g * delta, 980.0)
-		if is_on_wall_only() and velocity.y > wall_slide_speed and absf(input_x) > 0.1:
+		if is_on_wall_only() and velocity.y > wall_slide_speed and absf(input_x) > 0.1 and not _is_touching_no_wall_jump():
 			velocity.y = wall_slide_speed
+
+
+func _is_touching_no_wall_jump() -> bool:
+	for i in range(get_slide_collision_count()):
+		var col: KinematicCollision2D = get_slide_collision(i)
+		var collider: Object = col.get_collider()
+		if collider is Node and (collider as Node).is_in_group("no_wall_jump"):
+			return true
+	return false
 
 
 func _is_standing_on_surfable_curve() -> bool:
@@ -339,7 +454,7 @@ func _is_standing_on_surfable_curve() -> bool:
 		var collider: Object = col.get_collider()
 		if collider is Node and (collider as Node).is_in_group("surfable_curve"):
 			return true
-	return false
+	return absf(get_floor_normal().x) > 0.05
 
 
 func _handle_landing_and_wall_feedback() -> void:
@@ -347,90 +462,95 @@ func _handle_landing_and_wall_feedback() -> void:
 		if juice:
 			juice.spawn_particles(get_parent(), global_position, "dust", Vector2.UP, 7)
 			juice.pulse_impact_grid(global_position, 0.35)
-		# Squash discret à l'atterrissage
-		var tw := create_tween()
-		tw.tween_property(rig_root, "scale", Vector2(float(facing) * 1.14, 0.86), 0.05)
-		tw.tween_property(rig_root, "scale", Vector2(float(facing), 1.0), 0.10)
+		# Squash appliqué uniquement sur VisualSquash (JAMAIS sur RigRoot qui contrôle le flip facing !)
+		if visual_squash:
+			var tw := visual_squash.create_tween()
+			tw.tween_property(visual_squash, "scale", Vector2(1.14, 0.86), 0.05)
+			tw.tween_property(visual_squash, "scale", Vector2.ONE, 0.10)
 	_was_on_floor = is_on_floor()
 
 
-# --- 4 VERBES DE COMBAT (0 ms de latence) ---
+# --- 4 VERBES DE COMBAT (0 ms de latence + tampon anti-hitstop) ---
 
 func _handle_combat_inputs() -> void:
 	if _hurt_timer > 0.0:
 		return
 
-	# Verbe 1 : Attaque Rapide (Combo 3 temps + 4 directions + Pogo)
-	if Input.is_action_just_pressed("attack") and _attack_cd_timer <= 0.0:
+	if _has_buffered("attack") and _attack_cd_timer <= 0.0:
+		_consume_buffered("attack")
 		_start_attack()
 
-	# Verbe 2 : Parade / Absorption (3A)
-	if Input.is_action_just_pressed("parry") and _parry_cd_timer <= 0.0 and _parry_timer <= 0.0:
+	if _has_buffered("parry") and _parry_cd_timer <= 0.0 and _parry_timer <= 0.0:
+		_consume_buffered("parry")
 		_start_parry()
 
-	# Verbe 3 : Impulsion (3C)
-	if Input.is_action_just_pressed("impulse"):
+	if _has_buffered("impulse"):
+		_consume_buffered("impulse")
 		_fire_impulse()
 
-	# Verbe 4 : Construction '=' (3B, à 100 % Résonance)
-	if Input.is_action_just_pressed("construct"):
+	if _has_buffered("construct"):
+		_consume_buffered("construct")
 		_trigger_construction()
 
 
+func _is_in_active_combat() -> bool:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and not e.is_queued_for_deletion():
+			return true
+	return false
+
+
 func _start_attack() -> void:
+	# V1.2 Séparation VFX : attaquer efface immédiatement ParryGuard3A (zéro gribouillis superposé !)
+	if _parry_timer > 0.0:
+		_parry_timer = 0.0
+		if parry_sprite:
+			parry_sprite.visible = false
+
 	var aim_y: float = Input.get_axis("move_up", "move_down")
 	var is_pogo: bool = not is_on_floor() and aim_y > 0.35
 	var is_up: bool = aim_y < -0.35
 
 	_hit_this_swing.clear()
 	_pogo_bounced_this_swing = false
-	_attack_timer = 0.16
-	_attack_cd_timer = 0.19
-	_combo_reset_timer = 0.52
+	_attack_timer = 0.22
+	_attack_cd_timer = 0.23
+	_combo_reset_timer = 0.56
+	if slash_up_sprite:
+		slash_up_sprite.visible = false
 
 	if is_pogo:
 		_attack_dir = Vector2.DOWN
-		attack_area.position = Vector2(0.0, 26.0)
-		slash_sprite.texture = TEX_POGO
-		slash_sprite.position = Vector2(0.0, 16.0)
-		slash_sprite.rotation = 0.0
-		slash_sprite.scale = Vector2(0.32, 0.32)
+		attack_area.position = Vector2(0.0, 22.0)
+		_current_attack_anim = "pogo_down"
 		_play_anim("pogo_down", true)
 	elif is_up:
 		_attack_dir = Vector2.UP
-		attack_area.position = Vector2(6.0, -76.0)
-		slash_sprite.texture = TEX_SLASH_2
-		slash_sprite.position = Vector2(4.0, -68.0)
-		slash_sprite.rotation = -PI * 0.5
-		slash_sprite.scale = Vector2(0.33, 0.33)
+		attack_area.position = Vector2(6.0, -80.0)
+		_current_attack_anim = "attack_2"
 		_play_anim("attack_2", true)
+		if slash_up_sprite:
+			slash_up_sprite.texture = TEX_SLASH_UP
+			slash_up_sprite.visible = true
 	else:
 		_attack_dir = Vector2(float(facing), 0.0)
-		attack_area.position = Vector2(46.0, -28.0)
+		attack_area.position = Vector2(54.0, -32.0)
+		# Micro-lunge vers l'avant (+160 px/s) donnant du vrai poids à chaque coup d'épée !
+		if _dash_timer <= 0.0:
+			velocity.x = float(facing) * maxf(absf(velocity.x), move_speed * 0.65) + float(facing) * 160.0
 		match _combo_index:
 			0:
-				slash_sprite.texture = TEX_SLASH_1
-				slash_sprite.position = Vector2(36.0, -30.0)
-				slash_sprite.rotation = 0.0
-				slash_sprite.scale = Vector2(0.32, 0.32)
+				_current_attack_anim = "attack_1"
 				_play_anim("attack_1", true)
 			1:
-				slash_sprite.texture = TEX_SLASH_2
-				slash_sprite.position = Vector2(38.0, -30.0)
-				slash_sprite.rotation = 0.0
-				slash_sprite.scale = Vector2(0.34, 0.34)
+				_current_attack_anim = "attack_2"
 				_play_anim("attack_2", true)
 			_:
-				slash_sprite.texture = TEX_SLASH_3
-				slash_sprite.position = Vector2(44.0, -30.0)
-				slash_sprite.rotation = 0.0
-				slash_sprite.scale = Vector2(0.30, 0.30)
+				_current_attack_anim = "attack_3"
+				_attack_timer = 0.28
 				_play_anim("attack_3", true)
 		_combo_index = (_combo_index + 1) % 3
 
-	slash_sprite.visible = true
-	# P2: Le slash reste TOUJOURS blanc craie pur (zéro jaune fluo) ; l'or champagne s'exprime dans l'épure 2C !
-	slash_sprite.modulate = Color(1.08, 1.10, 1.14, 1.0)
 	attack_area.monitoring = true
 	_trigger_epure_2c_if_charged()
 	if juice and juice.audio:
@@ -440,7 +560,7 @@ func _start_attack() -> void:
 func _check_attack_hits() -> void:
 	if not attack_area.monitoring:
 		return
-	var is_heavy: bool = _combo_index == 0 and _attack_dir.y == 0.0 # vient de boucler après attack_3
+	var is_heavy: bool = _current_attack_anim == "attack_3" and _attack_dir.y == 0.0
 	var dmg: int = 18 if is_heavy else 12
 	var targets: Array[Node] = []
 	for b in attack_area.get_overlapping_bodies():
@@ -451,16 +571,19 @@ func _check_attack_hits() -> void:
 	for t in targets:
 		if not is_instance_valid(t) or t == self:
 			continue
+		# Déduplication stricte : un seul coup mêlée ne peut JAMAIS frapper plusieurs Area2D du même Boss !
 		var tid: int = t.get_instance_id()
+		if t is BossPartProxy and is_instance_valid((t as BossPartProxy).boss):
+			tid = (t as BossPartProxy).boss.get_instance_id()
 		if tid in _hit_this_swing:
 			continue
 
-		# Pogo bounce sur ennemis, barres du boss, projectiles ou Construction '='
 		var can_pogo: bool = t.is_in_group("pogo_targets") or t.is_in_group("enemies") or t.has_method("take_hero_hit")
 		if _attack_dir == Vector2.DOWN and can_pogo and not _pogo_bounced_this_swing:
 			_pogo_bounced_this_swing = true
+			_jump_snap_suppress = 2
 			velocity.y = pogo_velocity
-			_dash_cd_timer = 0.0 # Reset fluide du dash après pogo !
+			_dash_cd_timer = 0.0
 			if t.has_method("on_pogo_hit"):
 				t.call("on_pogo_hit")
 			if juice:
@@ -472,15 +595,15 @@ func _check_attack_hits() -> void:
 			_hit_this_swing.append(tid)
 			t.call("take_hero_hit", dmg, _attack_dir, self)
 			property_system.add_resonance(14.0 if not is_heavy else 20.0)
+			property_system.on_melee_hit_recharges_impulse()
 			if _attack_dir.y == 0.0:
-				velocity.x -= _attack_dir.x * 115.0 # Micro-recul martial tactile
+				velocity.x -= _attack_dir.x * 110.0
 			if juice:
 				juice.trigger_hitstop(0.055 if is_heavy else 0.036)
 				juice.add_camera_shake(0.32 if is_heavy else 0.18, _attack_dir)
 				juice.pulse_impact_grid(global_position + _attack_dir * 42.0, 0.72)
 				if juice.audio:
 					juice.audio.play_hit(is_heavy)
-			# Propagation '=' si une Construction '=' relie cette cible
 			for c in get_tree().get_nodes_in_group("constructs"):
 				if is_instance_valid(c) and c.has_method("propagate_shared_damage") and t is Node2D:
 					c.call("propagate_shared_damage", t, dmg)
@@ -493,11 +616,10 @@ func _start_parry() -> void:
 	parry_sprite.visible = true
 	parry_sprite.scale = Vector2(0.36, 0.36)
 	_play_anim("parry", true)
-	# Vérifie immédiatement si une attaque/mob/projectile parryable est à portée
 	for node in get_tree().get_nodes_in_group("parryable"):
 		if not is_instance_valid(node) or not (node is Node2D):
 			continue
-		if (node as Node2D).global_position.distance_to(global_position + Vector2(0.0, -28.0)) <= 130.0:
+		if (node as Node2D).global_position.distance_to(global_position + Vector2(0.0, -32.0)) <= 135.0:
 			_complete_parry_absorb(node)
 			break
 
@@ -519,7 +641,6 @@ func _complete_parry_absorb(source_node: Node) -> void:
 
 	if source_node is Node2D:
 		_tether_from_world = (source_node as Node2D).global_position
-		# Jalon 1 (Section 3.3) : +0.2s sur le tout premier lien lumineux vers le noyau ◇ pour rendre le stockage évident sans texte
 		_tether_duration = 0.56 if first_absorption_slow else 0.36
 		_tether_timer = _tether_duration
 		first_absorption_slow = false
@@ -529,18 +650,20 @@ func _complete_parry_absorb(source_node: Node) -> void:
 	property_absorbed.emit(prop)
 	_trigger_epure_2c_if_charged()
 	if juice:
-		juice.trigger_hitstop(0.085, head_sprite)
+		juice.trigger_hitstop(0.085, visual_squash)
 		juice.add_camera_shake(0.48, Vector2(float(facing), -0.2))
-		juice.trigger_shockwave(global_position + Vector2(0.0, -28.0), 0.38, 0.048, 0.30, DomainRegistry.COLOR_GOLD)
-		juice.spawn_particles(get_parent(), global_position + Vector2(0.0, -28.0), "gold", Vector2.UP, 18)
+		juice.trigger_shockwave(global_position + Vector2(0.0, -32.0), 0.38, 0.048, 0.30, DomainRegistry.COLOR_GOLD)
+		juice.spawn_particles(get_parent(), global_position + Vector2(0.0, -32.0), "gold", Vector2.UP, 18)
 		if juice.audio:
 			juice.audio.play_parry_absorb()
 
 
-func _fire_impulse() -> void:
-	if not property_system.has_property() or _impulse_cd_timer > 0.0:
-		return
-	# Patch 1.5b : la propriété reste stockée dans le noyau jusqu'à absorption d'une autre (GDD V2 + 5C) !
+func _fire_impulse() -> bool:
+	if _impulse_cd_timer > 0.0:
+		return false
+	var in_combat: bool = _is_in_active_combat()
+	if not property_system.spend_impulse_charge(in_combat):
+		return false
 	var prop: PropertySystem.PropertyType = property_system.held_property
 	_impulse_cd_timer = 0.35
 	var wave: ImpulseWave = IMPULSE_WAVE_SCENE.instantiate() as ImpulseWave
@@ -548,36 +671,43 @@ func _fire_impulse() -> void:
 	var aim := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
 	if aim.length_squared() < 0.05:
 		aim = Vector2(float(facing), 0.0)
-	wave.global_position = global_position + Vector2(float(facing) * 28.0, -30.0)
+	wave.global_position = global_position + Vector2(float(facing) * 30.0, -34.0)
 	wave.launch(prop, aim, juice, self)
 
-	# Déclenche toujours l'épure 2C sur l'Impulsion
-	_epure_timer = 0.30
+	_epure_timer = 0.28
 	epure_sprite.visible = true
 	if juice:
-		juice.trigger_hitstop(0.055)
-		juice.add_camera_shake(0.28, -aim)
-		juice.spawn_particles(get_parent(), wave.global_position, "gold", aim, 14)
+		juice.trigger_hitstop(0.050)
+		juice.add_camera_shake(0.26, -aim)
+		juice.spawn_particles(get_parent(), wave.global_position, "gold", aim, 12)
 		if juice.audio:
 			juice.audio.play_impulse_invert()
+	return true
 
 
-func _trigger_construction() -> void:
+func _trigger_construction() -> bool:
 	if not property_system.spend_construct():
-		return
+		return false
+	# V1.2 Anti-Empilement : dissout toute Construction '=' précédente -> STRICTEMENT 1 active à la fois !
+	for old_c in get_tree().get_nodes_in_group("constructs"):
+		if is_instance_valid(old_c):
+			old_c.remove_from_group("constructs")
+			old_c.queue_free()
+
 	var eq: ConstructionEquality = CONSTRUCT_EQ_SCENE.instantiate() as ConstructionEquality
 	eq.juice = juice
 	get_parent().add_child(eq)
 	eq.global_position = global_position + Vector2(float(facing) * 92.0, -18.0)
-	_epure_timer = 0.30
+	_epure_timer = 0.28
 	epure_sprite.visible = true
 	equality_constructed.emit()
 	if juice:
-		juice.add_camera_shake(0.35, Vector2.DOWN)
+		juice.add_camera_shake(0.32, Vector2.DOWN)
 		juice.trigger_shockwave(eq.global_position, 0.34, 0.04, 0.28, DomainRegistry.COLOR_CHALK)
-		juice.spawn_particles(get_parent(), eq.global_position, "gold", Vector2.UP, 16)
+		juice.spawn_particles(get_parent(), eq.global_position, "gold", Vector2.UP, 14)
 		if juice.audio:
 			juice.audio.play_construct_equals()
+	return true
 
 
 func grant_resonance(amount: float) -> void:
@@ -585,7 +715,6 @@ func grant_resonance(amount: float) -> void:
 
 
 func receive_enemy_hit(damage: int, knockback: Vector2, source_node: Node = null) -> bool:
-	## Retourne true si l'attaque a été parée (3A), false si le héros encaisse.
 	if is_parry_active() and is_instance_valid(source_node):
 		_complete_parry_absorb(source_node)
 		return true
@@ -600,10 +729,10 @@ func receive_enemy_hit(damage: int, knockback: Vector2, source_node: Node = null
 	hp_changed.emit(hp, max_hp)
 
 	if juice:
-		juice.flash_node(rig_root, DomainRegistry.COLOR_CHALK, 0.075)
-		juice.trigger_hitstop(0.055, rig_root)
+		juice.flash_node(anim_sprite, DomainRegistry.COLOR_CHALK, 0.075)
+		juice.trigger_hitstop(0.055, visual_squash)
 		juice.add_camera_shake(0.55, knockback)
-		juice.spawn_particles(get_parent(), global_position + Vector2(0.0, -28.0), "ink", knockback, 14)
+		juice.spawn_particles(get_parent(), global_position + Vector2(0.0, -32.0), "ink", knockback, 14)
 		if juice.audio:
 			juice.audio.play_hit(true)
 
@@ -614,68 +743,43 @@ func receive_enemy_hit(damage: int, knockback: Vector2, source_node: Node = null
 
 func _trigger_epure_2c_if_charged() -> void:
 	if property_system.has_property():
-		_epure_timer = 0.30
+		_epure_timer = 0.28
 		epure_sprite.visible = true
 
 
 func _on_property_changed(new_prop: PropertySystem.PropertyType) -> void:
 	if new_prop == PropertySystem.PropertyType.NONE:
-		head_sprite.modulate = Color(1.06, 1.08, 1.12, 1.0)
-		core_glow.modulate = Color(0.86, 0.92, 1.0, 0.32)
-		core_symbol_label.text = ""
+		if core_glow:
+			core_glow.modulate = Color(0.86, 0.92, 1.0, 0.26)
+		if core_symbol_label:
+			core_symbol_label.text = ""
 	else:
-		# P1: Or pâle champagne équilibré (#E6C67A) — jamais jaune citron fluo
-		head_sprite.modulate = Color(1.04, 0.94, 0.72, 1.0)
-		core_glow.modulate = Color(0.90, 0.78, 0.50, 0.45)
-		core_symbol_label.text = PropertySystem.property_symbol(new_prop)
+		if core_glow:
+			core_glow.modulate = Color(0.90, 0.78, 0.50, 0.44)
+		if core_symbol_label:
+			core_symbol_label.text = PropertySystem.property_symbol(new_prop)
 
 
 func _spawn_dash_ghost() -> void:
+	if anim_sprite == null or anim_sprite.sprite_frames == null:
+		return
+	var tex: Texture2D = anim_sprite.sprite_frames.get_frame_texture(anim_sprite.animation, anim_sprite.frame)
+	if tex == null:
+		return
 	var ghost := Sprite2D.new()
-	ghost.texture = head_sprite.texture
-	ghost.global_position = head_sprite.global_position
-	ghost.scale = Vector2(0.16, 0.16)
-	ghost.modulate = Color(0.95, 0.97, 1.0, 0.48) if not property_system.has_property() else Color(0.95, 0.84, 0.56, 0.55)
+	ghost.texture = tex
+	ghost.global_position = anim_sprite.global_position
+	ghost.scale = Vector2(float(facing) * anim_sprite.scale.x, anim_sprite.scale.y)
+	ghost.modulate = Color(0.92, 0.95, 1.0, 0.42) if not property_system.has_property() else Color(0.92, 0.80, 0.52, 0.48)
 	ghost.z_index = 4
 	get_parent().add_child(ghost)
 	var tw := ghost.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.18)
-	tw.tween_property(ghost, "scale", Vector2(0.11, 0.11), 0.18)
 	tw.chain().tween_callback(ghost.queue_free)
 
 
-func _update_cape_physics(delta: float) -> void:
-	var s: float = absf(global_scale.y)
-	var anchor: Vector2 = global_position + Vector2(-float(facing) * 8.0 * s, -44.0 * s)
-	_cape_world_pts[0] = anchor
-	var t: float = Time.get_ticks_msec() * 0.0036
-	var speed_x: float = absf(velocity.x)
-	# Au repos, la cape drape derrière l'épaule arrière (jamais entre les jambes) ; en course/dash, vrai ruban nerveux
-	var drag_x: float = (-velocity.x * 0.26 - float(facing) * (28.0 + minf(speed_x, 380.0) * 0.14)) * s
-	var grav_y: float = (260.0 if speed_x < 40.0 else 135.0) * s
-	var seg_len: float = CAPE_SEG_LEN * s
-	for i in range(1, CAPE_SEGMENTS):
-		var prev: Vector2 = _cape_world_pts[i - 1]
-		var cur: Vector2 = _cape_world_pts[i]
-		var ratio: float = float(i) / float(CAPE_SEGMENTS - 1)
-		var sway: float = sin(t - float(i) * 0.55) * (6.0 + speed_x * 0.03) * ratio * s
-		var target_force := Vector2(drag_x + sway, grav_y - velocity.y * 0.06 * s)
-		cur += target_force * delta
-		var diff: Vector2 = cur - prev
-		var dist: float = diff.length()
-		if dist > seg_len:
-			cur = prev + diff * (seg_len / dist)
-		cur.y = minf(cur.y, global_position.y - 12.0 * s)
-		_cape_world_pts[i] = cur
-
-	cape_line.clear_points()
-	for i in range(CAPE_SEGMENTS):
-		cape_line.add_point(to_local(_cape_world_pts[i]))
-
-
 func _update_visual_animation(_delta: float) -> void:
-	# Clignotement subtil pendant les i-frames après dégât
 	if _invuln_timer > 0.0 and _dash_timer <= 0.0:
 		rig_root.modulate.a = 0.55 if (int(Time.get_ticks_msec() / 55) % 2 == 0) else 1.0
 	else:
@@ -699,10 +803,12 @@ func _update_visual_animation(_delta: float) -> void:
 
 
 func _play_anim(anim_name: String, force_restart: bool = false) -> void:
-	if not anim_player.has_animation(anim_name):
+	if anim_sprite == null or anim_sprite.sprite_frames == null:
+		return
+	if not anim_sprite.sprite_frames.has_animation(anim_name):
 		return
 	if force_restart:
-		anim_player.stop()
-		anim_player.play(anim_name)
-	elif anim_player.current_animation != anim_name:
-		anim_player.play(anim_name)
+		anim_sprite.stop()
+		anim_sprite.play(anim_name)
+	elif anim_sprite.animation != anim_name or not anim_sprite.is_playing():
+		anim_sprite.play(anim_name)

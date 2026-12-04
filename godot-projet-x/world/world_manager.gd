@@ -21,6 +21,7 @@ static var pending_boot_mode: String = "new" # "new" ou "continue"
 @onready var hud_layer: CanvasLayer = $HudLayer
 @onready var hp_label: Label = $HudLayer/TopLeft/HpPips
 @onready var prop_badge: Label = $HudLayer/TopLeft/PropBadge
+@onready var impulse_charges_lbl: Label = $HudLayer/TopLeft/ImpulseCharges
 @onready var res_fill: ColorRect = $HudLayer/TopLeft/ResonanceBg/ResonanceFill
 @onready var boss_hud: Control = $HudLayer/BossHud
 @onready var boss_hp_fill: ColorRect = $HudLayer/BossHud/HpBg/HpFill
@@ -56,6 +57,7 @@ func _ready() -> void:
 	hero.equality_constructed.connect(_on_hero_equality_constructed)
 	hero.property_system.property_changed.connect(_on_property_changed)
 	hero.property_system.resonance_changed.connect(_on_resonance_changed)
+	hero.property_system.impulse_charges_changed.connect(_on_impulse_charges_changed)
 
 	boss_hud.visible = false
 	shockwave_rect.visible = false
@@ -83,6 +85,7 @@ func _ready() -> void:
 	_on_hero_hp_changed(hero.hp, hero.max_hp)
 	_on_property_changed(hero.property_system.held_property)
 	_on_resonance_changed(hero.property_system.resonance, PropertySystem.MAX_RESONANCE)
+	_on_impulse_charges_changed(hero.property_system.impulse_charges, PropertySystem.MAX_IMPULSE_CHARGES)
 
 
 func _wire_pause_menu() -> void:
@@ -281,10 +284,11 @@ func load_room_immediate(target_room_id: String, spawn_override: Vector2 = Vecto
 	var spawn_pos: Vector2 = spawn_override if spawn_override != Vector2.ZERO else (meta["spawn_default"] as Vector2)
 	hero.place_in_room(spawn_pos, face_dir)
 	var ml: int = 64 if current_room.has_west_wall else 0
-	var mr: int = 74 if current_room.has_east_wall else (44 if current_room.is_boss_room else 0)
+	var mr: int = 74 if current_room.has_east_wall else 0
 	hero.set_camera_limits(current_room.room_size, ml, mr)
 	juice.set_room_bounds(current_room.room_size)
 	audio.set_domain(current_room.domain_id)
+	hero.property_system.refill_impulse_charges()
 
 	current_room.configure_room(hero, juice, save_mgr)
 	juice.set_combat_focus(current_room.auto_combat_focus and current_room.get_alive_enemy_count() > 0)
@@ -394,9 +398,23 @@ func _on_property_changed(prop: PropertySystem.PropertyType) -> void:
 	if sym.is_empty():
 		prop_badge.text = "◇  NOYAU VIERGE"
 		prop_badge.modulate = Color(0.86, 0.90, 0.96, 0.78)
+		if impulse_charges_lbl:
+			impulse_charges_lbl.visible = false
 	else:
 		prop_badge.text = "◆  PROPRIÉTÉ  [ %s ]" % sym
 		prop_badge.modulate = DomainRegistry.COLOR_GOLD
+		if impulse_charges_lbl:
+			impulse_charges_lbl.visible = true
+			_on_impulse_charges_changed(hero.property_system.impulse_charges, PropertySystem.MAX_IMPULSE_CHARGES)
+
+
+func _on_impulse_charges_changed(cur: int, maximum: int) -> void:
+	if impulse_charges_lbl == null:
+		return
+	var pips := ""
+	for i in range(maximum):
+		pips += "◆ " if i < cur else "◇ "
+	impulse_charges_lbl.text = "IMPULSION  " + pips.strip_edges()
 
 
 func _on_resonance_changed(val: float, max_val: float) -> void:

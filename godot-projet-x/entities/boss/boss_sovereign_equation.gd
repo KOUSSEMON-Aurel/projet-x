@@ -17,9 +17,9 @@ const TEX_PLUS: Texture2D = preload("res://assets/sprites/glyphs/glyph_plus.png"
 const TEX_MINUS: Texture2D = preload("res://assets/sprites/glyphs/glyph_minus_gold.png")
 const TEX_BLADE: Texture2D = preload("res://assets/sprites/boss/boss_eq_blade.png")
 
-@export var max_hp: int = 260
-@export var arena_center: Vector2 = Vector2(800.0, 326.0)
-@export var floor_y: float = 610.0
+@export var max_hp: int = 380
+@export var arena_center: Vector2 = Vector2(800.0, 435.0)
+@export var floor_y: float = 640.0
 
 enum BossState {
 	ENTRY,
@@ -35,7 +35,7 @@ enum BossState {
 	DEFEATED,
 }
 
-var hp: int = 260
+var hp: int = 380
 var phase: int = 1
 var tilt: float = 0.0
 var _tilt_visual: float = 0.0
@@ -57,10 +57,20 @@ var _sat_active: bool = false
 var _sat_vel: Vector2 = Vector2.ZERO
 var _sat_dive_timer: float = 1.6
 var _hit_cd: float = 0.0
+var _boss_hurt_cd: float = 0.0
 var _sweep_waves: Array[Dictionary] = []
 var _entry_tween: Tween = null
 var _transpose_tween: Tween = null
 var _pending_phase2_transposition: bool = false
+var _collapse_immunity_timer: float = 0.0
+var _phase2_invuln_timer: float = 0.0
+var _force_sweep_next: bool = false
+
+# Télémétrie pour playtest adversarial (V1.2)
+var did_sweep_active: bool = false
+var did_transpose: bool = false
+var collapse_timestamps: Array[float] = []
+var _encounter_elapsed: float = 0.0
 
 @onready var eq_center: Node2D = $EqualsCore
 @onready var astrolabe: Sprite2D = $EqualsCore/AstrolabeRing
@@ -129,6 +139,13 @@ func start_encounter(target_hero: HeroController, arena_juice: ArenaJuice) -> vo
 	left_sign = 1
 	right_sign = -1
 	_sat_active = false
+	_collapse_immunity_timer = 0.0
+	_phase2_invuln_timer = 0.0
+	_force_sweep_next = false
+	did_sweep_active = false
+	did_transpose = false
+	collapse_timestamps.clear()
+	_encounter_elapsed = 0.0
 	_refresh_term_sign_sprites()
 	boss_hp_changed.emit(hp, max_hp, phase)
 	equilibrium_changed.emit(tilt)
@@ -169,7 +186,11 @@ func _begin_entry_choreography() -> void:
 func _physics_process(delta: float) -> void:
 	if state == BossState.DEFEATED:
 		return
+	_encounter_elapsed += delta
 	_hit_cd = maxf(0.0, _hit_cd - delta)
+	_boss_hurt_cd = maxf(0.0, _boss_hurt_cd - delta)
+	_collapse_immunity_timer = maxf(0.0, _collapse_immunity_timer - delta)
+	_phase2_invuln_timer = maxf(0.0, _phase2_invuln_timer - delta)
 	_update_ground_shockwaves(delta)
 	_update_mechanical_astrolabe(delta)
 
@@ -276,16 +297,20 @@ func _process_hover(delta: float) -> void:
 
 
 func _choose_next_attack() -> void:
-	if absf(tilt) >= 0.55:
+	if _force_sweep_next:
+		_force_sweep_next = false
+		_start_equals_sweep()
+		return
+	if absf(tilt) >= 0.62:
 		_start_compensation_charge(1 if tilt < 0.0 else -1)
 		return
 	var idx: int = _attack_cycle % (4 if phase >= 2 else 3)
 	_attack_cycle += 1
 	match idx:
 		0:
-			_start_term_slam()
-		1:
 			_start_equals_sweep()
+		1:
+			_start_term_slam()
 		2:
 			_start_compensation_charge(1 if randf() > 0.5 else -1)
 		_:
@@ -430,6 +455,7 @@ func _process_sweep_prep(delta: float) -> void:
 
 	if _timer <= 0.0:
 		state = BossState.SWEEP_ACTIVE
+		did_sweep_active = true
 		_timer = 1.05
 		telegraph_line.visible = false
 		telegraph_line_2.visible = false
@@ -530,6 +556,9 @@ func _process_comp_charge(delta: float) -> void:
 
 func _start_phase2_transposition() -> void:
 	state = BossState.TRANSPOSE
+	did_transpose = true
+	_phase2_invuln_timer = 1.15
+	_force_sweep_next = true
 	_timer = 1.15
 	if not term_left.is_in_group("parryable"):
 		term_left.add_to_group("parryable")
@@ -605,8 +634,12 @@ func _process_satellite_harass(delta: float) -> void:
 # --- EFFONDREMENT VULNÉRABLE AU SOL (2.5s) ---
 
 func _trigger_collapse() -> void:
-	if state == BossState.COLLAPSED or state == BossState.DEFEATED:
+	if state == BossState.COLLAPSED or state == BossState.DEFEATED or state == BossState.TRANSPOSE:
 		return
+	# Immunité anti-cheese de 8.0 s entre deux effondrements !
+	if _collapse_immunity_timer > 0.0:
+		return
+	collapse_timestamps.append(_encounter_elapsed)
 	# Coupe immédiatement tout tween de transposition en cours (zéro lutte entre tween et effondrement !)
 	if _transpose_tween and _transpose_tween.is_valid():
 		_transpose_tween.kill()
@@ -646,6 +679,7 @@ func _process_collapsed(delta: float) -> void:
 	sat_two.position = sat_two.position.lerp(Vector2(arena_center.x, floor_y - 115.0), delta * 7.0)
 	_update_tension_arcs(0.0)
 	if _timer <= 0.0:
+		_collapse_immunity_timer = 8.0
 		if _pending_phase2_transposition:
 			_pending_phase2_transposition = false
 			_start_phase2_transposition()
@@ -655,32 +689,43 @@ func _process_collapsed(delta: float) -> void:
 
 
 func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> void:
-	if state == BossState.DEFEATED or state == BossState.ENTRY:
+	if state == BossState.DEFEATED or state == BossState.ENTRY or state == BossState.TRANSPOSE or _phase2_invuln_timer > 0.0:
 		return
-	var mult: float = 1.45 if state == BossState.COLLAPSED else 1.0
-	var final_dmg: int = int(roundf(float(damage) * mult))
-	hp = maxi(0, hp - final_dmg)
+	# Anti-cheese & anti-multi-part : fenêtre d'invulnérabilité brève entre 2 impacts Boss (0.34s en vol, 0.24s effondré)
+	if _boss_hurt_cd > 0.0:
+		return
+	_boss_hurt_cd = 0.24 if state == BossState.COLLAPSED else 0.34
+
+	var mult: float = 1.25 if state == BossState.COLLAPSED else 0.85
+	var final_dmg: int = maxi(1, int(roundf(float(damage) * mult)))
+	var half_hp: int = max_hp / 2
+	var crossed_phase2: bool = (phase == 1 and (hp - final_dmg) <= half_hp)
+	if crossed_phase2:
+		# Garantit la transition Phase 2 à 50 % PV même sous un gros burst !
+		hp = half_hp
+	else:
+		hp = maxi(0, hp - final_dmg)
 	boss_hp_changed.emit(hp, max_hp, phase)
 
 	if juice:
 		juice.flash_node(part, DomainRegistry.COLOR_CHALK, 0.065)
 		juice.spawn_particles(get_parent(), part.global_position, "chalk", hit_dir, 10)
 
+	# Déclenchement IMMÉDIAT et spectaculaire de la Transposition Phase 2 à 50 % PV (réveille même un effondrement !)
+	if phase == 1 and hp <= half_hp and hp > 0:
+		phase = 2
+		_pending_phase2_transposition = false
+		_collapse_immunity_timer = maxf(_collapse_immunity_timer, 8.0)
+		boss_hp_changed.emit(hp, max_hp, phase)
+		_start_phase2_transposition()
+		return
+
 	if side != 0 and state != BossState.COLLAPSED:
-		tilt = CombatMath.apply_equilibrium_hit(tilt, side, 0.24)
+		tilt = CombatMath.apply_equilibrium_hit(tilt, side, 0.22)
 		_tilt_velocity += float(side) * 2.2
 		equilibrium_changed.emit(tilt)
 		if CombatMath.is_equilibrium_broken(tilt):
 			_trigger_collapse()
-
-	if phase == 1 and hp <= max_hp / 2 and hp > 0:
-		phase = 2
-		boss_hp_changed.emit(hp, max_hp, phase)
-		# Si le coup vient aussi de déclencher un effondrement, on laisse d'abord la fenêtre de 2.5s se jouer !
-		if state == BossState.COLLAPSED:
-			_pending_phase2_transposition = true
-		else:
-			_start_phase2_transposition()
 
 	if hp <= 0:
 		_trigger_defeat()
@@ -693,23 +738,26 @@ func handle_part_parried(part: Area2D, _side: int) -> void:
 
 
 func handle_part_impulse(part: Area2D, side: int, prop: PropertySystem.PropertyType, hero_node: Node) -> void:
-	if state == BossState.DEFEATED:
+	if state == BossState.DEFEATED or state == BossState.TRANSPOSE or _phase2_invuln_timer > 0.0:
 		return
+	# V1.2 Anti-Cheese : ZÉRO effondrement gratuit sur Impulsion !
+	# L'Impulsion inflige des dégâts bonus + forte bascule d'équilibre (tilt), mais seul un vrai bris d'équilibre
+	# (|tilt| >= 1.0) ou une Parade 3A réussie déclenche l'effondrement (sous réserve d'immunité 8s).
+	var eff_side: int = side if side != 0 else (-1 if part.global_position.x < eq_center.global_position.x else 1)
 	if prop == PropertySystem.PropertyType.NEGATE:
 		var part_sign: int = left_sign if side < 0 else (right_sign if side > 0 else 1)
 		if part_sign > 0 or part == sat_two:
 			var burst: AnnihilationZero = ANNIHILATION_SCENE.instantiate() as AnnihilationZero
 			get_parent().add_child(burst)
 			burst.trigger(part.global_position, juice, hero_node)
-			handle_part_hit(part, side, 34, Vector2.UP)
-			if state == BossState.COMP_CHARGE:
-				_trigger_collapse()
+			tilt = CombatMath.apply_equilibrium_hit(tilt, eff_side, 0.22)
+			handle_part_hit(part, eff_side, 18, Vector2.UP)
 		else:
-			handle_part_hit(part, side, 20, Vector2.UP)
-			_trigger_collapse()
+			tilt = CombatMath.apply_equilibrium_hit(tilt, eff_side, 0.14)
+			handle_part_hit(part, eff_side, 12, Vector2.UP)
 	elif prop == PropertySystem.PropertyType.EQUAL:
-		handle_part_hit(part, side, 24, Vector2.UP)
-		_trigger_collapse()
+		tilt = CombatMath.apply_equilibrium_hit(tilt, eff_side, 0.16)
+		handle_part_hit(part, eff_side, 14, Vector2.UP)
 
 
 func _check_hero_contact() -> void:

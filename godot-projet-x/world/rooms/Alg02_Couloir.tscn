@@ -1,15 +1,18 @@
 [gd_scene format=4]
 
-[ext_resource type="Script" path="res://world/continuum_room.gd" id="1_7rt2f"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_far.png" id="2_ymc1i"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_mid.png" id="3_iar8c"]
-[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_spark_gold.png" id="4_376pv"]
-[ext_resource type="Texture2D" path="res://assets/sprites/tileset/tileset_obsidian_chalk.png" id="5_kb5tu"]
-[ext_resource type="PackedScene" path="res://entities/mobs/MobPlus.tscn" id="6_1mr2f"]
-[ext_resource type="Script" path="res://entities/mobs/mob_glyph.gd" id="7_ln60j"]
-[ext_resource type="PackedScene" path="res://entities/mobs/MobMinus.tscn" id="8_y87cw"]
+[ext_resource type="Script" path="res://world/continuum_room.gd" id="1_376pv"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_far.png" id="2_kb5tu"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_spark_gold.png" id="3_1mr2f"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tileset/tileset_obsidian_chalk.png" id="4_ln60j"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/arch_transition_left.png" id="5_y87cw"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/arch_transition_right.png" id="6_qqeth"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/pillar_column_25d.png" id="7_f17av"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/ledge_cornice_25d.png" id="8_x3hha"]
+[ext_resource type="PackedScene" path="res://entities/mobs/MobPlus.tscn" id="9_w68gm"]
+[ext_resource type="Script" path="res://entities/mobs/mob_glyph.gd" id="10_scw45"]
+[ext_resource type="PackedScene" path="res://entities/mobs/MobMinus.tscn" id="11_qximo"]
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_qqeth"]
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_oq24p"]
 emission_shape = 3
 emission_box_extents = Vector3(921.6, 343.2, 0)
 direction = Vector3(0, -1, 0)
@@ -21,8 +24,8 @@ scale_min = 0.06
 scale_max = 0.14
 color = Color(0.9, 0.78, 0.5, 0.28)
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2wghv"]
-texture = ExtResource("5_kb5tu")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_yqc1m"]
+texture = ExtResource("4_ln60j")
 texture_region_size = Vector2i(128, 128)
 0:0/0 = 0
 0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
@@ -54,24 +57,24 @@ texture_region_size = Vector2i(128, 128)
 2:3/0 = 0
 3:3/0 = 0
 
-[sub_resource type="TileSet" id="TileSet_t7apy"]
+[sub_resource type="TileSet" id="TileSet_mhlau"]
 tile_size = Vector2i(128, 128)
 physics_layer_0/collision_layer = 1
 physics_layer_0/collision_mask = 0
-sources/0 = SubResource("TileSetAtlasSource_2wghv")
+sources/0 = SubResource("TileSetAtlasSource_yqc1m")
 
-[sub_resource type="Curve2D" id="Curve2D_f17av"]
+[sub_resource type="Curve2D" id="Curve2D_3ocg2"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 520, 704, 0, 0, 0, 0, 542, 699.4439, 0, 0, 0, 0, 564, 694.0189, 0, 0, 0, 0, 586, 687.91895, 0, 0, 0, 0, 608, 681.4311, 0, 0, 0, 0, 630, 674.9081, 0, 0, 0, 0, 652, 668.7341, 0, 0, 0, 0, 674, 663.287, 0, 0, 0, 0, 696, 658.9007, 0, 0, 0, 0, 718, 655.8313, 0, 0, 0, 0, 740, 654.23047, 0, 0, 0, 0, 762, 654.1288, 0, 0, 0, 0, 784, 655.4311, 0, 0, 0, 0, 806, 657.9234, 0, 0, 0, 0, 828, 661.2916, 0, 0, 0, 0, 850, 665.15063, 0, 0, 0, 0, 872, 669.0795, 0, 0, 0, 0, 894, 672.6611, 0, 0, 0, 0, 916, 675.5212, 0, 0, 0, 0, 938, 677.36395, 0, 0, 0, 0, 960, 678, 0, 0, 0, 0, 982, 677.36395, 0, 0, 0, 0, 1004, 675.5212, 0, 0, 0, 0, 1026, 672.6611, 0, 0, 0, 0, 1048, 669.0795, 0, 0, 0, 0, 1070, 665.15063, 0, 0, 0, 0, 1092, 661.2916, 0, 0, 0, 0, 1114, 657.9234, 0, 0, 0, 0, 1136, 655.4311, 0, 0, 0, 0, 1158, 654.1288, 0, 0, 0, 0, 1180, 654.23047, 0, 0, 0, 0, 1202, 655.8313, 0, 0, 0, 0, 1224, 658.9007, 0, 0, 0, 0, 1246, 663.287, 0, 0, 0, 0, 1268, 668.7341, 0, 0, 0, 0, 1290, 674.9081, 0, 0, 0, 0, 1312, 681.4311, 0, 0, 0, 0, 1334, 687.91895, 0, 0, 0, 0, 1356, 694.0189, 0, 0, 0, 0, 1378, 699.4439, 0, 0, 0, 0, 1400, 704)
 }
 point_count = 41
 
-[sub_resource type="Curve" id="Curve_x3hha"]
+[sub_resource type="Curve" id="Curve_oon5x"]
 _data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.55), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[node name="Alg02_Couloir" type="Node2D" unique_id=122254737]
-script = ExtResource("1_7rt2f")
+[node name="Alg02_Couloir" type="Node2D" unique_id=102236995]
+script = ExtResource("1_376pv")
 room_id = "Alg02_Couloir"
 room_title = "COULOIR D'ÉQUILIBRE"
 room_size = Vector2(1920, 800)
@@ -82,92 +85,114 @@ auto_combat_focus = true
 has_west_wall = false
 has_east_wall = false
 
-[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=284441406]
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1561058772]
 z_index = -6
-scroll_scale = Vector2(0.14, 0.08)
+scroll_scale = Vector2(0.16, 0.08)
 
-[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=1170834498]
-modulate = Color(1.04, 0.98, 0.88, 0.44)
-position = Vector2(-120, -70)
-texture = ExtResource("2_ymc1i")
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=1168674252]
+modulate = Color(0.98, 0.99, 1.02, 0.94)
+position = Vector2(-120, -60)
+texture = ExtResource("2_kb5tu")
 centered = false
 
-[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=2009204377]
-z_index = -4
-scroll_scale = Vector2(0.28, 0.14)
-
-[node name="AlgebraMid" type="Sprite2D" parent="ParallaxMid" unique_id=1827406221]
-modulate = Color(1.1, 1.08, 1.06, 0.9)
-position = Vector2(-80, -70)
-texture = ExtResource("3_iar8c")
-centered = false
-
-[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=1526923990]
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=267194799]
 z_index = -1
 position = Vector2(960, 390)
 amount = 28
-texture = ExtResource("4_376pv")
+texture = ExtResource("3_1mr2f")
 lifetime = 6.5
 preprocess = 3.5
-process_material = SubResource("ParticleProcessMaterial_qqeth")
+process_material = SubResource("ParticleProcessMaterial_oq24p")
 
-[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=1879098463]
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=1946145161]
 z_index = 2
 scale = Vector2(0.5, 0.5)
-tile_map_data = PackedByteArray("AAAAAAsAAAAAAAAAAAAAAAwAAAABAAEAAAAAAA0AAAABAAEAAAABAAsAAAAAAAAAAAABAAwAAAABAAEAAAABAA0AAAABAAEAAAACAAsAAAABAAAAAAACAAwAAAABAAEAAAACAA0AAAABAAEAAAADAAsAAAAAAAAAAAADAAwAAAABAAEAAAADAA0AAAABAAEAAAAEAAsAAAACAAAAAAAEAAwAAAABAAEAAAAEAA0AAAABAAEAAAAFAAsAAAAAAAAAAAAFAAwAAAABAAEAAAAFAA0AAAABAAEAAAAGAAsAAAABAAAAAAAGAAwAAAABAAEAAAAGAA0AAAABAAEAAAAHAAsAAAAAAAAAAAAHAAwAAAABAAEAAAAHAA0AAAABAAEAAAAIAAsAAAAAAAAAAAAIAAwAAAABAAEAAAAIAA0AAAABAAEAAAAJAAsAAAADAAAAAAAJAAwAAAABAAEAAAAJAA0AAAABAAEAAAAKAAsAAAAAAAAAAAAKAAwAAAABAAEAAAAKAA0AAAABAAEAAAALAAsAAAABAAAAAAALAAwAAAABAAEAAAALAA0AAAABAAEAAAAMAAsAAAAAAAAAAAAMAAwAAAABAAEAAAAMAA0AAAABAAEAAAANAAsAAAACAAAAAAANAAwAAAABAAEAAAANAA0AAAABAAEAAAAOAAsAAAAAAAAAAAAOAAwAAAABAAEAAAAOAA0AAAABAAEAAAAPAAsAAAAAAAAAAAAPAAwAAAABAAEAAAAPAA0AAAABAAEAAAAQAAsAAAAAAAAAAAAQAAwAAAABAAEAAAAQAA0AAAABAAEAAAARAAsAAAABAAAAAAARAAwAAAABAAEAAAARAA0AAAABAAEAAAASAAsAAAAAAAAAAAASAAwAAAABAAEAAAASAA0AAAABAAEAAAATAAsAAAACAAAAAAATAAwAAAABAAEAAAATAA0AAAABAAEAAAAUAAsAAAAAAAAAAAAUAAwAAAABAAEAAAAUAA0AAAABAAEAAAAVAAsAAAABAAAAAAAVAAwAAAABAAEAAAAVAA0AAAABAAEAAAAWAAsAAAAAAAAAAAAWAAwAAAABAAEAAAAWAA0AAAABAAEAAAAXAAsAAAAAAAAAAAAXAAwAAAABAAEAAAAXAA0AAAABAAEAAAAYAAsAAAADAAAAAAAYAAwAAAABAAEAAAAYAA0AAAABAAEAAAAZAAsAAAAAAAAAAAAZAAwAAAABAAEAAAAZAA0AAAABAAEAAAAaAAsAAAABAAAAAAAaAAwAAAABAAEAAAAaAA0AAAABAAEAAAAbAAsAAAAAAAAAAAAbAAwAAAABAAEAAAAbAA0AAAABAAEAAAAcAAsAAAACAAAAAAAcAAwAAAABAAEAAAAcAA0AAAABAAEAAAAdAAsAAAAAAAAAAAAdAAwAAAABAAEAAAAdAA0AAAABAAEAAAAeAAsAAAAAAAAAAAAeAAwAAAABAAEAAAAeAA0AAAABAAEAAAAAAAAAAAACAAEAAAAAAAEAAAACAAEAAAAAAAIAAAACAAEAAAAAAAMAAAADAAEAAAAAAAQAAAACAAEAAAAAAAUAAAACAAEAAAAdAAAAAAAAAAEAAAAdAAEAAAAAAAEAAAAdAAIAAAAAAAEAAAAdAAMAAAABAAMAAAAdAAQAAAAAAAEAAAAdAAUAAAAAAAEAAAAFAAgAAAAAAAIAAAAGAAgAAAABAAIAAAAHAAgAAAADAAIAAAAIAAgAAAACAAIAAAANAAYAAAAAAAIAAAAOAAYAAAABAAIAAAAPAAYAAAADAAIAAAAQAAYAAAACAAIAAAAVAAgAAAAAAAIAAAAWAAgAAAABAAIAAAAXAAgAAAADAAIAAAAYAAgAAAACAAIAAAAGAAkAAAAAAAMAAAAGAAoAAAAAAAMAAAAWAAkAAAAAAAMAAAAWAAoAAAAAAAMAAAA=")
-tile_set = SubResource("TileSet_t7apy")
+tile_map_data = PackedByteArray("AAAAAAsAAAAAAAAAAAAAAAwAAAABAAEAAAAAAA0AAAABAAEAAAABAAsAAAAAAAAAAAABAAwAAAABAAEAAAABAA0AAAABAAEAAAACAAsAAAABAAAAAAACAAwAAAABAAEAAAACAA0AAAABAAEAAAADAAsAAAAAAAAAAAADAAwAAAABAAEAAAADAA0AAAABAAEAAAAEAAsAAAACAAAAAAAEAAwAAAABAAEAAAAEAA0AAAABAAEAAAAFAAsAAAAAAAAAAAAFAAwAAAABAAEAAAAFAA0AAAABAAEAAAAGAAsAAAABAAAAAAAGAAwAAAABAAEAAAAGAA0AAAABAAEAAAAHAAsAAAAAAAAAAAAHAAwAAAABAAEAAAAHAA0AAAABAAEAAAAIAAsAAAAAAAAAAAAIAAwAAAABAAEAAAAIAA0AAAABAAEAAAAJAAsAAAADAAAAAAAJAAwAAAABAAEAAAAJAA0AAAABAAEAAAAKAAsAAAAAAAAAAAAKAAwAAAABAAEAAAAKAA0AAAABAAEAAAALAAsAAAABAAAAAAALAAwAAAABAAEAAAALAA0AAAABAAEAAAAMAAsAAAAAAAAAAAAMAAwAAAABAAEAAAAMAA0AAAABAAEAAAANAAsAAAACAAAAAAANAAwAAAABAAEAAAANAA0AAAABAAEAAAAOAAsAAAAAAAAAAAAOAAwAAAABAAEAAAAOAA0AAAABAAEAAAAPAAsAAAAAAAAAAAAPAAwAAAABAAEAAAAPAA0AAAABAAEAAAAQAAsAAAAAAAAAAAAQAAwAAAABAAEAAAAQAA0AAAABAAEAAAARAAsAAAABAAAAAAARAAwAAAABAAEAAAARAA0AAAABAAEAAAASAAsAAAAAAAAAAAASAAwAAAABAAEAAAASAA0AAAABAAEAAAATAAsAAAACAAAAAAATAAwAAAABAAEAAAATAA0AAAABAAEAAAAUAAsAAAAAAAAAAAAUAAwAAAABAAEAAAAUAA0AAAABAAEAAAAVAAsAAAABAAAAAAAVAAwAAAABAAEAAAAVAA0AAAABAAEAAAAWAAsAAAAAAAAAAAAWAAwAAAABAAEAAAAWAA0AAAABAAEAAAAXAAsAAAAAAAAAAAAXAAwAAAABAAEAAAAXAA0AAAABAAEAAAAYAAsAAAADAAAAAAAYAAwAAAABAAEAAAAYAA0AAAABAAEAAAAZAAsAAAAAAAAAAAAZAAwAAAABAAEAAAAZAA0AAAABAAEAAAAaAAsAAAABAAAAAAAaAAwAAAABAAEAAAAaAA0AAAABAAEAAAAbAAsAAAAAAAAAAAAbAAwAAAABAAEAAAAbAA0AAAABAAEAAAAcAAsAAAACAAAAAAAcAAwAAAABAAEAAAAcAA0AAAABAAEAAAAdAAsAAAAAAAAAAAAdAAwAAAABAAEAAAAdAA0AAAABAAEAAAAeAAsAAAAAAAAAAAAeAAwAAAABAAEAAAAeAA0AAAABAAEAAAAEAAgAAAAAAAIAAAAFAAgAAAADAAIAAAAGAAgAAAABAAIAAAAHAAgAAAACAAIAAAANAAYAAAAAAAIAAAAOAAYAAAABAAIAAAAPAAYAAAADAAIAAAAQAAYAAAACAAIAAAAWAAgAAAAAAAIAAAAXAAgAAAADAAIAAAAYAAgAAAABAAIAAAAZAAgAAAACAAIAAAADAAUAAAACAAEAAAADAAYAAAACAAEAAAADAAcAAAACAAEAAAAaAAUAAAAAAAEAAAAaAAYAAAAAAAEAAAAaAAcAAAAAAAEAAAA=")
+tile_set = SubResource("TileSet_mhlau")
 
-[node name="SurfableSineCurve" type="Node2D" parent="." unique_id=1095688363]
+[node name="TransitionArchLeft" type="Sprite2D" parent="." unique_id=1950003895]
+z_index = 5
+position = Vector2(0, -6)
+scale = Vector2(0.66, 0.74583334)
+texture = ExtResource("5_y87cw")
+centered = false
+
+[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=1554870702]
+z_index = 5
+position = Vector2(1666.56, -6)
+scale = Vector2(0.66, 0.74583334)
+texture = ExtResource("6_qqeth")
+centered = false
+
+[node name="CouloirPillarWest" type="Sprite2D" parent="." unique_id=423280712]
+z_index = 1
+position = Vector2(384, 614)
+scale = Vector2(0.36, 0.36809817)
+texture = ExtResource("7_f17av")
+
+[node name="CouloirPillarEast" type="Sprite2D" parent="." unique_id=691415912]
+z_index = 1
+position = Vector2(1536, 614)
+scale = Vector2(0.36, 0.36809817)
+texture = ExtResource("7_f17av")
+
+[node name="CouloirMidCornice" type="Sprite2D" parent="." unique_id=169404776]
+z_index = 3
+position = Vector2(960, 400)
+scale = Vector2(0.7100271, 0.42)
+texture = ExtResource("8_x3hha")
+
+[node name="SurfableSineCurve" type="Node2D" parent="." unique_id=383186000]
 z_index = 4
 
-[node name="CurvePath" type="Path2D" parent="SurfableSineCurve" unique_id=501694021]
-curve = SubResource("Curve2D_f17av")
+[node name="CurvePath" type="Path2D" parent="SurfableSineCurve" unique_id=255579945]
+curve = SubResource("Curve2D_3ocg2")
 
-[node name="CurveBody" type="StaticBody2D" parent="SurfableSineCurve" unique_id=1862979685]
+[node name="CurveBody" type="StaticBody2D" parent="SurfableSineCurve" unique_id=1045375847 groups=["surfable_curve"]]
 collision_mask = 0
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableSineCurve/CurveBody" unique_id=174422061]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableSineCurve/CurveBody" unique_id=1861384185]
 polygon = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704, 1400, 716, 520, 716)
 
-[node name="CurveFill" type="Polygon2D" parent="SurfableSineCurve" unique_id=1969715998]
+[node name="CurveFill" type="Polygon2D" parent="SurfableSineCurve" unique_id=1313530848]
 color = Color(0.032, 0.042, 0.072, 0.94)
 polygon = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704, 1400, 716, 520, 716)
 
-[node name="CurveGoldUnder" type="Line2D" parent="SurfableSineCurve" unique_id=1422531442]
+[node name="CurveGoldUnder" type="Line2D" parent="SurfableSineCurve" unique_id=625538559]
 position = Vector2(0, 3)
 points = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704)
 width = 6.2
 default_color = Color(0.86, 0.74, 0.49, 0.34)
 joint_mode = 2
 
-[node name="CurveChalkLine" type="Line2D" parent="SurfableSineCurve" unique_id=1244389002]
+[node name="CurveChalkLine" type="Line2D" parent="SurfableSineCurve" unique_id=1616826782]
 points = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704)
 width = 4.0
-width_curve = SubResource("Curve_x3hha")
+width_curve = SubResource("Curve_oon5x")
 default_color = Color(1.1, 1.14, 1.2, 1)
 joint_mode = 2
 antialiased = true
 
-[node name="Entities" type="Node2D" parent="." unique_id=1109037484]
+[node name="Entities" type="Node2D" parent="." unique_id=694063270]
 
-[node name="MobPlusEast" type="CharacterBody2D" parent="Entities" unique_id=62132051 instance=ExtResource("6_1mr2f")]
+[node name="MobPlusEast" type="CharacterBody2D" parent="Entities" unique_id=467652211 instance=ExtResource("9_w68gm")]
 z_index = 13
 position = Vector2(1260, 648)
 collision_layer = 4
 collision_mask = 17
-script = ExtResource("7_ln60j")
+script = ExtResource("10_scw45")
 
-[node name="MobPlusWest" type="CharacterBody2D" parent="Entities" unique_id=1266837705 instance=ExtResource("6_1mr2f")]
+[node name="MobPlusWest" type="CharacterBody2D" parent="Entities" unique_id=110110557 instance=ExtResource("9_w68gm")]
 z_index = 13
 position = Vector2(680, 648)
 collision_layer = 4
 collision_mask = 17
-script = ExtResource("7_ln60j")
+script = ExtResource("10_scw45")
 
-[node name="MobMinusRanged" type="CharacterBody2D" parent="Entities" unique_id=969810901 instance=ExtResource("8_y87cw")]
+[node name="MobMinusRanged" type="CharacterBody2D" parent="Entities" unique_id=803833287 instance=ExtResource("11_qximo")]
 z_index = 13
 position = Vector2(960, 495)
 collision_layer = 4
 collision_mask = 17
-script = ExtResource("7_ln60j")
+script = ExtResource("10_scw45")
 sign_value = -1

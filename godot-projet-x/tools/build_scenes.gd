@@ -206,64 +206,79 @@ func _build_construction_equality_scene() -> void:
 
 
 # -----------------------------------------------------------------------------
-# 2. HERO SCENE (P2: Natural Fencer Idle, Soft Draping Cape, 512x512 HD Anti-Aliased!)
+# 2. HERO SCENE (V1.2 · Méthode Dead Cells : AnimatedSprite2D 3D->2D Blender Cycles, zéro Skeleton2D/CapeLine !)
 # -----------------------------------------------------------------------------
+func _build_hero_sprite_frames() -> SpriteFrames:
+	var sf := SpriteFrames.new()
+	if sf.has_animation("default"):
+		sf.remove_animation("default")
+	var specs: Array = [
+		["idle", 8, 10.0, true],
+		["run", 8, 16.0, true],
+		["jump_rise", 4, 14.0, false],
+		["fall", 4, 12.0, true],
+		["wall_slide", 4, 10.0, true],
+		["dash", 4, 18.0, false],
+		["attack_1", 5, 22.0, false],
+		["attack_2", 5, 22.0, false],
+		["attack_3", 6, 20.0, false],
+		["pogo_down", 4, 20.0, false],
+		["parry", 4, 16.0, false],
+		["hurt", 3, 14.0, false],
+	]
+	for sp in specs:
+		var aname: String = str(sp[0])
+		var n: int = int(sp[1])
+		var fps: float = float(sp[2])
+		var loop_flag: bool = bool(sp[3])
+		sf.add_animation(aname)
+		sf.set_animation_speed(aname, fps)
+		sf.set_animation_loop(aname, loop_flag)
+		var strip_tex: Texture2D = load("res://assets/sprites/hero_sheet/hero_%s_strip.png" % aname)
+		for fi in range(n):
+			var atlas := AtlasTexture.new()
+			atlas.atlas = strip_tex
+			atlas.region = Rect2(float(fi * 256), 0.0, 256.0, 256.0)
+			sf.add_frame(aname, atlas)
+	return sf
+
+
 func _build_hero_scene() -> void:
 	var root := CharacterBody2D.new()
 	root.name = "Hero"
 	root.collision_layer = 2
 	root.collision_mask = 1 | 16
 	root.floor_max_angle = deg_to_rad(52.0)
-	root.floor_snap_length = 8.0
+	root.floor_snap_length = 18.0
 	root.z_index = 14
 	root.set_script(load("res://entities/hero/hero_controller.gd"))
 
 	var col := CollisionShape2D.new()
 	col.name = "CollisionShape2D"
-	col.position = Vector2(0.0, -27.0)
+	col.position = Vector2(0.0, -31.0)
 	var cap := CapsuleShape2D.new()
-	cap.radius = 14.0
-	cap.height = 54.0
+	cap.radius = 15.0
+	cap.height = 62.0
 	col.shape = cap
 	root.add_child(col)
 
-	# P2: Vraie cape souple en Line2D (ruban fin qui retombe au repos, fluide en mouvement)
-	var cape := Line2D.new()
-	cape.name = "CapeLine"
-	cape.width = 10.5
-	var wc := Curve.new()
-	wc.add_point(Vector2(0.0, 0.96))
-	wc.add_point(Vector2(0.35, 0.78))
-	wc.add_point(Vector2(0.75, 0.34))
-	wc.add_point(Vector2(1.0, 0.04))
-	cape.width_curve = wc
-	var grad := Gradient.new()
-	grad.set_color(0, Color(0.10, 0.14, 0.22, 0.98))
-	grad.add_point(0.55, Color(0.32, 0.39, 0.54, 0.88))
-	# Pointe de cape fondue à alpha 0 : plus aucune pointe grise visible entre les jambes au repos
-	grad.set_color(1, Color(0.50, 0.58, 0.74, 0.0))
-	cape.gradient = grad
-	cape.joint_mode = Line2D.LINE_JOINT_ROUND
-	cape.begin_cap_mode = Line2D.LINE_CAP_ROUND
-	cape.end_cap_mode = Line2D.LINE_CAP_ROUND
-	cape.antialiased = true
-	cape.z_index = -3
-	root.add_child(cape)
-
+	# V1.2 Séparation VFX : Epure 2C en arrière-plan (z=-1), large et sobre (alpha 0.55)
 	var epure := Sprite2D.new()
 	epure.name = "Epure2C"
 	epure.texture = load("res://assets/sprites/epures/epure_algebra_action.png")
-	epure.position = Vector2(0.0, -38.0)
-	epure.scale = Vector2(0.32, 0.32)
+	epure.position = Vector2(0.0, -40.0)
+	epure.scale = Vector2(0.48, 0.48)
+	epure.modulate = Color(0.92, 0.80, 0.52, 0.55)
 	epure.material = _make_add_mat()
 	epure.visible = false
-	epure.z_index = 5
+	epure.z_index = -1
 	root.add_child(epure)
 
+	# ParryGuard3A net et centré, effacé instantanément sur attaque
 	var parry := Sprite2D.new()
 	parry.name = "ParryGuard3A"
 	parry.texture = load("res://assets/sprites/epures/epure_parry_guard.png")
-	parry.position = Vector2(0.0, -34.0)
+	parry.position = Vector2(0.0, -38.0)
 	parry.scale = Vector2(0.36, 0.36)
 	parry.material = _make_add_mat()
 	parry.visible = false
@@ -272,138 +287,95 @@ func _build_hero_scene() -> void:
 
 	var tether := Line2D.new()
 	tether.name = "AbsorptionTether"
-	tether.width = 3.2
-	tether.default_color = Color(0.90, 0.78, 0.50, 0.92)
+	tether.width = 3.0
+	tether.default_color = Color(0.90, 0.78, 0.50, 0.90)
 	tether.visible = false
 	tether.z_index = 8
 	root.add_child(tether)
 
+	# RigRoot gère UNIQUEMENT le flip horizontal (scale.x = facing)
 	var rig := Node2D.new()
 	rig.name = "RigRoot"
 	root.add_child(rig)
 
-	# Contre-jour lunaire subtil derrière le torse & la cape pour une lisibilité immédiate en plein combat
+	# VisualSquash gère UNIQUEMENT le squash d'atterrissage (zéro écrasement de facing !)
+	var vsq := Node2D.new()
+	vsq.name = "VisualSquash"
+	rig.add_child(vsq)
+
 	var body_glow := Sprite2D.new()
 	body_glow.name = "BodyBackGlow"
 	body_glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	body_glow.position = Vector2(0.0, -34.0)
-	body_glow.scale = Vector2(0.56, 0.70)
-	body_glow.modulate = Color(0.76, 0.86, 1.0, 0.34)
+	body_glow.position = Vector2(0.0, -38.0)
+	body_glow.scale = Vector2(0.62, 0.74)
+	body_glow.modulate = Color(0.76, 0.86, 1.0, 0.28)
 	body_glow.material = _make_add_mat()
 	body_glow.z_index = -2
-	rig.add_child(body_glow)
+	vsq.add_child(body_glow)
 
-	var skel := Skeleton2D.new()
-	skel.name = "Skeleton2D"
-	rig.add_child(skel)
+	var frames_2b: SpriteFrames = _build_hero_sprite_frames()
+	ResourceSaver.save(frames_2b, "res://entities/hero/hero_frames_2b_pure.tres")
+	root.set("frames_2b_pure", load("res://entities/hero/hero_frames_2b_pure.tres"))
+	root.set("frames_2c_resolved", null)
 
-	var hip := _make_bone("Hip", Vector2(0.0, -33.0), 16.0)
-	skel.add_child(hip)
-
-	var torso := _make_bone("Torso", Vector2(0.0, -6.0), 22.0)
-	hip.add_child(torso)
-	var torso_spr := Sprite2D.new()
-	torso_spr.name = "TorsoSprite"
-	torso_spr.texture = load("res://assets/sprites/hero/hero_torso.png") # 512x512 HD!
-	torso_spr.position = Vector2(0.0, -10.0)
-	torso_spr.scale = Vector2(0.095, 0.095)
-	torso_spr.z_index = 2
-	torso.add_child(torso_spr)
-
-	var head := _make_bone("Head", Vector2(0.0, -24.0), 16.0)
-	torso.add_child(head)
+	var anim_spr := AnimatedSprite2D.new()
+	anim_spr.name = "HeroSprite"
+	anim_spr.sprite_frames = load("res://entities/hero/hero_frames_2b_pure.tres")
+	anim_spr.animation = &"idle"
+	anim_spr.centered = false
+	# Pivot pieds verrouillé exactement à (128, 224) dans chaque cellule 256x256 !
+	anim_spr.offset = Vector2(-128.0, -224.0)
+	anim_spr.scale = Vector2(0.50, 0.50)
+	anim_spr.z_index = 2
+	vsq.add_child(anim_spr)
 
 	var core_glow := Sprite2D.new()
 	core_glow.name = "CoreGlow"
 	core_glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	core_glow.position = Vector2(0.0, -11.0)
-	core_glow.scale = Vector2(0.20, 0.20)
-	core_glow.modulate = Color(0.86, 0.92, 1.0, 0.32)
+	core_glow.position = Vector2(2.0, -64.0)
+	core_glow.scale = Vector2(0.22, 0.22)
+	core_glow.modulate = Color(0.86, 0.92, 1.0, 0.28)
 	core_glow.material = _make_add_mat()
-	core_glow.z_index = 2
-	head.add_child(core_glow)
-
-	var head_spr := Sprite2D.new()
-	head_spr.name = "HeadSprite"
-	head_spr.texture = load("res://assets/sprites/hero/hero_head_diamond.png") # 512x512 HD!
-	head_spr.position = Vector2(0.0, -11.0)
-	head_spr.scale = Vector2(0.074, 0.074)
-	head_spr.modulate = Color(1.06, 1.08, 1.12, 1.0)
-	head_spr.z_index = 4
-	head.add_child(head_spr)
+	core_glow.z_index = 3
+	vsq.add_child(core_glow)
 
 	var core_sym := Label.new()
 	core_sym.name = "CoreSymbol"
-	core_sym.position = Vector2(-12.0, -24.0)
+	core_sym.position = Vector2(-10.0, -76.0)
 	core_sym.size = Vector2(24.0, 24.0)
 	core_sym.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	core_sym.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	core_sym.add_theme_font_override("font", load(FONT_MATH_PATH))
 	core_sym.add_theme_font_size_override("font_size", 14)
 	core_sym.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
-	core_sym.z_index = 5
-	head.add_child(core_sym)
+	core_sym.z_index = 4
+	vsq.add_child(core_sym)
 
-	# 384x384 HD Anti-Aliased Limbs (~0.08 scale -> crisp 4.5x supersampled!)
-	var arm_b_up := _make_bone("ArmBackUpper", Vector2(-6.5, -18.0), 14.0)
-	torso.add_child(arm_b_up)
-	_attach_limb_sprite(arm_b_up, "ArmBackUpperSprite", "res://assets/sprites/hero/hero_arm_upper.png", Vector2(0.0, 7.0), 0.078, 0, Color(0.76, 0.80, 0.88, 1.0))
-	var arm_b_lo := _make_bone("ArmBackLower", Vector2(0.0, 14.0), 14.0)
-	arm_b_up.add_child(arm_b_lo)
-	_attach_limb_sprite(arm_b_lo, "ArmBackLowerSprite", "res://assets/sprites/hero/hero_arm_lower.png", Vector2(0.0, 7.0), 0.078, 0, Color(0.76, 0.80, 0.88, 1.0))
-
-	var arm_f_up := _make_bone("ArmFrontUpper", Vector2(6.5, -18.0), 14.0)
-	torso.add_child(arm_f_up)
-	_attach_limb_sprite(arm_f_up, "ArmFrontUpperSprite", "res://assets/sprites/hero/hero_arm_upper.png", Vector2(0.0, 7.0), 0.080, 3, Color.WHITE)
-	var arm_f_lo := _make_bone("ArmFrontLower", Vector2(0.0, 14.0), 14.0)
-	arm_f_up.add_child(arm_f_lo)
-	_attach_limb_sprite(arm_f_lo, "ArmFrontLowerSprite", "res://assets/sprites/hero/hero_arm_lower.png", Vector2(0.0, 7.0), 0.080, 3, Color.WHITE)
-
-	var leg_b_up := _make_bone("LegBackUpper", Vector2(-4.0, 1.0), 16.0)
-	hip.add_child(leg_b_up)
-	_attach_limb_sprite(leg_b_up, "LegBackUpperSprite", "res://assets/sprites/hero/hero_leg_upper.png", Vector2(0.0, 8.0), 0.082, 1, Color(0.78, 0.82, 0.90, 1.0))
-	var leg_b_lo := _make_bone("LegBackLower", Vector2(0.0, 15.0), 16.0)
-	leg_b_up.add_child(leg_b_lo)
-	_attach_limb_sprite(leg_b_lo, "LegBackLowerSprite", "res://assets/sprites/hero/hero_leg_lower.png", Vector2(0.0, 8.0), 0.082, 1, Color(0.78, 0.82, 0.90, 1.0))
-
-	var leg_f_up := _make_bone("LegFrontUpper", Vector2(4.0, 1.0), 16.0)
-	hip.add_child(leg_f_up)
-	_attach_limb_sprite(leg_f_up, "LegFrontUpperSprite", "res://assets/sprites/hero/hero_leg_upper.png", Vector2(0.0, 8.0), 0.084, 2, Color.WHITE)
-	var leg_f_lo := _make_bone("LegFrontLower", Vector2(0.0, 15.0), 16.0)
-	leg_f_up.add_child(leg_f_lo)
-	_attach_limb_sprite(leg_f_lo, "LegFrontLowerSprite", "res://assets/sprites/hero/hero_leg_lower.png", Vector2(0.0, 8.0), 0.084, 2, Color.WHITE)
-
-	var slash := Sprite2D.new()
-	slash.name = "SlashSmear"
-	slash.texture = load("res://assets/sprites/hero/hero_slash_smear_1.png")
-	slash.position = Vector2(38.0, -30.0)
-	slash.scale = Vector2(0.32, 0.32)
-	slash.visible = false
-	slash.z_index = 6
-	rig.add_child(slash)
+	# Croissant d'encre blanche pure vers le haut (les frappes 1/2/3 et pogo sont intégrées frame-by-frame dans la spritesheet 2B !)
+	var slash_up := Sprite2D.new()
+	slash_up.name = "SlashUpSmear"
+	slash_up.texture = load("res://assets/sprites/hero/hero_2b_crescent_up.png")
+	slash_up.position = Vector2(4.0, -82.0)
+	slash_up.rotation = 0.0
+	slash_up.scale = Vector2(0.52, 0.52)
+	slash_up.visible = false
+	slash_up.z_index = 6
+	rig.add_child(slash_up)
 
 	var atk_area := Area2D.new()
 	atk_area.name = "AttackArea"
-	atk_area.position = Vector2(46.0, -28.0)
+	atk_area.position = Vector2(54.0, -32.0)
 	atk_area.collision_layer = 0
 	atk_area.collision_mask = 4 | 8 | 16
 	atk_area.monitoring = false
 	var acs := CollisionShape2D.new()
 	acs.name = "CollisionShape2D"
 	var ash := RectangleShape2D.new()
-	ash.size = Vector2(96.0, 76.0)
+	ash.size = Vector2(106.0, 82.0)
 	acs.shape = ash
 	atk_area.add_child(acs)
 	rig.add_child(atk_area)
 
-	var ap := AnimationPlayer.new()
-	ap.name = "AnimationPlayer"
-	var lib := AnimationLibrary.new()
-	_populate_hero_animations(lib)
-	ap.add_animation_library("", lib)
-	root.add_child(ap)
-
-	# P3: Limites caméra propres à 64..1536 (zéro bande verticale de tuiles coupées sur le bord gauche !)
 	var cam := Camera2D.new()
 	cam.name = "Camera2D"
 	cam.position = Vector2(0.0, -56.0)
@@ -810,10 +782,10 @@ func _build_boss_scene() -> void:
 		tr.z_index = -1
 		root.add_child(tr)
 
-	# 1. Cœur mécanique céleste '=' : Astrolabe + Aiguille de pivot + 2 Lames-Barres effilées
+	# 1. Cœur mécanique céleste '=' : Astrolabe + Aiguille de pivot + 2 Lames-Barres effilées (V1.2 abaissé à y=435)
 	var eq_core := Node2D.new()
 	eq_core.name = "EqualsCore"
-	eq_core.position = Vector2(800.0, 296.0)
+	eq_core.position = Vector2(800.0, 435.0)
 	root.add_child(eq_core)
 
 	var eq_glow := Sprite2D.new()
@@ -859,7 +831,7 @@ func _build_boss_scene() -> void:
 		eq_core.add_child(ba)
 
 	# 2. Bras-Gardien Gauche (+x) — Armature sculpturale asymétrique encre/craie + glyphes serif (ZÉRO boîte)
-	var t_left := _make_boss_guardian("TermLeft", Vector2(532.0, 296.0),
+	var t_left := _make_boss_guardian("TermLeft", Vector2(532.0, 435.0),
 		"res://assets/sprites/boss/boss_guardian_left.png",
 		"res://assets/sprites/glyphs/glyph_plus.png",
 		"res://assets/sprites/glyphs/glyph_x.png",
@@ -867,7 +839,7 @@ func _build_boss_scene() -> void:
 	root.add_child(t_left)
 
 	# 3. Bras-Gardien Droit (−a) — Armature sculpturale asymétrique encre/champagne + glyphes serif
-	var t_right := _make_boss_guardian("TermRight", Vector2(1068.0, 296.0),
+	var t_right := _make_boss_guardian("TermRight", Vector2(1068.0, 435.0),
 		"res://assets/sprites/boss/boss_guardian_right.png",
 		"res://assets/sprites/glyphs/glyph_minus_gold.png",
 		"res://assets/sprites/glyphs/glyph_a.png",
@@ -877,7 +849,7 @@ func _build_boss_scene() -> void:
 	# 4. Couronne-Dague Satellite (2) — Lance géométrique acérée portant le '2' serif noble
 	var sat := Area2D.new()
 	sat.name = "Satellite2"
-	sat.position = Vector2(800.0, 134.0)
+	sat.position = Vector2(800.0, 290.0)
 	sat.collision_layer = 4
 	sat.collision_mask = 2
 	var scs := CollisionShape2D.new()
@@ -1009,28 +981,19 @@ func _build_arena_scene() -> void:
 	bg_layer.add_child(bg_rect)
 	root.add_child(bg_layer)
 
-	# P3: Parallaxe monumentale douce en arches & balance céleste (10-14 %, zéro pilier filaire rectangulaire)
+	# V1.2: Parallaxe 1B cathédrale d'Algèbre passée à la LUT 1C (tiers inférieur sombre calme)
 	var p_far := Parallax2D.new()
 	p_far.name = "ParallaxFar"
-	p_far.scroll_scale = Vector2(0.14, 0.08)
+	p_far.scroll_scale = Vector2(0.16, 0.08)
 	p_far.z_index = -6
 	var p_far_spr := Sprite2D.new()
 	p_far_spr.name = "AlgebraFar"
 	p_far_spr.texture = load("res://assets/sprites/bg/bg_algebra_far.png")
 	p_far_spr.centered = false
+	p_far_spr.position = Vector2(-80.0, -60.0)
+	p_far_spr.modulate = Color(0.98, 0.99, 1.02, 0.94)
 	p_far.add_child(p_far_spr)
 	root.add_child(p_far)
-
-	var p_mid := Parallax2D.new()
-	p_mid.name = "ParallaxMid"
-	p_mid.scroll_scale = Vector2(0.28, 0.14)
-	p_mid.z_index = -4
-	var p_mid_spr := Sprite2D.new()
-	p_mid_spr.name = "AlgebraMid"
-	p_mid_spr.texture = load("res://assets/sprites/bg/bg_algebra_mid.png")
-	p_mid_spr.centered = false
-	p_mid.add_child(p_mid_spr)
-	root.add_child(p_mid)
 
 	# P3: Sol obsidienne monolithique unifié (zéro motif brique carrée, bord gauche/droit propre)
 	var tilemap := TileMapLayer.new()
@@ -1174,7 +1137,7 @@ func _build_surfable_parabola() -> Node2D:
 	body.name = "CurveBody"
 	body.collision_layer = 1
 	body.collision_mask = 0
-	body.add_to_group("surfable_curve")
+	body.add_to_group("surfable_curve", true)
 	var poly := CollisionPolygon2D.new()
 	poly.name = "CollisionPolygon2D"
 	var poly_pts := PackedVector2Array()

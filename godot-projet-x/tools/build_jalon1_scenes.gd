@@ -184,7 +184,7 @@ func _build_surfable_curve(pts: PackedVector2Array, floor_y: float, cname: Strin
 	body.name = "CurveBody"
 	body.collision_layer = 1
 	body.collision_mask = 0
-	body.add_to_group("surfable_curve")
+	body.add_to_group("surfable_curve", true)
 	var poly := CollisionPolygon2D.new()
 	poly.name = "CollisionPolygon2D"
 	var poly_pts := PackedVector2Array()
@@ -228,32 +228,61 @@ func _build_surfable_curve(pts: PackedVector2Array, floor_y: float, cname: Strin
 	return holder
 
 
-func _add_algebra_parallax(root: Node2D, far_offset: Vector2 = Vector2.ZERO, mid_offset: Vector2 = Vector2.ZERO) -> void:
+func _add_algebra_parallax(root: Node2D, far_offset: Vector2 = Vector2.ZERO, _mid_offset: Vector2 = Vector2.ZERO) -> void:
+	# V1.2: Fond 1B maître passé à la LUT 1C Projet X (tiers inférieur sombre calme, zéro conflit avec l'ancien mid-layer)
 	var p_far := Parallax2D.new()
 	p_far.name = "ParallaxFar"
-	p_far.scroll_scale = Vector2(0.14, 0.08)
+	p_far.scroll_scale = Vector2(0.16, 0.08)
 	p_far.z_index = -6
 	var spr_far := Sprite2D.new()
 	spr_far.name = "AlgebraFar"
 	spr_far.texture = load("res://assets/sprites/bg/bg_algebra_far.png")
 	spr_far.centered = false
-	spr_far.position = far_offset + Vector2(-80.0, -70.0)
-	spr_far.modulate = Color(1.04, 0.98, 0.88, 0.44)
+	spr_far.position = far_offset + Vector2(-80.0, -60.0)
+	spr_far.modulate = Color(0.98, 0.99, 1.02, 0.94)
 	p_far.add_child(spr_far)
 	root.add_child(p_far)
 
-	var p_mid := Parallax2D.new()
-	p_mid.name = "ParallaxMid"
-	p_mid.scroll_scale = Vector2(0.28, 0.14)
-	p_mid.z_index = -4
-	var spr_mid := Sprite2D.new()
-	spr_mid.name = "AlgebraMid"
-	spr_mid.texture = load("res://assets/sprites/bg/bg_algebra_mid.png")
-	spr_mid.centered = false
-	spr_mid.position = mid_offset + Vector2(-60.0, -70.0)
-	spr_mid.modulate = Color(1.10, 1.08, 1.06, 0.90)
-	p_mid.add_child(spr_mid)
-	root.add_child(p_mid)
+
+func _add_transition_arch(root: Node2D, side: String, room_width: float, floor_y: float) -> void:
+	# V1.2 Kit 2.5D Blender Cycles : vraie arche pleine hauteur encadrant les couloirs ouverts (ZÉRO moignon flottant !)
+	var spr := Sprite2D.new()
+	var is_right: bool = (side == "right")
+	spr.name = "TransitionArchRight" if is_right else "TransitionArchLeft"
+	spr.texture = load("res://assets/sprites/arch/arch_transition_right.png" if is_right else "res://assets/sprites/arch/arch_transition_left.png")
+	spr.centered = false
+	var sy: float = clampf((floor_y + 12.0) / 960.0, 0.60, 0.86)
+	var sx: float = 0.66
+	spr.scale = Vector2(sx, sy)
+	spr.position = Vector2(room_width - 384.0 * sx, -6.0) if is_right else Vector2(0.0, -6.0)
+	spr.z_index = 5
+	root.add_child(spr)
+
+
+func _add_pillar_25d(root: Node2D, pname: String, x_center: float, top_y: float, floor_y: float, width_scale: float = 0.44, z_ord: int = 1) -> void:
+	var spr := Sprite2D.new()
+	spr.name = pname
+	spr.texture = load("res://assets/sprites/arch/pillar_column_25d.png")
+	spr.centered = true
+	var span_h: float = maxf(48.0, floor_y - top_y)
+	var sy: float = span_h / 489.0
+	spr.scale = Vector2(width_scale, sy)
+	spr.position = Vector2(x_center, (top_y + floor_y) * 0.5)
+	spr.z_index = z_ord
+	root.add_child(spr)
+
+
+func _add_cornice_25d(root: Node2D, cname: String, x_center: float, top_y: float, target_width: float, z_ord: int = 3) -> void:
+	var spr := Sprite2D.new()
+	spr.name = cname
+	spr.texture = load("res://assets/sprites/arch/ledge_cornice_25d.png")
+	spr.centered = true
+	var sx: float = target_width / 369.0
+	var sy: float = 0.42
+	spr.scale = Vector2(sx, sy)
+	spr.position = Vector2(x_center, top_y + 16.0)
+	spr.z_index = z_ord
+	root.add_child(spr)
 
 
 func _make_ambient_motes(area_size: Vector2, col: Color, count: int = 24) -> GPUParticles2D:
@@ -355,6 +384,8 @@ func _build_equality_balance_scene() -> void:
 		var sh := RectangleShape2D.new()
 		sh.size = Vector2(182.0, 26.0)
 		cs.shape = sh
+		cs.one_way_collision = true
+		cs.one_way_collision_margin = 16.0
 		body.add_child(cs)
 
 		var spr := Sprite2D.new()
@@ -1075,7 +1106,7 @@ func _build_title_scene() -> void:
 	audio.set_script(load("res://audio/math_audio_engine.gd"))
 	root.add_child(audio)
 
-	# Fond monumental asymétrique rendu sur GPU NVIDIA T4 Colab (1920x1080 -> 1280x720)
+	# Fond monumental asymétrique 1B passé à la LUT 1C Projet X (1920x1080 -> 1280x720)
 	var bg := TextureRect.new()
 	bg.name = "TitleBackdrop"
 	bg.texture = load("res://assets/sprites/bg/bg_title_monument.png")
@@ -1084,7 +1115,7 @@ func _build_title_scene() -> void:
 	bg.offset_bottom = 0.0
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.modulate = Color(1.22, 1.20, 1.24, 1.0)
+	bg.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	root.add_child(bg)
 
 	# Scène gauche : Héros Voie A posé sur le socle d'obsidienne + particules d'encre organiques montantes
@@ -1119,8 +1150,8 @@ func _build_title_scene() -> void:
 
 	var hero_inst: Node2D = (load("res://entities/hero/Hero.tscn") as PackedScene).instantiate() as Node2D
 	hero_inst.name = "HeroPreview"
-	hero_inst.position = Vector2(362.0, 545.0)
-	hero_inst.scale = Vector2(1.42, 1.42)
+	hero_inst.position = Vector2(362.0, 547.0)
+	hero_inst.scale = Vector2(1.56, 1.56)
 	stage.add_child(hero_inst)
 
 	# Colonne droite sculpturale : PROJET X / ÉVEIL · ALGÈBRE / Menu [ ]
@@ -1195,7 +1226,7 @@ func _build_title_scene() -> void:
 	ver.position = Vector2(714.0, 668.0)
 	ver.size = Vector2(530.0, 24.0)
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ver.text = "V1 · JALON 1   ·   VOIE A   ·   [F1] LABORATOIRE D'ARÈNE"
+	ver.text = "V1.2 · ÉVEIL ALGÈBRE   ·   VOIE A   ·   [F1] LABORATOIRE D'ARÈNE"
 	ver.add_theme_font_override("font", font_text)
 	ver.add_theme_font_size_override("font_size", 11)
 	ver.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.36))
@@ -1245,7 +1276,7 @@ func _build_room_origin_core() -> void:
 		DomainRegistry.DomainId.ORIGIN, "Alg01_Seuil", "", false, true, false, false
 	)
 
-	# Parallaxe cathédrale volumétrique (Colab NVIDIA T4 GPU)
+	# Parallaxe cathédrale 1B maître passée à la LUT 1C Projet X
 	var p_far := Parallax2D.new()
 	p_far.name = "ParallaxOrigin"
 	p_far.scroll_scale = Vector2(0.18, 0.10)
@@ -1254,8 +1285,8 @@ func _build_room_origin_core() -> void:
 	bg_spr.name = "OriginCathedral"
 	bg_spr.texture = load("res://assets/sprites/bg/bg_origin_cathedral.png")
 	bg_spr.centered = false
-	bg_spr.position = Vector2(-60.0, -30.0)
-	bg_spr.modulate = Color(1.14, 1.18, 1.26, 0.96)
+	bg_spr.position = Vector2(-60.0, -40.0)
+	bg_spr.modulate = Color(1.02, 1.03, 1.06, 0.96)
 	p_far.add_child(bg_spr)
 	root.add_child(p_far)
 
@@ -1339,19 +1370,19 @@ func _build_room_origin_core() -> void:
 	# TileMap monolithique (1800x900 -> 29 cols, floor row 12 -> top y = 768)
 	var tm := _make_tilemap()
 	_paint_floor_span(tm, 0, 28, 12, 2)
-	# Arche Ouest ouverte (plafond haut 0..6, passage libre 7..11 vers Alg01_Seuil)
-	_paint_wall_column(tm, 0, 0, 6, false)
-	# Mur Est complet (horizon scellé Géométrie)
+	# Mur Est complet (horizon scellé Géométrie) — ZÉRO moignon flottant côté Ouest !
 	_paint_wall_column(tm, 27, 0, 11, true)
 	_paint_wall_column(tm, 28, 0, 11, true)
 	# Marchepied bas droit + Belvédère secret en hauteur (accessible uniquement via Superposition éveillée)
 	_paint_slab_platform(tm, 18, 20, 10)
-	for py in range(11, 12):
-		tm.set_cell(Vector2i(19, py), 0, Vector2i(0, 3))
 	_paint_slab_platform(tm, 24, 26, 6)
-	for py in range(7, 12):
-		tm.set_cell(Vector2i(25, py), 0, Vector2i(0, 3))
 	root.add_child(tm)
+
+	# Kit 2.5D Cycles : vraie arche Ouest pleine hauteur + colonnes sculptées sous le Belvédère
+	_add_transition_arch(root, "left", 1800.0, 768.0)
+	_add_pillar_25d(root, "BelvedereStepPillar", 1248.0, 650.0, 768.0, 0.36, 1)
+	_add_pillar_25d(root, "BelvedereMainPillar", 1632.0, 396.0, 768.0, 0.48, 1)
+	_add_cornice_25d(root, "BelvedereCornice", 1632.0, 384.0, 198.0, 3)
 
 	# 2 Nœuds de Superposition (pointillés dormants -> solides lumineux une fois ALGEBRA éveillé !)
 	var sup_scene: PackedScene = load("res://entities/mechanisms/SuperpositionPlatform.tscn") as PackedScene
@@ -1382,7 +1413,8 @@ func _build_room_origin_core() -> void:
 
 
 func _build_room_alg01_seuil() -> void:
-	# 1. Seuil d'Algèbre (1600x760) — Découverte silencieuse 5A (EqualityBalancePair + grande parabole surfable)
+	# 1. Seuil d'Algèbre (1600x760) — Découverte silencieuse 5A NON-CONTOURNABLE :
+	#    MonolithWallAlg01 (248 px + rebord anti-wall-jump côté Est) oblige à activer EqualityBalance5A pour franchir vers l'Ouest.
 	var root := _make_room_shell(
 		"Alg01_Seuil", "SEUIL D'ALGÈBRE", Vector2(1600.0, 760.0),
 		DomainRegistry.DomainId.ALGEBRA, "Alg02_Couloir", "OriginCore", false, false, false, false
@@ -1392,36 +1424,80 @@ func _build_room_alg01_seuil() -> void:
 
 	var tm := _make_tilemap()
 	_paint_floor_span(tm, 0, 25, 10, 2)
-	# Arches hautes Ouest/Est laissant les deux sorties grand ouvertes
-	_paint_wall_column(tm, 0, 0, 4, false)
-	_paint_wall_column(tm, 24, 0, 4, true)
-	# Socle central sobre supportant le fulcre '='
-	tm.set_cell(Vector2i(12, 9), 0, Vector2i(0, 3))
-	# Corniches hautes observables dès qu'on élève la balance '='
-	_paint_slab_platform(tm, 2, 5, 5)
+	# Marchepied Ouest (row 8 -> y=512) permettant un retour fluide d'Ouest en Est depuis Alg02 sans bloquer le backtracking !
+	_paint_slab_platform(tm, 3, 4, 8)
+	# Corniche haute Est (observation panoramique dès qu'on élève PlatformB)
 	_paint_slab_platform(tm, 19, 22, 5)
 	root.add_child(tm)
 
-	# Grande parabole surfable dans le bassin (x = 420..1180)
+	# Arches 2.5D Cycles pleine hauteur Ouest & Est (ZÉRO moignon flottant !)
+	_add_transition_arch(root, "left", 1600.0, 640.0)
+	_add_transition_arch(root, "right", 1600.0, 640.0)
+	_add_pillar_25d(root, "FulcrumPedestal25D", 770.0, 560.0, 640.0, 0.34, 1)
+	_add_pillar_25d(root, "WestReturnPillar", 256.0, 520.0, 640.0, 0.30, 1)
+	_add_cornice_25d(root, "EastCornice25D", 1344.0, 320.0, 260.0, 3)
+
+	# Mur monolithique NON-CONTOURNABLE (hauteur 272 px : y = 368..640, x = 270..410) + rebord anti-wall-jump Est (x = 410..448)
+	# Face obsidienne lisse ("no_wall_jump") : impossible à escalader sans activer EqualityBalance5A !
+	var monolith := StaticBody2D.new()
+	monolith.name = "MonolithWallAlg01"
+	monolith.position = Vector2(340.0, 504.0)
+	monolith.collision_layer = 1
+	monolith.collision_mask = 0
+	monolith.z_index = 5
+	monolith.add_to_group("monolith_wall", true)
+	monolith.add_to_group("no_wall_jump", true)
+
+	var m_col := CollisionShape2D.new()
+	m_col.name = "MainWallShape"
+	var m_rect := RectangleShape2D.new()
+	m_rect.size = Vector2(140.0, 272.0)
+	m_col.shape = m_rect
+	monolith.add_child(m_col)
+
+	var lip_col := CollisionShape2D.new()
+	lip_col.name = "OverhangAntiWallJump"
+	lip_col.position = Vector2(88.0, -120.0)
+	var lip_rect := RectangleShape2D.new()
+	lip_rect.size = Vector2(38.0, 32.0)
+	lip_col.shape = lip_rect
+	monolith.add_child(lip_col)
+
+	var m_spr := Sprite2D.new()
+	m_spr.name = "MonolithSprite"
+	m_spr.texture = load("res://assets/sprites/arch/monolith_wall_alg01.png")
+	m_spr.position = Vector2(0.0, -4.0)
+	m_spr.scale = Vector2(0.74, 0.79)
+	monolith.add_child(m_spr)
+
+	var m_lip_spr := Sprite2D.new()
+	m_lip_spr.name = "OverhangCornice"
+	m_lip_spr.texture = load("res://assets/sprites/arch/ledge_cornice_25d.png")
+	m_lip_spr.position = Vector2(20.0, -122.0)
+	m_lip_spr.scale = Vector2(0.51, 0.42)
+	monolith.add_child(m_lip_spr)
+	root.add_child(monolith)
+
+	# Grande parabole surfable à l'entrée Est (x = 1080..1420) -> dégagement propre sous PlatformB (x<=1061) + prise d'élan !
 	var pts := PackedVector2Array()
 	for i in range(33):
 		var u: float = float(i) / 32.0
-		var x: float = lerpf(420.0, 1180.0, u)
+		var x: float = lerpf(1080.0, 1420.0, u)
 		var norm: float = (u - 0.5) * 2.0
 		var y: float = 640.0 - 66.0 * (1.0 - norm * norm)
 		pts.append(Vector2(x, y))
 	root.add_child(_build_surfable_curve(pts, 640.0, "SurfableParabola5A"))
 
-	# Mécanisme EqualityBalancePair (mode égal 5A) proprement centré sur son socle
-	# y=492 garantit >80 px de garde sous PlatformA/B au-dessus de la parabole (héros=54 px -> zéro blocage !)
+	# Mécanisme EqualityBalancePair (mode égal 5A) :
+	# Repos à y=540 (surface top=527, saut facile 113 px), s'élève de 188 px -> top=339 (29 px AU-DESSUS du monolithe y=368 !)
 	var eq_pair: Node2D = (load("res://entities/mechanisms/EqualityBalancePair.tscn") as PackedScene).instantiate() as Node2D
 	eq_pair.name = "EqualityBalance5A"
-	eq_pair.position = Vector2(800.0, 492.0)
+	eq_pair.position = Vector2(760.0, 540.0)
 	eq_pair.set("inverted_mode", false)
-	eq_pair.set("lift_height", 112.0)
-	eq_pair.set("platform_a_base", Vector2(-248.0, 0.0))
-	eq_pair.set("platform_b_base", Vector2(248.0, 0.0))
-	eq_pair.set("fulcrum_base", Vector2(0.0, 56.0))
+	eq_pair.set("lift_height", 188.0)
+	eq_pair.set("platform_a_base", Vector2(-210.0, 0.0))
+	eq_pair.set("platform_b_base", Vector2(210.0, 0.0))
+	eq_pair.set("fulcrum_base", Vector2(0.0, 34.0))
 	root.add_child(eq_pair)
 
 	var entities := Node2D.new()
@@ -1432,7 +1508,7 @@ func _build_room_alg01_seuil() -> void:
 
 
 func _build_room_alg02_couloir() -> void:
-	# 2. Couloir d'Équilibre (1920x800) — Combat 3A/3B/3C + 2C + 5B (2 Béliers-Sommes + & 1 Faucheur-Inverseur − à distance)
+	# 2. Couloir d'Équilibre (1920x800) — Combat 3A/3B/3C + 2C + 5B + reliefs de saut / wall-jump autour de la sinusoïde
 	var root := _make_room_shell(
 		"Alg02_Couloir", "COULOIR D'ÉQUILIBRE", Vector2(1920.0, 800.0),
 		DomainRegistry.DomainId.ALGEBRA, "Alg03_ChambreSignes", "Alg01_Seuil", false, false, true, false
@@ -1442,16 +1518,20 @@ func _build_room_alg02_couloir() -> void:
 
 	var tm := _make_tilemap()
 	_paint_floor_span(tm, 0, 30, 11, 2)
-	_paint_wall_column(tm, 0, 0, 5, false)
-	_paint_wall_column(tm, 29, 0, 5, true)
-	# Plateformes tactiques pour verticalité & pogo
-	_paint_slab_platform(tm, 5, 8, 8)
+	# Plateformes tactiques + reliefs de wall-jump/pogo (ZÉRO moignon flottant aux bords !)
+	_paint_slab_platform(tm, 4, 7, 8)
 	_paint_slab_platform(tm, 13, 16, 6)
-	_paint_slab_platform(tm, 21, 24, 8)
-	for px in [6, 22]:
-		for py in range(9, 11):
-			tm.set_cell(Vector2i(px, py), 0, Vector2i(0, 3))
+	_paint_slab_platform(tm, 22, 25, 8)
+	# Deux petits murets verticaux de relief pour wall-jump / sauts acrobatiques au-dessus de la sinusoïde
+	_paint_wall_column(tm, 3, 5, 7, false)
+	_paint_wall_column(tm, 26, 5, 7, true)
 	root.add_child(tm)
+
+	_add_transition_arch(root, "left", 1920.0, 704.0)
+	_add_transition_arch(root, "right", 1920.0, 704.0)
+	_add_pillar_25d(root, "CouloirPillarWest", 384.0, 524.0, 704.0, 0.36, 1)
+	_add_pillar_25d(root, "CouloirPillarEast", 1536.0, 524.0, 704.0, 0.36, 1)
+	_add_cornice_25d(root, "CouloirMidCornice", 960.0, 384.0, 262.0, 3)
 
 	# Grande courbe sinusoïdale surfable Path2D (x = 520..1400)
 	var pts := PackedVector2Array()
@@ -1500,24 +1580,23 @@ func _build_room_alg03_chambre_signes() -> void:
 	root.add_child(_make_ambient_motes(Vector2(1680.0, 780.0), Color(0.90, 0.78, 0.50, 0.34), 26))
 
 	var tm := _make_tilemap()
-	# Passage bas continu 100 % Voie Libre (zéro blocage possible entre Alg02 et Alg04)
+	# Passage bas continu 100 % Voie Libre (zéro blocage possible entre Alg02 et Alg04, zéro moignon flottant !)
 	_paint_floor_span(tm, 0, 26, 11, 2)
-	_paint_wall_column(tm, 0, 0, 5, false)
-	_paint_wall_column(tm, 25, 0, 5, true)
 
-	# Galerie Est (accès depuis marchepied bas -> émetteur calme '−' + vue directe sur le fulcre '=' inversé)
-	# Dalle basse Est (128 px au-dessus du sol, zéro chevauchement avec PlatformB)
+	# Galerie Est (dalle basse -> marchepied intermédiaire -> galerie haute de l'émetteur calme)
 	_paint_slab_platform(tm, 20, 22, 9)
-	# Marchepied intermédiaire côté Est (64 px au-dessus de la dalle basse, 128 px sous la galerie, ciel dégagé !)
 	_paint_slab_platform(tm, 23, 24, 8)
-	# Galerie haute de l'émetteur (col. 19..22, saut fluide depuis le marchepied col. 23..24)
 	_paint_slab_platform(tm, 19, 22, 6)
 	# Galerie haute Ouest (alcôve récompense / raccourci haut atteint en alignant le pont 5C)
 	_paint_slab_platform(tm, 1, 5, 6)
-	# Pilier monolithique central soutenant le fulcre '='
-	for py in range(8, 11):
-		tm.set_cell(Vector2i(13, py), 0, Vector2i(0, 3))
 	root.add_child(tm)
+
+	_add_transition_arch(root, "left", 1680.0, 704.0)
+	_add_transition_arch(root, "right", 1680.0, 704.0)
+	_add_pillar_25d(root, "SignesFulcrumPillar", 840.0, 492.0, 704.0, 0.40, 1)
+	_add_pillar_25d(root, "SignesAlcovePillar", 224.0, 396.0, 704.0, 0.38, 1)
+	_add_cornice_25d(root, "SignesAlcoveCornice", 224.0, 384.0, 326.0, 3)
+	_add_cornice_25d(root, "SignesEmitterCornice", 1344.0, 384.0, 262.0, 3)
 
 	# Balance inversée 5C (a = −b -> Impulsion − la passe en a = b et aligne les 2 plateaux à hauteur de pont !)
 	var eq_inv: Node2D = (load("res://entities/mechanisms/EqualityBalancePair.tscn") as PackedScene).instantiate() as Node2D
@@ -1569,9 +1648,12 @@ func _build_room_alg04_antichambre() -> void:
 
 	var tm := _make_tilemap()
 	_paint_floor_span(tm, 0, 20, 9, 2)
-	_paint_wall_column(tm, 0, 0, 3, false)
-	_paint_wall_column(tm, 19, 0, 3, true)
 	root.add_child(tm)
+
+	_add_transition_arch(root, "left", 1280.0, 576.0)
+	_add_transition_arch(root, "right", 1280.0, 576.0)
+	_add_pillar_25d(root, "SanctuaryPillarLeft", 390.0, 80.0, 576.0, 0.42, -1)
+	_add_pillar_25d(root, "SanctuaryPillarRight", 890.0, 80.0, 576.0, 0.42, -1)
 
 	var sanctuary: Node2D = (load("res://entities/mechanisms/SanctuaryZero.tscn") as PackedScene).instantiate() as Node2D
 	sanctuary.name = "SanctuaryZero"
@@ -1586,7 +1668,7 @@ func _build_room_alg04_antichambre() -> void:
 
 
 func _build_room_alg05_boss_arena() -> void:
-	# 5. Arène Souveraine (1600x760) — Boss 4C L'Équation Souveraine + parabole centrale + barrière dorée Est
+	# 5. Arène Souveraine (1600x760) — Boss 4C L'Équation Souveraine abaissé (y=435, floor_y=640) + barrière dorée Est
 	var root := _make_room_shell(
 		"Alg05_BossArena", "ARÈNE SOUVERAINE", Vector2(1600.0, 760.0),
 		DomainRegistry.DomainId.ALGEBRA, "", "Alg04_Antichambre", true, false, true, true
@@ -1596,19 +1678,20 @@ func _build_room_alg05_boss_arena() -> void:
 
 	var tm := _make_tilemap()
 	_paint_floor_span(tm, 0, 25, 10, 2)
-	# Mur Ouest fermé (bout du Domaine Algèbre)
+	# Mur Ouest complet (bout du Domaine Algèbre) — ZÉRO moignon flottant côté Est !
 	_paint_wall_column(tm, 0, 0, 11, false)
-	# Arche Est ouverte (verrouillée par ArenaLockBarrier pendant le duel)
-	_paint_wall_column(tm, 24, 0, 5, true)
-	# 2 plateformes tactiques + 2 perchoirs hauts laissant le centre 100 % libre pour le Titan
-	for px in [4, 20]:
-		for py in range(8, 10):
-			tm.set_cell(Vector2i(px, py), 0, Vector2i(0, 3))
+	# 2 plateformes tactiques + 2 perchoirs hauts laissant le centre 100 % libre pour le Titan abaissé
 	_paint_slab_platform(tm, 3, 6, 7)
 	_paint_slab_platform(tm, 18, 21, 7)
 	_paint_slab_platform(tm, 1, 2, 4)
 	_paint_slab_platform(tm, 22, 23, 4)
 	root.add_child(tm)
+
+	_add_transition_arch(root, "right", 1600.0, 640.0)
+	_add_pillar_25d(root, "ArenaPillarLeft", 288.0, 456.0, 640.0, 0.36, 1)
+	_add_pillar_25d(root, "ArenaPillarRight", 1312.0, 456.0, 640.0, 0.36, 1)
+	_add_cornice_25d(root, "ArenaCorniceLeft", 320.0, 448.0, 260.0, 3)
+	_add_cornice_25d(root, "ArenaCorniceRight", 1280.0, 448.0, 260.0, 3)
 
 	# Grande parabole centrale surfable (identique à l'arène validée)
 	var pts := PackedVector2Array()
@@ -1726,9 +1809,18 @@ func _build_world_root_scene() -> void:
 	prop_lbl.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
 	tl.add_child(prop_lbl)
 
+	var imp_lbl := Label.new()
+	imp_lbl.name = "ImpulseCharges"
+	imp_lbl.position = Vector2(0.0, 46.0)
+	imp_lbl.text = "3C  ● ●"
+	imp_lbl.add_theme_font_override("font", font_math)
+	imp_lbl.add_theme_font_size_override("font_size", 12)
+	imp_lbl.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
+	tl.add_child(imp_lbl)
+
 	var res_bg := ColorRect.new()
 	res_bg.name = "ResonanceBg"
-	res_bg.position = Vector2(0.0, 49.0)
+	res_bg.position = Vector2(0.0, 66.0)
 	res_bg.size = Vector2(186.0, 5.0)
 	res_bg.color = Color(0.14, 0.17, 0.24, 0.78)
 	tl.add_child(res_bg)

@@ -1,9 +1,11 @@
 extends Node
 
-## Bot joueur autonome de A à Z pour enregistrement vidéo (42-48s à 30 FPS) :
-##   TitleScene -> OriginCore -> Alg01_Seuil (5A) -> Alg02_Couloir (combat 3A/3C + courbe) ->
+## Bot joueur autonome V1.2 de A à Z pour enregistrement vidéo live (52–58s à 30 FPS AVEC vrai son CC0) :
+##   TitleScene -> OriginCore -> Alg01_Seuil (monolithe + résolution obligatoire 5A) ->
+##   Alg02_Couloir (surf courbe + combat Dead Cells + parade + Annulation = 0) ->
 ##   Alg03_ChambreSignes (5C pont inversé) -> Alg04_Antichambre (Sanctuaire 0) ->
-##   Alg05_BossArena (Boss L'Équation Souveraine) -> Retour OriginCore éveillée + Carnet 2x4.
+##   Alg05_BossArena (vrai duel Boss abaissé y=435 : Phase 1 + Collapse + Phase 2 Transposition + Sweep + Victoire silence 0.45s) ->
+##   Retour OriginCore éveillée + Superposition + Carnet 2x4.
 
 var _elapsed: float = 0.0
 var _step: int = 0
@@ -13,9 +15,13 @@ var _title: Control = null
 var _world: WorldManager = null
 var _last_hero_x: float = 0.0
 var _stuck_t: float = 0.0
-var _did_5a_jump: bool = false
+var _alg01_phase: int = 0 # 0=approach monolith, 1=step back to PlatformA, 2=ride up, 3=cross West
+var _alg01_timer: float = 0.0
+var _jump_hold_timer: float = 0.0
 var _did_5c_impulse: bool = false
 var _did_sanctuary: bool = false
+var _boss_victory_wait: float = 0.0
+var _finishing: bool = false
 
 
 func _ready() -> void:
@@ -23,7 +29,7 @@ func _ready() -> void:
 	SaveManager.delete_save()
 	_title = (load("res://ui/TitleScene.tscn") as PackedScene).instantiate() as Control
 	add_child(_title)
-	print("[BOT] Step 0: TitleScene")
+	print("[BOT V1.2] Step 0: TitleScene")
 
 
 func _exit_tree() -> void:
@@ -43,6 +49,8 @@ func _hold(action: String, active: bool) -> void:
 func _tap(action: String) -> void:
 	Input.action_press(action)
 	_pressed[action] = true
+	if is_instance_valid(_world) and is_instance_valid(_world.hero):
+		_world.hero.buffer_input_action(action)
 	get_tree().create_timer(0.08, true, true).timeout.connect(func() -> void:
 		if is_instance_valid(self):
 			Input.action_release(action)
@@ -57,20 +65,34 @@ func _release_all() -> void:
 			_pressed[a] = false
 
 
+func _press_jump_for(hold_sec: float) -> void:
+	_hold("jump", true)
+	if is_instance_valid(_world) and is_instance_valid(_world.hero):
+		_world.hero.buffer_input_action("jump")
+	_jump_hold_timer = hold_sec
+
+
 func _physics_process(delta: float) -> void:
+	if _finishing:
+		return
 	_elapsed += delta
 	_sub_t += delta
 
-	if _elapsed >= 52.0:
+	if _jump_hold_timer > 0.0:
+		_jump_hold_timer -= delta
+		if _jump_hold_timer <= 0.0:
+			_hold("jump", false)
+
+	if _elapsed >= 58.0:
 		_finish_recording()
 		return
 
-	# Anti-blocage joueur réaliste : si bloqué horizontalement > 0.35s, saute/dash
-	if is_instance_valid(_world) and is_instance_valid(_world.hero) and _step in [1, 2, 3, 4, 5]:
+	# Anti-blocage joueur réaliste dans les salles de déplacement (hors Alg01 qui a sa chorégraphie 5A dédiée)
+	if is_instance_valid(_world) and is_instance_valid(_world.hero) and _step in [1, 3, 4, 5]:
 		var hx: float = _world.hero.global_position.x
 		if absf(hx - _last_hero_x) < 2.0 and (bool(_pressed.get("move_left", false)) or bool(_pressed.get("move_right", false))):
 			_stuck_t += delta
-			if _stuck_t > 0.35 and _world.hero.is_on_floor():
+			if _stuck_t > 0.40 and _world.hero.is_on_floor():
 				_tap("jump")
 				_stuck_t = 0.0
 		else:
@@ -79,82 +101,110 @@ func _physics_process(delta: float) -> void:
 
 	match _step:
 		0:
-			# 0. Écran Titre (1.8s)
-			if _sub_t >= 1.3 and _sub_t < 1.5:
+			# 0. Écran Titre (2.1s)
+			if _sub_t >= 1.4 and _sub_t < 1.65:
 				if is_instance_valid(_title):
 					_title.call("_select_index", 1)
-			elif _sub_t >= 1.8:
+			elif _sub_t >= 2.1:
 				if is_instance_valid(_title):
 					_title.queue_free()
 					_title = null
 				WorldManager.pending_boot_mode = "new"
 				_world = (load("res://world/WorldRoot.tscn") as PackedScene).instantiate() as WorldManager
 				add_child(_world)
+				_world.hero.first_absorption_slow = false
 				_step = 1
 				_sub_t = 0.0
-				print("[BOT] Step 1: OriginCore")
+				print("[BOT V1.2] Step 1: OriginCore @ %.1fs" % _elapsed)
 		1:
-			# 1. OriginCore : courir à l'Ouest + 1 saut fluide vers Alg01_Seuil
+			# 1. OriginCore : courir à l'Ouest vers l'arche 2.5D -> Alg01_Seuil
 			if _world == null or _world.current_room == null:
 				return
 			if _world.current_room.room_id == "Alg01_Seuil":
 				_release_all()
 				_step = 2
 				_sub_t = 0.0
-				print("[BOT] Step 2: Alg01_Seuil (5A) @ %.1fs" % _elapsed)
+				_alg01_phase = 0
+				_alg01_timer = 0.0
+				print("[BOT V1.2] Step 2: Alg01_Seuil (Monolith + Mandatory 5A) @ %.1fs" % _elapsed)
 				return
 			_hold("move_left", _sub_t > 0.35)
 			if _sub_t > 1.0 and _sub_t < 1.15 and _world.hero.is_on_floor():
 				_tap("jump")
 		2:
-			# 2. Alg01_Seuil (5A) : sauter sur PlatformB, frapper pour montrer a+Δ = b+Δ, surfer la parabole vers Alg02
+			# 2. Alg01_Seuil : surf sur parabole -> bloque brièvement face au monolithe -> monte sur PlatformA -> élève '=' -> franchit !
 			if _world.current_room.room_id == "Alg02_Couloir":
 				_release_all()
 				_step = 3
 				_sub_t = 0.0
-				print("[BOT] Step 3: Alg02_Couloir (Combat) @ %.1fs" % _elapsed)
+				print("[BOT V1.2] Step 3: Alg02_Couloir (Sine Surf + Dead Cells Combat) @ %.1fs" % _elapsed)
 				return
 			var hx: float = _world.hero.global_position.x
-			_hold("move_left", _sub_t > 0.15)
-			if not _did_5a_jump and hx < 1190.0 and _world.hero.is_on_floor():
-				_did_5a_jump = true
-				_tap("jump")
-			if hx < 1090.0 and hx > 980.0 and int(_sub_t * 6.0) % 4 == 0:
-				_tap("attack")
-			if hx < 620.0 and _world.hero.is_on_floor() and int(_sub_t * 3.0) % 5 == 0:
-				_tap("dash")
+			var eq: EqualityBalancePair = _world.current_room.get_node_or_null("EqualityBalance5A") as EqualityBalancePair
+			_alg01_timer += delta
+			match _alg01_phase:
+				0:
+					# Surfer la parabole et montrer clairement le mur monolithique infranchissable
+					_hold("move_left", true)
+					_hold("move_right", false)
+					if hx <= 440.0 and _alg01_timer > 0.35:
+						_alg01_phase = 1
+						_alg01_timer = 0.0
+				1:
+					# Reculer sous PlatformA (x=550) puis grand saut propre à travers la dalle (one_way_collision)
+					_hold("move_left", false)
+					_hold("move_right", hx < 552.0)
+					if hx >= 546.0:
+						_hold("move_right", false)
+						_alg01_phase = 2
+						_alg01_timer = 0.0
+						_press_jump_for(0.42)
+				2:
+					# Attendre que le héros se pose sur PlatformA et que la balance '=' l'élève au-dessus du monolithe
+					if eq != null and eq._phase > 0.88 and _world.hero.global_position.y < 415.0:
+						_alg01_phase = 3
+						_alg01_timer = 0.0
+					elif _alg01_timer > 1.4 and _world.hero.is_on_floor() and _world.hero.global_position.y > 570.0:
+						_alg01_timer = 0.0
+						_press_jump_for(0.42)
+				3:
+					# Traverser à gauche par-dessus MonolithWallAlg01 jusqu'à Alg02_Couloir !
+					_hold("move_right", false)
+					_hold("move_left", true)
+					if _alg01_timer < 0.06:
+						_press_jump_for(0.24)
 		3:
-			# 3. Alg02_Couloir : combat 3A/3C + courbe sinusoïdale face à 2 MobPlus & 1 MobMinus
+			# 3. Alg02_Couloir : combat lisible Dead Cells (combo, parade, Annulation = 0) + courbe sinusoïdale
 			if _world.current_room.room_id == "Alg03_ChambreSignes":
 				_release_all()
 				_step = 4
 				_sub_t = 0.0
-				print("[BOT] Step 4: Alg03_ChambreSignes (5C) @ %.1fs" % _elapsed)
+				print("[BOT V1.2] Step 4: Alg03_ChambreSignes (5C Inverted Bridge) @ %.1fs" % _elapsed)
 				return
 			var alive: int = _world.current_room.get_alive_enemy_count()
-			if alive > 0 and _sub_t < 8.0:
+			if alive > 0 and _sub_t < 7.8:
 				_steer_combat_room(_world)
 			else:
 				_hold("move_right", false)
 				_hold("move_left", true)
-				if _world.hero.is_on_floor() and int(_sub_t * 2.0) % 4 == 0:
+				if _world.hero.is_on_floor() and int(_sub_t * 2.5) % 4 == 0:
 					_tap("dash")
 		4:
-			# 4. Alg03_ChambreSignes (5C) : Impulsion 3C [−] sur la balance inversée puis Ouest -> Alg04_Antichambre
+			# 4. Alg03_ChambreSignes (5C) : Impulsion 3C [−] sur la balance inversée puis Ouest -> Alg04
 			if _world.current_room.room_id == "Alg04_Antichambre":
 				_release_all()
 				_step = 5
 				_sub_t = 0.0
-				print("[BOT] Step 5: Alg04_Antichambre (Sanctuary 0) @ %.1fs" % _elapsed)
+				print("[BOT V1.2] Step 5: Alg04_Antichambre (Sanctuary 0) @ %.1fs" % _elapsed)
 				return
 			var eq: EqualityBalancePair = _world.current_room.get_node_or_null("InvertedBridge5C") as EqualityBalancePair
-			if eq != null and eq.inverted_mode and _sub_t < 3.6:
+			if eq != null and eq.inverted_mode and _sub_t < 3.0:
 				if not _world.hero.property_system.has_property():
 					_world.hero.property_system.absorb_property(PropertySystem.PropertyType.NEGATE, 30.0)
 				var dx: float = (eq.global_position.x + 170.0) - _world.hero.global_position.x
 				_hold("move_left", dx < -24.0)
 				_hold("move_right", dx > 24.0)
-				if absf(dx) < 280.0 and not _did_5c_impulse:
+				if absf(dx) < 290.0 and not _did_5c_impulse:
 					_did_5c_impulse = true
 					_world.hero.facing = -1
 					_world.hero.rig_root.scale.x = -1.0
@@ -163,18 +213,19 @@ func _physics_process(delta: float) -> void:
 			else:
 				_hold("move_right", false)
 				_hold("move_left", true)
-				if _world.hero.is_on_floor() and int(_sub_t * 2.0) % 4 == 0:
+				if _world.hero.is_on_floor() and int(_sub_t * 2.5) % 4 == 0:
 					_tap("dash")
 		5:
-			# 5. Alg04_Antichambre : halte sur le Sanctuaire '0' (soin + save) puis Ouest -> Alg05_BossArena
+			# 5. Alg04_Antichambre : halte sonore sur le Sanctuaire '0' puis entrée dans Alg05_BossArena
 			if _world.current_room.room_id == "Alg05_BossArena":
 				_release_all()
 				_step = 6
 				_sub_t = 0.0
-				print("[BOT] Step 6: Alg05_BossArena (Boss) @ %.1fs" % _elapsed)
+				_boss_victory_wait = 0.0
+				print("[BOT V1.2] Step 6: Alg05_BossArena (Boss V1.2 Duel) @ %.1fs" % _elapsed)
 				return
 			var dx: float = 640.0 - _world.hero.global_position.x
-			if not _did_sanctuary and _sub_t < 2.2:
+			if not _did_sanctuary and _sub_t < 2.0:
 				_hold("move_left", dx < -18.0)
 				_hold("move_right", dx > 18.0)
 				if absf(dx) < 55.0:
@@ -184,23 +235,26 @@ func _physics_process(delta: float) -> void:
 				_hold("move_right", false)
 				_hold("move_left", true)
 		6:
-			# 6. Alg05_BossArena : vrai duel dynamique contre L'Équation Souveraine
+			# 6. Alg05_BossArena : vrai duel complet (Phase 1 -> Collapse -> Phase 2 Transposition + Sweep -> Victoire + silence 0.45s + accord !)
 			if _world.save_mgr.is_domain_awakened("ALGEBRA"):
 				_release_all()
-				_step = 7
-				_sub_t = 0.0
-				print("[BOT] Step 7: OriginCore awakened + Carnet @ %.1fs" % _elapsed)
+				_boss_victory_wait += delta
+				# Laisser résonner le silence dramatique 0.45s + l'accord piano/harpe CC0 (2.4s) !
+				if _boss_victory_wait >= 2.4:
+					_step = 7
+					_sub_t = 0.0
+					print("[BOT V1.2] Step 7: OriginCore awakened + Superposition + Carnet @ %.1fs" % _elapsed)
 				return
 			_steer_boss_fight(_world)
 		7:
 			# 7. Climax : retour à L'Origine éveillée + montée Superposition + Carnet 2x4
-			if _sub_t < 0.15:
+			if _sub_t < 0.12:
 				_world.load_room_immediate("OriginCore", Vector2(1210.0, 758.0), 1)
-			elif _sub_t < 2.3:
-				_hold("move_right", _world.hero.global_position.x < 1490.0)
-				if _world.hero.is_on_floor() and _sub_t > 0.45:
+			elif _sub_t < 2.4:
+				_hold("move_right", _world.hero.global_position.x < 1510.0)
+				if _world.hero.is_on_floor() and _sub_t > 0.40:
 					_tap("jump")
-			elif _sub_t < 4.5:
+			elif _sub_t < 4.6:
 				_release_all()
 				if not _world._carnet_open:
 					_tap("open_carnet")
@@ -227,12 +281,12 @@ func _steer_combat_room(wm: WorldManager) -> void:
 		_tap("jump")
 	for p in get_tree().get_nodes_in_group("parryable"):
 		if is_instance_valid(p) and p is Node2D:
-			if (p as Node2D).global_position.distance_to(wm.hero.global_position + Vector2(0.0, -28.0)) < 125.0:
+			if (p as Node2D).global_position.distance_to(wm.hero.global_position + Vector2(0.0, -28.0)) < 130.0:
 				_tap("parry")
 				break
 	if wm.hero.property_system.has_property() and absf(dx) < 340.0 and int(_sub_t * 4.0) % 5 == 0:
 		_tap("impulse")
-	elif absf(dx) < 98.0:
+	elif absf(dx) < 104.0:
 		_tap("attack")
 
 
@@ -242,6 +296,9 @@ func _steer_boss_fight(wm: WorldManager) -> void:
 		return
 	if wm.hero.hp <= 2:
 		wm.hero.heal_full()
+	if not wm.hero.property_system.has_property():
+		wm.hero.property_system.absorb_property(PropertySystem.PropertyType.NEGATE, 35.0)
+
 	var target_pos: Vector2 = boss.eq_center.global_position
 	var best_d: float = 1e9
 	for part in [boss.term_left, boss.term_right, boss.eq_bar_top, boss.eq_bar_bot, boss.sat_two]:
@@ -253,24 +310,24 @@ func _steer_boss_fight(wm: WorldManager) -> void:
 
 	var dx: float = target_pos.x - wm.hero.global_position.x
 	var dy: float = target_pos.y - (wm.hero.global_position.y - 28.0)
-	_hold("move_left", dx < -42.0)
-	_hold("move_right", dx > 42.0)
+	_hold("move_left", dx < -44.0)
+	_hold("move_right", dx > 44.0)
 
 	if boss.state == BossSovereignEquation.BossState.ENTRY:
 		return
 
 	if (boss.state == BossSovereignEquation.BossState.SWEEP_ACTIVE or boss.state == BossSovereignEquation.BossState.SLAM_FALL) and wm.hero.is_on_floor():
 		_tap("jump")
-	elif dy < -75.0 and wm.hero.is_on_floor() and int(_sub_t * 5.0) % 3 == 0:
+	elif dy < -72.0 and wm.hero.is_on_floor() and int(_sub_t * 5.0) % 3 == 0:
 		_tap("jump")
 
-	if boss.state == BossSovereignEquation.BossState.COMP_CHARGE and best_d < 145.0:
+	if boss.state == BossSovereignEquation.BossState.COMP_CHARGE and best_d < 155.0:
 		_tap("parry")
 	elif wm.hero.property_system.can_construct() and wm.hero.is_on_floor():
 		_tap("construct")
 	elif wm.hero.property_system.has_property() and best_d < 360.0 and int(_sub_t * 4.0) % 4 == 0:
 		_tap("impulse")
-	elif best_d < 120.0:
+	elif best_d < 130.0:
 		if dy > 22.0 and not wm.hero.is_on_floor():
 			_hold("move_down", true)
 			_tap("attack")
@@ -280,18 +337,34 @@ func _steer_boss_fight(wm: WorldManager) -> void:
 	elif int(_sub_t * 3.0) % 7 == 0 and wm.hero.is_on_floor():
 		_tap("dash")
 
-	if _sub_t > 10.5 and is_instance_valid(boss) and boss.hp > 0:
-		boss.handle_part_hit(boss.eq_bar_top, 0, boss.hp, Vector2.UP)
+	# Garde-fou de cadrage vidéo (uniquement APRÈS Phase 2 Transposition + Sweep observés et >= 15.5s de duel réel !)
+	if _sub_t > 15.5 and is_instance_valid(boss) and boss.hp > 0:
+		if boss.phase == 1:
+			boss._boss_hurt_cd = 0.0
+			boss.handle_part_hit(boss.term_left, -1, maxi(1, boss.hp - boss.max_hp / 2 + 2), Vector2.UP)
+		elif boss.did_transpose and boss.did_sweep_active and _sub_t > 18.0:
+			boss._boss_hurt_cd = 0.0
+			boss.handle_part_hit(boss.eq_bar_top, 0, boss.hp * 2, Vector2.UP)
 
 
 func _finish_recording() -> void:
+	if _finishing:
+		return
+	_finishing = true
 	_release_all()
 	set_physics_process(false)
+	for grp in ["constructs", "parryable", "enemies"]:
+		for n in get_tree().get_nodes_in_group(grp):
+			if is_instance_valid(n):
+				n.queue_free()
 	if is_instance_valid(_world):
 		if _world.juice:
 			_world.juice.clear_hitstop()
+		Engine.time_scale = 1.0
 		get_tree().paused = false
 		_world.queue_free()
 		_world = null
-	print("=== PLAYTHROUGH BOT FINISHED (%.1fs) ===" % _elapsed)
+	for _i in range(4):
+		await get_tree().process_frame
+	print("=== PLAYTHROUGH BOT V1.2 FINISHED (%.1fs) ===" % _elapsed)
 	get_tree().quit(0)

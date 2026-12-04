@@ -56,6 +56,10 @@ func setup(cam: Camera2D, shock_rect: ColorRect, bg: ColorRect, audio_engine: Ma
 	audio = audio_engine
 
 
+func is_hitstop_active() -> bool:
+	return _hitstop_timer > 0.0
+
+
 func clear_hitstop() -> void:
 	_hitstop_timer = 0.0
 	Engine.time_scale = 1.0

@@ -1,7 +1,7 @@
 class_name PropertySystem
 extends RefCounted
 
-## État pur du noyau losange du héros (Parade/Absorption 3A, Impulsion 3C, Construction 3B).
+## État pur du noyau losange du héros (Parade/Absorption 3A, Impulsion 3C à charges anti-spam, Construction 3B).
 
 enum PropertyType {
 	NONE,
@@ -11,12 +11,17 @@ enum PropertyType {
 
 signal property_changed(new_prop: PropertyType)
 signal resonance_changed(value: float, max_value: float)
+signal impulse_charges_changed(current: int, maximum: int)
 
 const MAX_RESONANCE: float = 100.0
 const CONSTRUCT_COST: float = 100.0
+const MAX_IMPULSE_CHARGES: int = 2
+const MELEE_HITS_PER_CHARGE: int = 2
 
 var held_property: PropertyType = PropertyType.NONE
 var resonance: float = 0.0
+var impulse_charges: int = MAX_IMPULSE_CHARGES
+var _melee_hit_counter: int = 0
 var active_domain: DomainRegistry.DomainId = DomainRegistry.DomainId.ALGEBRA
 
 
@@ -26,15 +31,60 @@ func absorb_property(prop: PropertyType, bonus_resonance: float = 22.0) -> void:
 	held_property = prop
 	property_changed.emit(held_property)
 	add_resonance(bonus_resonance)
+	on_parry_recharges_impulse()
 
 
 func set_held_property(prop: PropertyType) -> void:
 	held_property = prop
+	if prop != PropertyType.NONE:
+		impulse_charges = MAX_IMPULSE_CHARGES
+		impulse_charges_changed.emit(impulse_charges, MAX_IMPULSE_CHARGES)
 	property_changed.emit(held_property)
 
 
 func has_property() -> bool:
 	return held_property != PropertyType.NONE
+
+
+func can_fire_impulse(in_active_combat: bool) -> bool:
+	if not has_property():
+		return false
+	if in_active_combat:
+		return impulse_charges > 0
+	return true
+
+
+func spend_impulse_charge(in_active_combat: bool) -> bool:
+	if not can_fire_impulse(in_active_combat):
+		return false
+	if in_active_combat:
+		impulse_charges = maxi(0, impulse_charges - 1)
+		impulse_charges_changed.emit(impulse_charges, MAX_IMPULSE_CHARGES)
+	return true
+
+
+func on_melee_hit_recharges_impulse() -> void:
+	if impulse_charges >= MAX_IMPULSE_CHARGES:
+		_melee_hit_counter = 0
+		return
+	_melee_hit_counter += 1
+	if _melee_hit_counter >= MELEE_HITS_PER_CHARGE:
+		_melee_hit_counter = 0
+		impulse_charges = mini(MAX_IMPULSE_CHARGES, impulse_charges + 1)
+		impulse_charges_changed.emit(impulse_charges, MAX_IMPULSE_CHARGES)
+
+
+func on_parry_recharges_impulse() -> void:
+	var prev: int = impulse_charges
+	impulse_charges = mini(MAX_IMPULSE_CHARGES, impulse_charges + 1)
+	if impulse_charges != prev:
+		impulse_charges_changed.emit(impulse_charges, MAX_IMPULSE_CHARGES)
+
+
+func refill_impulse_charges() -> void:
+	impulse_charges = MAX_IMPULSE_CHARGES
+	_melee_hit_counter = 0
+	impulse_charges_changed.emit(impulse_charges, MAX_IMPULSE_CHARGES)
 
 
 func consume_property() -> PropertyType:
@@ -67,15 +117,18 @@ func spend_construct() -> bool:
 func reset() -> void:
 	held_property = PropertyType.NONE
 	resonance = 0.0
+	impulse_charges = MAX_IMPULSE_CHARGES
+	_melee_hit_counter = 0
 	property_changed.emit(held_property)
 	resonance_changed.emit(resonance, MAX_RESONANCE)
+	impulse_charges_changed.emit(impulse_charges, MAX_IMPULSE_CHARGES)
 
 
 static func property_symbol(prop: PropertyType) -> String:
 	match prop:
-		PropertyType.NEGATE:
+		PropertySystem.PropertyType.NEGATE:
 			return "−"
-		PropertyType.EQUAL:
+		PropertySystem.PropertyType.EQUAL:
 			return "="
 		_:
 			return ""

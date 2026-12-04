@@ -50,7 +50,7 @@ func _ready() -> void:
 	fulcrum_area.position = fulcrum_base
 	if sensor_a:
 		sensor_a.body_entered.connect(func(b: Node) -> void:
-			if b is HeroController:
+			if b is HeroController and _hero_is_landing_on(b as HeroController, plat_a):
 				_hero_on_a = true
 				_on_step_feedback()
 		)
@@ -60,7 +60,7 @@ func _ready() -> void:
 		)
 	if sensor_b:
 		sensor_b.body_entered.connect(func(b: Node) -> void:
-			if b is HeroController:
+			if b is HeroController and _hero_is_landing_on(b as HeroController, plat_b):
 				_hero_on_b = true
 				_on_step_feedback()
 		)
@@ -72,11 +72,18 @@ func _ready() -> void:
 	_apply_positions(true)
 
 
+func _hero_is_landing_on(hero_body: HeroController, plat: AnimatableBody2D) -> bool:
+	# N'active pas la montée tant que le héros traverse encore la dalle par le bas en sautant !
+	return hero_body.velocity.y >= -45.0 and hero_body.global_position.y <= plat.global_position.y + 4.0
+
+
 func _on_step_feedback() -> void:
 	_pulse_timer = 0.45
-	if not inverted_mode and not _reported_normal:
-		_reported_normal = true
-		balance_activated.emit(false)
+	if not inverted_mode:
+		_hit_hold_timer = maxf(_hit_hold_timer, 2.2)
+		if not _reported_normal:
+			_reported_normal = true
+			balance_activated.emit(false)
 	if juice:
 		juice.add_camera_shake(0.12, Vector2.UP)
 		if juice.audio:
@@ -143,6 +150,20 @@ func _refresh_mode_visuals() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Re-vérifie continuellement si le héros vient de se poser sur A ou B après avoir traversé la dalle en saut
+	if sensor_a and not _hero_on_a:
+		for b in sensor_a.get_overlapping_bodies():
+			if b is HeroController and _hero_is_landing_on(b as HeroController, plat_a):
+				_hero_on_a = true
+				_on_step_feedback()
+				break
+	if sensor_b and not _hero_on_b:
+		for b in sensor_b.get_overlapping_bodies():
+			if b is HeroController and _hero_is_landing_on(b as HeroController, plat_b):
+				_hero_on_b = true
+				_on_step_feedback()
+				break
+
 	if _hit_hold_timer > 0.0 and not _solved_inverted:
 		_hit_hold_timer = maxf(0.0, _hit_hold_timer - delta)
 	_pulse_timer = maxf(0.0, _pulse_timer - delta)
@@ -160,12 +181,12 @@ func _physics_process(delta: float) -> void:
 		else:
 			_target_phase = 0.0
 
-	_phase = lerpf(_phase, _target_phase, minf(1.0, delta * 5.2))
-	_apply_positions(false)
+	_phase = move_toward(_phase, _target_phase, delta * 1.85)
+	_apply_positions(false, delta)
 	_update_link_lines()
 
 
-func _apply_positions(snap: bool) -> void:
+func _apply_positions(snap: bool, delta: float = 0.016) -> void:
 	var target_a: Vector2
 	var target_b: Vector2
 	if not inverted_mode:
@@ -183,8 +204,10 @@ func _apply_positions(snap: bool) -> void:
 		plat_a.position = target_a
 		plat_b.position = target_b
 	else:
-		plat_a.position = plat_a.position.lerp(target_a, 0.25)
-		plat_b.position = plat_b.position.lerp(target_b, 0.25)
+		# Vitesse constante fluide (280 px/s) : zéro traversée one_way_collision lors de la montée !
+		var step: float = 280.0 * delta
+		plat_a.position = plat_a.position.move_toward(target_a, step)
+		plat_b.position = plat_b.position.move_toward(target_b, step)
 
 
 func _update_link_lines() -> void:

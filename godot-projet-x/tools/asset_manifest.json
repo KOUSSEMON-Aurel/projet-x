@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.2",
+  "project": "Projet X (Godot 4.7.2 · Voie A)",
+  "palette_1c": {
+    "obsidian_bg": "#07090F",
+    "obsidian_max_luminance_pct": 8.0,
+    "chalk_edge": "#F2F5FA",
+    "origin_silver": "#E6ECF5",
+    "algebra_champagne": "#E6C67A",
+    "hdr_glow_threshold": 1.15,
+    "hdr_glow_intensity": 0.34,
+    "hdr_glow_bloom": 0.08
+  },
+  "templates": {
+    "hero_spritesheet": {
+      "form": "2B_PURE",
+      "tool": "Blender 5.3.0 Cycles (3D->2D Dead Cells method)",
+      "reference": "docs/assets-incoming/ref_hero_2b_pure.jpg",
+      "future_transformation_2c_reference": "docs/assets-incoming/ref_hero_2c_resolved.jpg",
+      "forbidden_elements": ["cape", "hood", "physical_sword", "baked_2c_geometric_lines"],
+      "visual_identity": "Liquid black ink athletic body, calligraphic ink tendrils & droplets, hollow white diamond head (◇), bare-handed pure white ink crescents",
+      "dual_form_spriteframes_ready": true,
+      "cell_size_px": [256, 256],
+      "foot_pivot_px": [128, 224],
+      "max_pivot_jitter_px": 0,
+      "import_filter": "linear_mipmap",
+      "import_compress": "lossless",
+      "animations": {
+        "idle": { "frames": 8, "fps": 10, "loop": true },
+        "run": { "frames": 8, "fps": 16, "loop": true },
+        "jump_rise": { "frames": 4, "fps": 14, "loop": false },
+        "fall": { "frames": 4, "fps": 12, "loop": true },
+        "wall_slide": { "frames": 4, "fps": 10, "loop": true },
+        "dash": { "frames": 4, "fps": 18, "loop": false },
+        "attack_1": { "frames": 5, "fps": 22, "loop": false },
+        "attack_2": { "frames": 5, "fps": 22, "loop": false },
+        "attack_3": { "frames": 6, "fps": 20, "loop": false },
+        "pogo_down": { "frames": 4, "fps": 20, "loop": false },
+        "parry": { "frames": 4, "fps": 16, "loop": false },
+        "hurt": { "frames": 3, "fps": 14, "loop": false }
+      }
+    },
+    "mobs": {
+      "tool": "Blender 5.3.0 Cycles",
+      "cell_size_px": [256, 256],
+      "pivot_px": [128, 128],
+      "import_compress": "lossless"
+    },
+    "tileset_and_arches_2_5d": {
+      "tool": "Blender 5.3.0 Cycles orthographic",
+      "tile_grid_px": [128, 128],
+      "world_scale": 0.5,
+      "walk_line_y_px": [0, 4],
+      "arch_transition_px": [384, 960],
+      "pillar_px": [256, 512],
+      "import_compress": "lossless"
+    },
+    "backdrops_1b": {
+      "tool": "Master Gemini Image 1B + Python LUT Projet X",
+      "sources": {
+        "origin": "docs/assets-incoming/bg_origin_1b_master.jpg",
+        "algebra": "docs/assets-incoming/bg_algebra_1b_master.jpg"
+      },
+      "room_size_px": [1920, 960],
+      "title_size_px": [1920, 1080],
+      "bottom_third_calm_dark": true,
+      "import_compress": "vram"
+    },
+    "audio_cc0": {
+      "tool": "Real CC0 Audio Samples (Kenney / OpenGameArt / Freesound) + FFmpeg/Python",
+      "sfx_max_attack_silence_ms": 5.0,
+      "sfx_peak_dbfs": -3.0,
+      "ambience_lufs": -18.0,
+      "highpass_hz": 40,
+      "lowpass_hz": 6500,
+      "ambience_crossfade_sec": 0.5,
+      "license_manifest": "res://assets/audio/LICENSES.md"
+    }
+  }
+}

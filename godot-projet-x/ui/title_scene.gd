@@ -81,11 +81,7 @@ func _ready() -> void:
 	_select_index(0 if _has_save else 1)
 
 
-func _process(delta: float) -> void:
-	# Animation douce de la cape souple du héros en vitrine
-	if is_instance_valid(hero_preview):
-		hero_preview.call("_update_cape_physics", delta)
-
+func _process(_delta: float) -> void:
 	if _transitioning:
 		return
 

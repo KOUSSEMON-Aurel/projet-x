@@ -1,0 +1,31 @@
+# Licences & Traçabilité Audio — Projet X (100 % CC0 / Domaine Public)
+
+Tous les bruitages (`sfx/*.ogg`) et ambiances musicales (`ambience/*.ogg`) de `res://assets/audio/` proviennent exclusivement de packs audio libres sous licence **CC0 1.0 Universal (Public Domain)**, post-traités en local via `tools/postprocess_audio.py` (trim d'attaque < 5 ms, EQ 40 Hz–6.5 kHz, normalisation -3 dBFS SFX / -18 LUFS ambiances, crossfade 0.55 s).
+
+## Sources CC0 utilisées
+
+| Pack / Piste | Auteur | Licence | URL Source |
+| :--- | :--- | :--- | :--- |
+| **50 RPG Sound Effects (RPG Audio)** | Kenney (`kenney.nl`) | CC0 1.0 Universal | https://opengameart.org/content/50-rpg-sound-effects |
+| **51 UI Sound Effects** | Kenney (`kenney.nl`) | CC0 1.0 Universal | https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks |
+| **RPG Sound Pack** | artisticdude | CC0 1.0 Universal | https://opengameart.org/content/rpg-sound-pack |
+| **100 CC0 SFX** | Rubberduck | CC0 1.0 Universal | https://opengameart.org/content/100-cc0-sfx |
+| **Emerald Tower** | OpenGameArt Community | CC0 1.0 Universal | https://opengameart.org/content/emerald-tower |
+| **Mysterious Ambience (song21)** | cynicmusic / OpenGameArt | CC0 1.0 Universal | https://opengameart.org/content/mysterious-ambience-song21 |
+
+## Mapping des fichiers générés
+
+- `sfx/slash_1.ogg`, `slash_2.ogg`, `slash_3.ogg` : RPG Sound Pack (`swing`, `swing2`, `swing3`, `cloth-heavy`) + Kenney RPG (`knifeSlice`, `knifeSlice2`, `chop`)
+- `sfx/hit_light.ogg`, `hit_heavy.ogg` : 100 CC0 SFX (`hit_01`, `hit_03`, `wooden_02`, `slam_02`)
+- `sfx/pogo.ogg` : 100 CC0 SFX (`metal_05`, `bell_03`)
+- `sfx/dash.ogg` : RPG Sound Pack (`cloth-heavy`) + Kenney RPG (`cloth3`)
+- `sfx/parry_clang.ogg` : RPG Sound Pack (`metal-ringing`, `sword-unsheathe2`) + 100 CC0 SFX (`bell_01`)
+- `sfx/impulse_cast.ogg` : RPG Sound Pack (`spell`) + Kenney RPG (`metalClick`) + 100 CC0 SFX (`slam_01`)
+- `sfx/wall_slam.ogg` : 100 CC0 SFX (`slam_05`, `explosion`)
+- `sfx/annihilation_zero.ogg` : 100 CC0 SFX (`slam_03`, `gong_01`)
+- `sfx/construct_eq.ogg` : Kenney RPG (`metalLatch`) + Kenney UI (`switch14`) + 100 CC0 SFX (`bell_02`)
+- `sfx/boss_entry.ogg`, `boss_slam.ogg`, `boss_sweep.ogg`, `boss_transpose.ogg`, `boss_collapse.ogg` : 100 CC0 SFX (`gong_02`, `slam_04/06/07`, `door_close_03`, `metal_09`) + Kenney RPG (`doorClose_4`) + RPG Sound Pack (`sword-unsheathe5`, `swing3`, `magic1`)
+- `sfx/victory_chord.ogg` : Emerald Tower (cadence acoustique) + 100 CC0 SFX (`bell_01`)
+- `sfx/mechanism_shift.ogg`, `sanctuary_heal.ogg`, `secret_shard.ogg` : Kenney RPG (`metalLatch`, `doorOpen_1`) + 100 CC0 SFX (`bell_01`, `bell_02`, `bell_03`)
+- `ambience/origin_pad.ogg` : Emerald Tower (boucle 24 s crossfade 0.55 s, -18 LUFS)
+- `ambience/algebra_pad.ogg` : Mysterious Ambience song21 (boucle 20 s crossfade 0.55 s, -18 LUFS)

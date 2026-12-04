@@ -1,88 +1,195 @@
 class_name MathAudioEngine
 extends Node
 
-## Synthétiseur audio harmonique doux quantifié sur la gamme du domaine actif (7C).
-## Zéro bip brut : enveloppes veloutées (sinus + harmoniques douces) + nappe ambiante + silence 0.45s sur victoire.
+## Moteur audio 100 % samples CC0 réels (res://assets/audio/sfx/*.ogg + ambience/*.ogg).
+## ZÉRO synthèse sinusoïdale : mixage sur AudioBusLayout (Master Limiter, SFX Reverb 12 % wet, Ambience).
+## Crossfade 1.2s entre L'Origine et Algèbre, ducking 0.45s sur victoire, cooldown 60 ms sur play_hit(),
+## plafond de 2 voix ennemies simultanées et légère variation de pitch (0.95..1.05).
 
-const SAMPLE_RATE: int = 22050
-const POLY_VOICES: int = 10
+const SFX_VOICES: int = 10
+const ENEMY_VOICES: int = 2
 const HIT_COOLDOWN_MSEC: int = 60
 
-var _voices: Array[AudioStreamPlayer] = []
-var _voice_idx: int = 0
-var _drone_player: AudioStreamPlayer
-var _drone_base_db: float = -24.0
+const SFX_PATHS: Dictionary = {
+	"slash_1": "res://assets/audio/sfx/slash_1.ogg",
+	"slash_2": "res://assets/audio/sfx/slash_2.ogg",
+	"slash_3": "res://assets/audio/sfx/slash_3.ogg",
+	"hit_light": "res://assets/audio/sfx/hit_light.ogg",
+	"hit_heavy": "res://assets/audio/sfx/hit_heavy.ogg",
+	"pogo": "res://assets/audio/sfx/pogo.ogg",
+	"dash": "res://assets/audio/sfx/dash.ogg",
+	"parry_clang": "res://assets/audio/sfx/parry_clang.ogg",
+	"impulse_cast": "res://assets/audio/sfx/impulse_cast.ogg",
+	"wall_slam": "res://assets/audio/sfx/wall_slam.ogg",
+	"annihilation_zero": "res://assets/audio/sfx/annihilation_zero.ogg",
+	"construct_eq": "res://assets/audio/sfx/construct_eq.ogg",
+	"boss_entry": "res://assets/audio/sfx/boss_entry.ogg",
+	"boss_slam": "res://assets/audio/sfx/boss_slam.ogg",
+	"boss_sweep": "res://assets/audio/sfx/boss_sweep.ogg",
+	"boss_transpose": "res://assets/audio/sfx/boss_transpose.ogg",
+	"boss_collapse": "res://assets/audio/sfx/boss_collapse.ogg",
+	"victory_chord": "res://assets/audio/sfx/victory_chord.ogg",
+	"mechanism_shift": "res://assets/audio/sfx/mechanism_shift.ogg",
+	"sanctuary_heal": "res://assets/audio/sfx/sanctuary_heal.ogg",
+	"secret_shard": "res://assets/audio/sfx/secret_shard.ogg",
+}
+
+const AMBIENCE_PATHS: Dictionary = {
+	DomainRegistry.DomainId.ORIGIN: "res://assets/audio/ambience/origin_pad.ogg",
+	DomainRegistry.DomainId.ALGEBRA: "res://assets/audio/ambience/algebra_pad.ogg",
+}
+
+var _sfx_players: Array[AudioStreamPlayer] = []
+var _sfx_idx: int = 0
+var _enemy_players: Array[AudioStreamPlayer] = []
+var _enemy_idx: int = 0
+
+var _amb_a: AudioStreamPlayer
+var _amb_b: AudioStreamPlayer
+var _amb_active_is_a: bool = true
+var _amb_base_db: float = -10.0
+var _amb_tween: Tween = null
+var _victory_tween: Tween = null
+
 var _domain: DomainRegistry.DomainId = DomainRegistry.DomainId.ALGEBRA
-var _cache: Dictionary = {}
+var _streams: Dictionary = {}
 var _last_hit_msec: int = 0
 
 
 func _ready() -> void:
-	for i in range(POLY_VOICES):
-		var p := AudioStreamPlayer.new()
-		p.bus = "Master"
-		add_child(p)
-		_voices.append(p)
+	var sfx_bus: StringName = &"SFX" if AudioServer.get_bus_index(&"SFX") != -1 else &"Master"
+	var amb_bus: StringName = &"Ambience" if AudioServer.get_bus_index(&"Ambience") != -1 else &"Master"
 
-	_drone_player = AudioStreamPlayer.new()
-	_drone_player.bus = "Master"
-	_drone_player.volume_db = _drone_base_db
-	add_child(_drone_player)
-	_start_ambient_drone()
+	for _i in range(SFX_VOICES):
+		var p := AudioStreamPlayer.new()
+		p.bus = sfx_bus
+		add_child(p)
+		_sfx_players.append(p)
+
+	for _j in range(ENEMY_VOICES):
+		var ep := AudioStreamPlayer.new()
+		ep.bus = sfx_bus
+		add_child(ep)
+		_enemy_players.append(ep)
+
+	_amb_a = AudioStreamPlayer.new()
+	_amb_a.bus = amb_bus
+	_amb_a.volume_db = _amb_base_db
+	add_child(_amb_a)
+
+	_amb_b = AudioStreamPlayer.new()
+	_amb_b.bus = amb_bus
+	_amb_b.volume_db = -60.0
+	add_child(_amb_b)
+
+	_preload_all_streams()
+	_start_initial_ambience()
 
 
 func _exit_tree() -> void:
-	for v in _voices:
-		if is_instance_valid(v):
-			v.stop()
-			v.stream = null
-	if is_instance_valid(_drone_player):
-		_drone_player.stop()
-		_drone_player.stream = null
-	_cache.clear()
+	if _amb_tween and _amb_tween.is_valid():
+		_amb_tween.kill()
+	if _victory_tween and _victory_tween.is_valid():
+		_victory_tween.kill()
+	for p in _sfx_players:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	for ep in _enemy_players:
+		if is_instance_valid(ep):
+			ep.stop()
+			ep.stream = null
+	if is_instance_valid(_amb_a):
+		_amb_a.stop()
+		_amb_a.stream = null
+	if is_instance_valid(_amb_b):
+		_amb_b.stop()
+		_amb_b.stream = null
+	_streams.clear()
 
 
-func _start_ambient_drone() -> void:
-	var freqs: PackedFloat32Array = DomainRegistry.get_drone_hz(_domain)
-	var stream := _synth_drone_loop(freqs, 4.0)
-	_drone_player.stream = stream
-	_drone_player.play()
+func _preload_all_streams() -> void:
+	for k in SFX_PATHS.keys():
+		var path: String = str(SFX_PATHS[k])
+		if ResourceLoader.exists(path):
+			_streams[k] = load(path)
+	for dom_id in AMBIENCE_PATHS.keys():
+		var apath: String = str(AMBIENCE_PATHS[dom_id])
+		if ResourceLoader.exists(apath):
+			var st: AudioStream = load(apath) as AudioStream
+			if st is AudioStreamOggVorbis:
+				(st as AudioStreamOggVorbis).loop = true
+			_streams["amb_" + str(dom_id)] = st
+
+
+func _get_ambience_stream(dom_id: DomainRegistry.DomainId) -> AudioStream:
+	var key: String = "amb_" + str(dom_id)
+	if _streams.has(key):
+		return _streams[key] as AudioStream
+	return _streams.get("amb_" + str(DomainRegistry.DomainId.ALGEBRA), null) as AudioStream
+
+
+func _start_initial_ambience() -> void:
+	var st: AudioStream = _get_ambience_stream(_domain)
+	if st == null or not is_instance_valid(_amb_a):
+		return
+	_amb_a.stream = st
+	_amb_a.volume_db = _amb_base_db
+	_amb_a.play()
+	_amb_active_is_a = true
 
 
 func set_domain(new_domain: DomainRegistry.DomainId) -> void:
 	if new_domain == _domain:
 		return
 	_domain = new_domain
-	_cache.clear()
-	if is_instance_valid(_drone_player):
-		_start_ambient_drone()
-
-
-func _play_stream(stream: AudioStreamWAV, volume_db: float = -6.0, pitch: float = 1.0) -> void:
-	if _voices.is_empty():
+	var next_st: AudioStream = _get_ambience_stream(_domain)
+	if next_st == null:
 		return
-	var p: AudioStreamPlayer = _voices[_voice_idx]
-	_voice_idx = (_voice_idx + 1) % _voices.size()
+	var cur_p: AudioStreamPlayer = _amb_a if _amb_active_is_a else _amb_b
+	var nxt_p: AudioStreamPlayer = _amb_b if _amb_active_is_a else _amb_a
+	if not is_instance_valid(cur_p) or not is_instance_valid(nxt_p):
+		return
+	_amb_active_is_a = not _amb_active_is_a
+	nxt_p.stream = next_st
+	nxt_p.volume_db = -55.0
+	nxt_p.play()
+
+	if _amb_tween and _amb_tween.is_valid():
+		_amb_tween.kill()
+	_amb_tween = create_tween()
+	_amb_tween.set_parallel(true)
+	_amb_tween.tween_property(nxt_p, "volume_db", _amb_base_db, 1.2).set_ease(Tween.EASE_OUT)
+	_amb_tween.tween_property(cur_p, "volume_db", -58.0, 1.2).set_ease(Tween.EASE_IN)
+	_amb_tween.chain().tween_callback(func() -> void:
+		if is_instance_valid(cur_p):
+			cur_p.stop()
+	)
+
+
+func _play_sfx(key: String, volume_db: float = -4.0, pitch_min: float = 0.96, pitch_max: float = 1.04, is_enemy: bool = false) -> void:
+	var st: AudioStream = _streams.get(key, null) as AudioStream
+	if st == null:
+		return
+	var p: AudioStreamPlayer = null
+	if is_enemy and not _enemy_players.is_empty():
+		p = _enemy_players[_enemy_idx]
+		_enemy_idx = (_enemy_idx + 1) % _enemy_players.size()
+	elif not _sfx_players.is_empty():
+		p = _sfx_players[_sfx_idx]
+		_sfx_idx = (_sfx_idx + 1) % _sfx_players.size()
+	if not is_instance_valid(p):
+		return
 	p.stop()
-	p.stream = stream
+	p.stream = st
 	p.volume_db = volume_db
-	p.pitch_scale = pitch
+	p.pitch_scale = randf_range(pitch_min, pitch_max)
 	p.play()
 
 
-func _get_cached(key: String, builder: Callable) -> AudioStreamWAV:
-	if not _cache.has(key):
-		_cache[key] = builder.call()
-	return _cache[key]
-
-
 func play_slash(combo_step: int) -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var note_hz: float = scale_hz[clampi(combo_step, 0, scale_hz.size() - 1)]
-	var s := _get_cached("slash_%d" % combo_step, func() -> AudioStreamWAV:
-		return _synth_whoosh_pluck(note_hz, 0.14 + combo_step * 0.03)
-	)
-	_play_stream(s, -8.5, randf_range(0.97, 1.03))
+	var key: String = "slash_%d" % clampi(combo_step + 1, 1, 3)
+	_play_sfx(key, -6.5, 0.96, 1.05, false)
 
 
 func play_hit(heavy: bool = false) -> void:
@@ -90,265 +197,82 @@ func play_hit(heavy: bool = false) -> void:
 	if now - _last_hit_msec < HIT_COOLDOWN_MSEC:
 		return
 	_last_hit_msec = now
-	var s := _get_cached("hit_%s" % str(heavy), func() -> AudioStreamWAV:
-		return _synth_impact(145.0 if heavy else 210.0, 0.16 if heavy else 0.10, heavy)
-	)
-	_play_stream(s, -5.0 if heavy else -8.0, randf_range(0.95, 1.05))
+	_play_sfx("hit_heavy" if heavy else "hit_light", -3.0 if heavy else -5.5, 0.95, 1.05, false)
 
 
 func play_pogo() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("pogo", func() -> AudioStreamWAV:
-		return _synth_chord([scale_hz[4], scale_hz[6]], 0.22, 0.008)
-	)
-	_play_stream(s, -7.5, randf_range(0.99, 1.03))
+	_play_sfx("pogo", -5.5, 0.97, 1.05, false)
 
 
 func play_dash() -> void:
-	var s := _get_cached("dash", func() -> AudioStreamWAV:
-		return _synth_whoosh_pluck(310.0, 0.12)
-	)
-	_play_stream(s, -11.0, randf_range(0.94, 1.06))
+	_play_sfx("dash", -7.5, 0.94, 1.06, false)
 
 
 func play_parry_absorb() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("parry_absorb", func() -> AudioStreamWAV:
-		var n: int = scale_hz.size()
-		return _synth_chord([scale_hz[0], scale_hz[mini(3, n - 1)], scale_hz[mini(5, n - 1)], scale_hz[mini(7, n - 1)]], 0.55, 0.005)
-	)
-	_play_stream(s, -4.5, 1.0)
+	_play_sfx("parry_clang", -2.5, 0.98, 1.03, false)
 
 
 func play_impulse_invert() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("impulse_invert", func() -> AudioStreamWAV:
-		return _synth_sweep(scale_hz[5], scale_hz[1], 0.24)
-	)
-	_play_stream(s, -5.5, 1.0)
+	_play_sfx("impulse_cast", -4.0, 0.96, 1.04, false)
 
 
 func play_wall_slam() -> void:
-	var s := _get_cached("wall_slam", func() -> AudioStreamWAV:
-		return _synth_impact(92.0, 0.28, true)
-	)
-	_play_stream(s, -3.5, randf_range(0.96, 1.02))
+	_play_sfx("wall_slam", -2.0, 0.95, 1.03, true)
 
 
 func play_annihilation_zero() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("annihilation_zero", func() -> AudioStreamWAV:
-		return _synth_annihilation([scale_hz[0] * 0.5, scale_hz[0], scale_hz[3], scale_hz[5]], 0.72)
-	)
-	_play_stream(s, -3.0, 1.0)
+	_play_sfx("annihilation_zero", -2.0, 0.98, 1.02, false)
 
 
 func play_construct_equals() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("construct_equals", func() -> AudioStreamWAV:
-		return _synth_chord([scale_hz[0], scale_hz[2], scale_hz[5]], 0.42, 0.012)
-	)
-	_play_stream(s, -6.0, 1.0)
+	_play_sfx("construct_eq", -4.5, 0.97, 1.03, false)
 
 
 func play_boss_entry() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("boss_entry", func() -> AudioStreamWAV:
-		return _synth_annihilation([scale_hz[0] * 0.5, scale_hz[3] * 0.5, scale_hz[0]], 0.85)
-	)
-	_play_stream(s, -3.5, 1.0)
+	_play_sfx("boss_entry", -2.0, 0.98, 1.02, true)
 
 
 func play_boss_slam() -> void:
-	var s := _get_cached("boss_slam", func() -> AudioStreamWAV:
-		return _synth_impact(78.0, 0.34, true)
-	)
-	_play_stream(s, -2.5, 1.0)
+	_play_sfx("boss_slam", -1.5, 0.95, 1.03, true)
 
 
 func play_boss_sweep() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("boss_sweep", func() -> AudioStreamWAV:
-		return _synth_sweep(scale_hz[1], scale_hz[5], 0.35)
-	)
-	_play_stream(s, -6.5, 1.0)
+	_play_sfx("boss_sweep", -4.5, 0.96, 1.04, true)
 
 
 func play_boss_transpose() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("boss_transpose", func() -> AudioStreamWAV:
-		return _synth_chord([scale_hz[2], scale_hz[4], scale_hz[6]], 0.36, 0.01)
-	)
-	_play_stream(s, -5.5, 1.0)
+	_play_sfx("boss_transpose", -3.5, 0.97, 1.03, true)
 
 
 func play_boss_collapse() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("boss_collapse", func() -> AudioStreamWAV:
-		return _synth_sweep(scale_hz[4], scale_hz[0] * 0.5, 0.48)
-	)
-	_play_stream(s, -4.0, 1.0)
-
-
-func play_victory_climax() -> void:
-	## Coupe la nappe ambiante pour 0.45s de silence absolu avant l'accord résolutif.
-	if _drone_player:
-		var tw := create_tween()
-		tw.tween_property(_drone_player, "volume_db", -70.0, 0.06)
-		tw.tween_interval(0.45)
-		tw.tween_callback(func() -> void:
-			var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-			var s := _get_cached("victory_chord", func() -> AudioStreamWAV:
-				var n: int = scale_hz.size()
-				return _synth_chord([scale_hz[0], scale_hz[mini(2, n - 1)], scale_hz[mini(3, n - 1)], scale_hz[mini(5, n - 1)], scale_hz[mini(7, n - 1)]], 1.4, 0.04)
-			)
-			_play_stream(s, -3.5, 1.0)
-		)
-		tw.tween_interval(1.2)
-		tw.tween_property(_drone_player, "volume_db", _drone_base_db, 1.6)
+	_play_sfx("boss_collapse", -2.0, 0.96, 1.02, true)
 
 
 func play_mechanism_shift() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("mech_shift", func() -> AudioStreamWAV:
-		return _synth_chord([scale_hz[0], scale_hz[4]], 0.30, 0.015)
-	)
-	_play_stream(s, -8.5, randf_range(0.98, 1.03))
+	_play_sfx("mechanism_shift", -6.5, 0.96, 1.04, false)
 
 
 func play_sanctuary_heal() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("sanctuary_heal", func() -> AudioStreamWAV:
-		return _synth_chord([scale_hz[0], scale_hz[2], scale_hz[4], scale_hz[6]], 0.95, 0.03)
-	)
-	_play_stream(s, -5.0, 1.0)
+	_play_sfx("sanctuary_heal", -4.0, 0.99, 1.02, false)
 
 
 func play_secret_shard() -> void:
-	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
-	var s := _get_cached("secret_shard", func() -> AudioStreamWAV:
-		return _synth_chord([scale_hz[1], scale_hz[3], scale_hz[5], scale_hz[6]], 1.1, 0.02)
+	_play_sfx("secret_shard", -3.5, 0.99, 1.02, false)
+
+
+func play_victory_climax() -> void:
+	## Coupe la nappe ambiante pendant 0.45 s de silence absolu puis joue l'accord acoustique résolutif.
+	var active_amb: AudioStreamPlayer = _amb_a if _amb_active_is_a else _amb_b
+	if not is_instance_valid(active_amb):
+		_play_sfx("victory_chord", -2.5, 1.0, 1.0, false)
+		return
+	if _victory_tween and _victory_tween.is_valid():
+		_victory_tween.kill()
+	_victory_tween = create_tween()
+	_victory_tween.tween_property(active_amb, "volume_db", -72.0, 0.06)
+	_victory_tween.tween_interval(0.45)
+	_victory_tween.tween_callback(func() -> void:
+		_play_sfx("victory_chord", -2.5, 1.0, 1.0, false)
 	)
-	_play_stream(s, -4.5, 1.0)
-
-
-# --- Soft PCM builders (16-bit mono WAV, smooth envelopes, zero harsh clipping) ---
-
-func _pack_pcm16(samples: PackedFloat32Array, loop: bool = false) -> AudioStreamWAV:
-	var bytes := PackedByteArray()
-	bytes.resize(samples.size() * 2)
-	for i in range(samples.size()):
-		var v: int = clampi(int(samples[i] * 32767.0), -32768, 32767)
-		bytes[i * 2] = v & 0xFF
-		bytes[i * 2 + 1] = (v >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = SAMPLE_RATE
-	wav.stereo = false
-	wav.data = bytes
-	if loop:
-		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wav.loop_begin = 0
-		wav.loop_end = samples.size()
-	return wav
-
-
-func _synth_drone_loop(freqs: PackedFloat32Array, duration: float) -> AudioStreamWAV:
-	var n: int = int(SAMPLE_RATE * duration)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	for i in range(n):
-		var t: float = float(i) / float(SAMPLE_RATE)
-		var slow_breath: float = 0.85 + 0.15 * sin(TAU * t / duration)
-		var val: float = 0.0
-		for f_raw in freqs:
-			# Snap frequency to exact integer cycles over duration for seamless zero-click loop
-			var f: float = roundf(f_raw * duration) / duration
-			val += sin(TAU * f * t) * 0.34
-			val += sin(TAU * f * 2.0 * t) * 0.08
-		out[i] = val * slow_breath * 0.55
-	return _pack_pcm16(out, true)
-
-
-func _synth_chord(freqs: Array, duration: float, attack: float = 0.01) -> AudioStreamWAV:
-	var n: int = int(SAMPLE_RATE * duration)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var inv_cnt: float = 1.0 / maxf(1.0, float(freqs.size()))
-	for i in range(n):
-		var t: float = float(i) / float(SAMPLE_RATE)
-		var env: float = minf(1.0, t / maxf(0.001, attack)) * exp(-t * (4.2 / duration))
-		var val: float = 0.0
-		for f in freqs:
-			var ff: float = float(f)
-			val += sin(TAU * ff * t) * 0.72 + sin(TAU * ff * 2.0 * t) * 0.18 * exp(-t * 8.0)
-		out[i] = val * inv_cnt * env * 0.85
-	return _pack_pcm16(out, false)
-
-
-func _synth_whoosh_pluck(note_hz: float, duration: float) -> AudioStreamWAV:
-	var n: int = int(SAMPLE_RATE * duration)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var lp: float = 0.0
-	for i in range(n):
-		var t: float = float(i) / float(SAMPLE_RATE)
-		var env: float = sin(PI * minf(1.0, t / duration)) * exp(-t * 10.0)
-		# Soft low-passed brush ink air + gentle muted pluck
-		var noise: float = randf_range(-1.0, 1.0)
-		lp = lerpf(lp, noise, 0.16)
-		var tone: float = sin(TAU * note_hz * t) * 0.35 * exp(-t * 18.0)
-		out[i] = (lp * 0.52 + tone) * env * 0.85
-	return _pack_pcm16(out, false)
-
-
-func _synth_impact(base_hz: float, duration: float, heavy: bool) -> AudioStreamWAV:
-	var n: int = int(SAMPLE_RATE * duration)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var phase: float = 0.0
-	var lp: float = 0.0
-	for i in range(n):
-		var t: float = float(i) / float(SAMPLE_RATE)
-		var pitch_drop: float = base_hz * (0.45 + 1.15 * exp(-t * 28.0))
-		phase += TAU * pitch_drop / float(SAMPLE_RATE)
-		var env: float = minf(1.0, t / 0.003) * exp(-t * (5.5 / duration))
-		lp = lerpf(lp, randf_range(-1.0, 1.0), 0.25 if heavy else 0.38)
-		var thud: float = sin(phase) * 0.78 + lp * (0.34 if heavy else 0.26) * exp(-t * 34.0)
-		out[i] = clampf(thud * env * 0.92, -0.98, 0.98)
-	return _pack_pcm16(out, false)
-
-
-func _synth_sweep(start_hz: float, end_hz: float, duration: float) -> AudioStreamWAV:
-	var n: int = int(SAMPLE_RATE * duration)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var phase: float = 0.0
-	for i in range(n):
-		var t: float = float(i) / float(SAMPLE_RATE)
-		var u: float = clampf(t / duration, 0.0, 1.0)
-		var f: float = lerpf(start_hz, end_hz, u * u)
-		phase += TAU * f / float(SAMPLE_RATE)
-		var env: float = minf(1.0, t / 0.012) * exp(-u * 3.4)
-		out[i] = (sin(phase) * 0.68 + sin(phase * 2.0) * 0.16) * env * 0.8
-	return _pack_pcm16(out, false)
-
-
-func _synth_annihilation(freqs: Array, duration: float) -> AudioStreamWAV:
-	var n: int = int(SAMPLE_RATE * duration)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var phase_sub: float = 0.0
-	for i in range(n):
-		var t: float = float(i) / float(SAMPLE_RATE)
-		var u: float = clampf(t / duration, 0.0, 1.0)
-		var sub_f: float = lerpf(115.0, 48.0, minf(1.0, t * 4.0))
-		phase_sub += TAU * sub_f / float(SAMPLE_RATE)
-		var sub_env: float = exp(-t * 5.2)
-		var chord_env: float = minf(1.0, t / 0.015) * exp(-u * 3.6)
-		var chord_val: float = 0.0
-		for f in freqs:
-			chord_val += sin(TAU * float(f) * t)
-		chord_val /= maxf(1.0, float(freqs.size()))
-		out[i] = clampf((sin(phase_sub) * 0.55 * sub_env + chord_val * 0.55 * chord_env) * 0.92, -0.98, 0.98)
-	return _pack_pcm16(out, false)
+	_victory_tween.tween_interval(1.6)
+	_victory_tween.tween_property(active_amb, "volume_db", _amb_base_db, 1.8)
