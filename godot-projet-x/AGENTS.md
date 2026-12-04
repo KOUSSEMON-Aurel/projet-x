@@ -10,15 +10,17 @@ Toute modification du dépôt `godot-projet-x/` doit respecter sans exception le
 - Chaque fichier doit être tracé (source, auteur, licence CC0) dans `res://assets/audio/LICENSES.md`.
 - Le mixage passe obligatoirement par un `AudioBusLayout` (`res://default_bus_layout.tres`) avec 3 bus : `Master` (Limiter doux), `SFX` (Reverb cathédrale discrète 10–14 % wet) et `Ambience` (crossfade 1.2s entre domaines, ducking 0.45s sur victoire de boss).
 
-## Loi 2 — Zéro Pantin Raide, Zéro `_draw()` & Séparation Stricte Héros `2B` / `2C`
+## Loi 2 — Zéro Pantin Raide, Zéro `_draw()` & Héros `2B` en Spritesheets 2D (Piste B) + Particules Godot
 - Interdiction absolue de dessiner le héros, les ennemis, les boss, les mécanismes ou les décors via `_draw()`, `draw_line()` ou `draw_rect()`.
-- **Direction Héros verrouillée (`2B` PUR pour le Jalon 1 vs `2C` « État Résolu » déblocable)** :
-  - **INTERDICTION ABSOLUE sur le héros** : ZÉRO cape en tissu, ZÉRO capuche, ZÉRO épée physique, ZÉRO ligne géométrique `2C` gravée dans la spritesheet `2B`.
-  - **Forme de base `2B` PUR** (`ref_hero_2b_pure.jpg`) : silhouette athlétique d'encre noire liquide avec volutes/mèches calligraphiques & gouttes, fin contour blanc craie continu (`#F2F5FA`), tête en losange blanc creux (`◇`), combats 100 % à mains nues projetant de larges croissants d'encre blanche pure — rendue en Blender Cycles (`256×256` px, pieds verrouillés exactement à `(128, 224)`).
-  - **Architecture bi-état** : `HeroSprite` (`AnimatedSprite2D`) expose `frames_2b_pure` et le slot `frames_2c_resolved` (plus `set_hero_form()`) prêt pour la transformation « État Résolu » (`ref_hero_2c_resolved.jpg`) à débloquer en Jalon 2 / climax.
+- **Direction Héros verrouillée V1.2b (`2B` PUR Piste B 2D + Touche A Particules Godot vs `2C` « État Résolu »)** :
+  - **Abandon définitif du mannequin 3D Python Blender** (et interdiction Mixamo) pour le corps du héros.
+  - **INTERDICTION ABSOLUE sur le héros** : ZÉRO cape en tissu, ZÉRO capuche, ZÉRO épée physique, ZÉRO contour blanc artificiel uniforme de 1,5 px dans `postprocess_pipeline.py`, ZÉRO ligne géométrique `2C` gravée dans les frames `2B`.
+  - **Forme de base `2B` PUR (Piste B 2D)** : spritesheets 2D illustrées d'après `ref_hero_2b_pure.jpg` (noir mat profond, fines arêtes blanches naturelles, tête en losange blanc creux `◇`), extraites proprement en `256×256` avec pivot pieds verrouillé à `(128, 224)` et validées par superposition (`tools/check_2b_overlay_idle_run.png`).
+  - **Volutes vivantes temps réel en Godot (Touche A)** : `InkWispsParticles` (`GPUParticles2D`) + 2 fins rubans `Line2D` (`InkRibbonUpper`, `InkRibbonLower`) réagissant à la vélocité derrière `HeroSprite`.
+  - **Architecture bi-état** : `HeroSprite` (`AnimatedSprite2D`) expose `frames_2b_pure` et le slot `frames_2c_resolved` (`set_hero_form()`) prêt pour la transformation « État Résolu » (`ref_hero_2c_resolved.jpg`).
 - Tout asset respecte le pipeline **Avant / Après** :
   - **Avant** : gabarits, pivots et budget de luminance `1C` (`#07090F`, `#F2F5FA`, `#E6C67A`, seuil HDR `1.15`) verrouillés dans `tools/asset_manifest.json`.
-  - **Après** : passage obligatoire dans `tools/postprocess_pipeline.py` (décontamination alpha, recalage pivot, LUT Projet X, planche de contrôle `tools/audit_sheet_v1_2.jpg` & `.png`, import Lossless + Linear Mipmap sur les sprites fins).
+  - **Après** : décontamination alpha sans outline artificiel, recalage pivot `(128, 224)`, superposition de contrôle (`tools/check_2b_overlay_idle_run.png`), planche d'audit (`tools/audit_sheet_v1_2.jpg` & `.png`), import Lossless + Linear Mipmap sur les sprites fins.
 
 ## Loi 3 — Invariants Non Négociables de Game Feel & Level Design
 - **Input Buffering anti-hitstop** : aucun input (`jump`, `dash`, `attack`, `parry`, `impulse`, `construct`) ne peut être mangé pendant un hitstop (`Engine.time_scale = 0.03`). Capture obligatoire dans `_unhandled_input()` avec timestamp wall-clock (`Time.get_ticks_usec()`, fenêtre `120 ms`).

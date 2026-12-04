@@ -38,6 +38,7 @@ func _ready() -> void:
 		if cam:
 			cam.enabled = false
 		hero_preview.call("_play_anim", "idle", true)
+		hero_preview.reset_ink_ribbons()
 
 	_has_save = SaveManager.has_save()
 
@@ -81,7 +82,9 @@ func _ready() -> void:
 	_select_index(0 if _has_save else 1)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if is_instance_valid(hero_preview):
+		hero_preview.update_ink_vfx_touche_a(delta)
 	if _transitioning:
 		return
 

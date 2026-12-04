@@ -8,7 +8,7 @@ extends Node
 
 const SFX_VOICES: int = 10
 const ENEMY_VOICES: int = 2
-const HIT_COOLDOWN_MSEC: int = 60
+const HIT_COOLDOWN_MSEC: int = 85
 
 const SFX_PATHS: Dictionary = {
 	"slash_1": "res://assets/audio/sfx/slash_1.ogg",
@@ -197,7 +197,8 @@ func play_hit(heavy: bool = false) -> void:
 	if now - _last_hit_msec < HIT_COOLDOWN_MSEC:
 		return
 	_last_hit_msec = now
-	_play_sfx("hit_heavy" if heavy else "hit_light", -3.0 if heavy else -5.5, 0.95, 1.05, false)
+	# V1.2b : timbre adouci (pitch légèrement plus grave/organique sur enchaînements rapides)
+	_play_sfx("hit_heavy" if heavy else "hit_light", -4.2 if heavy else -6.5, 0.88, 0.99, false)
 
 
 func play_pogo() -> void:

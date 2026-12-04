@@ -17,6 +17,8 @@ var _last_hero_x: float = 0.0
 var _stuck_t: float = 0.0
 var _alg01_phase: int = 0 # 0=approach monolith, 1=step back to PlatformA, 2=ride up, 3=cross West
 var _alg01_timer: float = 0.0
+var _alg03_phase: int = 0 # 0=align 5C bridge, 1=climb East steps, 2=cross aligned bridge to West alcove, 3=exit West
+var _alg03_timer: float = 0.0
 var _jump_hold_timer: float = 0.0
 var _did_5c_impulse: bool = false
 var _did_sanctuary: bool = false
@@ -179,7 +181,9 @@ func _physics_process(delta: float) -> void:
 				_release_all()
 				_step = 4
 				_sub_t = 0.0
-				print("[BOT V1.2] Step 4: Alg03_ChambreSignes (5C Inverted Bridge) @ %.1fs" % _elapsed)
+				_alg03_phase = 0
+				_alg03_timer = 0.0
+				print("[BOT V1.2] Step 4: Alg03_ChambreSignes (5C Inverted Bridge + Crossing) @ %.1fs" % _elapsed)
 				return
 			var alive: int = _world.current_room.get_alive_enemy_count()
 			if alive > 0 and _sub_t < 7.8:
@@ -190,7 +194,7 @@ func _physics_process(delta: float) -> void:
 				if _world.hero.is_on_floor() and int(_sub_t * 2.5) % 4 == 0:
 					_tap("dash")
 		4:
-			# 4. Alg03_ChambreSignes (5C) : Impulsion 3C [−] sur la balance inversée puis Ouest -> Alg04
+			# 4. Alg03_ChambreSignes (5C) : Impulsion 3C [−] aligne le pont -> le bot MONTE réellement sur le pont aligné vers l'Éclat Ouest puis sort vers Alg04 !
 			if _world.current_room.room_id == "Alg04_Antichambre":
 				_release_all()
 				_step = 5
@@ -198,23 +202,58 @@ func _physics_process(delta: float) -> void:
 				print("[BOT V1.2] Step 5: Alg04_Antichambre (Sanctuary 0) @ %.1fs" % _elapsed)
 				return
 			var eq: EqualityBalancePair = _world.current_room.get_node_or_null("InvertedBridge5C") as EqualityBalancePair
-			if eq != null and eq.inverted_mode and _sub_t < 3.0:
-				if not _world.hero.property_system.has_property():
-					_world.hero.property_system.absorb_property(PropertySystem.PropertyType.NEGATE, 30.0)
-				var dx: float = (eq.global_position.x + 170.0) - _world.hero.global_position.x
-				_hold("move_left", dx < -24.0)
-				_hold("move_right", dx > 24.0)
-				if absf(dx) < 290.0 and not _did_5c_impulse:
-					_did_5c_impulse = true
-					_world.hero.facing = -1
-					_world.hero.rig_root.scale.x = -1.0
-					_tap("impulse")
-					eq.apply_impulse_property(PropertySystem.PropertyType.NEGATE, Vector2.LEFT, _world.hero)
-			else:
-				_hold("move_right", false)
-				_hold("move_left", true)
-				if _world.hero.is_on_floor() and int(_sub_t * 2.5) % 4 == 0:
-					_tap("dash")
+			var hx3: float = _world.hero.global_position.x
+			var hy3: float = _world.hero.global_position.y
+			_alg03_timer += delta
+			match _alg03_phase:
+				0:
+					if eq != null and eq.inverted_mode:
+						if not _world.hero.property_system.has_property():
+							_world.hero.property_system.absorb_property(PropertySystem.PropertyType.NEGATE, 30.0)
+						var dx: float = (eq.global_position.x + 210.0) - hx3
+						_hold("move_left", dx < -24.0)
+						_hold("move_right", dx > 24.0)
+						if absf(dx) < 320.0 and not _did_5c_impulse:
+							_did_5c_impulse = true
+							_world.hero.facing = -1
+							_world.hero.rig_root.scale.x = -1.0
+							_tap("impulse")
+							eq.apply_impulse_property(PropertySystem.PropertyType.NEGATE, Vector2.LEFT, _world.hero)
+					else:
+						_alg03_phase = 1
+						_alg03_timer = 0.0
+				1:
+					# Monter sur la dalle basse Est (col 20..22 -> x=1340, y=576) puis sauter sur PlatformB du pont aligné (x=1078, y=384)
+					if hy3 > 590.0:
+						_hold("move_right", hx3 < 1310.0)
+						_hold("move_left", hx3 > 1370.0)
+						if absf(hx3 - 1340.0) < 60.0 and _world.hero.is_on_floor():
+							_press_jump_for(0.42)
+					elif hy3 > 420.0:
+						_hold("move_right", false)
+						_hold("move_left", true)
+						if hx3 < 1295.0 and _world.hero.is_on_floor():
+							_press_jump_for(0.42)
+					else:
+						_alg03_phase = 2
+						_alg03_timer = 0.0
+					if _alg03_timer > 3.2:
+						_alg03_phase = 3
+				2:
+					# Traverser réellement le pont 5C (PlatformB -> PlatformA -> alcôve Ouest x=180, y=384) !
+					_hold("move_right", false)
+					_hold("move_left", true)
+					if _world.hero.is_on_floor() and ((hx3 < 995.0 and hx3 > 940.0) or (hx3 < 520.0 and hx3 > 460.0)):
+						_press_jump_for(0.32)
+					if hx3 < 220.0 or _alg03_timer > 3.2:
+						_alg03_phase = 3
+						_alg03_timer = 0.0
+				3:
+					# Sortir proprement à l'Ouest vers Alg04_Antichambre
+					_hold("move_right", false)
+					_hold("move_left", true)
+					if _world.hero.is_on_floor() and int(_sub_t * 2.5) % 4 == 0:
+						_tap("dash")
 		5:
 			# 5. Alg04_Antichambre : halte sonore sur le Sanctuaire '0' puis entrée dans Alg05_BossArena
 			if _world.current_room.room_id == "Alg05_BossArena":

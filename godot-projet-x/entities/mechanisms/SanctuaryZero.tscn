@@ -14,30 +14,30 @@ blend_mode = 1
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_362nd"]
 blend_mode = 1
 
-[node name="SanctuaryZero" type="Area2D" unique_id=605318778]
+[node name="SanctuaryZero" type="Area2D" unique_id=1637631443]
 z_index = 6
 collision_layer = 16
 collision_mask = 2
 script = ExtResource("1_i1inj")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1498914458]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1998609644]
 shape = SubResource("CircleShape2D_72acb")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1330716438]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1197861348]
 modulate = Color(0.9, 0.78, 0.5, 0.36)
 material = SubResource("CanvasItemMaterial_omn5g")
 position = Vector2(0, -18)
 scale = Vector2(1.05, 1.05)
 texture = ExtResource("2_6hvmf")
 
-[node name="AuraRing" type="Sprite2D" parent="." unique_id=1663744278]
+[node name="AuraRing" type="Sprite2D" parent="." unique_id=982657736]
 modulate = Color(0.9, 0.78, 0.5, 0.32)
 material = SubResource("CanvasItemMaterial_362nd")
 position = Vector2(0, -24)
 scale = Vector2(0.46, 0.46)
 texture = ExtResource("3_76wx6")
 
-[node name="AltarSprite" type="Sprite2D" parent="." unique_id=1725568320]
+[node name="AltarSprite" type="Sprite2D" parent="." unique_id=836843799]
 position = Vector2(0, -16)
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("4_sm36a")

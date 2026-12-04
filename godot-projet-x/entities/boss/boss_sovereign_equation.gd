@@ -569,6 +569,8 @@ func _start_phase2_transposition() -> void:
 
 	var p_left: Vector2 = arena_center + Vector2(-268.0, 0.0)
 	var p_right: Vector2 = arena_center + Vector2(268.0, 0.0)
+	var arm_l: Node2D = term_left.get_node_or_null("ArmatureSprite") as Node2D
+	var arm_r: Node2D = term_right.get_node_or_null("ArmatureSprite") as Node2D
 	if _transpose_tween and _transpose_tween.is_valid():
 		_transpose_tween.kill()
 	_transpose_tween = create_tween()
@@ -577,8 +579,13 @@ func _start_phase2_transposition() -> void:
 		var arc_h: float = sin(u * PI) * 235.0
 		term_left.position = p_left.lerp(p_right, u) + Vector2(0.0, -arc_h)
 		term_right.position = p_right.lerp(p_left, u) + Vector2(0.0, arc_h * 0.65)
-		term_left.rotation = u * TAU * 0.5
-		term_right.rotation = -u * TAU * 0.5
+		# V1.2b : les glyphes '+x' et '−a' restent TOUJOURS droits à l'endroit ! Seule l'armature pivote autour d'eux.
+		term_left.rotation = 0.0
+		term_right.rotation = 0.0
+		if arm_l:
+			arm_l.rotation = u * TAU
+		if arm_r:
+			arm_r.rotation = -u * TAU
 		_update_tension_arcs(0.55)
 	, 0.0, 1.0, 0.86).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	_transpose_tween.chain().tween_callback(func() -> void:
@@ -589,6 +596,10 @@ func _start_phase2_transposition() -> void:
 		term_right.position = p_right
 		term_left.rotation = 0.0
 		term_right.rotation = 0.0
+		if arm_l:
+			arm_l.rotation = 0.0
+		if arm_r:
+			arm_r.rotation = 0.0
 		if term_left.is_in_group("parryable"):
 			term_left.remove_from_group("parryable")
 		if term_right.is_in_group("parryable"):
@@ -644,6 +655,12 @@ func _trigger_collapse() -> void:
 	if _transpose_tween and _transpose_tween.is_valid():
 		_transpose_tween.kill()
 		_transpose_tween = null
+	var arm_l_c: Node2D = term_left.get_node_or_null("ArmatureSprite") as Node2D
+	var arm_r_c: Node2D = term_right.get_node_or_null("ArmatureSprite") as Node2D
+	if arm_l_c:
+		arm_l_c.rotation = 0.0
+	if arm_r_c:
+		arm_r_c.rotation = 0.0
 	state = BossState.COLLAPSED
 	_timer = 2.5
 	tilt = 0.0
@@ -694,7 +711,7 @@ func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> 
 	# Anti-cheese & anti-multi-part : fenêtre d'invulnérabilité brève entre 2 impacts Boss (0.34s en vol, 0.24s effondré)
 	if _boss_hurt_cd > 0.0:
 		return
-	_boss_hurt_cd = 0.24 if state == BossState.COLLAPSED else 0.34
+	_boss_hurt_cd = 0.26 if state == BossState.COLLAPSED else 0.38
 
 	var mult: float = 1.25 if state == BossState.COLLAPSED else 0.85
 	var final_dmg: int = maxi(1, int(roundf(float(damage) * mult)))

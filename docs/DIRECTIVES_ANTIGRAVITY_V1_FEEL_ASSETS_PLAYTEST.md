@@ -143,6 +143,23 @@ L'objectif est de véritablement exploiter la puissance GPU de Colab \+ Blender 
   * **Fonctionnement :** Une fois débloquée, à 100 % de Résonance le héros peut basculer temporairement de sa forme d'encre `2B` vers sa vraie forme `2C` (vitesse et tranchant amplifiés, couleur d'accent du domaine actif), avant de retomber en encre `2B` quand la jauge se vide.  
   * **Priorité de production :** Pour cette passe V1.2 (Jalon 1), ne rendre dans Blender Cycles **QUE la spritesheet `2B` pure** (et préparer l'architecture `AnimatedSprite2D` pour accueillir un second `SpriteFrames` `2C` dès le déblocage / Jalon 2). Ne pas re-rendre les tuiles 2.5D, les fonds LUT ni l'audio CC0 déjà validés.
 
+## **3.1b — Correctif Visuel V1.2b : Héros 2B en Spritesheets 2D (Piste B) \+ Particules Godot \+ 4 Fixes Décor/Boss**
+
+L'audit vidéo V1.2 a validé le **son CC0** et le **gameplay/boss**, mais rejeté le rendu « mannequin 3D Blender \+ tentacules rigides \+ contour uniforme 1,5 px » du héros ainsi que 4 bugs visuels de décor.
+
+* **1\. Pivot Héros `2B` — Piste B (Spritesheets 2D illustrées) \+ Touche A (Particules Godot) :**  
+  * **Abandon définitif du mannequin 3D Python dans Blender** pour le corps du héros (ne pas utiliser Mixamo non plus : licences non strictement CC0).  
+  * **Porte de validation Étape 1 (Idle \+ Course UNIQUEMENT d'abord) :**  
+    * 1\. Récupérer les 2 planches 2D générées depuis `ref_hero_2b_pure.jpg` dans `Game/assets-incoming/` (`sheet_test_2b_idle_4f.jpg` et `sheet_test_2b_run_6f.jpg`).  
+    * 2\. Les découper en cellules `256×256` avec extraction alpha propre (respectant le noir mat du corps ET le losange blanc lumineux) et **INTERDICTION d'ajouter un contour blanc artificiel uniforme de 1,5 px** dans `postprocess_pipeline.py` (conserver les fines arêtes blanches naturelles de l'illustration).  
+    * 3\. Recaler chaque frame au pivot pieds `(128, 224)` et générer une **image de superposition (`tools/check_2b_overlay_idle_run.png`)** superposant les frames `idle` et `run` en semi-transparence pour vérifier que les proportions, la taille du losange et la silhouette restent cohérentes avant de générer les autres poses (`jump`, `fall`, `wall_slide`, `dash`, `attack_1..3`, `pogo_down`, `parry`, `hurt`).  
+  * **Volutes & gouttes d'encre en temps réel dans Godot (Touche A) :** ajouter sur `Hero.tscn` (derrière le sprite) un nœud `GPUParticles2D` de gouttes/brumes d'encre noire \+ 2 fins rubans `Line2D` calligraphiques souples réagissant à la vélocité du héros (lents en idle, filant derrière en course/dash) — zéro tentacule rigide dessiné sur le corps.  
+* **2\. Les 4 correctifs visuels & audio V1.2b obligatoires :**  
+  * **Fond Algèbre & Écran Titre :** Relever la visibilité/luminance du fond `bg_algebra_1b_master.jpg` au même niveau équilibré que `OriginCore` (la balance céleste et les arches doivent rester lisibles en jeu sans gêner le combat). Sur `TitleScene.tscn`, placer un vrai socle obsidienne massif visible sous la ligne blanche au lieu d'une ligne flottant dans le noir.  
+  * **Arches 2.5D (Bug HUD \+ Design) & Blocs gris `Alg02` :** Placer le HUD (`HudLayer`) strictement **au-dessus** de toute arche/décor (zéro arche qui coupe les losanges de vie ou `[Échap] Pause`). Remplacer les piliers « peigne/escalier industriel » par de fines arches/colonnes sobres cohérentes avec le fond gothique-mathématique, et supprimer définitivement les 3 blocs carrés gris empilés résiduels visibles dans `Alg02_Couloir`.  
+  * **Boss Transposition & Monolithe `Alg01` :** Pendant `TRANSPOSE`, conserver les glyphes `+x` et `−a` toujours droits et lisibles (faire tourner l'armature autour d'eux sans renverser le texte la tête en bas). Affiner le rendu du monolithe `=` d'`Alg01` (biseaux plus fins et dégradé obsidienne intégré au fond, moins « bloc rectangulaire brut »).  
+  * **Finition Audio & Bot `Alg03` :** Adoucir légèrement le timbre métallique sec lors des enchaînements rapides sur le boss (`hit_light`/`hit_heavy`), et dans `playthrough_bot.gd` faire réellement traverser le pont `5C` aligné dans `Alg03` pour montrer l'accès à l'Éclat Ouest.
+
 ## **3.2 Lisibilité des Effets de Combat (Fin du Gribouillis Superposé)**
 
 Séparer strictement les rayons et profondeurs (`z_index`) des 3 effets autour du héros :

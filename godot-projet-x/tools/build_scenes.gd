@@ -213,8 +213,8 @@ func _build_hero_sprite_frames() -> SpriteFrames:
 	if sf.has_animation("default"):
 		sf.remove_animation("default")
 	var specs: Array = [
-		["idle", 8, 10.0, true],
-		["run", 8, 16.0, true],
+		["idle", 4, 6.5, true],
+		["run", 6, 12.0, true],
 		["jump_rise", 4, 14.0, false],
 		["fall", 4, 12.0, true],
 		["wall_slide", 4, 10.0, true],
@@ -293,6 +293,68 @@ func _build_hero_scene() -> void:
 	tether.z_index = 8
 	root.add_child(tether)
 
+	# Touche A (V1.2b) : Volutes & gouttes d'encre vivantes temps réel en Godot DERRIÈRE le sprite 2D !
+	var ink_pts := GPUParticles2D.new()
+	ink_pts.name = "InkWispsParticles"
+	ink_pts.position = Vector2(0.0, -52.0)
+	ink_pts.amount = 24
+	ink_pts.lifetime = 0.72
+	ink_pts.preprocess = 0.4
+	ink_pts.local_coords = false
+	ink_pts.texture = load("res://assets/sprites/vfx/particle_ink_drop.png")
+	ink_pts.z_index = 1
+	var imat := ParticleProcessMaterial.new()
+	imat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	imat.emission_box_extents = Vector3(11.0, 22.0, 0.0)
+	imat.direction = Vector3(-1.0, -0.35, 0.0)
+	imat.spread = 36.0
+	imat.gravity = Vector3(0.0, -34.0, 0.0)
+	imat.initial_velocity_min = 18.0
+	imat.initial_velocity_max = 58.0
+	imat.scale_min = 0.07
+	imat.scale_max = 0.16
+	var igrad := Gradient.new()
+	igrad.offsets = PackedFloat32Array([0.0, 0.45, 0.78, 1.0])
+	igrad.colors = PackedColorArray([
+		Color(0.03, 0.04, 0.07, 0.88),
+		Color(0.08, 0.10, 0.16, 0.62),
+		Color(0.28, 0.34, 0.46, 0.24),
+		Color(0.70, 0.78, 0.90, 0.0),
+	])
+	var igtex := GradientTexture1D.new()
+	igtex.gradient = igrad
+	imat.color_ramp = igtex
+	ink_pts.process_material = imat
+	root.add_child(ink_pts)
+
+	# 2 fins rubans calligraphiques d'encre souples (top_level = true -> traînée monde naturelle réactive à la vélocité)
+	for rspec in [["InkRibbonUpper", 5.8], ["InkRibbonLower", 4.2]]:
+		var rib := Line2D.new()
+		rib.name = rspec[0]
+		rib.top_level = true
+		rib.z_index = 13
+		rib.width = float(rspec[1])
+		rib.joint_mode = Line2D.LINE_JOINT_ROUND
+		rib.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		rib.end_cap_mode = Line2D.LINE_CAP_ROUND
+		rib.antialiased = true
+		var rwc := Curve.new()
+		rwc.add_point(Vector2(0.0, 0.92))
+		rwc.add_point(Vector2(0.28, 1.0))
+		rwc.add_point(Vector2(0.68, 0.48))
+		rwc.add_point(Vector2(1.0, 0.02))
+		rib.width_curve = rwc
+		var rg := Gradient.new()
+		rg.offsets = PackedFloat32Array([0.0, 0.48, 0.80, 1.0])
+		rg.colors = PackedColorArray([
+			Color(0.028, 0.036, 0.062, 0.94),
+			Color(0.070, 0.088, 0.138, 0.76),
+			Color(0.240, 0.290, 0.400, 0.32),
+			Color(0.680, 0.750, 0.860, 0.0),
+		])
+		rib.gradient = rg
+		root.add_child(rib)
+
 	# RigRoot gère UNIQUEMENT le flip horizontal (scale.x = facing)
 	var rig := Node2D.new()
 	rig.name = "RigRoot"
@@ -325,23 +387,23 @@ func _build_hero_scene() -> void:
 	anim_spr.centered = false
 	# Pivot pieds verrouillé exactement à (128, 224) dans chaque cellule 256x256 !
 	anim_spr.offset = Vector2(-128.0, -224.0)
-	anim_spr.scale = Vector2(0.50, 0.50)
+	anim_spr.scale = Vector2(0.45, 0.45)
 	anim_spr.z_index = 2
 	vsq.add_child(anim_spr)
 
 	var core_glow := Sprite2D.new()
 	core_glow.name = "CoreGlow"
 	core_glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	core_glow.position = Vector2(2.0, -64.0)
-	core_glow.scale = Vector2(0.22, 0.22)
-	core_glow.modulate = Color(0.86, 0.92, 1.0, 0.28)
+	core_glow.position = Vector2(4.0, -78.0)
+	core_glow.scale = Vector2(0.20, 0.20)
+	core_glow.modulate = Color(0.86, 0.92, 1.0, 0.24)
 	core_glow.material = _make_add_mat()
 	core_glow.z_index = 3
 	vsq.add_child(core_glow)
 
 	var core_sym := Label.new()
 	core_sym.name = "CoreSymbol"
-	core_sym.position = Vector2(-10.0, -76.0)
+	core_sym.position = Vector2(-8.0, -90.0)
 	core_sym.size = Vector2(24.0, 24.0)
 	core_sym.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	core_sym.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

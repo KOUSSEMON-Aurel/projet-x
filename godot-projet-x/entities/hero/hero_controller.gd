@@ -104,6 +104,14 @@ var first_absorption_slow: bool = true
 @onready var epure_sprite: Sprite2D = $Epure2C
 @onready var parry_sprite: Sprite2D = $ParryGuard3A
 @onready var tether_line: Line2D = $AbsorptionTether
+@onready var ink_particles: GPUParticles2D = get_node_or_null("InkWispsParticles") as GPUParticles2D
+@onready var ink_ribbon_upper: Line2D = get_node_or_null("InkRibbonUpper") as Line2D
+@onready var ink_ribbon_lower: Line2D = get_node_or_null("InkRibbonLower") as Line2D
+
+# Points monde des 2 rubans calligraphiques d'encre vivante (Touche A · réactifs à la vélocité)
+var _ribbon_upper_pts: Array[Vector2] = []
+var _ribbon_lower_pts: Array[Vector2] = []
+var _ink_vfx_time: float = 0.0
 
 
 func _ready() -> void:
@@ -129,6 +137,7 @@ func _ready() -> void:
 	property_system.property_changed.connect(_on_property_changed)
 	_on_property_changed(property_system.held_property)
 	_play_anim("idle", true)
+	reset_ink_ribbons()
 
 
 func set_hero_form(target_form: HeroForm) -> bool:
@@ -203,6 +212,7 @@ func reset_hero(spawn_pos: Vector2) -> void:
 	property_system.reset()
 	hp_changed.emit(hp, max_hp)
 	_play_anim("idle", true)
+	reset_ink_ribbons()
 
 
 func place_in_room(spawn_pos: Vector2, face_dir: int = 0) -> void:
@@ -233,6 +243,7 @@ func place_in_room(spawn_pos: Vector2, face_dir: int = 0) -> void:
 	if visual_squash:
 		visual_squash.scale = Vector2.ONE
 	_play_anim("idle", true)
+	reset_ink_ribbons()
 
 
 func heal_full() -> void:
@@ -269,6 +280,7 @@ func _physics_process(delta: float) -> void:
 	_handle_landing_and_wall_feedback()
 	_check_attack_hits()
 	_update_visual_animation(delta)
+	update_ink_vfx_touche_a(delta)
 	if juice:
 		juice.update_hero_tracking(global_position, float(facing), delta)
 
@@ -800,6 +812,83 @@ func _update_visual_animation(_delta: float) -> void:
 		_play_anim("run")
 	else:
 		_play_anim("idle")
+
+
+func reset_ink_ribbons() -> void:
+	var sc: float = absf(global_scale.x) if absf(global_scale.x) > 0.01 else 1.0
+	var a_up: Vector2 = global_position + Vector2(-float(facing) * 6.0 * sc, -62.0 * sc)
+	var a_lo: Vector2 = global_position + Vector2(-float(facing) * 8.0 * sc, -42.0 * sc)
+	_ribbon_upper_pts.clear()
+	_ribbon_lower_pts.clear()
+	for i in range(10):
+		_ribbon_upper_pts.append(a_up + Vector2(-float(facing) * float(i) * 2.4 * sc, -float(i) * 0.45 * sc))
+	for i in range(9):
+		_ribbon_lower_pts.append(a_lo + Vector2(-float(facing) * float(i) * 2.1 * sc, -float(i) * 0.25 * sc))
+	if ink_ribbon_upper:
+		ink_ribbon_upper.points = PackedVector2Array(_ribbon_upper_pts)
+	if ink_ribbon_lower:
+		ink_ribbon_lower.points = PackedVector2Array(_ribbon_lower_pts)
+
+
+func update_ink_vfx_touche_a(delta: float) -> void:
+	## Touche A (V1.2b) : Volutes & gouttes d'encre dynamiques en Godot réagissant à la vélocité !
+	_ink_vfx_time += delta
+	var sc: float = absf(global_scale.x) if absf(global_scale.x) > 0.01 else 1.0
+	var speed: float = velocity.length()
+	var run_ratio: float = clampf(speed / maxf(1.0, move_speed), 0.0, 2.0)
+
+	if _ribbon_upper_pts.size() != 10 or _ribbon_lower_pts.size() != 9:
+		reset_ink_ribbons()
+
+	# Si le héros vient d'être téléporté (ex: chargement de salle), réinitialise sans étirer
+	var anchor_up: Vector2 = global_position + Vector2(-float(facing) * 6.0 * sc, -62.0 * sc)
+	var anchor_lo: Vector2 = global_position + Vector2(-float(facing) * 8.0 * sc, -42.0 * sc)
+	if _ribbon_upper_pts[0].distance_to(anchor_up) > 160.0 * sc:
+		reset_ink_ribbons()
+
+	# Dérive organique : volutes sobres et compactes en idle (restent sous la couronne du losange),
+	# rubans calligraphiques fluides filant derrière en course / dash !
+	var trail_dir: Vector2
+	if speed > 45.0:
+		trail_dir = (-velocity.normalized())
+	else:
+		trail_dir = Vector2(-float(facing) * 0.92, -0.38).normalized()
+
+	var seg_len_up: float = lerpf(2.8, 7.6, clampf(run_ratio, 0.0, 1.35)) * sc
+	var seg_len_lo: float = lerpf(2.3, 6.4, clampf(run_ratio, 0.0, 1.35)) * sc
+	var follow_k: float = clampf(delta * lerpf(11.0, 22.0, minf(1.0, run_ratio)), 0.08, 0.88)
+
+	_ribbon_upper_pts[0] = anchor_up
+	for i in range(1, _ribbon_upper_pts.size()):
+		var fi: float = float(i)
+		var amp: float = lerpf(1.3, 2.4, minf(1.0, run_ratio))
+		var wave_y: float = sin(_ink_vfx_time * (3.2 + run_ratio * 4.2) - fi * 0.72) * (amp + fi * 0.28) * sc
+		var wave_x: float = cos(_ink_vfx_time * 2.5 - fi * 0.55) * (0.75 if run_ratio < 0.2 else 0.3) * sc
+		var ideal: Vector2 = _ribbon_upper_pts[i - 1] + trail_dir * seg_len_up + Vector2(wave_x, wave_y)
+		_ribbon_upper_pts[i] = _ribbon_upper_pts[i].lerp(ideal, follow_k)
+
+	_ribbon_lower_pts[0] = anchor_lo
+	for i in range(1, _ribbon_lower_pts.size()):
+		var fi: float = float(i)
+		var amp_l: float = lerpf(1.1, 2.0, minf(1.0, run_ratio))
+		var wave_y: float = cos(_ink_vfx_time * (2.9 + run_ratio * 3.8) - fi * 0.82 + 1.4) * (amp_l + fi * 0.24) * sc
+		var ideal: Vector2 = _ribbon_lower_pts[i - 1] + trail_dir * seg_len_lo + Vector2(0.0, wave_y)
+		_ribbon_lower_pts[i] = _ribbon_lower_pts[i].lerp(ideal, follow_k)
+
+	if ink_ribbon_upper:
+		ink_ribbon_upper.width = lerpf(4.8, 6.6, minf(1.0, run_ratio)) * sc
+		ink_ribbon_upper.points = PackedVector2Array(_ribbon_upper_pts)
+	if ink_ribbon_lower:
+		ink_ribbon_lower.width = lerpf(3.6, 5.2, minf(1.0, run_ratio)) * sc
+		ink_ribbon_lower.points = PackedVector2Array(_ribbon_lower_pts)
+
+	if ink_particles:
+		ink_particles.amount_ratio = clampf(lerpf(0.45, 1.0, minf(1.0, run_ratio)), 0.35, 1.0)
+		var pmat: ParticleProcessMaterial = ink_particles.process_material as ParticleProcessMaterial
+		if pmat:
+			pmat.direction = Vector3(trail_dir.x, trail_dir.y, 0.0)
+			pmat.initial_velocity_min = lerpf(14.0, 52.0, minf(1.0, run_ratio))
+			pmat.initial_velocity_max = lerpf(36.0, 125.0, minf(1.0, run_ratio))
 
 
 func _play_anim(anim_name: String, force_restart: bool = false) -> void:

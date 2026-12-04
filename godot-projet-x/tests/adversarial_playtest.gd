@@ -68,7 +68,11 @@ func _run_all() -> void:
 	for ch in root.get_children():
 		if is_instance_valid(ch) and not ch.name.begins_with("MCP"):
 			ch.queue_free()
-	await process_frame
+	for _f in range(4):
+		await process_frame
+	for ch in root.get_children():
+		if is_instance_valid(ch) and not ch.name.begins_with("MCP"):
+			ch.free()
 	await process_frame
 	await process_frame
 	SaveManager.delete_save(ADV_SAVE_PATH)
@@ -523,16 +527,23 @@ func _test_7_audio_and_visual_guards() -> void:
 	_check(FileAccess.file_exists("res://tools/asset_manifest.json"), "res://tools/asset_manifest.json exists")
 	_check(FileAccess.file_exists("res://tools/audit_sheet_v1_2.png") and FileAccess.file_exists("res://tools/audit_sheet_v1_2.jpg"),
 		"res://tools/audit_sheet_v1_2.png and .jpg exist")
+	_check(FileAccess.file_exists("res://tools/check_2b_overlay_idle_run.png"),
+		"res://tools/check_2b_overlay_idle_run.png Piste B overlay check exists")
 
-	# Vérifier Hero.tscn : AnimatedSprite2D 2B Pur (12 anims) + architecture bi-état 2B/2C prête et ZÉRO Skeleton2D/CapeLine
+	# Vérifier Hero.tscn : Piste B 2D (Idle 4f, Run 6f) + Touche A (GPUParticles2D + 2 Line2D) + architecture 2B/2C prête + ZERO Skeleton2D/CapeLine
 	var hero_inst: Node = (load("res://entities/hero/Hero.tscn") as PackedScene).instantiate()
 	var aspr: AnimatedSprite2D = hero_inst.get_node_or_null("RigRoot/VisualSquash/HeroSprite") as AnimatedSprite2D
 	var old_skel: Node = hero_inst.get_node_or_null("RigRoot/Skeleton2D")
 	var old_cape: Node = hero_inst.get_node_or_null("RigRoot/CapeLine")
+	var ink_p: Node = hero_inst.get_node_or_null("InkWispsParticles")
+	var ink_r1: Node = hero_inst.get_node_or_null("InkRibbonUpper")
+	var ink_r2: Node = hero_inst.get_node_or_null("InkRibbonLower")
 	var anim_count: int = aspr.sprite_frames.get_animation_names().size() if (aspr and aspr.sprite_frames) else 0
+	var idle_cnt: int = aspr.sprite_frames.get_frame_count(&"idle") if (aspr and aspr.sprite_frames) else 0
+	var run_cnt: int = aspr.sprite_frames.get_frame_count(&"run") if (aspr and aspr.sprite_frames) else 0
 	var has_dual_form: bool = hero_inst.get("frames_2b_pure") != null and hero_inst.has_method("set_hero_form")
-	_check(aspr != null and anim_count == 12 and has_dual_form and old_skel == null and old_cape == null,
-		"Hero.tscn uses Pure 2B AnimatedSprite2D (12 anims, dual 2B/2C SpriteFrames ready) and ZERO Skeleton2D/CapeLine (anims=%d)" % anim_count)
+	_check(aspr != null and anim_count == 12 and idle_cnt == 4 and run_cnt == 6 and ink_p != null and ink_r1 != null and ink_r2 != null and has_dual_form and old_skel == null and old_cape == null,
+		"Hero.tscn uses Piste B 2D (idle=%df, run=%df, anims=%d) + Touche A ink particles/ribbons + dual 2B/2C ready" % [idle_cnt, run_cnt, anim_count])
 	hero_inst.free()
 
 	# Zéro _draw() / draw_line() / draw_rect()

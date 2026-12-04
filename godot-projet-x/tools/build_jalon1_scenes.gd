@@ -229,7 +229,7 @@ func _build_surfable_curve(pts: PackedVector2Array, floor_y: float, cname: Strin
 
 
 func _add_algebra_parallax(root: Node2D, far_offset: Vector2 = Vector2.ZERO, _mid_offset: Vector2 = Vector2.ZERO) -> void:
-	# V1.2: Fond 1B maître passé à la LUT 1C Projet X (tiers inférieur sombre calme, zéro conflit avec l'ancien mid-layer)
+	# V1.2b: Fond 1B Algèbre relevé au même niveau lisible qu'OriginCore (balance céleste & arches lisibles)
 	var p_far := Parallax2D.new()
 	p_far.name = "ParallaxFar"
 	p_far.scroll_scale = Vector2(0.16, 0.08)
@@ -239,7 +239,7 @@ func _add_algebra_parallax(root: Node2D, far_offset: Vector2 = Vector2.ZERO, _mi
 	spr_far.texture = load("res://assets/sprites/bg/bg_algebra_far.png")
 	spr_far.centered = false
 	spr_far.position = far_offset + Vector2(-80.0, -60.0)
-	spr_far.modulate = Color(0.98, 0.99, 1.02, 0.94)
+	spr_far.modulate = Color(1.0, 1.0, 1.0, 0.96)
 	p_far.add_child(spr_far)
 	root.add_child(p_far)
 
@@ -1150,8 +1150,8 @@ func _build_title_scene() -> void:
 
 	var hero_inst: Node2D = (load("res://entities/hero/Hero.tscn") as PackedScene).instantiate() as Node2D
 	hero_inst.name = "HeroPreview"
-	hero_inst.position = Vector2(362.0, 547.0)
-	hero_inst.scale = Vector2(1.56, 1.56)
+	hero_inst.position = Vector2(358.0, 547.0)
+	hero_inst.scale = Vector2(1.52, 1.52)
 	stage.add_child(hero_inst)
 
 	# Colonne droite sculpturale : PROJET X / ÉVEIL · ALGÈBRE / Menu [ ]
@@ -1518,13 +1518,10 @@ func _build_room_alg02_couloir() -> void:
 
 	var tm := _make_tilemap()
 	_paint_floor_span(tm, 0, 30, 11, 2)
-	# Plateformes tactiques + reliefs de wall-jump/pogo (ZÉRO moignon flottant aux bords !)
+	# Plateformes tactiques propres (V1.2b : suppression définitive des 3 blocs carrés gris empilés !)
 	_paint_slab_platform(tm, 4, 7, 8)
 	_paint_slab_platform(tm, 13, 16, 6)
 	_paint_slab_platform(tm, 22, 25, 8)
-	# Deux petits murets verticaux de relief pour wall-jump / sauts acrobatiques au-dessus de la sinusoïde
-	_paint_wall_column(tm, 3, 5, 7, false)
-	_paint_wall_column(tm, 26, 5, 7, true)
 	root.add_child(tm)
 
 	_add_transition_arch(root, "left", 1920.0, 704.0)
@@ -1781,15 +1778,29 @@ func _build_world_root_scene() -> void:
 	post_layer.add_child(shock)
 	root.add_child(post_layer)
 
-	# HUD minimaliste diégétique (masqué lorsque le Carnet est ouvert)
+	# HUD minimaliste diégétique STRICTEMENT AU-DESSUS de tout décor/arche (layer=30 + léger fond obsidienne sobre)
 	var hud := CanvasLayer.new()
 	hud.name = "HudLayer"
-	hud.layer = 20
+	hud.layer = 30
 	root.add_child(hud)
+
+	var hud_plate_sb := StyleBoxFlat.new()
+	hud_plate_sb.bg_color = Color(0.027, 0.035, 0.059, 0.72)
+	hud_plate_sb.border_color = Color(0.90, 0.78, 0.48, 0.18)
+	hud_plate_sb.set_border_width_all(1)
+	hud_plate_sb.set_corner_radius_all(4)
+
+	var tl_bg := Panel.new()
+	tl_bg.name = "TopLeftBackdrop"
+	tl_bg.position = Vector2(16.0, 12.0)
+	tl_bg.size = Vector2(216.0, 74.0)
+	tl_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tl_bg.add_theme_stylebox_override("panel", hud_plate_sb)
+	hud.add_child(tl_bg)
 
 	var tl := Control.new()
 	tl.name = "TopLeft"
-	tl.position = Vector2(26.0, 20.0)
+	tl.position = Vector2(26.0, 18.0)
 	hud.add_child(tl)
 
 	var hp_lbl := Label.new()
@@ -1898,6 +1909,14 @@ func _build_world_root_scene() -> void:
 	toast.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
 	hud.add_child(toast)
 
+	var corner_bg := Panel.new()
+	corner_bg.name = "CornerHintBackdrop"
+	corner_bg.position = Vector2(1004.0, 12.0)
+	corner_bg.size = Vector2(260.0, 32.0)
+	corner_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corner_bg.add_theme_stylebox_override("panel", hud_plate_sb)
+	hud.add_child(corner_bg)
+
 	var corner := Label.new()
 	corner.name = "CornerHint"
 	corner.position = Vector2(970.0, 18.0)
@@ -1906,13 +1925,13 @@ func _build_world_root_scene() -> void:
 	corner.text = "[Tab] Carnet   ·   [Échap] Pause"
 	corner.add_theme_font_override("font", font_text)
 	corner.add_theme_font_size_override("font_size", 12)
-	corner.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.36))
+	corner.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.72))
 	hud.add_child(corner)
 
-	# Couche Overlays (Carnet 2x4 + Pause + Commandes)
+	# Couche Overlays (Carnet 2x4 + Pause + Commandes) strictement au-dessus du HUD (layer=40)
 	var ov_layer := CanvasLayer.new()
 	ov_layer.name = "OverlayLayer"
-	ov_layer.layer = 30
+	ov_layer.layer = 40
 	root.add_child(ov_layer)
 
 	var carnet_inst: Control = (load("res://ui/CarnetOverlay.tscn") as PackedScene).instantiate() as Control
@@ -2012,10 +2031,10 @@ func _build_world_root_scene() -> void:
 
 	_make_controls_card(ov_layer, "ControlsPanel")
 
-	# Couche fondu ultra-rapide 0.14s lors des transitions bord-à-bord
+	# Couche fondu ultra-rapide 0.14s lors des transitions bord-à-bord (layer=50)
 	var trans_layer := CanvasLayer.new()
 	trans_layer.name = "TransitionLayer"
-	trans_layer.layer = 40
+	trans_layer.layer = 50
 	var fade := ColorRect.new()
 	fade.name = "FadeRect"
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
