@@ -114,7 +114,8 @@ func play_dash() -> void:
 func play_parry_absorb() -> void:
 	var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
 	var s := _get_cached("parry_absorb", func() -> AudioStreamWAV:
-		return _synth_chord([scale_hz[0], scale_hz[3], scale_hz[5], scale_hz[7]], 0.55, 0.005)
+		var n: int = scale_hz.size()
+		return _synth_chord([scale_hz[0], scale_hz[mini(3, n - 1)], scale_hz[mini(5, n - 1)], scale_hz[mini(7, n - 1)]], 0.55, 0.005)
 	)
 	_play_stream(s, -4.5, 1.0)
 
@@ -198,7 +199,8 @@ func play_victory_climax() -> void:
 		tw.tween_callback(func() -> void:
 			var scale_hz: PackedFloat32Array = DomainRegistry.get_scale_hz(_domain)
 			var s := _get_cached("victory_chord", func() -> AudioStreamWAV:
-				return _synth_chord([scale_hz[0], scale_hz[2], scale_hz[3], scale_hz[5], scale_hz[7]], 1.4, 0.04)
+				var n: int = scale_hz.size()
+				return _synth_chord([scale_hz[0], scale_hz[mini(2, n - 1)], scale_hz[mini(3, n - 1)], scale_hz[mini(5, n - 1)], scale_hz[mini(7, n - 1)]], 1.4, 0.04)
 			)
 			_play_stream(s, -3.5, 1.0)
 		)

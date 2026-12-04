@@ -1413,14 +1413,15 @@ func _build_room_alg01_seuil() -> void:
 	root.add_child(_build_surfable_curve(pts, 640.0, "SurfableParabola5A"))
 
 	# Mécanisme EqualityBalancePair (mode égal 5A) proprement centré sur son socle
+	# y=492 garantit >80 px de garde sous PlatformA/B au-dessus de la parabole (héros=54 px -> zéro blocage !)
 	var eq_pair: Node2D = (load("res://entities/mechanisms/EqualityBalancePair.tscn") as PackedScene).instantiate() as Node2D
 	eq_pair.name = "EqualityBalance5A"
-	eq_pair.position = Vector2(800.0, 520.0)
+	eq_pair.position = Vector2(800.0, 492.0)
 	eq_pair.set("inverted_mode", false)
-	eq_pair.set("lift_height", 118.0)
+	eq_pair.set("lift_height", 112.0)
 	eq_pair.set("platform_a_base", Vector2(-248.0, 0.0))
 	eq_pair.set("platform_b_base", Vector2(248.0, 0.0))
-	eq_pair.set("fulcrum_base", Vector2(0.0, 32.0))
+	eq_pair.set("fulcrum_base", Vector2(0.0, 56.0))
 	root.add_child(eq_pair)
 
 	var entities := Node2D.new()
