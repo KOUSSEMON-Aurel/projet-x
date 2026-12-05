@@ -115,30 +115,30 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[node name="WorldRoot" type="Node2D" unique_id=1738379546]
+[node name="WorldRoot" type="Node2D" unique_id=228437661]
 script = ExtResource("1_jid05")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=91815783]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1239279815]
 environment = SubResource("Environment_2x43l")
 
-[node name="ArenaJuice" type="Node" parent="." unique_id=88335358]
+[node name="ArenaJuice" type="Node" parent="." unique_id=1788393985]
 script = ExtResource("2_wr6st")
 
-[node name="MathAudioEngine" type="Node" parent="." unique_id=1366884441]
+[node name="MathAudioEngine" type="Node" parent="." unique_id=472052069]
 script = ExtResource("3_7ywjf")
 
-[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=1913426596]
+[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=849127167]
 layer = -10
 
-[node name="BgVoidRect" type="ColorRect" parent="BackgroundLayer" unique_id=662334278]
+[node name="BgVoidRect" type="ColorRect" parent="BackgroundLayer" unique_id=1134305689]
 material = SubResource("ShaderMaterial_xvvq2")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="CurrentRoomSlot" type="Node2D" parent="." unique_id=1967688263]
+[node name="CurrentRoomSlot" type="Node2D" parent="." unique_id=424036809]
 
-[node name="Hero" type="CharacterBody2D" parent="." unique_id=1358704561 instance=ExtResource("5_icg2r")]
+[node name="Hero" type="CharacterBody2D" parent="." unique_id=216044633 instance=ExtResource("5_icg2r")]
 z_index = 14
 position = Vector2(900, 758)
 collision_layer = 2
@@ -148,10 +148,10 @@ floor_snap_length = 18.0
 script = ExtResource("6_cu8dc")
 frames_2b_pure = ExtResource("7_aw016")
 
-[node name="PostFXLayer" type="CanvasLayer" parent="." unique_id=1785405988]
+[node name="PostFXLayer" type="CanvasLayer" parent="." unique_id=1094425782]
 layer = 10
 
-[node name="ShockwaveRect" type="ColorRect" parent="PostFXLayer" unique_id=1388059479]
+[node name="ShockwaveRect" type="ColorRect" parent="PostFXLayer" unique_id=80073367]
 visible = false
 material = SubResource("ShaderMaterial_pxgig")
 anchors_preset = 15
@@ -159,10 +159,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="HudLayer" type="CanvasLayer" parent="." unique_id=361121544]
+[node name="HudLayer" type="CanvasLayer" parent="." unique_id=1672262813]
 layer = 30
 
-[node name="TopLeftBackdrop" type="Panel" parent="HudLayer" unique_id=1430297974]
+[node name="TopLeftBackdrop" type="Panel" parent="HudLayer" unique_id=1428681525]
 offset_left = 16.0
 offset_top = 12.0
 offset_right = 232.0
@@ -170,7 +170,7 @@ offset_bottom = 86.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_xexs7")
 
-[node name="TopLeft" type="Control" parent="HudLayer" unique_id=1843994083]
+[node name="TopLeft" type="Control" parent="HudLayer" unique_id=1573105759]
 layout_mode = 3
 anchors_preset = 0
 offset_left = 26.0
@@ -178,14 +178,14 @@ offset_top = 18.0
 offset_right = 26.0
 offset_bottom = 18.0
 
-[node name="HpPips" type="Label" parent="HudLayer/TopLeft" unique_id=2026659811]
+[node name="HpPips" type="Label" parent="HudLayer/TopLeft" unique_id=555820649]
 layout_mode = 0
 theme_override_fonts/font = ExtResource("9_t27pw")
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◆ ◆ ◆ ◆ ◆ ◆"
 
-[node name="PropBadge" type="Label" parent="HudLayer/TopLeft" unique_id=1782793010]
+[node name="PropBadge" type="Label" parent="HudLayer/TopLeft" unique_id=1316565938]
 layout_mode = 0
 offset_top = 26.0
 offset_bottom = 26.0
@@ -194,7 +194,7 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◇  NOYAU VIERGE"
 
-[node name="ImpulseCharges" type="Label" parent="HudLayer/TopLeft" unique_id=191654417]
+[node name="ImpulseCharges" type="Label" parent="HudLayer/TopLeft" unique_id=178406263]
 layout_mode = 0
 offset_top = 46.0
 offset_bottom = 46.0
@@ -203,19 +203,19 @@ theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "3C  ● ●"
 
-[node name="ResonanceBg" type="ColorRect" parent="HudLayer/TopLeft" unique_id=172977356]
+[node name="ResonanceBg" type="ColorRect" parent="HudLayer/TopLeft" unique_id=1188087351]
 layout_mode = 0
 offset_top = 66.0
 offset_right = 186.0
 offset_bottom = 71.0
 color = Color(0.14, 0.17, 0.24, 0.78)
 
-[node name="ResonanceFill" type="ColorRect" parent="HudLayer/TopLeft/ResonanceBg" unique_id=1204034125]
+[node name="ResonanceFill" type="ColorRect" parent="HudLayer/TopLeft/ResonanceBg" unique_id=1029303683]
 layout_mode = 0
 offset_bottom = 5.0
 color = Color(0.94902, 0.96078, 0.98039, 1)
 
-[node name="BossHud" type="Control" parent="HudLayer" unique_id=689008455]
+[node name="BossHud" type="Control" parent="HudLayer" unique_id=416477209]
 visible = false
 layout_mode = 3
 anchors_preset = 0
@@ -224,7 +224,7 @@ offset_top = 18.0
 offset_right = 470.0
 offset_bottom = 18.0
 
-[node name="BossTitle" type="Label" parent="HudLayer/BossHud" unique_id=1015808997]
+[node name="BossTitle" type="Label" parent="HudLayer/BossHud" unique_id=123198352]
 layout_mode = 0
 offset_right = 340.0
 offset_bottom = 23.0
@@ -234,27 +234,27 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "L'ÉQUATION SOUVERAINE"
 horizontal_alignment = 1
 
-[node name="HpBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=666061573]
+[node name="HpBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=1535156959]
 layout_mode = 0
 offset_top = 24.0
 offset_right = 340.0
 offset_bottom = 30.0
 color = Color(0.12, 0.15, 0.22, 0.86)
 
-[node name="HpFill" type="ColorRect" parent="HudLayer/BossHud/HpBg" unique_id=926711706]
+[node name="HpFill" type="ColorRect" parent="HudLayer/BossHud/HpBg" unique_id=854081395]
 layout_mode = 0
 offset_right = 340.0
 offset_bottom = 6.0
 color = Color(0.94902, 0.96078, 0.98039, 1)
 
-[node name="EqBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=823455349]
+[node name="EqBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=276577990]
 layout_mode = 0
 offset_top = 35.0
 offset_right = 340.0
 offset_bottom = 39.0
 color = Color(0.22, 0.26, 0.36, 0.72)
 
-[node name="EqNeedle" type="ColorRect" parent="HudLayer/BossHud/EqBg" unique_id=170717508]
+[node name="EqNeedle" type="ColorRect" parent="HudLayer/BossHud/EqBg" unique_id=1736988980]
 layout_mode = 0
 offset_left = 166.0
 offset_top = -3.0
@@ -262,7 +262,7 @@ offset_right = 174.0
 offset_bottom = 7.0
 color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="RoomBanner" type="Label" parent="HudLayer" unique_id=1151032245]
+[node name="RoomBanner" type="Label" parent="HudLayer" unique_id=1242980805]
 visible = false
 offset_left = 320.0
 offset_top = 76.0
@@ -273,7 +273,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 horizontal_alignment = 1
 
-[node name="CarnetToast" type="Label" parent="HudLayer" unique_id=1325719652]
+[node name="CarnetToast" type="Label" parent="HudLayer" unique_id=1324043637]
 visible = false
 offset_left = 890.0
 offset_top = 668.0
@@ -284,7 +284,7 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 horizontal_alignment = 2
 
-[node name="CornerHintBackdrop" type="Panel" parent="HudLayer" unique_id=46790986]
+[node name="CornerHintBackdrop" type="Panel" parent="HudLayer" unique_id=1834345871]
 offset_left = 1004.0
 offset_top = 12.0
 offset_right = 1264.0
@@ -292,7 +292,7 @@ offset_bottom = 44.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_xexs7")
 
-[node name="CornerHint" type="Label" parent="HudLayer" unique_id=884128368]
+[node name="CornerHint" type="Label" parent="HudLayer" unique_id=571068565]
 offset_left = 970.0
 offset_top = 18.0
 offset_right = 1254.0
@@ -303,10 +303,10 @@ theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.72)
 text = "[Tab] Carnet   ·   [Échap] Pause"
 horizontal_alignment = 2
 
-[node name="OverlayLayer" type="CanvasLayer" parent="." unique_id=1236632052]
+[node name="OverlayLayer" type="CanvasLayer" parent="." unique_id=371979753]
 layer = 40
 
-[node name="CarnetOverlay" type="Control" parent="OverlayLayer" unique_id=1303979542 instance=ExtResource("11_upnso")]
+[node name="CarnetOverlay" type="Control" parent="OverlayLayer" unique_id=1337948621 instance=ExtResource("11_upnso")]
 process_mode = 3
 visible = false
 layout_mode = 3
@@ -315,7 +315,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("12_oupxh")
 
-[node name="PauseMenu" type="Control" parent="OverlayLayer" unique_id=56587953]
+[node name="PauseMenu" type="Control" parent="OverlayLayer" unique_id=228627507]
 process_mode = 3
 visible = false
 layout_mode = 3
@@ -323,13 +323,13 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Veil" type="ColorRect" parent="OverlayLayer/PauseMenu" unique_id=835929111]
+[node name="Veil" type="ColorRect" parent="OverlayLayer/PauseMenu" unique_id=909351782]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.022, 0.028, 0.048, 0.88)
 
-[node name="Card" type="Panel" parent="OverlayLayer/PauseMenu" unique_id=1245103568]
+[node name="Card" type="Panel" parent="OverlayLayer/PauseMenu" unique_id=2069405658]
 layout_mode = 0
 offset_left = 440.0
 offset_top = 134.0
@@ -337,7 +337,7 @@ offset_right = 840.0
 offset_bottom = 586.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_krivr")
 
-[node name="@Label@24" type="Label" parent="OverlayLayer/PauseMenu/Card" unique_id=1861073907]
+[node name="@Label@24" type="Label" parent="OverlayLayer/PauseMenu/Card" unique_id=153738952]
 layout_mode = 0
 offset_top = 26.0
 offset_right = 400.0
@@ -348,7 +348,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "PAUSE"
 horizontal_alignment = 1
 
-[node name="@Label@25" type="Label" parent="OverlayLayer/PauseMenu/Card" unique_id=1008280600]
+[node name="@Label@25" type="Label" parent="OverlayLayer/PauseMenu/Card" unique_id=2000719942]
 layout_mode = 0
 offset_top = 60.0
 offset_right = 400.0
@@ -359,7 +359,7 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "PROJET X  ·  CONTINUUM"
 horizontal_alignment = 1
 
-[node name="Buttons" type="VBoxContainer" parent="OverlayLayer/PauseMenu/Card" unique_id=579423504]
+[node name="Buttons" type="VBoxContainer" parent="OverlayLayer/PauseMenu/Card" unique_id=2130042638]
 layout_mode = 0
 offset_left = 56.0
 offset_top = 108.0
@@ -367,7 +367,7 @@ offset_right = 344.0
 offset_bottom = 418.0
 theme_override_constants/separation = 14
 
-[node name="BtnResume" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=1975383547]
+[node name="BtnResume" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=1824896811]
 custom_minimum_size = Vector2(288, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_7rmw5")
@@ -380,7 +380,7 @@ theme_override_fonts/font = ExtResource("10_ubad0")
 theme_override_font_sizes/font_size = 16
 text = "Reprendre  [Échap]"
 
-[node name="BtnCarnet" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=1838927099]
+[node name="BtnCarnet" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=1242108299]
 custom_minimum_size = Vector2(288, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_7rmw5")
@@ -393,7 +393,7 @@ theme_override_fonts/font = ExtResource("10_ubad0")
 theme_override_font_sizes/font_size = 16
 text = "Carnet de Terrain  [Tab]"
 
-[node name="BtnControls" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=1566669767]
+[node name="BtnControls" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=162510125]
 custom_minimum_size = Vector2(288, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_7rmw5")
@@ -406,7 +406,7 @@ theme_override_fonts/font = ExtResource("10_ubad0")
 theme_override_font_sizes/font_size = 16
 text = "Commandes"
 
-[node name="BtnTitle" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=1823508355]
+[node name="BtnTitle" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=1637803326]
 custom_minimum_size = Vector2(288, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_7rmw5")
@@ -419,7 +419,7 @@ theme_override_fonts/font = ExtResource("10_ubad0")
 theme_override_font_sizes/font_size = 16
 text = "Retour Écran Titre"
 
-[node name="BtnQuit" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=984453506]
+[node name="BtnQuit" type="Button" parent="OverlayLayer/PauseMenu/Card/Buttons" unique_id=1062111779]
 custom_minimum_size = Vector2(288, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_7rmw5")
@@ -432,7 +432,7 @@ theme_override_fonts/font = ExtResource("10_ubad0")
 theme_override_font_sizes/font_size = 16
 text = "Quitter"
 
-[node name="ControlsPanel" type="Control" parent="OverlayLayer" unique_id=1009983345]
+[node name="ControlsPanel" type="Control" parent="OverlayLayer" unique_id=693415536]
 process_mode = 3
 visible = false
 layout_mode = 3
@@ -440,13 +440,13 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Veil" type="ColorRect" parent="OverlayLayer/ControlsPanel" unique_id=475337143]
+[node name="Veil" type="ColorRect" parent="OverlayLayer/ControlsPanel" unique_id=275169104]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.02, 0.026, 0.044, 0.92)
 
-[node name="Card" type="Panel" parent="OverlayLayer/ControlsPanel" unique_id=188346965]
+[node name="Card" type="Panel" parent="OverlayLayer/ControlsPanel" unique_id=1507006551]
 layout_mode = 0
 offset_left = 120.0
 offset_top = 86.0
@@ -454,7 +454,7 @@ offset_right = 1160.0
 offset_bottom = 634.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_uo5hh")
 
-[node name="Title" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=562732130]
+[node name="Title" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=378347937]
 layout_mode = 0
 offset_top = 26.0
 offset_right = 1040.0
@@ -465,7 +465,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "COMMANDES  ·  4 VERBES  (0 ms DE LATENCE)"
 horizontal_alignment = 1
 
-[node name="@ColorRect@26" type="ColorRect" parent="OverlayLayer/ControlsPanel/Card" unique_id=60226389]
+[node name="@ColorRect@26" type="ColorRect" parent="OverlayLayer/ControlsPanel/Card" unique_id=147027319]
 layout_mode = 0
 offset_left = 60.0
 offset_top = 72.0
@@ -473,7 +473,7 @@ offset_right = 980.0
 offset_bottom = 73.0
 color = Color(0.9, 0.78, 0.48, 0.35)
 
-[node name="@Label@27" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=1222709943]
+[node name="@Label@27" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=1983297377]
 layout_mode = 0
 offset_left = 48.0
 offset_top = 96.0
@@ -484,7 +484,7 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "PC · CLAVIER + SOURIS"
 
-[node name="@Label@28" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=1502641664]
+[node name="@Label@28" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=1969005826]
 layout_mode = 0
 offset_left = 48.0
 offset_top = 134.0
@@ -505,7 +505,7 @@ Construction = 3B  :  F  /  A
 Carnet & Carte      :  Tab  /  M
 Pause               :  Échap"
 
-[node name="@Label@29" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=728107374]
+[node name="@Label@29" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=962193449]
 layout_mode = 0
 offset_left = 372.0
 offset_top = 96.0
@@ -516,7 +516,7 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "PC · 100 % CLAVIER"
 
-[node name="@Label@30" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=1751777526]
+[node name="@Label@30" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=1476151415]
 layout_mode = 0
 offset_left = 372.0
 offset_top = 134.0
@@ -537,7 +537,7 @@ Construction = 3B  :  I  /  F
 Carnet & Carte      :  Tab  /  M
 Pause               :  Échap"
 
-[node name="@Label@31" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=1080483763]
+[node name="@Label@31" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=1643400431]
 layout_mode = 0
 offset_left = 696.0
 offset_top = 96.0
@@ -548,7 +548,7 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "MANETTE"
 
-[node name="@Label@32" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=2081578827]
+[node name="@Label@32" type="Label" parent="OverlayLayer/ControlsPanel/Card" unique_id=55713049]
 layout_mode = 0
 offset_left = 696.0
 offset_top = 134.0
@@ -569,7 +569,7 @@ Construction = 3B  :  RT / R2
 Carnet & Carte      :  Select / View
 Pause               :  Start / Menu"
 
-[node name="BtnCloseControls" type="Button" parent="OverlayLayer/ControlsPanel/Card" unique_id=1661687285]
+[node name="BtnCloseControls" type="Button" parent="OverlayLayer/ControlsPanel/Card" unique_id=1137762416]
 layout_mode = 0
 offset_left = 410.0
 offset_top = 476.0
@@ -583,10 +583,10 @@ theme_override_fonts/font = ExtResource("10_ubad0")
 theme_override_font_sizes/font_size = 15
 text = "[  Fermer  ·  Échap  ]"
 
-[node name="TransitionLayer" type="CanvasLayer" parent="." unique_id=1291490918]
+[node name="TransitionLayer" type="CanvasLayer" parent="." unique_id=69562471]
 layer = 50
 
-[node name="FadeRect" type="ColorRect" parent="TransitionLayer" unique_id=1309344522]
+[node name="FadeRect" type="ColorRect" parent="TransitionLayer" unique_id=938907618]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

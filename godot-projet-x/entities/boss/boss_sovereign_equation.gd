@@ -711,7 +711,7 @@ func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> 
 	# Anti-cheese & anti-multi-part : fenêtre d'invulnérabilité brève entre 2 impacts Boss (0.34s en vol, 0.24s effondré)
 	if _boss_hurt_cd > 0.0:
 		return
-	_boss_hurt_cd = 0.26 if state == BossState.COLLAPSED else 0.38
+	_boss_hurt_cd = 0.29 if state == BossState.COLLAPSED else 0.42
 
 	var mult: float = 1.25 if state == BossState.COLLAPSED else 0.85
 	var final_dmg: int = maxi(1, int(roundf(float(damage) * mult)))

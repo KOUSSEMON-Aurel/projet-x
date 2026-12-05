@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rspd3siy34p5"
-path="res://.godot/imported/hero_pogo_smear.png-2ec6bd2936467eb39742e1b8664ecec3.ctex"
+uid="uid://dwoyb388a1suw"
+path="res://.godot/imported/hero_attack2_strip.png-95de2b2dab6b30020a33743c324baa80.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/hero/hero_pogo_smear.png"
-dest_files=["res://.godot/imported/hero_pogo_smear.png-2ec6bd2936467eb39742e1b8664ecec3.ctex"]
+source_file="res://assets/sprites/hero_sheet/hero_attack2_strip.png"
+dest_files=["res://.godot/imported/hero_attack2_strip.png-95de2b2dab6b30020a33743c324baa80.ctex"]
 
 [params]
 

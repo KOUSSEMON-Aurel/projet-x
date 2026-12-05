@@ -87,6 +87,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	stop_all_and_release()
+
+
+func stop_all_and_release() -> void:
 	if _amb_tween and _amb_tween.is_valid():
 		_amb_tween.kill()
 	if _victory_tween and _victory_tween.is_valid():

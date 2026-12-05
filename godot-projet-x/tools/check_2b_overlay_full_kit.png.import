@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bo4wawd4v6wmf"
-path="res://.godot/imported/hero_pogo_down_strip.png-fadff9797eb53d36201e0afb8283d1c5.ctex"
+uid="uid://n8ewpsmbwbl8"
+path="res://.godot/imported/check_2b_overlay_full_kit.png-512d4b79103c2c80e840fc84bcd110ed.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/hero_sheet/hero_pogo_down_strip.png"
-dest_files=["res://.godot/imported/hero_pogo_down_strip.png-fadff9797eb53d36201e0afb8283d1c5.ctex"]
+source_file="res://tools/check_2b_overlay_full_kit.png"
+dest_files=["res://.godot/imported/check_2b_overlay_full_kit.png-512d4b79103c2c80e840fc84bcd110ed.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

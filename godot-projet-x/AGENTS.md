@@ -12,15 +12,15 @@ Toute modification du dépôt `godot-projet-x/` doit respecter sans exception le
 
 ## Loi 2 — Zéro Pantin Raide, Zéro `_draw()` & Héros `2B` en Spritesheets 2D (Piste B) + Particules Godot
 - Interdiction absolue de dessiner le héros, les ennemis, les boss, les mécanismes ou les décors via `_draw()`, `draw_line()` ou `draw_rect()`.
-- **Direction Héros verrouillée V1.2b (`2B` PUR Piste B 2D + Touche A Particules Godot vs `2C` « État Résolu »)** :
-  - **Abandon définitif du mannequin 3D Python Blender** (et interdiction Mixamo) pour le corps du héros.
-  - **INTERDICTION ABSOLUE sur le héros** : ZÉRO cape en tissu, ZÉRO capuche, ZÉRO épée physique, ZÉRO contour blanc artificiel uniforme de 1,5 px dans `postprocess_pipeline.py`, ZÉRO ligne géométrique `2C` gravée dans les frames `2B`.
-  - **Forme de base `2B` PUR (Piste B 2D)** : spritesheets 2D illustrées d'après `ref_hero_2b_pure.jpg` (noir mat profond, fines arêtes blanches naturelles, tête en losange blanc creux `◇`), extraites proprement en `256×256` avec pivot pieds verrouillé à `(128, 224)` et validées par superposition (`tools/check_2b_overlay_idle_run.png`).
-  - **Volutes vivantes temps réel en Godot (Touche A)** : `InkWispsParticles` (`GPUParticles2D`) + 2 fins rubans `Line2D` (`InkRibbonUpper`, `InkRibbonLower`) réagissant à la vélocité derrière `HeroSprite`.
+- **Direction Héros verrouillée V1.2c (`2B` 100 % Piste B 2D + Touche A Particules Godot vs `2C` « État Résolu »)** :
+  - **Abandon définitif du mannequin 3D Python Blender** (et zéro résidu 3D dans `res://assets/sprites/hero_sheet/` ou `hero/`, zéro Mixamo).
+  - **INTERDICTION ABSOLUE sur le héros** : ZÉRO cape en tissu, ZÉRO capuche, ZÉRO épée physique, ZÉRO contour blanc artificiel uniforme de 1,5 px dans `slice_2b_piste_b.py` / `postprocess_pipeline.py`, ZÉRO ligne géométrique `2C` gravée dans les frames `2B`.
+  - **Forme de base `2B` PUR (100 % Piste B 2D, 12 états / 26 frames)** : spritesheets 2D illustrées d'après `ref_hero_2b_pure.jpg` (noir mat profond, fines arêtes blanches naturelles, tête en losange blanc creux `◇`, arcs d'encre blanche portés nativement par les strips d'attaque sans doublon `SlashSmear`), extraites en `256×256` avec pivot pieds `(128, 224)` au sol, centre torse `(128, 117)` en l'air et validées par `tools/check_2b_overlay_full_kit.png`.
+  - **Volutes vivantes temps réel en Godot (Touche A V1.2c)** : priorité aux gouttes/volutes `InkWispsParticles` (`GPUParticles2D`) + 2 rubans courts `Line2D` en S (`InkRibbonUpper`, `InkRibbonLower`, `-45 %` longueur, rétraction `< 0,12 s` à l'arrêt).
   - **Architecture bi-état** : `HeroSprite` (`AnimatedSprite2D`) expose `frames_2b_pure` et le slot `frames_2c_resolved` (`set_hero_form()`) prêt pour la transformation « État Résolu » (`ref_hero_2c_resolved.jpg`).
 - Tout asset respecte le pipeline **Avant / Après** :
   - **Avant** : gabarits, pivots et budget de luminance `1C` (`#07090F`, `#F2F5FA`, `#E6C67A`, seuil HDR `1.15`) verrouillés dans `tools/asset_manifest.json`.
-  - **Après** : décontamination alpha sans outline artificiel, recalage pivot `(128, 224)`, superposition de contrôle (`tools/check_2b_overlay_idle_run.png`), planche d'audit (`tools/audit_sheet_v1_2.jpg` & `.png`), import Lossless + Linear Mipmap sur les sprites fins.
+  - **Après** : décontamination alpha sans outline artificiel, recalage pivot `(128, 224)` / `(128, 117)`, superpositions de contrôle (`tools/check_2b_overlay_idle_run.png`, `tools/check_2b_overlay_full_kit.png`), planche d'audit (`tools/audit_sheet_v1_2.jpg` & `.png`), import Lossless + Linear Mipmap sur les sprites fins.
 
 ## Loi 3 — Invariants Non Négociables de Game Feel & Level Design
 - **Input Buffering anti-hitstop** : aucun input (`jump`, `dash`, `attack`, `parry`, `impulse`, `construct`) ne peut être mangé pendant un hitstop (`Engine.time_scale = 0.03`). Capture obligatoire dans `_unhandled_input()` avec timestamp wall-clock (`Time.get_ticks_usec()`, fenêtre `120 ms`).

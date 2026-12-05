@@ -71,7 +71,7 @@ point_count = 33
 _data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.55), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[node name="Alg05_BossArena" type="Node2D" unique_id=788386581]
+[node name="Alg05_BossArena" type="Node2D" unique_id=1259839622]
 script = ExtResource("1_smy4n")
 room_id = "Alg05_BossArena"
 room_title = "ARÈNE SOUVERAINE"
@@ -82,17 +82,17 @@ auto_combat_focus = true
 has_east_wall = false
 is_boss_room = true
 
-[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1000314092]
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=262673086]
 z_index = -6
 scroll_scale = Vector2(0.16, 0.08)
 
-[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=519934699]
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=388163425]
 modulate = Color(1, 1, 1, 0.96)
 position = Vector2(-80, -60)
 texture = ExtResource("2_au2bu")
 centered = false
 
-[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=1668347048]
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=2138590434]
 z_index = -1
 position = Vector2(800, 370)
 amount = 28
@@ -101,67 +101,67 @@ lifetime = 6.5
 preprocess = 3.5
 process_material = SubResource("ParticleProcessMaterial_bu7p4")
 
-[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=1864566500]
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=889358466]
 z_index = 2
 scale = Vector2(0.5, 0.5)
 tile_map_data = PackedByteArray("AAAAAAoAAAACAAEAAAAAAAsAAAACAAEAAAAAAAwAAAABAAEAAAABAAoAAAAAAAAAAAABAAsAAAABAAEAAAABAAwAAAABAAEAAAACAAoAAAABAAAAAAACAAsAAAABAAEAAAACAAwAAAABAAEAAAADAAoAAAAAAAAAAAADAAsAAAABAAEAAAADAAwAAAABAAEAAAAEAAoAAAACAAAAAAAEAAsAAAABAAEAAAAEAAwAAAABAAEAAAAFAAoAAAAAAAAAAAAFAAsAAAABAAEAAAAFAAwAAAABAAEAAAAGAAoAAAABAAAAAAAGAAsAAAABAAEAAAAGAAwAAAABAAEAAAAHAAoAAAAAAAAAAAAHAAsAAAABAAEAAAAHAAwAAAABAAEAAAAIAAoAAAAAAAAAAAAIAAsAAAABAAEAAAAIAAwAAAABAAEAAAAJAAoAAAADAAAAAAAJAAsAAAABAAEAAAAJAAwAAAABAAEAAAAKAAoAAAAAAAAAAAAKAAsAAAABAAEAAAAKAAwAAAABAAEAAAALAAoAAAABAAAAAAALAAsAAAABAAEAAAALAAwAAAABAAEAAAAMAAoAAAAAAAAAAAAMAAsAAAABAAEAAAAMAAwAAAABAAEAAAANAAoAAAACAAAAAAANAAsAAAABAAEAAAANAAwAAAABAAEAAAAOAAoAAAAAAAAAAAAOAAsAAAABAAEAAAAOAAwAAAABAAEAAAAPAAoAAAAAAAAAAAAPAAsAAAABAAEAAAAPAAwAAAABAAEAAAAQAAoAAAAAAAAAAAAQAAsAAAABAAEAAAAQAAwAAAABAAEAAAARAAoAAAABAAAAAAARAAsAAAABAAEAAAARAAwAAAABAAEAAAASAAoAAAAAAAAAAAASAAsAAAABAAEAAAASAAwAAAABAAEAAAATAAoAAAACAAAAAAATAAsAAAABAAEAAAATAAwAAAABAAEAAAAUAAoAAAAAAAAAAAAUAAsAAAABAAEAAAAUAAwAAAABAAEAAAAVAAoAAAABAAAAAAAVAAsAAAABAAEAAAAVAAwAAAABAAEAAAAWAAoAAAAAAAAAAAAWAAsAAAABAAEAAAAWAAwAAAABAAEAAAAXAAoAAAAAAAAAAAAXAAsAAAABAAEAAAAXAAwAAAABAAEAAAAYAAoAAAADAAAAAAAYAAsAAAABAAEAAAAYAAwAAAABAAEAAAAZAAoAAAAAAAAAAAAZAAsAAAABAAEAAAAZAAwAAAABAAEAAAAAAAAAAAACAAEAAAAAAAEAAAACAAEAAAAAAAIAAAACAAEAAAAAAAMAAAADAAEAAAAAAAQAAAADAAEAAAAAAAUAAAADAAEAAAAAAAYAAAADAAEAAAAAAAcAAAADAAEAAAAAAAgAAAADAAEAAAAAAAkAAAADAAEAAAADAAcAAAAAAAIAAAAEAAcAAAABAAIAAAAFAAcAAAADAAIAAAAGAAcAAAACAAIAAAASAAcAAAAAAAIAAAATAAcAAAADAAIAAAAUAAcAAAABAAIAAAAVAAcAAAACAAIAAAABAAQAAAAAAAIAAAACAAQAAAACAAIAAAAWAAQAAAAAAAIAAAAXAAQAAAACAAIAAAA=")
 tile_set = SubResource("TileSet_mhlau")
 
-[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=1090792405]
+[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=5406308]
 z_index = 5
 position = Vector2(1346.56, -6)
 scale = Vector2(0.66, 0.6791667)
 texture = ExtResource("5_bhkis")
 centered = false
 
-[node name="ArenaPillarLeft" type="Sprite2D" parent="." unique_id=27408259]
+[node name="ArenaPillarLeft" type="Sprite2D" parent="." unique_id=1104643175]
 z_index = 1
 position = Vector2(288, 548)
 scale = Vector2(0.36, 0.37627813)
 texture = ExtResource("6_ac5kf")
 
-[node name="ArenaPillarRight" type="Sprite2D" parent="." unique_id=754951933]
+[node name="ArenaPillarRight" type="Sprite2D" parent="." unique_id=1837855520]
 z_index = 1
 position = Vector2(1312, 548)
 scale = Vector2(0.36, 0.37627813)
 texture = ExtResource("6_ac5kf")
 
-[node name="ArenaCorniceLeft" type="Sprite2D" parent="." unique_id=965098005]
+[node name="ArenaCorniceLeft" type="Sprite2D" parent="." unique_id=1991119715]
 z_index = 3
 position = Vector2(320, 464)
 scale = Vector2(0.70460707, 0.42)
 texture = ExtResource("7_3gxa2")
 
-[node name="ArenaCorniceRight" type="Sprite2D" parent="." unique_id=1832971032]
+[node name="ArenaCorniceRight" type="Sprite2D" parent="." unique_id=460593836]
 z_index = 3
 position = Vector2(1280, 464)
 scale = Vector2(0.70460707, 0.42)
 texture = ExtResource("7_3gxa2")
 
-[node name="BossArenaParabola" type="Node2D" parent="." unique_id=332742565]
+[node name="BossArenaParabola" type="Node2D" parent="." unique_id=1006674269]
 z_index = 4
 
-[node name="CurvePath" type="Path2D" parent="BossArenaParabola" unique_id=730914251]
+[node name="CurvePath" type="Path2D" parent="BossArenaParabola" unique_id=1580447791]
 curve = SubResource("Curve2D_sxfh2")
 
-[node name="CurveBody" type="StaticBody2D" parent="BossArenaParabola" unique_id=1532831285 groups=["surfable_curve"]]
+[node name="CurveBody" type="StaticBody2D" parent="BossArenaParabola" unique_id=367387635 groups=["surfable_curve"]]
 collision_mask = 0
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="BossArenaParabola/CurveBody" unique_id=1157994340]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="BossArenaParabola/CurveBody" unique_id=848817753]
 polygon = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640, 1088, 652, 512, 652)
 
-[node name="CurveFill" type="Polygon2D" parent="BossArenaParabola" unique_id=601491611]
+[node name="CurveFill" type="Polygon2D" parent="BossArenaParabola" unique_id=1226699145]
 color = Color(0.032, 0.042, 0.072, 0.94)
 polygon = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640, 1088, 652, 512, 652)
 
-[node name="CurveGoldUnder" type="Line2D" parent="BossArenaParabola" unique_id=445873506]
+[node name="CurveGoldUnder" type="Line2D" parent="BossArenaParabola" unique_id=597099962]
 position = Vector2(0, 3)
 points = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640)
 width = 6.2
 default_color = Color(0.86, 0.74, 0.49, 0.34)
 joint_mode = 2
 
-[node name="CurveChalkLine" type="Line2D" parent="BossArenaParabola" unique_id=355405429]
+[node name="CurveChalkLine" type="Line2D" parent="BossArenaParabola" unique_id=833129069]
 points = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640)
 width = 4.0
 width_curve = SubResource("Curve_5iv70")
@@ -169,10 +169,10 @@ default_color = Color(1.1, 1.14, 1.2, 1)
 joint_mode = 2
 antialiased = true
 
-[node name="EastLockBarrier" type="StaticBody2D" parent="." unique_id=1912993887 instance=ExtResource("8_rlvyn")]
+[node name="EastLockBarrier" type="StaticBody2D" parent="." unique_id=1497633782 instance=ExtResource("8_rlvyn")]
 z_index = 10
 position = Vector2(1518, 512)
 collision_mask = 0
 script = ExtResource("9_mouhj")
 
-[node name="Entities" type="Node2D" parent="." unique_id=270877545]
+[node name="Entities" type="Node2D" parent="." unique_id=173284176]

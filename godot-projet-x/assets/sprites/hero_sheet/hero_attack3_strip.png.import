@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c671si54ttow1"
-path="res://.godot/imported/hero_leg_lower.png-461b77c7d0d46c77a7b4a7e03a8b59ee.ctex"
+uid="uid://dunisiyqfchwf"
+path="res://.godot/imported/hero_attack3_strip.png-d96ac5cd01cdbd3bfc8c86b07ed54d5d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/hero/hero_leg_lower.png"
-dest_files=["res://.godot/imported/hero_leg_lower.png-461b77c7d0d46c77a7b4a7e03a8b59ee.ctex"]
+source_file="res://assets/sprites/hero_sheet/hero_attack3_strip.png"
+dest_files=["res://.godot/imported/hero_attack3_strip.png-d96ac5cd01cdbd3bfc8c86b07ed54d5d.ctex"]
 
 [params]
 

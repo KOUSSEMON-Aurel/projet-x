@@ -213,28 +213,29 @@ func _build_hero_sprite_frames() -> SpriteFrames:
 	if sf.has_animation("default"):
 		sf.remove_animation("default")
 	var specs: Array = [
-		["idle", 4, 6.5, true],
-		["run", 6, 12.0, true],
-		["jump_rise", 4, 14.0, false],
-		["fall", 4, 12.0, true],
-		["wall_slide", 4, 10.0, true],
-		["dash", 4, 18.0, false],
-		["attack_1", 5, 22.0, false],
-		["attack_2", 5, 22.0, false],
-		["attack_3", 6, 20.0, false],
-		["pogo_down", 4, 20.0, false],
-		["parry", 4, 16.0, false],
-		["hurt", 3, 14.0, false],
+		["idle", "hero_idle_strip.png", 4, 6.5, true],
+		["run", "hero_run_strip.png", 6, 12.0, true],
+		["jump_rise", "hero_jump_rise_strip.png", 2, 10.0, false],
+		["fall", "hero_fall_strip.png", 2, 8.0, true],
+		["wall_slide", "hero_wall_slide_strip.png", 1, 8.0, true],
+		["dash", "hero_dash_strip.png", 1, 14.0, false],
+		["attack_1", "hero_attack1_strip.png", 2, 14.0, false],
+		["attack_2", "hero_attack2_strip.png", 2, 14.0, false],
+		["attack_3", "hero_attack3_strip.png", 2, 11.0, false],
+		["pogo_down", "hero_pogo_strip.png", 2, 14.0, false],
+		["parry", "hero_parry_strip.png", 1, 10.0, false],
+		["hurt", "hero_hurt_strip.png", 1, 10.0, false],
 	]
 	for sp in specs:
 		var aname: String = str(sp[0])
-		var n: int = int(sp[1])
-		var fps: float = float(sp[2])
-		var loop_flag: bool = bool(sp[3])
+		var fname: String = str(sp[1])
+		var n: int = int(sp[2])
+		var fps: float = float(sp[3])
+		var loop_flag: bool = bool(sp[4])
 		sf.add_animation(aname)
 		sf.set_animation_speed(aname, fps)
 		sf.set_animation_loop(aname, loop_flag)
-		var strip_tex: Texture2D = load("res://assets/sprites/hero_sheet/hero_%s_strip.png" % aname)
+		var strip_tex: Texture2D = load("res://assets/sprites/hero_sheet/%s" % fname)
 		for fi in range(n):
 			var atlas := AtlasTexture.new()
 			atlas.atlas = strip_tex
@@ -262,13 +263,13 @@ func _build_hero_scene() -> void:
 	col.shape = cap
 	root.add_child(col)
 
-	# V1.2 Séparation VFX : Epure 2C en arrière-plan (z=-1), large et sobre (alpha 0.55)
+	# V1.2c Séparation VFX : Epure 2C uniquement en éclat périphérique discret quand une propriété est chargée
 	var epure := Sprite2D.new()
 	epure.name = "Epure2C"
 	epure.texture = load("res://assets/sprites/epures/epure_algebra_action.png")
 	epure.position = Vector2(0.0, -40.0)
 	epure.scale = Vector2(0.48, 0.48)
-	epure.modulate = Color(0.92, 0.80, 0.52, 0.55)
+	epure.modulate = Color(0.92, 0.80, 0.52, 0.42)
 	epure.material = _make_add_mat()
 	epure.visible = false
 	epure.z_index = -1
@@ -293,33 +294,37 @@ func _build_hero_scene() -> void:
 	tether.z_index = 8
 	root.add_child(tether)
 
-	# Touche A (V1.2b) : Volutes & gouttes d'encre vivantes temps réel en Godot DERRIÈRE le sprite 2D !
+	# Touche A V1.2c : traînée principale confiée aux gouttes & volutes d'encre noire mate (épaules + talons)
 	var ink_pts := GPUParticles2D.new()
 	ink_pts.name = "InkWispsParticles"
-	ink_pts.position = Vector2(0.0, -52.0)
-	ink_pts.amount = 24
-	ink_pts.lifetime = 0.72
-	ink_pts.preprocess = 0.4
+	ink_pts.position = Vector2(0.0, -40.0)
+	ink_pts.amount = 44
+	ink_pts.lifetime = 0.48
+	ink_pts.preprocess = 0.25
 	ink_pts.local_coords = false
 	ink_pts.texture = load("res://assets/sprites/vfx/particle_ink_drop.png")
 	ink_pts.z_index = 1
 	var imat := ParticleProcessMaterial.new()
 	imat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	imat.emission_box_extents = Vector3(11.0, 22.0, 0.0)
-	imat.direction = Vector3(-1.0, -0.35, 0.0)
-	imat.spread = 36.0
-	imat.gravity = Vector3(0.0, -34.0, 0.0)
-	imat.initial_velocity_min = 18.0
-	imat.initial_velocity_max = 58.0
-	imat.scale_min = 0.07
-	imat.scale_max = 0.16
+	imat.emission_box_extents = Vector3(13.0, 30.0, 0.0)
+	imat.direction = Vector3(-1.0, -0.30, 0.0)
+	imat.spread = 46.0
+	imat.gravity = Vector3(0.0, -28.0, 0.0)
+	imat.damping_min = 35.0
+	imat.damping_max = 80.0
+	imat.initial_velocity_min = 12.0
+	imat.initial_velocity_max = 46.0
+	imat.angular_velocity_min = -140.0
+	imat.angular_velocity_max = 140.0
+	imat.scale_min = 0.06
+	imat.scale_max = 0.17
 	var igrad := Gradient.new()
-	igrad.offsets = PackedFloat32Array([0.0, 0.45, 0.78, 1.0])
+	igrad.offsets = PackedFloat32Array([0.0, 0.40, 0.76, 1.0])
 	igrad.colors = PackedColorArray([
-		Color(0.03, 0.04, 0.07, 0.88),
-		Color(0.08, 0.10, 0.16, 0.62),
-		Color(0.28, 0.34, 0.46, 0.24),
-		Color(0.70, 0.78, 0.90, 0.0),
+		Color(0.03, 0.04, 0.07, 0.90),
+		Color(0.07, 0.09, 0.14, 0.64),
+		Color(0.18, 0.22, 0.30, 0.24),
+		Color(0.55, 0.62, 0.74, 0.0),
 	])
 	var igtex := GradientTexture1D.new()
 	igtex.gradient = igrad
@@ -327,8 +332,8 @@ func _build_hero_scene() -> void:
 	ink_pts.process_material = imat
 	root.add_child(ink_pts)
 
-	# 2 fins rubans calligraphiques d'encre souples (top_level = true -> traînée monde naturelle réactive à la vélocité)
-	for rspec in [["InkRibbonUpper", 5.8], ["InkRibbonLower", 4.2]]:
+	# 2 rubans calligraphiques courts & souples en S (-45 % longueur vs V1.2b, pointe fine)
+	for rspec in [["InkRibbonUpper", 4.6], ["InkRibbonLower", 3.4]]:
 		var rib := Line2D.new()
 		rib.name = rspec[0]
 		rib.top_level = true
@@ -339,10 +344,11 @@ func _build_hero_scene() -> void:
 		rib.end_cap_mode = Line2D.LINE_CAP_ROUND
 		rib.antialiased = true
 		var rwc := Curve.new()
-		rwc.add_point(Vector2(0.0, 0.92))
-		rwc.add_point(Vector2(0.28, 1.0))
-		rwc.add_point(Vector2(0.68, 0.48))
-		rwc.add_point(Vector2(1.0, 0.02))
+		rwc.add_point(Vector2(0.0, 0.95))
+		rwc.add_point(Vector2(0.22, 0.88))
+		rwc.add_point(Vector2(0.55, 0.38))
+		rwc.add_point(Vector2(0.82, 0.12))
+		rwc.add_point(Vector2(1.0, 0.0))
 		rib.width_curve = rwc
 		var rg := Gradient.new()
 		rg.offsets = PackedFloat32Array([0.0, 0.48, 0.80, 1.0])
@@ -413,13 +419,9 @@ func _build_hero_scene() -> void:
 	core_sym.z_index = 4
 	vsq.add_child(core_sym)
 
-	# Croissant d'encre blanche pure vers le haut (les frappes 1/2/3 et pogo sont intégrées frame-by-frame dans la spritesheet 2B !)
+	# Conservé caché : les 4 strips 2D d'attaque portent désormais 100 % des croissants d'encre blanche sans doublon !
 	var slash_up := Sprite2D.new()
 	slash_up.name = "SlashUpSmear"
-	slash_up.texture = load("res://assets/sprites/hero/hero_2b_crescent_up.png")
-	slash_up.position = Vector2(4.0, -82.0)
-	slash_up.rotation = 0.0
-	slash_up.scale = Vector2(0.52, 0.52)
 	slash_up.visible = false
 	slash_up.z_index = 6
 	rig.add_child(slash_up)

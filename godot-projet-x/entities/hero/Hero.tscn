@@ -1,117 +1,131 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://entities/hero/hero_controller.gd" id="1_qj5oq"]
-[ext_resource type="SpriteFrames" path="res://entities/hero/hero_frames_2b_pure.tres" id="2_5rmt2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/epures/epure_algebra_action.png" id="3_5ptqp"]
-[ext_resource type="Texture2D" path="res://assets/sprites/epures/epure_parry_guard.png" id="4_e8ubi"]
-[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_ink_drop.png" id="5_360od"]
-[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="6_geusr"]
-[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoMath-Regular.ttf" id="7_1kdqi"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero/hero_2b_crescent_up.png" id="8_m10bd"]
+[ext_resource type="Script" path="res://entities/hero/hero_controller.gd" id="1_0a14s"]
+[ext_resource type="SpriteFrames" path="res://entities/hero/hero_frames_2b_pure.tres" id="2_qj5oq"]
+[ext_resource type="Texture2D" path="res://assets/sprites/epures/epure_algebra_action.png" id="3_5rmt2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/epures/epure_parry_guard.png" id="4_5ptqp"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_ink_drop.png" id="5_e8ubi"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="6_360od"]
+[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoMath-Regular.ttf" id="7_geusr"]
 
-[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_7dd0l"]
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1kdqi"]
 radius = 15.0
 height = 62.0
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_p7ran"]
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_m10bd"]
 blend_mode = 1
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_havhm"]
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_7dd0l"]
 blend_mode = 1
 
-[sub_resource type="Gradient" id="Gradient_5tgvo"]
-offsets = PackedFloat32Array(0, 0.45, 0.78, 1)
-colors = PackedColorArray(0.03, 0.04, 0.07, 0.88, 0.08, 0.1, 0.16, 0.62, 0.28, 0.34, 0.46, 0.24, 0.7, 0.78, 0.9, 0)
+[sub_resource type="Gradient" id="Gradient_p7ran"]
+offsets = PackedFloat32Array(0, 0.4, 0.76, 1)
+colors = PackedColorArray(0.03, 0.04, 0.07, 0.9, 0.07, 0.09, 0.14, 0.64, 0.18, 0.22, 0.3, 0.24, 0.55, 0.62, 0.74, 0)
 
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_01khq"]
-gradient = SubResource("Gradient_5tgvo")
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_havhm"]
+gradient = SubResource("Gradient_p7ran")
 
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_snod3"]
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_5tgvo"]
 emission_shape = 3
-emission_box_extents = Vector3(11, 22, 0)
-direction = Vector3(-1, -0.35, 0)
-spread = 36.0
-initial_velocity_min = 18.0
-initial_velocity_max = 58.0
-gravity = Vector3(0, -34, 0)
-scale_min = 0.07
-scale_max = 0.16
-color_ramp = SubResource("GradientTexture1D_01khq")
+emission_box_extents = Vector3(13, 30, 0)
+direction = Vector3(-1, -0.3, 0)
+spread = 46.0
+initial_velocity_min = 12.0
+initial_velocity_max = 46.0
+angular_velocity_min = -140.0
+angular_velocity_max = 140.0
+gravity = Vector3(0, -28, 0)
+damping_min = 35.0
+damping_max = 80.0
+scale_min = 0.06
+scale_max = 0.17
+color_ramp = SubResource("GradientTexture1D_havhm")
+
+[sub_resource type="Curve" id="Curve_01khq"]
+_data = [Vector2(0, 0.95), 0.0, 0.0, 0, 0, Vector2(0.22, 0.88), 0.0, 0.0, 0, 0, Vector2(0.55, 0.38), 0.0, 0.0, 0, 0, Vector2(0.82, 0.12), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[sub_resource type="Gradient" id="Gradient_snod3"]
+offsets = PackedFloat32Array(0, 0.48, 0.8, 1)
+colors = PackedColorArray(0.028, 0.036, 0.062, 0.94, 0.07, 0.088, 0.138, 0.76, 0.24, 0.29, 0.4, 0.32, 0.68, 0.75, 0.86, 0)
 
 [sub_resource type="Curve" id="Curve_0d77a"]
-_data = [Vector2(0, 0.92), 0.0, 0.0, 0, 0, Vector2(0.28, 1), 0.0, 0.0, 0, 0, Vector2(0.68, 0.48), 0.0, 0.0, 0, 0, Vector2(1, 0.02), 0.0, 0.0, 0, 0]
-point_count = 4
+_data = [Vector2(0, 0.95), 0.0, 0.0, 0, 0, Vector2(0.22, 0.88), 0.0, 0.0, 0, 0, Vector2(0.55, 0.38), 0.0, 0.0, 0, 0, Vector2(0.82, 0.12), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
 
 [sub_resource type="Gradient" id="Gradient_avvjo"]
 offsets = PackedFloat32Array(0, 0.48, 0.8, 1)
 colors = PackedColorArray(0.028, 0.036, 0.062, 0.94, 0.07, 0.088, 0.138, 0.76, 0.24, 0.29, 0.4, 0.32, 0.68, 0.75, 0.86, 0)
 
-[sub_resource type="Curve" id="Curve_st58e"]
-_data = [Vector2(0, 0.92), 0.0, 0.0, 0, 0, Vector2(0.28, 1), 0.0, 0.0, 0, 0, Vector2(0.68, 0.48), 0.0, 0.0, 0, 0, Vector2(1, 0.02), 0.0, 0.0, 0, 0]
-point_count = 4
-
-[sub_resource type="Gradient" id="Gradient_l7gyt"]
-offsets = PackedFloat32Array(0, 0.48, 0.8, 1)
-colors = PackedColorArray(0.028, 0.036, 0.062, 0.94, 0.07, 0.088, 0.138, 0.76, 0.24, 0.29, 0.4, 0.32, 0.68, 0.75, 0.86, 0)
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_q60i5"]
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_st58e"]
 blend_mode = 1
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_xpoxh"]
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_l7gyt"]
 blend_mode = 1
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_d87vl"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_q60i5"]
 size = Vector2(106, 82)
 
-[node name="Hero" type="CharacterBody2D" unique_id=1358704561]
+[node name="Hero" type="CharacterBody2D" unique_id=216044633]
 z_index = 14
 collision_layer = 2
 collision_mask = 17
 floor_max_angle = 0.9075712
 floor_snap_length = 18.0
-script = ExtResource("1_qj5oq")
-frames_2b_pure = ExtResource("2_5rmt2")
+script = ExtResource("1_0a14s")
+frames_2b_pure = ExtResource("2_qj5oq")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1234469247]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1687607845]
 position = Vector2(0, -31)
-shape = SubResource("CapsuleShape2D_7dd0l")
+shape = SubResource("CapsuleShape2D_1kdqi")
 
-[node name="Epure2C" type="Sprite2D" parent="." unique_id=1920577176]
+[node name="Epure2C" type="Sprite2D" parent="." unique_id=1270204440]
 visible = false
-modulate = Color(0.92, 0.8, 0.52, 0.55)
+modulate = Color(0.92, 0.8, 0.52, 0.42)
 z_index = -1
-material = SubResource("CanvasItemMaterial_p7ran")
+material = SubResource("CanvasItemMaterial_m10bd")
 position = Vector2(0, -40)
 scale = Vector2(0.48, 0.48)
-texture = ExtResource("3_5ptqp")
+texture = ExtResource("3_5rmt2")
 
-[node name="ParryGuard3A" type="Sprite2D" parent="." unique_id=2067310165]
+[node name="ParryGuard3A" type="Sprite2D" parent="." unique_id=944730478]
 visible = false
 z_index = 6
-material = SubResource("CanvasItemMaterial_havhm")
+material = SubResource("CanvasItemMaterial_7dd0l")
 position = Vector2(0, -38)
 scale = Vector2(0.36, 0.36)
-texture = ExtResource("4_e8ubi")
+texture = ExtResource("4_5ptqp")
 
-[node name="AbsorptionTether" type="Line2D" parent="." unique_id=369956297]
+[node name="AbsorptionTether" type="Line2D" parent="." unique_id=2117987335]
 visible = false
 z_index = 8
 width = 3.0
 default_color = Color(0.9, 0.78, 0.5, 0.9)
 
-[node name="InkWispsParticles" type="GPUParticles2D" parent="." unique_id=113797501]
+[node name="InkWispsParticles" type="GPUParticles2D" parent="." unique_id=1180925084]
 z_index = 1
-position = Vector2(0, -52)
-amount = 24
-texture = ExtResource("5_360od")
-lifetime = 0.72
-preprocess = 0.4
-process_material = SubResource("ParticleProcessMaterial_snod3")
+position = Vector2(0, -40)
+amount = 44
+texture = ExtResource("5_e8ubi")
+lifetime = 0.48
+preprocess = 0.25
+process_material = SubResource("ParticleProcessMaterial_5tgvo")
 
-[node name="InkRibbonUpper" type="Line2D" parent="." unique_id=1935257749]
+[node name="InkRibbonUpper" type="Line2D" parent="." unique_id=1360969094]
 top_level = true
 z_index = 13
-width = 5.8
+width = 4.6
+width_curve = SubResource("Curve_01khq")
+gradient = SubResource("Gradient_snod3")
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="InkRibbonLower" type="Line2D" parent="." unique_id=852693642]
+top_level = true
+z_index = 13
+width = 3.4
 width_curve = SubResource("Curve_0d77a")
 gradient = SubResource("Gradient_avvjo")
 joint_mode = 2
@@ -119,74 +133,60 @@ begin_cap_mode = 2
 end_cap_mode = 2
 antialiased = true
 
-[node name="InkRibbonLower" type="Line2D" parent="." unique_id=1892365815]
-top_level = true
-z_index = 13
-width = 4.2
-width_curve = SubResource("Curve_st58e")
-gradient = SubResource("Gradient_l7gyt")
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
-antialiased = true
+[node name="RigRoot" type="Node2D" parent="." unique_id=737551071]
 
-[node name="RigRoot" type="Node2D" parent="." unique_id=1802952673]
+[node name="VisualSquash" type="Node2D" parent="RigRoot" unique_id=260515815]
 
-[node name="VisualSquash" type="Node2D" parent="RigRoot" unique_id=1298698149]
-
-[node name="BodyBackGlow" type="Sprite2D" parent="RigRoot/VisualSquash" unique_id=828920709]
+[node name="BodyBackGlow" type="Sprite2D" parent="RigRoot/VisualSquash" unique_id=1974666426]
 modulate = Color(0.76, 0.86, 1, 0.28)
 z_index = -2
-material = SubResource("CanvasItemMaterial_q60i5")
+material = SubResource("CanvasItemMaterial_st58e")
 position = Vector2(0, -38)
 scale = Vector2(0.62, 0.74)
-texture = ExtResource("6_geusr")
+texture = ExtResource("6_360od")
 
-[node name="HeroSprite" type="AnimatedSprite2D" parent="RigRoot/VisualSquash" unique_id=1312016247]
+[node name="HeroSprite" type="AnimatedSprite2D" parent="RigRoot/VisualSquash" unique_id=224410185]
 z_index = 2
 scale = Vector2(0.45, 0.45)
-sprite_frames = ExtResource("2_5rmt2")
+sprite_frames = ExtResource("2_qj5oq")
 animation = &"idle"
 centered = false
 offset = Vector2(-128, -224)
 
-[node name="CoreGlow" type="Sprite2D" parent="RigRoot/VisualSquash" unique_id=941902424]
+[node name="CoreGlow" type="Sprite2D" parent="RigRoot/VisualSquash" unique_id=1987129270]
 modulate = Color(0.86, 0.92, 1, 0.24)
 z_index = 3
-material = SubResource("CanvasItemMaterial_xpoxh")
+material = SubResource("CanvasItemMaterial_l7gyt")
 position = Vector2(4, -78)
 scale = Vector2(0.2, 0.2)
-texture = ExtResource("6_geusr")
+texture = ExtResource("6_360od")
 
-[node name="CoreSymbol" type="Label" parent="RigRoot/VisualSquash" unique_id=836494701]
+[node name="CoreSymbol" type="Label" parent="RigRoot/VisualSquash" unique_id=1838727926]
 z_index = 4
 offset_left = -8.0
 offset_top = -90.0
 offset_right = 16.0
 offset_bottom = -66.0
-theme_override_fonts/font = ExtResource("7_1kdqi")
+theme_override_fonts/font = ExtResource("7_geusr")
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SlashUpSmear" type="Sprite2D" parent="RigRoot" unique_id=1061111029]
+[node name="SlashUpSmear" type="Sprite2D" parent="RigRoot" unique_id=1024814663]
 visible = false
 z_index = 6
-position = Vector2(4, -82)
-scale = Vector2(0.52, 0.52)
-texture = ExtResource("8_m10bd")
 
-[node name="AttackArea" type="Area2D" parent="RigRoot" unique_id=181549233]
+[node name="AttackArea" type="Area2D" parent="RigRoot" unique_id=526443297]
 position = Vector2(54, -32)
 collision_layer = 0
 collision_mask = 28
 monitoring = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="RigRoot/AttackArea" unique_id=721537448]
-shape = SubResource("RectangleShape2D_d87vl")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RigRoot/AttackArea" unique_id=823392058]
+shape = SubResource("RectangleShape2D_q60i5")
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=1039895035]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=2071492344]
 position = Vector2(0, -56)
 limit_left = 64
 limit_top = 0

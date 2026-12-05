@@ -164,35 +164,58 @@ def polish_refined_arches():
 
 
 def rebuild_audit_sheet(arch_imgs: dict, bgs: dict):
-    print("[3/3] Updating tools/audit_sheet_v1_2.png & .jpg (Piste B 2D Idle/Run + Refined Arches + Lifted Algebra BG)...")
-    W, H = 1920, 1180
+    print("[3/3] Updating tools/audit_sheet_v1_2.png & .jpg (100% Piste B 2D Kit 12 etats + Arches + Fonds 1B)...")
+    W, H = 1920, 1280
     sheet = Image.new("RGBA", (W, H), (7, 9, 15, 255))
     draw = ImageDraw.Draw(sheet)
-    draw.text((28, 18), "PROJET X V1.2b - AUDIT SHEET (PISTE B 2D IDLE/RUN SANS OUTLINE ARTIFICIEL | ARCHES SOBRES | MONOLITHE AFFINE | BG ALGEBRE RELEVE)", fill=(230, 198, 122, 255))
+    draw.text(
+        (28, 16),
+        "PROJET X V1.2c - AUDIT SHEET (100% PISTE B 2D 12 ETATS SANS OUTLINE ARTIFICIEL | TOUCHE A PARTICULES/RUBANS | ARCHES SOBRES | BG ALGEBRE RELEVE)",
+        fill=(230, 198, 122, 255),
+    )
 
-    # Row 1: New Piste B 2D Idle (4 frames) & Row 2: New Piste B 2D Run (6 frames)
-    idle_strip = Image.open(os.path.join(OUT_HERO, "hero_idle_strip.png")).convert("RGBA")
-    run_strip = Image.open(os.path.join(OUT_HERO, "hero_run_strip.png")).convert("RGBA")
-
-    for i in range(4):
-        fr = idle_strip.crop((i * 256, 0, (i + 1) * 256, 256))
-        cx, cy = 28 + i * 280, 56
-        draw.rectangle([cx, cy, cx + 256, cy + 256], outline=(40, 48, 66, 255), width=1)
-        draw.line([(cx + 96, cy + 224), (cx + 160, cy + 224)], fill=(230, 198, 122, 160), width=1)
-        sheet.alpha_composite(fr, (cx, cy))
-        draw.text((cx + 6, cy + 238), f"2B-2D | idle_{i}", fill=(242, 245, 250, 255))
-
-    for i in range(6):
-        fr = run_strip.crop((i * 256, 0, (i + 1) * 256, 256))
-        cx, cy = 28 + i * 280, 336
-        draw.rectangle([cx, cy, cx + 256, cy + 256], outline=(40, 48, 66, 255), width=1)
-        draw.line([(cx + 96, cy + 224), (cx + 160, cy + 224)], fill=(230, 198, 122, 160), width=1)
-        sheet.alpha_composite(fr, (cx, cy))
-        draw.text((cx + 6, cy + 238), f"2B-2D | run_{i}", fill=(242, 245, 250, 255))
+    # Row 1 & Row 2: Aperçu complet des 12 états Piste B 2D (cellules 142x142)
+    kit_specs = [
+        ("idle", "hero_idle_strip.png", 0),
+        ("idle_2", "hero_idle_strip.png", 2),
+        ("run_0", "hero_run_strip.png", 0),
+        ("run_3", "hero_run_strip.png", 3),
+        ("jump_0", "hero_jump_rise_strip.png", 0),
+        ("jump_1", "hero_jump_rise_strip.png", 1),
+        ("fall_0", "hero_fall_strip.png", 0),
+        ("fall_1", "hero_fall_strip.png", 1),
+        ("dash", "hero_dash_strip.png", 0),
+        ("wall_slide", "hero_wall_slide_strip.png", 0),
+        ("parry", "hero_parry_strip.png", 0),
+        ("hurt", "hero_hurt_strip.png", 0),
+        ("atk1_0", "hero_attack1_strip.png", 0),
+        ("atk1_1", "hero_attack1_strip.png", 1),
+        ("atk2_0", "hero_attack2_strip.png", 0),
+        ("atk2_1", "hero_attack2_strip.png", 1),
+        ("atk3_0", "hero_attack3_strip.png", 0),
+        ("atk3_1", "hero_attack3_strip.png", 1),
+        ("pogo_0", "hero_pogo_strip.png", 0),
+        ("pogo_1", "hero_pogo_strip.png", 1),
+    ]
+    loaded_strips = {}
+    cell = 166
+    for idx, (lbl, fname, fi) in enumerate(kit_specs):
+        if fname not in loaded_strips:
+            loaded_strips[fname] = Image.open(os.path.join(OUT_HERO, fname)).convert("RGBA")
+        fr = loaded_strips[fname].crop((fi * 256, 0, (fi + 1) * 256, 256))
+        r = idx // 10
+        c = idx % 10
+        cx = 28 + c * (cell + 20)
+        cy = 50 + r * (cell + 34)
+        draw.rectangle([cx, cy, cx + cell, cy + cell], outline=(40, 48, 66, 255), width=1)
+        gy = cy + int(round(224 * cell / 256.0))
+        draw.line([(cx + 26, gy), (cx + cell - 26, gy)], fill=(230, 198, 122, 130), width=1)
+        sheet.alpha_composite(fr.resize((cell, cell), Image.Resampling.LANCZOS), (cx, cy))
+        draw.text((cx + 4, cy + cell + 4), f"2B-2D | {lbl}", fill=(242, 245, 250, 255))
 
     # Row 3: Refined 2.5D Architecture Kit
-    ax, ay = 28, 640
-    draw.text((ax, ay - 20), "REFINED 2.5D ARCHITECTURE KIT (V1.2b SOBER GOTHIC ARCHES & MONOLITH)", fill=(230, 198, 122, 255))
+    ax, ay = 28, 488
+    draw.text((ax, ay - 20), "REFINED 2.5D ARCHITECTURE KIT (V1.2c SOBER GOTHIC ARCHES & MONOLITH)", fill=(230, 198, 122, 255))
     for name, im in arch_imgs.items():
         thumb = im.copy()
         thumb.thumbnail((170, 230), Image.Resampling.LANCZOS)
@@ -200,23 +223,40 @@ def rebuild_audit_sheet(arch_imgs: dict, bgs: dict):
         draw.text((ax, ay + 236), name.replace(".png", ""), fill=(210, 220, 235, 255))
         ax += 190
 
-    # Row 4: Master 1B Backdrops (Lifted Algebra + Visible Title Plinth)
-    bx, by = 28, 918
+    # Row 4: Master 1B Backdrops
+    bx, by = 28, 790
     draw.text((bx, by - 20), "MASTER 1B BACKDROPS (ORIGIN | LIFTED ALGEBRA | TITLE WITH BEVELED OBSIDIAN PLINTH)", fill=(230, 198, 122, 255))
     for k in ["origin", "algebra", "title"]:
         t = bgs[k].copy().convert("RGBA")
-        t.thumbnail((460, 230), Image.Resampling.LANCZOS)
+        t.thumbnail((580, 320), Image.Resampling.LANCZOS)
         sheet.alpha_composite(t, (bx, by))
         draw.rectangle([bx, by, bx + t.width, by + t.height], outline=(230, 198, 122, 140), width=1)
-        draw.text((bx + 8, by + 6), f"bg_{k} (V1.2b)", fill=(242, 245, 250, 255))
-        bx += 490
+        draw.text((bx + 8, by + 6), f"bg_{k} (V1.2c)", fill=(242, 245, 250, 255))
+        bx += 616
 
     sheet.save(AUDIT_OUT_PNG)
     sheet.convert("RGB").save(AUDIT_OUT_JPG, quality=94)
     print(f"=== AUDIT SHEETS SAVED: {AUDIT_OUT_PNG} & {AUDIT_OUT_JPG} ===")
 
 
+def load_existing_arches_and_bgs():
+    bgs = {
+        "origin": Image.open(os.path.join(BG_DIR, "bg_origin_cathedral.png")).convert("RGB"),
+        "algebra": Image.open(os.path.join(BG_DIR, "bg_algebra_far.png")).convert("RGB"),
+        "title": Image.open(os.path.join(BG_DIR, "bg_title_monument.png")).convert("RGB"),
+    }
+    arch_imgs = {}
+    for p in sorted(glob.glob(os.path.join(ARCH_DIR, "*.png"))):
+        arch_imgs[os.path.basename(p)] = Image.open(p).convert("RGBA")
+    return arch_imgs, bgs
+
+
 if __name__ == "__main__":
-    bgs = update_algebra_and_title_backdrops()
-    arches = polish_refined_arches()
-    rebuild_audit_sheet(arches, bgs)
+    import sys
+    if "--audit-only" in sys.argv:
+        arches, bgs = load_existing_arches_and_bgs()
+        rebuild_audit_sheet(arches, bgs)
+    else:
+        bgs = update_algebra_and_title_backdrops()
+        arches = polish_refined_arches()
+        rebuild_audit_sheet(arches, bgs)

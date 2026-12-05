@@ -61,6 +61,8 @@ func _run_all() -> void:
 	if is_instance_valid(_world):
 		if _world.juice:
 			_world.juice.clear_hitstop()
+		if _world.audio and _world.audio.has_method("stop_all_and_release"):
+			_world.audio.stop_all_and_release()
 		Engine.time_scale = 1.0
 		paused = false
 		_world.queue_free()
@@ -73,6 +75,8 @@ func _run_all() -> void:
 	for ch in root.get_children():
 		if is_instance_valid(ch) and not ch.name.begins_with("MCP"):
 			ch.free()
+	# Laisse le thread audio dummy vider ses tampons OggPacketSequencePlayback avant quit()
+	await create_timer(0.10, true, false, true).timeout
 	await process_frame
 	await process_frame
 	SaveManager.delete_save(ADV_SAVE_PATH)
@@ -529,8 +533,10 @@ func _test_7_audio_and_visual_guards() -> void:
 		"res://tools/audit_sheet_v1_2.png and .jpg exist")
 	_check(FileAccess.file_exists("res://tools/check_2b_overlay_idle_run.png"),
 		"res://tools/check_2b_overlay_idle_run.png Piste B overlay check exists")
+	_check(FileAccess.file_exists("res://tools/check_2b_overlay_full_kit.png"),
+		"res://tools/check_2b_overlay_full_kit.png full 12-state Piste B overlay exists")
 
-	# Vérifier Hero.tscn : Piste B 2D (Idle 4f, Run 6f) + Touche A (GPUParticles2D + 2 Line2D) + architecture 2B/2C prête + ZERO Skeleton2D/CapeLine
+	# Vérifier Hero.tscn : 100 % Piste B 2D sur les 12 états + Touche A + architecture 2B/2C + ZERO résidu 3D Blender
 	var hero_inst: Node = (load("res://entities/hero/Hero.tscn") as PackedScene).instantiate()
 	var aspr: AnimatedSprite2D = hero_inst.get_node_or_null("RigRoot/VisualSquash/HeroSprite") as AnimatedSprite2D
 	var old_skel: Node = hero_inst.get_node_or_null("RigRoot/Skeleton2D")
@@ -541,9 +547,47 @@ func _test_7_audio_and_visual_guards() -> void:
 	var anim_count: int = aspr.sprite_frames.get_animation_names().size() if (aspr and aspr.sprite_frames) else 0
 	var idle_cnt: int = aspr.sprite_frames.get_frame_count(&"idle") if (aspr and aspr.sprite_frames) else 0
 	var run_cnt: int = aspr.sprite_frames.get_frame_count(&"run") if (aspr and aspr.sprite_frames) else 0
+	var expected_piste_b := {
+		"idle": ["hero_idle_strip.png", 4],
+		"run": ["hero_run_strip.png", 6],
+		"jump_rise": ["hero_jump_rise_strip.png", 2],
+		"fall": ["hero_fall_strip.png", 2],
+		"wall_slide": ["hero_wall_slide_strip.png", 1],
+		"dash": ["hero_dash_strip.png", 1],
+		"attack_1": ["hero_attack1_strip.png", 2],
+		"attack_2": ["hero_attack2_strip.png", 2],
+		"attack_3": ["hero_attack3_strip.png", 2],
+		"pogo_down": ["hero_pogo_strip.png", 2],
+		"parry": ["hero_parry_strip.png", 1],
+		"hurt": ["hero_hurt_strip.png", 1],
+	}
+	var all_piste_b_valid: bool = (aspr != null and aspr.sprite_frames != null and anim_count == 12)
+	if all_piste_b_valid:
+		for aname in expected_piste_b.keys():
+			var exp_info: Array = expected_piste_b[aname]
+			var exp_path := "res://assets/sprites/hero_sheet/" + str(exp_info[0])
+			var exp_cnt: int = int(exp_info[1])
+			if not aspr.sprite_frames.has_animation(aname) or aspr.sprite_frames.get_frame_count(aname) != exp_cnt:
+				all_piste_b_valid = false
+				break
+			for fi in range(exp_cnt):
+				var tex: Texture2D = aspr.sprite_frames.get_frame_texture(aname, fi)
+				if not (tex is AtlasTexture) or (tex as AtlasTexture).atlas == null or (tex as AtlasTexture).atlas.resource_path != exp_path:
+					all_piste_b_valid = false
+					break
+	var legacy_3d_strips := [
+		"res://assets/sprites/hero_sheet/hero_attack_1_strip.png",
+		"res://assets/sprites/hero_sheet/hero_attack_2_strip.png",
+		"res://assets/sprites/hero_sheet/hero_attack_3_strip.png",
+		"res://assets/sprites/hero_sheet/hero_pogo_down_strip.png",
+	]
+	var legacy_leftover: int = 0
+	for lp in legacy_3d_strips:
+		if FileAccess.file_exists(lp):
+			legacy_leftover += 1
 	var has_dual_form: bool = hero_inst.get("frames_2b_pure") != null and hero_inst.has_method("set_hero_form")
-	_check(aspr != null and anim_count == 12 and idle_cnt == 4 and run_cnt == 6 and ink_p != null and ink_r1 != null and ink_r2 != null and has_dual_form and old_skel == null and old_cape == null,
-		"Hero.tscn uses Piste B 2D (idle=%df, run=%df, anims=%d) + Touche A ink particles/ribbons + dual 2B/2C ready" % [idle_cnt, run_cnt, anim_count])
+	_check(all_piste_b_valid and legacy_leftover == 0 and ink_p != null and ink_r1 != null and ink_r2 != null and has_dual_form and old_skel == null and old_cape == null,
+		"Hero.tscn uses 100%% Piste B 2D (anims=%d, idle=%df, run=%df, legacy_3d=%d) + Touche A + dual 2B/2C" % [anim_count, idle_cnt, run_cnt, legacy_leftover])
 	hero_inst.free()
 
 	# Zéro _draw() / draw_line() / draw_rect()

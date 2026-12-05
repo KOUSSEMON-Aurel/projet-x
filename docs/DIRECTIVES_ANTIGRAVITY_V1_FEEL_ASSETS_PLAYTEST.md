@@ -160,6 +160,36 @@ L'audit vidéo V1.2 a validé le **son CC0** et le **gameplay/boss**, mais rejet
   * **Boss Transposition & Monolithe `Alg01` :** Pendant `TRANSPOSE`, conserver les glyphes `+x` et `−a` toujours droits et lisibles (faire tourner l'armature autour d'eux sans renverser le texte la tête en bas). Affiner le rendu du monolithe `=` d'`Alg01` (biseaux plus fins et dégradé obsidienne intégré au fond, moins « bloc rectangulaire brut »).  
   * **Finition Audio & Bot `Alg03` :** Adoucir légèrement le timbre métallique sec lors des enchaînements rapides sur le boss (`hit_light`/`hit_heavy`), et dans `playthrough_bot.gd` faire réellement traverser le pont `5C` aligné dans `Alg03` pour montrer l'accès à l'Éclat Ouest.
 
+## **3.1c — PASSE V1.2c : Finalisation 100 % Piste B (2D pure) du Héros 2B \+ Micro-réglage Touche A**
+
+**Statut :** Validation de l'étape bloquante V1.2b (`idle` 4f \+ `run` 6f \+ 4 correctifs décor/HUD/Boss). Cette passe V1.2c complète les 4 planches 2D restantes pour supprimer définitivement 100 % des anciens strips 3D Blender du héros avant le Go définitif pour le Jalon 2 (Géométrie).  
+**Garde-fous permanents inchangés :** ZÉRO `_draw()`, ZÉRO contour blanc artificiel de 1,5 px, ZÉRO cape/capuche/épée, ZÉRO son synthétique sinus, ZÉRO upload d'images ou de vidéos sur Drive (uniquement le code Markdown consolidé dans `Game/src-review/godot4/`).
+
+* **1\. Micro-réglage Touche A — Rubans d'encre organiques (`hero_controller.gd` \+ `Hero.tscn`) :**  
+  * Sur le clip V1.2b, `InkRibbonUpper` et `InkRibbonLower` s'étirent trop loin et trop droit horizontalement en course (« effet deux longues aiguilles parallèles ») et mettent trop de temps à se rétracter à l'arrêt.  
+* Réduire la longueur maximale des deux rubans `Line2D` de 45 % par rapport à V1.2b, affiner la courbe d'épaisseur vers une pointe calligraphique courte, et accentuer l'ondulation sinusoïdale verticale (`sin(t * freq + phase)`) pour obtenir une courbe souple en S.  
+  * Dès que `abs(velocity.x) < 40.0` (et `is_on_floor()`), accélérer nettement la rétraction/fondu vers la longueur Idle compacte en moins de `0,12 s`.  
+  * Basculer l'essentiel de la traînée de mouvement sur `InkWispsParticles` (`GPUParticles2D`) : fines gouttes et petites volutes d'encre noire mate se détachant des épaules et des talons en course, saut et dash.  
+* **2\. Découpage & recalage des 4 nouvelles planches 2D (`tools/slice_2b_piste_b.py`) :**  
+  * Récupérer la version la plus récente des 4 planches dans `Game/assets-incoming/` :  
+    * 1\. `sheet_2b_air_4f.jpg` (4 frames) : frames `0..1` \-\> `hero_jump_rise_strip.png` (`jump_rise`, 2f) ; frames `2..3` \-\> `hero_fall_strip.png` (`fall`, 2f).  
+    * 2\. `sheet_2b_agility_defense_4f.jpg` (4 frames) : frame `0` \-\> `hero_dash_strip.png` (`dash`, 1f) ; frame `1` \-\> `hero_wall_slide_strip.png` (`wall_slide`, 1f) ; frame `2` \-\> `hero_parry_strip.png` (`parry`, 1f) ; frame `3` \-\> `hero_hurt_strip.png` (`hurt`, 1f).  
+    * 3\. `sheet_2b_attacks_combo_4f.jpg` (4 frames) : frames `0..1` \-\> `hero_attack1_strip.png` (`attack_1`, 2f) ; frames `2..3` \-\> `hero_attack2_strip.png` (`attack_2`, 2f).  
+    * 4\. `sheet_2b_attack3_pogo_4f.jpg` (4 frames) : frames `0..1` \-\> `hero_attack3_strip.png` (`attack_3`, 2f) ; frames `2..3` \-\> `hero_pogo_strip.png` (`pogo_down`, 2f).  
+  * Extraction alpha identique à V1.2b (retrait propre du fond ardoise et de l'intérieur du losange creux, préservation du noir mat et des fines arêtes blanches naturelles, zéro outline artificiel).  
+  * Échelle verrouillée sur la hauteur du losange de référence (`~33 px`) sur 100 % des frames.  
+  * Ancrage en `256×256` : pieds exactement à `(128, 224)` pour les poses au sol (`attack_1`, `attack_2`, `attack_3`, `parry`, `hurt`) ; centre de masse aligné sur le centre du torse/losange d'`idle` pour les poses aériennes (`jump_rise`, `fall`, `dash`, `wall_slide`, `pogo_down`).  
+  * Supprimer définitivement tous les anciens strips 3D Blender du héros dans `res://assets/sprites/hero_sheet/` pour garantir 0 % de mélange 2D/3D.  
+* **3\. Intégration dans `Hero.tscn` & `hero_controller.gd` :**  
+  * Câbler les 12 animations Piste B 2D dans `SpriteFrames` (`idle`, `run`, `jump_rise`, `fall`, `dash`, `wall_slide`, `parry`, `hurt`, `attack_1`, `attack_2`, `attack_3`, `pogo_down`).  
+  * Laisser l'arc d'encre blanche peint dans les strips d'attaque porter l'impact principal ; masquer ou réduire fortement l'ancien `SlashSmear` séparé s'il crée un doublon visuel. Conserver `Epure2C` uniquement comme léger éclat périphérique lorsqu'une propriété est stockée dans le noyau.  
+  * Préserver l'architecture `SpriteFrames` prête à recevoir plus tard la transformation `2C` (« État Résolu ») sans l'implémenter encore dans le Jalon 1\.  
+* **4\. Contrôle qualité, tests & livrables V1.2c :**  
+  * Générer `tools/check_2b_overlay_full_kit.png` (superposition complète de tous les états 2B sur la même ligne de référence) et mettre à jour `audit_sheet_v1_2.jpg`.  
+  * Exécuter 100 % des tests CLI avec 0 fuite ObjectDB : `run_v1_tests.gd` (70/70 PASS) \+ `adversarial_playtest.gd` (40/40 PASS \+ assertion que 100 % des animations du `SpriteFrames` héros proviennent de la Piste B 2D).  
+  * Enregistrer en local uniquement (dans `captures-godot-v1-2c/`, zéro upload Drive) : 5 captures Vulkan live \+ 1 playthrough complet de 45–60 s avec audio CC0 (`projet_x_v1_2c_full_2b_check.mp4`).  
+  * Pousser sur GitHub et synchroniser uniquement `GODOT4_CODE_REVIEW_V1_2C.md` dans `Game/src-review/godot4/` sur Drive.
+
 ## **3.2 Lisibilité des Effets de Combat (Fin du Gribouillis Superposé)**
 
 Séparer strictement les rayons et profondeurs (`z_index`) des 3 effets autour du héros :

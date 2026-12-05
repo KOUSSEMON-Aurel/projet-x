@@ -119,7 +119,7 @@ func _physics_process(delta: float) -> void:
 				_sub_t = 0.0
 				print("[BOT V1.2] Step 1: OriginCore @ %.1fs" % _elapsed)
 		1:
-			# 1. OriginCore : courir à l'Ouest vers l'arche 2.5D -> Alg01_Seuil
+			# 1. OriginCore : course à l'Ouest + bref arrêt net (montre la rétraction <0.12 s des rubans Touche A) + Dash -> Alg01_Seuil
 			if _world == null or _world.current_room == null:
 				return
 			if _world.current_room.room_id == "Alg01_Seuil":
@@ -128,10 +128,18 @@ func _physics_process(delta: float) -> void:
 				_sub_t = 0.0
 				_alg01_phase = 0
 				_alg01_timer = 0.0
-				print("[BOT V1.2] Step 2: Alg01_Seuil (Monolith + Mandatory 5A) @ %.1fs" % _elapsed)
+				print("[BOT V1.2c] Step 2: Alg01_Seuil (Monolith + Mandatory 5A) @ %.1fs" % _elapsed)
 				return
-			_hold("move_left", _sub_t > 0.35)
-			if _sub_t > 1.0 and _sub_t < 1.15 and _world.hero.is_on_floor():
+			if _sub_t > 0.30 and _sub_t < 1.15:
+				_hold("move_left", true)
+			elif _sub_t >= 1.15 and _sub_t < 1.50:
+				# Arrêt net pour montrer les rubans se rétracter immédiatement derrière les épaules !
+				_hold("move_left", false)
+			else:
+				_hold("move_left", true)
+				if _sub_t > 1.52 and _sub_t < 1.62:
+					_tap("dash")
+			if _sub_t > 2.05 and _sub_t < 2.20 and _world.hero.is_on_floor():
 				_tap("jump")
 		2:
 			# 2. Alg01_Seuil : surf sur parabole -> bloque brièvement face au monolithe -> monte sur PlatformA -> élève '=' -> franchit !
@@ -399,11 +407,14 @@ func _finish_recording() -> void:
 	if is_instance_valid(_world):
 		if _world.juice:
 			_world.juice.clear_hitstop()
+		if _world.audio and _world.audio.has_method("stop_all_and_release"):
+			_world.audio.stop_all_and_release()
 		Engine.time_scale = 1.0
 		get_tree().paused = false
 		_world.queue_free()
 		_world = null
+	await get_tree().create_timer(0.10, true, false, true).timeout
 	for _i in range(4):
 		await get_tree().process_frame
-	print("=== PLAYTHROUGH BOT V1.2 FINISHED (%.1fs) ===" % _elapsed)
+	print("=== PLAYTHROUGH BOT V1.2c FINISHED (%.1fs) ===" % _elapsed)
 	get_tree().quit(0)

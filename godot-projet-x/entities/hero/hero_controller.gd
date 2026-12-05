@@ -1,8 +1,8 @@
 class_name HeroController
 extends CharacterBody2D
 
-## Héros « L'Inconnu » (V1.2 · Méthode Dead Cells : Spritesheets 3D->2D Blender Cycles dans AnimatedSprite2D).
-## Zéro _draw(), zéro pantin Skeleton2D raide, zéro cape cure-dent.
+## Héros « L'Inconnu » (V1.2c · 100 % Piste B 2D + Touche A particules/rubans Godot + dual 2B/2C prêt).
+## Zéro _draw(), zéro pantin Skeleton2D raide, zéro cape/épée, zéro contour blanc artificiel 1.5 px.
 ## Game feel V1.2 verrouillé :
 ##   - Input buffering temps réel wall-clock (120 ms) dans _unhandled_input() -> zéro touche mangée pendant hitstop !
 ##   - Courbes surfables : floor_snap_length = 18.0 au sol, 100 % vitesse en montée, +185 px/s en descente conservé en saut !
@@ -23,7 +23,6 @@ enum HeroForm {
 
 const IMPULSE_WAVE_SCENE: PackedScene = preload("res://entities/vfx/ImpulseWave.tscn")
 const CONSTRUCT_EQ_SCENE: PackedScene = preload("res://entities/vfx/ConstructionEquality.tscn")
-const TEX_SLASH_UP: Texture2D = preload("res://assets/sprites/hero/hero_2b_crescent_up.png")
 
 const INPUT_BUFFER_USEC: int = 120000 # 120 ms wall-clock !
 const BUFFERED_ACTIONS: Array[String] = ["jump", "dash", "attack", "parry", "impulse", "construct"]
@@ -112,6 +111,7 @@ var first_absorption_slow: bool = true
 var _ribbon_upper_pts: Array[Vector2] = []
 var _ribbon_lower_pts: Array[Vector2] = []
 var _ink_vfx_time: float = 0.0
+var _ink_motion_blend: float = 0.0
 
 
 func _ready() -> void:
@@ -319,10 +319,10 @@ func _tick_timers(delta: float) -> void:
 		_epure_timer -= delta
 		epure_sprite.visible = true
 		epure_sprite.rotation += delta * 1.6
-		# V1.2 : Épure 2C en arrière-plan (z=-1), rayon large, opacité sobre 0.55 qui s'efface en s'étendant !
+		# V1.2c : Épure 2C discrète en arrière-plan (z=-1, opacité max 0.42) uniquement si propriété chargée
 		var e_ratio: float = clampf(_epure_timer / 0.28, 0.0, 1.0)
 		epure_sprite.scale = Vector2.ONE * lerpf(0.68, 0.46, e_ratio)
-		epure_sprite.modulate.a = e_ratio * 0.55
+		epure_sprite.modulate.a = e_ratio * 0.42
 		if _epure_timer <= 0.0:
 			epure_sprite.visible = false
 
@@ -390,6 +390,7 @@ func _handle_movement(delta: float) -> void:
 			_coyote_timer = 0.0
 			if juice:
 				juice.spawn_particles(get_parent(), global_position, "dust", Vector2.UP, 8)
+				juice.spawn_particles(get_parent(), global_position + Vector2(0.0, -14.0), "ink", Vector2(-facing, -0.5), 6)
 		elif _wall_coyote_timer > 0.0:
 			_consume_buffered("jump")
 			_jump_snap_suppress = 2
@@ -541,9 +542,7 @@ func _start_attack() -> void:
 		attack_area.position = Vector2(6.0, -80.0)
 		_current_attack_anim = "attack_2"
 		_play_anim("attack_2", true)
-		if slash_up_sprite:
-			slash_up_sprite.texture = TEX_SLASH_UP
-			slash_up_sprite.visible = true
+		# V1.2c : revers ascendant natif du strip attack_2 porte l'impact (zéro SlashUpSmear doublon)
 	else:
 		_attack_dir = Vector2(float(facing), 0.0)
 		attack_area.position = Vector2(54.0, -32.0)
@@ -798,32 +797,49 @@ func _update_visual_animation(_delta: float) -> void:
 		rig_root.modulate.a = 1.0
 
 	if _hurt_timer > 0.0 or _attack_timer > 0.0 or _parry_timer > 0.0:
+		if rig_root:
+			rig_root.scale.x = float(facing)
 		return
 	if _dash_timer > 0.0:
+		if rig_root:
+			rig_root.scale.x = float(facing)
 		_play_anim("dash")
 	elif not is_on_floor():
 		if is_on_wall_only() and velocity.y > 0.0:
+			# Main gauche tendue dans la spritesheet : si mur à droite (wn.x < 0), flip -1 pour poser la main contre le mur !
+			var wn_x: float = get_wall_normal().x
+			if rig_root and absf(wn_x) > 0.5:
+				rig_root.scale.x = signf(wn_x)
 			_play_anim("wall_slide")
 		elif velocity.y < 0.0:
+			if rig_root:
+				rig_root.scale.x = float(facing)
 			_play_anim("jump_rise")
 		else:
+			if rig_root:
+				rig_root.scale.x = float(facing)
 			_play_anim("fall")
 	elif absf(velocity.x) > 35.0:
+		if rig_root:
+			rig_root.scale.x = float(facing)
 		_play_anim("run")
 	else:
+		if rig_root:
+			rig_root.scale.x = float(facing)
 		_play_anim("idle")
 
 
 func reset_ink_ribbons() -> void:
+	_ink_motion_blend = 0.0
 	var sc: float = absf(global_scale.x) if absf(global_scale.x) > 0.01 else 1.0
-	var a_up: Vector2 = global_position + Vector2(-float(facing) * 6.0 * sc, -62.0 * sc)
+	var a_up: Vector2 = global_position + Vector2(-float(facing) * 6.0 * sc, -60.0 * sc)
 	var a_lo: Vector2 = global_position + Vector2(-float(facing) * 8.0 * sc, -42.0 * sc)
 	_ribbon_upper_pts.clear()
 	_ribbon_lower_pts.clear()
-	for i in range(10):
-		_ribbon_upper_pts.append(a_up + Vector2(-float(facing) * float(i) * 2.4 * sc, -float(i) * 0.45 * sc))
-	for i in range(9):
-		_ribbon_lower_pts.append(a_lo + Vector2(-float(facing) * float(i) * 2.1 * sc, -float(i) * 0.25 * sc))
+	for i in range(8):
+		_ribbon_upper_pts.append(a_up + Vector2(-float(facing) * float(i) * 2.0 * sc, -float(i) * 0.35 * sc))
+	for i in range(7):
+		_ribbon_lower_pts.append(a_lo + Vector2(-float(facing) * float(i) * 1.7 * sc, -float(i) * 0.15 * sc))
 	if ink_ribbon_upper:
 		ink_ribbon_upper.points = PackedVector2Array(_ribbon_upper_pts)
 	if ink_ribbon_lower:
@@ -831,64 +847,75 @@ func reset_ink_ribbons() -> void:
 
 
 func update_ink_vfx_touche_a(delta: float) -> void:
-	## Touche A (V1.2b) : Volutes & gouttes d'encre dynamiques en Godot réagissant à la vélocité !
+	## Touche A (V1.2c) : Rubans -45 % en S rétractés en < 0.12 s à l'arrêt + priorité InkWispsParticles !
 	_ink_vfx_time += delta
 	var sc: float = absf(global_scale.x) if absf(global_scale.x) > 0.01 else 1.0
 	var speed: float = velocity.length()
-	var run_ratio: float = clampf(speed / maxf(1.0, move_speed), 0.0, 2.0)
 
-	if _ribbon_upper_pts.size() != 10 or _ribbon_lower_pts.size() != 9:
+	if _ribbon_upper_pts.size() != 8 or _ribbon_lower_pts.size() != 7:
 		reset_ink_ribbons()
 
-	# Si le héros vient d'être téléporté (ex: chargement de salle), réinitialise sans étirer
-	var anchor_up: Vector2 = global_position + Vector2(-float(facing) * 6.0 * sc, -62.0 * sc)
+	var anchor_up: Vector2 = global_position + Vector2(-float(facing) * 6.0 * sc, -60.0 * sc)
 	var anchor_lo: Vector2 = global_position + Vector2(-float(facing) * 8.0 * sc, -42.0 * sc)
 	if _ribbon_upper_pts[0].distance_to(anchor_up) > 160.0 * sc:
 		reset_ink_ribbons()
 
-	# Dérive organique : volutes sobres et compactes en idle (restent sous la couronne du losange),
-	# rubans calligraphiques fluides filant derrière en course / dash !
+	# Rétraction rapide (< 0.12 s) dès que le héros ralentit sous 40 px/s au sol ou s'immobilise
+	var is_idle_stop: bool = (absf(velocity.x) < 40.0 and (is_on_floor() or speed < 40.0))
+	var follow_k: float
+	if is_idle_stop:
+		_ink_motion_blend = move_toward(_ink_motion_blend, 0.0, delta * 12.5)
+		follow_k = clampf(delta * 32.0, 0.28, 0.92)
+	else:
+		var target_blend: float = clampf(speed / maxf(1.0, move_speed), 0.0, 1.25)
+		_ink_motion_blend = move_toward(_ink_motion_blend, target_blend, delta * 9.0)
+		follow_k = clampf(delta * lerpf(15.0, 25.0, minf(1.0, _ink_motion_blend)), 0.12, 0.88)
+
 	var trail_dir: Vector2
 	if speed > 45.0:
 		trail_dir = (-velocity.normalized())
 	else:
-		trail_dir = Vector2(-float(facing) * 0.92, -0.38).normalized()
+		trail_dir = Vector2(-float(facing) * 0.88, -0.47).normalized()
 
-	var seg_len_up: float = lerpf(2.8, 7.6, clampf(run_ratio, 0.0, 1.35)) * sc
-	var seg_len_lo: float = lerpf(2.3, 6.4, clampf(run_ratio, 0.0, 1.35)) * sc
-	var follow_k: float = clampf(delta * lerpf(11.0, 22.0, minf(1.0, run_ratio)), 0.08, 0.88)
+	# Longueur max réduite de 45 % vs V1.2b (~37 px / ~27 px) avec souple ondulation en S déphasée
+	var seg_len_up: float = lerpf(2.2, 5.3, clampf(_ink_motion_blend, 0.0, 1.2)) * sc
+	var seg_len_lo: float = lerpf(1.8, 4.5, clampf(_ink_motion_blend, 0.0, 1.2)) * sc
 
 	_ribbon_upper_pts[0] = anchor_up
 	for i in range(1, _ribbon_upper_pts.size()):
 		var fi: float = float(i)
-		var amp: float = lerpf(1.3, 2.4, minf(1.0, run_ratio))
-		var wave_y: float = sin(_ink_vfx_time * (3.2 + run_ratio * 4.2) - fi * 0.72) * (amp + fi * 0.28) * sc
-		var wave_x: float = cos(_ink_vfx_time * 2.5 - fi * 0.55) * (0.75 if run_ratio < 0.2 else 0.3) * sc
-		var ideal: Vector2 = _ribbon_upper_pts[i - 1] + trail_dir * seg_len_up + Vector2(wave_x, wave_y)
-		_ribbon_upper_pts[i] = _ribbon_upper_pts[i].lerp(ideal, follow_k)
+		var phase_up: float = _ink_vfx_time * (5.2 + _ink_motion_blend * 5.8) - fi * 1.15
+		var wave_y_up: float = sin(phase_up) * (2.6 + fi * 0.72) * sc - 0.55 * fi * sc
+		var wave_x_up: float = cos(phase_up * 0.7) * 0.9 * sc
+		var ideal_up: Vector2 = _ribbon_upper_pts[i - 1] + trail_dir * seg_len_up + Vector2(wave_x_up, wave_y_up)
+		_ribbon_upper_pts[i] = _ribbon_upper_pts[i].lerp(ideal_up, follow_k)
 
 	_ribbon_lower_pts[0] = anchor_lo
 	for i in range(1, _ribbon_lower_pts.size()):
 		var fi: float = float(i)
-		var amp_l: float = lerpf(1.1, 2.0, minf(1.0, run_ratio))
-		var wave_y: float = cos(_ink_vfx_time * (2.9 + run_ratio * 3.8) - fi * 0.82 + 1.4) * (amp_l + fi * 0.24) * sc
-		var ideal: Vector2 = _ribbon_lower_pts[i - 1] + trail_dir * seg_len_lo + Vector2(0.0, wave_y)
-		_ribbon_lower_pts[i] = _ribbon_lower_pts[i].lerp(ideal, follow_k)
+		var phase_lo: float = _ink_vfx_time * (4.4 + _ink_motion_blend * 5.0) - fi * 1.28 + 2.35
+		var wave_y_lo: float = sin(phase_lo) * (2.3 + fi * 0.65) * sc + 0.35 * fi * sc
+		var wave_x_lo: float = cos(phase_lo * 0.65) * 0.75 * sc
+		var ideal_lo: Vector2 = _ribbon_lower_pts[i - 1] + trail_dir * seg_len_lo + Vector2(wave_x_lo, wave_y_lo)
+		_ribbon_lower_pts[i] = _ribbon_lower_pts[i].lerp(ideal_lo, follow_k)
 
 	if ink_ribbon_upper:
-		ink_ribbon_upper.width = lerpf(4.8, 6.6, minf(1.0, run_ratio)) * sc
+		ink_ribbon_upper.width = lerpf(3.4, 4.6, minf(1.0, _ink_motion_blend)) * sc
+		ink_ribbon_upper.modulate.a = lerpf(0.68, 0.90, minf(1.0, _ink_motion_blend))
 		ink_ribbon_upper.points = PackedVector2Array(_ribbon_upper_pts)
 	if ink_ribbon_lower:
-		ink_ribbon_lower.width = lerpf(3.6, 5.2, minf(1.0, run_ratio)) * sc
+		ink_ribbon_lower.width = lerpf(2.5, 3.4, minf(1.0, _ink_motion_blend)) * sc
+		ink_ribbon_lower.modulate.a = lerpf(0.62, 0.85, minf(1.0, _ink_motion_blend))
 		ink_ribbon_lower.points = PackedVector2Array(_ribbon_lower_pts)
 
 	if ink_particles:
-		ink_particles.amount_ratio = clampf(lerpf(0.45, 1.0, minf(1.0, run_ratio)), 0.35, 1.0)
+		ink_particles.amount_ratio = clampf(lerpf(0.28, 1.0, minf(1.0, _ink_motion_blend)), 0.28, 1.0)
 		var pmat: ParticleProcessMaterial = ink_particles.process_material as ParticleProcessMaterial
 		if pmat:
-			pmat.direction = Vector3(trail_dir.x, trail_dir.y, 0.0)
-			pmat.initial_velocity_min = lerpf(14.0, 52.0, minf(1.0, run_ratio))
-			pmat.initial_velocity_max = lerpf(36.0, 125.0, minf(1.0, run_ratio))
+			var pdir: Vector2 = (trail_dir + Vector2(0.0, -0.18)).normalized()
+			pmat.direction = Vector3(pdir.x, pdir.y, 0.0)
+			pmat.initial_velocity_min = lerpf(10.0, 46.0, minf(1.0, _ink_motion_blend))
+			pmat.initial_velocity_max = lerpf(26.0, 138.0, minf(1.0, _ink_motion_blend))
 
 
 func _play_anim(anim_name: String, force_restart: bool = false) -> void:
