@@ -20,9 +20,12 @@ func _init() -> void:
 	_build_hero_scene()
 	_build_mob_plus_scene()
 	_build_mob_minus_scene()
+	_build_mob_multiplier_scene()
+	_build_mob_1x_clone_scene()
+	_build_miniboss_binomial_scene()
 	_build_boss_scene()
 	_build_arena_scene()
-	print("=== ALL 9 SPRINT 1.5b SCENES SAVED CLEANLY ===")
+	print("=== ALL 12 SPRINT 1.5b/V1.3a SCENES SAVED CLEANLY ===")
 	quit(0)
 
 
@@ -419,6 +422,17 @@ func _build_hero_scene() -> void:
 	core_sym.z_index = 4
 	vsq.add_child(core_sym)
 
+	var heal_halo := Sprite2D.new()
+	heal_halo.name = "HealHalo"
+	heal_halo.texture = load("res://assets/sprites/vfx/soft_glow.png")
+	heal_halo.position = Vector2(0.0, -44.0)
+	heal_halo.scale = Vector2(0.45, 0.45)
+	heal_halo.modulate = Color(0.95, 0.90, 0.72, 0.45)
+	heal_halo.material = _make_add_mat()
+	heal_halo.visible = false
+	heal_halo.z_index = 1
+	vsq.add_child(heal_halo)
+
 	# Conservé caché : les 4 strips 2D d'attaque portent désormais 100 % des croissants d'encre blanche sans doublon !
 	var slash_up := Sprite2D.new()
 	slash_up.name = "SlashUpSmear"
@@ -452,197 +466,6 @@ func _build_hero_scene() -> void:
 	root.add_child(cam)
 
 	_save_scene(root, "res://entities/hero/Hero.tscn")
-
-
-func _make_bone(bname: String, pos: Vector2, length: float) -> Bone2D:
-	var b := Bone2D.new()
-	b.name = bname
-	b.position = pos
-	b.rest = Transform2D(0.0, pos)
-	b.set_autocalculate_length_and_angle(false)
-	b.set_length(length)
-	b.set_bone_angle(PI * 0.5)
-	return b
-
-
-func _attach_limb_sprite(parent: Bone2D, sname: String, tex_path: String, offset: Vector2, sc: float, z: int, mod: Color) -> void:
-	var s := Sprite2D.new()
-	s.name = sname
-	s.texture = load(tex_path)
-	s.position = offset
-	s.scale = Vector2(sc, sc)
-	s.z_index = z
-	s.modulate = mod
-	parent.add_child(s)
-
-
-func _add_rot_track(anim: Animation, bone_path: String, keys: Array) -> void:
-	var tr: int = anim.add_track(Animation.TYPE_VALUE)
-	anim.track_set_path(tr, NodePath(bone_path + ":rotation"))
-	anim.track_set_interpolation_type(tr, Animation.INTERPOLATION_CUBIC)
-	for pair in keys:
-		anim.track_insert_key(tr, float(pair[0]), deg_to_rad(float(pair[1])))
-
-
-func _add_pos_track(anim: Animation, node_path: String, keys: Array) -> void:
-	var tr: int = anim.add_track(Animation.TYPE_VALUE)
-	anim.track_set_path(tr, NodePath(node_path + ":position"))
-	anim.track_set_interpolation_type(tr, Animation.INTERPOLATION_CUBIC)
-	for pair in keys:
-		anim.track_insert_key(tr, float(pair[0]), pair[1])
-
-
-func _populate_hero_animations(lib: AnimationLibrary) -> void:
-	var P := "RigRoot/Skeleton2D/"
-	var HIP := P + "Hip"
-	var TORSO := HIP + "/Torso"
-	var HEAD := TORSO + "/Head"
-	var ABU := TORSO + "/ArmBackUpper"
-	var ABL := ABU + "/ArmBackLower"
-	var AFU := TORSO + "/ArmFrontUpper"
-	var AFL := AFU + "/ArmFrontLower"
-	var LBU := HIP + "/LegBackUpper"
-	var LBL := LBU + "/LegBackLower"
-	var LFU := HIP + "/LegFrontUpper"
-	var LFL := LFU + "/LegFrontLower"
-
-	# 1. IDLE (P2: Posture d'escrimeur/voyageur relâchée et charismatique — bras le long du corps, JAMAIS levés en V!)
-	var a_idle := Animation.new()
-	a_idle.length = 1.4
-	a_idle.loop_mode = Animation.LOOP_LINEAR
-	_add_pos_track(a_idle, HIP, [[0.0, Vector2(0, -33)], [0.7, Vector2(0, -31.8)], [1.4, Vector2(0, -33)]])
-	_add_rot_track(a_idle, TORSO, [[0.0, 5], [0.7, 7.5], [1.4, 5]])
-	_add_rot_track(a_idle, HEAD, [[0.0, -3], [0.7, 1], [1.4, -3]])
-	# Bras avant détendu légèrement en garde basse, bras arrière relâché le long du flanc
-	_add_rot_track(a_idle, AFU, [[0.0, 12], [0.7, 16], [1.4, 12]])
-	_add_rot_track(a_idle, AFL, [[0.0, -22], [0.7, -26], [1.4, -22]])
-	_add_rot_track(a_idle, ABU, [[0.0, 18], [0.7, 22], [1.4, 18]])
-	_add_rot_track(a_idle, ABL, [[0.0, -10], [0.7, -14], [1.4, -10]])
-	_add_rot_track(a_idle, LFU, [[0.0, -14], [0.7, -16], [1.4, -14]])
-	_add_rot_track(a_idle, LFL, [[0.0, 15], [0.7, 18], [1.4, 15]])
-	_add_rot_track(a_idle, LBU, [[0.0, 14], [0.7, 16], [1.4, 14]])
-	_add_rot_track(a_idle, LBL, [[0.0, 6], [0.7, 8], [1.4, 6]])
-	lib.add_animation("idle", a_idle)
-
-	# 2. RUN
-	var a_run := Animation.new()
-	a_run.length = 0.44
-	a_run.loop_mode = Animation.LOOP_LINEAR
-	_add_pos_track(a_run, HIP, [[0.0, Vector2(0, -31)], [0.11, Vector2(0, -35)], [0.22, Vector2(0, -31)], [0.33, Vector2(0, -35)], [0.44, Vector2(0, -31)]])
-	_add_rot_track(a_run, TORSO, [[0.0, 22], [0.22, 26], [0.44, 22]])
-	_add_rot_track(a_run, HEAD, [[0.0, -14], [0.22, -18], [0.44, -14]])
-	_add_rot_track(a_run, LFU, [[0.0, -48], [0.11, 8], [0.22, 46], [0.33, -12], [0.44, -48]])
-	_add_rot_track(a_run, LFL, [[0.0, 20], [0.11, 42], [0.22, 62], [0.33, 8], [0.44, 20]])
-	_add_rot_track(a_run, LBU, [[0.0, 46], [0.11, -12], [0.22, -48], [0.33, 8], [0.44, 46]])
-	_add_rot_track(a_run, LBL, [[0.0, 62], [0.11, 8], [0.22, 20], [0.33, 42], [0.44, 62]])
-	_add_rot_track(a_run, AFU, [[0.0, 42], [0.22, -38], [0.44, 42]])
-	_add_rot_track(a_run, AFL, [[0.0, -38], [0.22, -46], [0.44, -38]])
-	_add_rot_track(a_run, ABU, [[0.0, -38], [0.22, 42], [0.44, -38]])
-	_add_rot_track(a_run, ABL, [[0.0, -42], [0.22, -28], [0.44, -42]])
-	lib.add_animation("run", a_run)
-
-	# 3. JUMP RISE
-	var a_jump := Animation.new()
-	a_jump.length = 0.25
-	_add_pos_track(a_jump, HIP, [[0.0, Vector2(0, -34)], [0.25, Vector2(0, -36)]])
-	_add_rot_track(a_jump, TORSO, [[0.0, 12], [0.25, 8]])
-	_add_rot_track(a_jump, LFU, [[0.0, -52], [0.25, -62]])
-	_add_rot_track(a_jump, LFL, [[0.0, 74], [0.25, 82]])
-	_add_rot_track(a_jump, LBU, [[0.0, 16], [0.25, 22]])
-	_add_rot_track(a_jump, LBL, [[0.0, 24], [0.25, 32]])
-	_add_rot_track(a_jump, AFU, [[0.0, -32], [0.25, -42]])
-	_add_rot_track(a_jump, ABU, [[0.0, 32], [0.25, 42]])
-	lib.add_animation("jump_rise", a_jump)
-
-	# 4. FALL
-	var a_fall := Animation.new()
-	a_fall.length = 0.3
-	_add_rot_track(a_fall, TORSO, [[0.0, -6], [0.3, -10]])
-	_add_rot_track(a_fall, LFU, [[0.0, -24], [0.3, -18]])
-	_add_rot_track(a_fall, LFL, [[0.0, 32], [0.3, 24]])
-	_add_rot_track(a_fall, LBU, [[0.0, 28], [0.3, 34]])
-	_add_rot_track(a_fall, LBL, [[0.0, 38], [0.3, 46]])
-	_add_rot_track(a_fall, AFU, [[0.0, -56], [0.3, -66]])
-	_add_rot_track(a_fall, ABU, [[0.0, 48], [0.3, 56]])
-	lib.add_animation("fall", a_fall)
-
-	# 5. WALL SLIDE
-	var a_wall := Animation.new()
-	a_wall.length = 0.25
-	_add_rot_track(a_wall, TORSO, [[0.0, -14], [0.25, -14]])
-	_add_rot_track(a_wall, AFU, [[0.0, -82], [0.25, -82]])
-	_add_rot_track(a_wall, AFL, [[0.0, -18], [0.25, -18]])
-	_add_rot_track(a_wall, LFU, [[0.0, -45], [0.25, -45]])
-	_add_rot_track(a_wall, LFL, [[0.0, 62], [0.25, 62]])
-	lib.add_animation("wall_slide", a_wall)
-
-	# 6. DASH
-	var a_dash := Animation.new()
-	a_dash.length = 0.16
-	_add_pos_track(a_dash, HIP, [[0.0, Vector2(0, -30)], [0.16, Vector2(0, -30)]])
-	_add_rot_track(a_dash, TORSO, [[0.0, 48], [0.16, 44]])
-	_add_rot_track(a_dash, HEAD, [[0.0, -36], [0.16, -32]])
-	_add_rot_track(a_dash, AFU, [[0.0, 62], [0.16, 68]])
-	_add_rot_track(a_dash, ABU, [[0.0, 54], [0.16, 60]])
-	_add_rot_track(a_dash, LFU, [[0.0, 48], [0.16, 54]])
-	_add_rot_track(a_dash, LBU, [[0.0, 62], [0.16, 68]])
-	lib.add_animation("dash", a_dash)
-
-	# 7-9. ATTACKS 1, 2, 3
-	var a_atk1 := Animation.new()
-	a_atk1.length = 0.18
-	_add_rot_track(a_atk1, TORSO, [[0.0, -22], [0.05, 32], [0.12, 26], [0.18, 6]])
-	_add_rot_track(a_atk1, AFU, [[0.0, -110], [0.05, -18], [0.12, 34], [0.18, 12]])
-	_add_rot_track(a_atk1, AFL, [[0.0, -52], [0.05, 10], [0.12, -16], [0.18, -22]])
-	_add_rot_track(a_atk1, ABU, [[0.0, 38], [0.05, 58], [0.18, 18]])
-	_add_rot_track(a_atk1, LFU, [[0.0, -28], [0.05, -44], [0.18, -14]])
-	_add_rot_track(a_atk1, LBU, [[0.0, 26], [0.05, 42], [0.18, 14]])
-	lib.add_animation("attack_1", a_atk1)
-
-	var a_atk2 := Animation.new()
-	a_atk2.length = 0.18
-	_add_rot_track(a_atk2, TORSO, [[0.0, 26], [0.05, -18], [0.12, -12], [0.18, 5]])
-	_add_rot_track(a_atk2, AFU, [[0.0, 48], [0.05, -124], [0.12, -96], [0.18, 12]])
-	_add_rot_track(a_atk2, AFL, [[0.0, -18], [0.05, -14], [0.18, -22]])
-	_add_rot_track(a_atk2, ABU, [[0.0, -30], [0.05, 46], [0.18, 18]])
-	lib.add_animation("attack_2", a_atk2)
-
-	var a_atk3 := Animation.new()
-	a_atk3.length = 0.22
-	_add_pos_track(a_atk3, HIP, [[0.0, Vector2(-4, -31)], [0.06, Vector2(8, -33)], [0.22, Vector2(0, -33)]])
-	_add_rot_track(a_atk3, TORSO, [[0.0, -34], [0.06, 44], [0.14, 34], [0.22, 5]])
-	_add_rot_track(a_atk3, AFU, [[0.0, -138], [0.06, -42], [0.14, 42], [0.22, 12]])
-	_add_rot_track(a_atk3, ABU, [[0.0, -112], [0.06, -24], [0.14, 52], [0.22, 18]])
-	_add_rot_track(a_atk3, LFU, [[0.0, -24], [0.06, -54], [0.22, -14]])
-	_add_rot_track(a_atk3, LBU, [[0.0, 20], [0.06, 52], [0.22, 14]])
-	lib.add_animation("attack_3", a_atk3)
-
-	# 10. POGO DOWN
-	var a_pogo := Animation.new()
-	a_pogo.length = 0.18
-	_add_rot_track(a_pogo, TORSO, [[0.0, 26], [0.06, 42], [0.18, 10]])
-	_add_rot_track(a_pogo, AFU, [[0.0, -24], [0.06, 26], [0.18, -28]])
-	_add_rot_track(a_pogo, LFU, [[0.0, -56], [0.06, -34], [0.18, -44]])
-	_add_rot_track(a_pogo, LFL, [[0.0, 74], [0.06, 42], [0.18, 60]])
-	lib.add_animation("pogo_down", a_pogo)
-
-	# 11. PARRY 3A
-	var a_parry := Animation.new()
-	a_parry.length = 0.24
-	_add_rot_track(a_parry, TORSO, [[0.0, -16], [0.08, -12], [0.24, 5]])
-	_add_rot_track(a_parry, AFU, [[0.0, -78], [0.12, -72], [0.24, 12]])
-	_add_rot_track(a_parry, AFL, [[0.0, -48], [0.12, -44], [0.24, -22]])
-	_add_rot_track(a_parry, ABU, [[0.0, -56], [0.12, -52], [0.24, 18]])
-	lib.add_animation("parry", a_parry)
-
-	# 12. HURT
-	var a_hurt := Animation.new()
-	a_hurt.length = 0.22
-	_add_rot_track(a_hurt, TORSO, [[0.0, -34], [0.12, -26], [0.22, 5]])
-	_add_rot_track(a_hurt, HEAD, [[0.0, -28], [0.22, 0]])
-	_add_rot_track(a_hurt, AFU, [[0.0, -95], [0.22, 12]])
-	_add_rot_track(a_hurt, ABU, [[0.0, 74], [0.22, 18]])
-	lib.add_animation("hurt", a_hurt)
 
 
 # -----------------------------------------------------------------------------
@@ -699,6 +522,15 @@ func _build_mob_plus_scene() -> void:
 	core.scale = Vector2(0.25, 0.25)
 	core.z_index = 2
 	pivot.add_child(core)
+
+	# Bouclier frontal Blanc Craie/Or (détruit à la première Annulation = 0 !)
+	var armor_plate := Sprite2D.new()
+	armor_plate.name = "ArmorPlate"
+	armor_plate.texture = load("res://assets/sprites/mobs/mob_plus_armor_plate.png")
+	armor_plate.position = Vector2(-22.0, -2.0)
+	armor_plate.scale = Vector2(-0.28, 0.28)
+	armor_plate.z_index = 4
+	pivot.add_child(armor_plate)
 
 	var tele := Line2D.new()
 	tele.name = "TelegraphLine"
@@ -763,6 +595,162 @@ func _build_mob_minus_scene() -> void:
 
 	root.add_child(_build_mob_anim_player())
 	_save_scene(root, "res://entities/mobs/MobMinus.tscn")
+
+
+func _build_mob_multiplier_scene() -> void:
+	var root := CharacterBody2D.new()
+	root.name = "MobMultiplier2x"
+	root.collision_layer = 4
+	root.collision_mask = 1 | 16
+	root.z_index = 13
+	root.set_script(load("res://entities/mobs/mob_multiplier.gd"))
+
+	var col := CollisionShape2D.new()
+	col.name = "CollisionShape2D"
+	var sh := CircleShape2D.new()
+	sh.radius = 34.0
+	col.shape = sh
+	root.add_child(col)
+
+	var glow := Sprite2D.new()
+	glow.name = "SoftGlow"
+	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
+	glow.scale = Vector2(0.72, 0.72)
+	glow.modulate = Color(0.88, 0.76, 0.50, 0.32)
+	glow.material = _make_add_mat()
+	root.add_child(glow)
+
+	var pivot := Node2D.new()
+	pivot.name = "BodyPivot"
+	pivot.position = Vector2(0.0, -10.0)
+	root.add_child(pivot)
+
+	var spr := Sprite2D.new()
+	spr.name = "BodySprite"
+	spr.texture = load("res://assets/sprites/mobs/mob_2x_body.png")
+	spr.scale = Vector2(0.32, 0.32)
+	pivot.add_child(spr)
+
+	var tele := Line2D.new()
+	tele.name = "TelegraphLine"
+	tele.width = 2.4
+	tele.default_color = Color(0.90, 0.78, 0.50, 0.75)
+	tele.visible = false
+	root.add_child(tele)
+
+	_save_scene(root, "res://entities/mobs/MobMultiplier2x.tscn")
+
+
+func _build_mob_1x_clone_scene() -> void:
+	var root := CharacterBody2D.new()
+	root.name = "Mob1xClone"
+	root.collision_layer = 4
+	root.collision_mask = 1 | 16
+	root.z_index = 13
+	root.set_script(load("res://entities/mobs/mob_multiplier.gd"))
+	root.set("is_clone", true)
+	root.set("max_hp", 52)
+
+	var col := CollisionShape2D.new()
+	col.name = "CollisionShape2D"
+	var sh := CircleShape2D.new()
+	sh.radius = 26.0
+	col.shape = sh
+	root.add_child(col)
+
+	var glow := Sprite2D.new()
+	glow.name = "SoftGlow"
+	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
+	glow.scale = Vector2(0.46, 0.46)
+	glow.modulate = Color(0.90, 0.94, 1.0, 0.28)
+	glow.material = _make_add_mat()
+	root.add_child(glow)
+
+	var pivot := Node2D.new()
+	pivot.name = "BodyPivot"
+	pivot.position = Vector2(0.0, -10.0)
+	root.add_child(pivot)
+
+	var spr := Sprite2D.new()
+	spr.name = "BodySprite"
+	spr.texture = load("res://assets/sprites/mobs/mob_1x_clone.png")
+	spr.scale = Vector2(0.24, 0.24)
+	pivot.add_child(spr)
+
+	var tele := Line2D.new()
+	tele.name = "TelegraphLine"
+	tele.width = 2.2
+	tele.default_color = Color(0.92, 0.95, 1.0, 0.72)
+	tele.visible = false
+	root.add_child(tele)
+
+	_save_scene(root, "res://entities/mobs/Mob1xClone.tscn")
+
+
+func _build_miniboss_binomial_scene() -> void:
+	var root := Node2D.new()
+	root.name = "MinibossBinomial"
+	root.z_index = 14
+	root.set_script(load("res://entities/boss/miniboss_binomial.gd"))
+
+	var link := Line2D.new()
+	link.name = "BalanceLinkLine"
+	link.width = 3.2
+	link.default_color = Color(0.90, 0.94, 1.0, 0.65)
+	link.joint_mode = Line2D.LINE_JOINT_ROUND
+	link.antialiased = true
+	link.z_index = 1
+	root.add_child(link)
+
+	for spec in [
+		["DuelistX", "x", 1, Vector2(-220.0, 0.0), "res://assets/sprites/boss/miniboss_binomial_x.png", Color(0.88, 0.93, 1.0, 0.32)],
+		["DuelistB", "b", -1, Vector2(220.0, 0.0), "res://assets/sprites/boss/miniboss_binomial_b.png", Color(0.88, 0.76, 0.50, 0.34)],
+	]:
+		var d := CharacterBody2D.new()
+		d.name = spec[0]
+		d.position = spec[3]
+		d.collision_layer = 4
+		d.collision_mask = 1 | 16
+		d.z_index = 2
+		d.set_script(load("res://entities/boss/binomial_duelist.gd"))
+		d.set("term_id", spec[1])
+		d.set("sign_value", spec[2])
+
+		var col := CollisionShape2D.new()
+		col.name = "CollisionShape2D"
+		var sh := CircleShape2D.new()
+		sh.radius = 34.0
+		col.shape = sh
+		d.add_child(col)
+
+		var glow := Sprite2D.new()
+		glow.name = "SoftGlow"
+		glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
+		glow.scale = Vector2(0.76, 0.76)
+		glow.modulate = spec[5]
+		glow.material = _make_add_mat()
+		d.add_child(glow)
+
+		var pivot := Node2D.new()
+		pivot.name = "BodyPivot"
+		pivot.position = Vector2(0.0, -12.0)
+		d.add_child(pivot)
+
+		var spr := Sprite2D.new()
+		spr.name = "BodySprite"
+		spr.texture = load(spec[4])
+		spr.scale = Vector2(0.30, 0.30)
+		pivot.add_child(spr)
+
+		var tele := Line2D.new()
+		tele.name = "TelegraphLine"
+		tele.width = 2.4
+		tele.visible = false
+		d.add_child(tele)
+
+		root.add_child(d)
+
+	_save_scene(root, "res://entities/boss/MinibossBinomial.tscn")
 
 
 func _build_mob_anim_player() -> AnimationPlayer:
@@ -989,6 +977,14 @@ func _make_boss_guardian(tname: String, pos: Vector2, arm_tex: String, sign_tex:
 	s_var.scale = Vector2(0.27, 0.27)
 	s_var.modulate = Color(1.03, 1.03, 1.05, 1.0)
 	a.add_child(s_var)
+
+	var shield_spr := Sprite2D.new()
+	shield_spr.name = "ShieldSprite"
+	shield_spr.texture = load("res://assets/sprites/boss/boss_armor_shield.png")
+	shield_spr.scale = Vector2(0.75, 0.75)
+	shield_spr.visible = false
+	shield_spr.z_index = 4
+	a.add_child(shield_spr)
 
 	return a
 

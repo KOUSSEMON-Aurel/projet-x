@@ -10,21 +10,21 @@ radius = 44.0
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_yrr1n"]
 blend_mode = 1
 
-[node name="BelvedereShard" type="Area2D" unique_id=998596318]
+[node name="BelvedereShard" type="Area2D" unique_id=449209670]
 z_index = 8
 collision_layer = 16
 collision_mask = 2
 script = ExtResource("1_x7vjy")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1766300075]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=646495053]
 shape = SubResource("CircleShape2D_t4ifb")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1305817806]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=394559926]
 modulate = Color(0.92, 0.8, 0.52, 0.44)
 material = SubResource("CanvasItemMaterial_yrr1n")
 scale = Vector2(0.78, 0.78)
 texture = ExtResource("2_tv3sc")
 
-[node name="ShardSprite" type="Sprite2D" parent="." unique_id=2036480903]
+[node name="ShardSprite" type="Sprite2D" parent="." unique_id=385053375]
 scale = Vector2(0.24, 0.24)
 texture = ExtResource("3_g76ra")

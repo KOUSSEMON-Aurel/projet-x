@@ -1424,8 +1424,9 @@ func _build_room_alg01_seuil() -> void:
 
 	var tm := _make_tilemap()
 	_paint_floor_span(tm, 0, 25, 10, 2)
-	# Marchepied Ouest (row 8 -> y=512) permettant un retour fluide d'Ouest en Est depuis Alg02 sans bloquer le backtracking !
+	# Marchepieds Ouest (rows 8 & 6 -> y=512 & y=384) permettant un retour fluide d'Ouest en Est sans bloquer le backtracking !
 	_paint_slab_platform(tm, 3, 4, 8)
+	_paint_slab_platform(tm, 1, 2, 6)
 	# Corniche haute Est (observation panoramique dès qu'on élève PlatformB)
 	_paint_slab_platform(tm, 19, 22, 5)
 	root.add_child(tm)
@@ -1433,15 +1434,15 @@ func _build_room_alg01_seuil() -> void:
 	# Arches 2.5D Cycles pleine hauteur Ouest & Est (ZÉRO moignon flottant !)
 	_add_transition_arch(root, "left", 1600.0, 640.0)
 	_add_transition_arch(root, "right", 1600.0, 640.0)
-	_add_pillar_25d(root, "FulcrumPedestal25D", 770.0, 560.0, 640.0, 0.34, 1)
+	_add_pillar_25d(root, "FulcrumPedestal25D", 730.0, 544.0, 640.0, 0.34, 1)
 	_add_pillar_25d(root, "WestReturnPillar", 256.0, 520.0, 640.0, 0.30, 1)
 	_add_cornice_25d(root, "EastCornice25D", 1344.0, 320.0, 260.0, 3)
 
-	# Mur monolithique NON-CONTOURNABLE (hauteur 272 px : y = 368..640, x = 270..410) + rebord anti-wall-jump Est (x = 410..448)
-	# Face obsidienne lisse ("no_wall_jump") : impossible à escalader sans activer EqualityBalance5A !
+	# Mur monolithique NON-CONTOURNABLE (hauteur 288 px : y = 352..640, x = 270..410) + rebord anti-wall-jump Est (x = 410..448)
+	# Impossible à sauter depuis le sol (288 px) OU depuis B au repos (159 px > 158 px), obligeant le contrepoids A↓ / B↑ !
 	var monolith := StaticBody2D.new()
 	monolith.name = "MonolithWallAlg01"
-	monolith.position = Vector2(340.0, 504.0)
+	monolith.position = Vector2(340.0, 496.0)
 	monolith.collision_layer = 1
 	monolith.collision_mask = 0
 	monolith.z_index = 5
@@ -1451,13 +1452,13 @@ func _build_room_alg01_seuil() -> void:
 	var m_col := CollisionShape2D.new()
 	m_col.name = "MainWallShape"
 	var m_rect := RectangleShape2D.new()
-	m_rect.size = Vector2(140.0, 272.0)
+	m_rect.size = Vector2(140.0, 288.0)
 	m_col.shape = m_rect
 	monolith.add_child(m_col)
 
 	var lip_col := CollisionShape2D.new()
 	lip_col.name = "OverhangAntiWallJump"
-	lip_col.position = Vector2(88.0, -120.0)
+	lip_col.position = Vector2(88.0, -128.0)
 	var lip_rect := RectangleShape2D.new()
 	lip_rect.size = Vector2(38.0, 32.0)
 	lip_col.shape = lip_rect
@@ -1467,18 +1468,18 @@ func _build_room_alg01_seuil() -> void:
 	m_spr.name = "MonolithSprite"
 	m_spr.texture = load("res://assets/sprites/arch/monolith_wall_alg01.png")
 	m_spr.position = Vector2(0.0, -4.0)
-	m_spr.scale = Vector2(0.74, 0.79)
+	m_spr.scale = Vector2(0.74, 0.83)
 	monolith.add_child(m_spr)
 
 	var m_lip_spr := Sprite2D.new()
 	m_lip_spr.name = "OverhangCornice"
 	m_lip_spr.texture = load("res://assets/sprites/arch/ledge_cornice_25d.png")
-	m_lip_spr.position = Vector2(20.0, -122.0)
+	m_lip_spr.position = Vector2(20.0, -130.0)
 	m_lip_spr.scale = Vector2(0.51, 0.42)
 	monolith.add_child(m_lip_spr)
 	root.add_child(monolith)
 
-	# Grande parabole surfable à l'entrée Est (x = 1080..1420) -> dégagement propre sous PlatformB (x<=1061) + prise d'élan !
+	# Grande parabole surfable à l'entrée Est (x = 1080..1420) -> dégagement propre sous PlatformA & prise d'élan !
 	var pts := PackedVector2Array()
 	for i in range(33):
 		var u: float = float(i) / 32.0
@@ -1488,16 +1489,19 @@ func _build_room_alg01_seuil() -> void:
 		pts.append(Vector2(x, y))
 	root.add_child(_build_surfable_curve(pts, 640.0, "SurfableParabola5A"))
 
-	# Mécanisme EqualityBalancePair (mode égal 5A) :
-	# Repos à y=540 (surface top=527, saut facile 113 px), s'élève de 188 px -> top=339 (29 px AU-DESSUS du monolithe y=368 !)
+	# Mécanisme EqualityBalancePair v2 (vrai contrepoids A↓ / B↑ en 5A) :
+	# A (Est, x=872) s'enfonce quand on monte/frappe dessus -> B (Ouest, x=588) s'élève à surface y=455 (103 px sous monolith top y=352) !
 	var eq_pair: Node2D = (load("res://entities/mechanisms/EqualityBalancePair.tscn") as PackedScene).instantiate() as Node2D
 	eq_pair.name = "EqualityBalance5A"
-	eq_pair.position = Vector2(760.0, 540.0)
+	eq_pair.position = Vector2(730.0, 524.0)
 	eq_pair.set("inverted_mode", false)
-	eq_pair.set("lift_height", 188.0)
-	eq_pair.set("platform_a_base", Vector2(-210.0, 0.0))
-	eq_pair.set("platform_b_base", Vector2(210.0, 0.0))
+	eq_pair.set("lift_height", 56.0)
+	eq_pair.set("platform_a_base", Vector2(142.0, 0.0))
+	eq_pair.set("platform_b_base", Vector2(-142.0, 0.0))
 	eq_pair.set("fulcrum_base", Vector2(0.0, 34.0))
+	(eq_pair.get_node("PlatformA") as Node2D).position = Vector2(142.0, 0.0)
+	(eq_pair.get_node("PlatformB") as Node2D).position = Vector2(-142.0, 0.0)
+	(eq_pair.get_node("FulcrumArea") as Node2D).position = Vector2(0.0, 34.0)
 	root.add_child(eq_pair)
 
 	var entities := Node2D.new()

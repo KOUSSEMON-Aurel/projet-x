@@ -27,5 +27,5 @@ Tous les bruitages (`sfx/*.ogg`) et ambiances musicales (`ambience/*.ogg`) de `r
 - `sfx/boss_entry.ogg`, `boss_slam.ogg`, `boss_sweep.ogg`, `boss_transpose.ogg`, `boss_collapse.ogg` : 100 CC0 SFX (`gong_02`, `slam_04/06/07`, `door_close_03`, `metal_09`) + Kenney RPG (`doorClose_4`) + RPG Sound Pack (`sword-unsheathe5`, `swing3`, `magic1`)
 - `sfx/victory_chord.ogg` : Emerald Tower (cadence acoustique) + 100 CC0 SFX (`bell_01`)
 - `sfx/mechanism_shift.ogg`, `sanctuary_heal.ogg`, `secret_shard.ogg` : Kenney RPG (`metalLatch`, `doorOpen_1`) + 100 CC0 SFX (`bell_01`, `bell_02`, `bell_03`)
-- `ambience/origin_pad.ogg` : Emerald Tower (boucle 24 s crossfade 0.55 s, -18 LUFS)
-- `ambience/algebra_pad.ogg` : Mysterious Ambience song21 (boucle 20 s crossfade 0.55 s, -18 LUFS)
+- `sfx/armor_ricochet.ogg`, `polarity_flip.ogg`, `split_2x.ogg`, `heal_resonance.ogg`, `boss_overload_neg.ogg` (V1.3a) : 100 CC0 SFX (`metal_02/07`, `bell_01/02/03`, `glass_01/02`, `slam_02`, `explosion`, `gong_01`) + Kenney RPG (`metalClick`) + RPG Sound Pack (`magic1`, `sword-unsheathe2`)
+- `ambience/origin_pad.ogg`, `algebra_pad.ogg`, `boss_phase3_layer.ogg` : Emerald Tower & Mysterious Ambience song21 (boucles crossfade 0.55 s, -18 LUFS)

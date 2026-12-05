@@ -58,6 +58,7 @@ var _sat_vel: Vector2 = Vector2.ZERO
 var _sat_dive_timer: float = 1.6
 var _hit_cd: float = 0.0
 var _boss_hurt_cd: float = 0.0
+var _impulse_hurt_cd: float = 0.0
 var _sweep_waves: Array[Dictionary] = []
 var _entry_tween: Tween = null
 var _transpose_tween: Tween = null
@@ -66,9 +67,23 @@ var _collapse_immunity_timer: float = 0.0
 var _phase2_invuln_timer: float = 0.0
 var _force_sweep_next: bool = false
 
-# Télémétrie pour playtest adversarial (V1.2)
+# V1.3a — 3 Phases (Sanction Phase 1, Règle des signes Phase 2, Isolation Finale Phase 3)
+var _consecutive_arm_side: int = 0
+var _consecutive_arm_hits: int = 0
+var _shielded_side: int = 0
+var _shield_timer: float = 0.0
+var _phase3_orbit_angle: float = 0.0
+
+# Télémétrie pour playtest adversarial (V1.2 & V1.3a)
 var did_sweep_active: bool = false
 var did_transpose: bool = false
+var did_phase1_shield: bool = false
+var did_phase2_overload: bool = false
+var did_phase2_cancel_zero: bool = false
+var did_phase3_isolation: bool = false
+var p1_shield_count: int = 0
+var p2_overload_count: int = 0
+var p2_cancel_count: int = 0
 var collapse_timestamps: Array[float] = []
 var _encounter_elapsed: float = 0.0
 
@@ -105,6 +120,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_kill_active_tweens()
+	if juice and juice.audio:
+		juice.audio.set_intensity_layer(false)
 	for d in _sweep_waves:
 		if is_instance_valid(d["node"]):
 			(d["node"] as Node).queue_free()
@@ -189,8 +206,14 @@ func _physics_process(delta: float) -> void:
 	_encounter_elapsed += delta
 	_hit_cd = maxf(0.0, _hit_cd - delta)
 	_boss_hurt_cd = maxf(0.0, _boss_hurt_cd - delta)
+	_impulse_hurt_cd = maxf(0.0, _impulse_hurt_cd - delta)
 	_collapse_immunity_timer = maxf(0.0, _collapse_immunity_timer - delta)
 	_phase2_invuln_timer = maxf(0.0, _phase2_invuln_timer - delta)
+	if _shield_timer > 0.0:
+		_shield_timer = maxf(0.0, _shield_timer - delta)
+		if _shield_timer <= 0.0:
+			_shielded_side = 0
+		_update_arm_shields(delta)
 	_update_ground_shockwaves(delta)
 	_update_mechanical_astrolabe(delta)
 
@@ -284,13 +307,23 @@ func _process_hover(delta: float) -> void:
 	trail_top.visible = false
 	trail_bot.visible = false
 
-	term_left.position = term_left.position.lerp(arena_center + Vector2(-268.0, bob - tilt_y), delta * 5.0)
-	term_right.position = term_right.position.lerp(arena_center + Vector2(268.0, -bob + tilt_y), delta * 5.0)
-	term_left.rotation = lerpf(term_left.rotation, -0.06 + sin(t) * 0.05, delta * 6.0)
-	term_right.rotation = lerpf(term_right.rotation, 0.06 - sin(t) * 0.05, delta * 6.0)
+	if phase >= 3:
+		# Phase 3 Isolation Finale : les deux bras gravitent étroitement autour du cœur '=' exposé !
+		_phase3_orbit_angle += delta * 2.4
+		var orb_r: float = 136.0
+		var off_l := Vector2(cos(_phase3_orbit_angle) * orb_r, sin(_phase3_orbit_angle) * 48.0)
+		term_left.position = term_left.position.lerp(eq_center.position + off_l, delta * 8.0)
+		term_right.position = term_right.position.lerp(eq_center.position - off_l, delta * 8.0)
+		term_left.rotation = 0.0
+		term_right.rotation = 0.0
+	else:
+		term_left.position = term_left.position.lerp(arena_center + Vector2(-268.0, bob - tilt_y), delta * 5.0)
+		term_right.position = term_right.position.lerp(arena_center + Vector2(268.0, -bob + tilt_y), delta * 5.0)
+		term_left.rotation = lerpf(term_left.rotation, -0.06 + sin(t) * 0.05, delta * 6.0)
+		term_right.rotation = lerpf(term_right.rotation, 0.06 - sin(t) * 0.05, delta * 6.0)
 	term_left.scale = term_left.scale.lerp(Vector2.ONE, delta * 8.0)
 	term_right.scale = term_right.scale.lerp(Vector2.ONE, delta * 8.0)
-	_update_tension_arcs(0.24)
+	_update_tension_arcs(0.38 if phase >= 3 else 0.24)
 
 	if _timer <= 0.0:
 		_choose_next_attack()
@@ -304,7 +337,7 @@ func _choose_next_attack() -> void:
 	if absf(tilt) >= 0.62:
 		_start_compensation_charge(1 if tilt < 0.0 else -1)
 		return
-	var idx: int = _attack_cycle % (4 if phase >= 2 else 3)
+	var idx: int = _attack_cycle % (4 if phase == 2 else 3)
 	_attack_cycle += 1
 	match idx:
 		0:
@@ -636,7 +669,7 @@ func _process_satellite_harass(delta: float) -> void:
 		sat_two.position += _sat_vel * delta
 		if _sat_dive_timer <= 0.0 or sat_two.position.y > floor_y - 22.0 or sat_two.position.x < 110.0 or sat_two.position.x > 1490.0:
 			_sat_active = false
-			_sat_dive_timer = 2.6
+			_sat_dive_timer = 1.45 if phase >= 3 else 2.5
 			sat_two.rotation = 0.0
 			if sat_two.is_in_group("parryable"):
 				sat_two.remove_from_group("parryable")
@@ -705,36 +738,94 @@ func _process_collapsed(delta: float) -> void:
 			_timer = 0.65
 
 
-func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> void:
-	if state == BossState.DEFEATED or state == BossState.ENTRY or state == BossState.TRANSPOSE or _phase2_invuln_timer > 0.0:
-		return
-	# Anti-cheese & anti-multi-part : fenêtre d'invulnérabilité brève entre 2 impacts Boss (0.34s en vol, 0.24s effondré)
-	if _boss_hurt_cd > 0.0:
-		return
-	_boss_hurt_cd = 0.29 if state == BossState.COLLAPSED else 0.42
+func _update_arm_shields(delta: float = 0.016) -> void:
+	var sl: Sprite2D = term_left.get_node_or_null("ShieldSprite") as Sprite2D
+	var sr: Sprite2D = term_right.get_node_or_null("ShieldSprite") as Sprite2D
+	if sl:
+		sl.visible = (_shielded_side == -1 and _shield_timer > 0.0)
+		if sl.visible:
+			sl.rotation += delta * 2.2
+	if sr:
+		sr.visible = (_shielded_side == 1 and _shield_timer > 0.0)
+		if sr.visible:
+			sr.rotation -= delta * 2.2
 
-	var mult: float = 1.25 if state == BossState.COLLAPSED else 0.85
-	var final_dmg: int = maxi(1, int(roundf(float(damage) * mult)))
-	var half_hp: int = max_hp / 2
-	var crossed_phase2: bool = (phase == 1 and (hp - final_dmg) <= half_hp)
-	if crossed_phase2:
-		# Garantit la transition Phase 2 à 50 % PV même sous un gros burst !
-		hp = half_hp
+
+func _spawn_overload_wave(part: Area2D) -> void:
+	# Surcharge −(−) = + : onde de choc rapide à esquiver/parer (ajout différé hors flush queries) !
+	call_deferred("_spawn_overload_wave_deferred", part.global_position)
+
+
+func _spawn_overload_wave_deferred(origin_pos: Vector2) -> void:
+	if state == BossState.DEFEATED or not is_inside_tree():
+		return
+	for dir_x in [-1.0, 1.0]:
+		var wave_node := Area2D.new()
+		wave_node.position = Vector2(clampf(origin_pos.x, 180.0, 1420.0), floor_y - 22.0)
+		wave_node.add_to_group("pogo_targets")
+		wave_node.add_to_group("parryable")
+		var spr := Sprite2D.new()
+		spr.texture = TEX_BLADE
+		spr.scale = Vector2(0.28, 0.42)
+		spr.modulate = Color(1.25, 0.92, 0.50, 1.0)
+		wave_node.add_child(spr)
+		var cs := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(96.0, 32.0)
+		cs.shape = rect
+		wave_node.add_child(cs)
+		add_child(wave_node)
+		_sweep_waves.append({"node": wave_node, "vx": dir_x * 720.0, "life": 1.65})
+
+
+func _start_phase3_isolation() -> void:
+	phase = 3
+	did_phase3_isolation = true
+	_shielded_side = 0
+	_shield_timer = 0.0
+	_update_arm_shields()
+	_collapse_immunity_timer = maxf(_collapse_immunity_timer, 8.0)
+	_force_sweep_next = false
+	state = BossState.HOVER
+	_timer = 0.42
+	boss_hp_changed.emit(hp, max_hp, phase)
+	if juice:
+		juice.add_camera_shake(0.65, Vector2.UP)
+		juice.trigger_shockwave(eq_center.global_position, 0.58, 0.056, 0.42, DomainRegistry.COLOR_GOLD)
+		juice.spawn_particles(get_parent(), eq_center.global_position, "gold", Vector2.UP, 24)
+		if juice.audio:
+			juice.audio.play_boss_transpose()
+			juice.audio.set_intensity_layer(true)
+
+
+func _apply_boss_damage_amount(raw_dmg: int, part: Area2D, side: int, hit_dir: Vector2) -> void:
+	var p2_hp: int = int(roundf(float(max_hp) * 0.60)) # 228
+	var p3_hp: int = int(roundf(float(max_hp) * 0.20)) # 76
+	if phase == 1 and (hp - raw_dmg) <= p2_hp:
+		hp = p2_hp
+	elif phase == 2 and (hp - raw_dmg) <= p3_hp:
+		hp = p3_hp
 	else:
-		hp = maxi(0, hp - final_dmg)
+		hp = maxi(0, hp - raw_dmg)
 	boss_hp_changed.emit(hp, max_hp, phase)
 
 	if juice:
 		juice.flash_node(part, DomainRegistry.COLOR_CHALK, 0.065)
 		juice.spawn_particles(get_parent(), part.global_position, "chalk", hit_dir, 10)
 
-	# Déclenchement IMMÉDIAT et spectaculaire de la Transposition Phase 2 à 50 % PV (réveille même un effondrement !)
-	if phase == 1 and hp <= half_hp and hp > 0:
+	if phase == 1 and hp <= p2_hp and hp > 0:
 		phase = 2
+		_shielded_side = 0
+		_shield_timer = 0.0
+		_update_arm_shields()
 		_pending_phase2_transposition = false
 		_collapse_immunity_timer = maxf(_collapse_immunity_timer, 8.0)
 		boss_hp_changed.emit(hp, max_hp, phase)
 		_start_phase2_transposition()
+		return
+
+	if phase == 2 and hp <= p3_hp and hp > 0:
+		_start_phase3_isolation()
 		return
 
 	if side != 0 and state != BossState.COLLAPSED:
@@ -748,6 +839,44 @@ func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> 
 		_trigger_defeat()
 
 
+func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> void:
+	if state == BossState.DEFEATED or state == BossState.ENTRY or state == BossState.TRANSPOSE or _phase2_invuln_timer > 0.0:
+		return
+	if _boss_hurt_cd > 0.0:
+		return
+	_boss_hurt_cd = 0.29 if state == BossState.COLLAPSED else 0.50
+
+	var mult: float = 1.25 if state == BossState.COLLAPSED else 0.72
+	if phase >= 3 and side == 0 and state != BossState.COLLAPSED:
+		# Cœur '=' exposé en Isolation Finale
+		mult = 1.15
+	elif phase == 1 and side != 0 and state != BossState.COLLAPSED:
+		if _shielded_side == side and _shield_timer > 0.0:
+			mult *= 0.40 # −60 % dégâts sur le bras blindé
+			if juice and juice.audio:
+				juice.audio.play_armor_ricochet()
+		else:
+			if _consecutive_arm_side == side:
+				_consecutive_arm_hits += 1
+			else:
+				_consecutive_arm_side = side
+				_consecutive_arm_hits = 1
+			if _consecutive_arm_hits >= 3:
+				_consecutive_arm_hits = 0
+				_shielded_side = side
+				_shield_timer = 4.5
+				did_phase1_shield = true
+				p1_shield_count += 1
+				_update_arm_shields()
+				if juice and juice.audio:
+					juice.audio.play_armor_ricochet()
+				if state == BossState.HOVER:
+					_start_compensation_charge(-side)
+
+	var final_dmg: int = maxi(1, int(roundf(float(damage) * mult)))
+	_apply_boss_damage_amount(final_dmg, part, side, hit_dir)
+
+
 func handle_part_parried(part: Area2D, _side: int) -> void:
 	if juice:
 		juice.flash_node(part, DomainRegistry.COLOR_GOLD, 0.12)
@@ -757,24 +886,42 @@ func handle_part_parried(part: Area2D, _side: int) -> void:
 func handle_part_impulse(part: Area2D, side: int, prop: PropertySystem.PropertyType, hero_node: Node) -> void:
 	if state == BossState.DEFEATED or state == BossState.TRANSPOSE or _phase2_invuln_timer > 0.0:
 		return
-	# V1.2 Anti-Cheese : ZÉRO effondrement gratuit sur Impulsion !
-	# L'Impulsion inflige des dégâts bonus + forte bascule d'équilibre (tilt), mais seul un vrai bris d'équilibre
-	# (|tilt| >= 1.0) ou une Parade 3A réussie déclenche l'effondrement (sous réserve d'immunité 8s).
+	if _impulse_hurt_cd > 0.0:
+		return
+	_impulse_hurt_cd = 0.62
 	var eff_side: int = side if side != 0 else (-1 if part.global_position.x < eq_center.global_position.x else 1)
+
 	if prop == PropertySystem.PropertyType.NEGATE:
 		var part_sign: int = left_sign if side < 0 else (right_sign if side > 0 else 1)
-		if part_sign > 0 or part == sat_two:
+		if part_sign > 0 or part == sat_two or side == 0:
+			# Annulation = 0 sur terme '+' -> brise le blindage éventuel + dégâts massifs ×2,2 !
+			if _shielded_side == side:
+				_shielded_side = 0
+				_shield_timer = 0.0
+				_update_arm_shields()
+			if phase >= 2:
+				did_phase2_cancel_zero = true
+				p2_cancel_count += 1
 			var burst: AnnihilationZero = ANNIHILATION_SCENE.instantiate() as AnnihilationZero
 			get_parent().add_child(burst)
 			burst.trigger(part.global_position, juice, hero_node)
-			tilt = CombatMath.apply_equilibrium_hit(tilt, eff_side, 0.22)
-			handle_part_hit(part, eff_side, 18, Vector2.UP)
+			tilt = CombatMath.apply_equilibrium_hit(tilt, eff_side, 0.36)
+			_apply_boss_damage_amount(24, part, eff_side, Vector2.UP)
 		else:
-			tilt = CombatMath.apply_equilibrium_hit(tilt, eff_side, 0.14)
-			handle_part_hit(part, eff_side, 12, Vector2.UP)
+			# Surcharge −(−) = + sur terme '−' : alerte sonore + onde de choc rapide à esquiver/parer !
+			did_phase2_overload = true
+			p2_overload_count += 1
+			_spawn_overload_wave(part)
+			if juice:
+				juice.flash_node(part, Color(1.30, 0.92, 0.45, 1.0), 0.18)
+				juice.add_camera_shake(0.45, Vector2.DOWN)
+				juice.trigger_shockwave(part.global_position, 0.38, 0.045, 0.32, DomainRegistry.COLOR_GOLD)
+				if juice.audio:
+					juice.audio.play_boss_overload_neg()
+			_apply_boss_damage_amount(4, part, eff_side, Vector2.UP)
 	elif prop == PropertySystem.PropertyType.EQUAL:
-		tilt = CombatMath.apply_equilibrium_hit(tilt, eff_side, 0.16)
-		handle_part_hit(part, eff_side, 14, Vector2.UP)
+		tilt = CombatMath.apply_equilibrium_hit(tilt, eff_side, 0.18)
+		_apply_boss_damage_amount(18, part, eff_side, Vector2.UP)
 
 
 func _check_hero_contact() -> void:
@@ -814,6 +961,8 @@ func _refresh_term_sign_sprites() -> void:
 func _trigger_defeat() -> void:
 	_kill_active_tweens()
 	state = BossState.DEFEATED
+	if juice and juice.audio:
+		juice.audio.set_intensity_layer(false)
 	telegraph_line.visible = false
 	telegraph_line_2.visible = false
 	trail_top.visible = false

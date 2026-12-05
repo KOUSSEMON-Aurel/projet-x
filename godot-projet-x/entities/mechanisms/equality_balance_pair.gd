@@ -52,7 +52,7 @@ func _ready() -> void:
 		sensor_a.body_entered.connect(func(b: Node) -> void:
 			if b is HeroController and _hero_is_landing_on(b as HeroController, plat_a):
 				_hero_on_a = true
-				_on_step_feedback()
+				_on_step_feedback("plat_a")
 		)
 		sensor_a.body_exited.connect(func(b: Node) -> void:
 			if b is HeroController:
@@ -62,7 +62,7 @@ func _ready() -> void:
 		sensor_b.body_entered.connect(func(b: Node) -> void:
 			if b is HeroController and _hero_is_landing_on(b as HeroController, plat_b):
 				_hero_on_b = true
-				_on_step_feedback()
+				_on_step_feedback("plat_b")
 		)
 		sensor_b.body_exited.connect(func(b: Node) -> void:
 			if b is HeroController:
@@ -77,10 +77,11 @@ func _hero_is_landing_on(hero_body: HeroController, plat: AnimatableBody2D) -> b
 	return hero_body.velocity.y >= -45.0 and hero_body.global_position.y <= plat.global_position.y + 4.0
 
 
-func _on_step_feedback() -> void:
+func _on_step_feedback(part_id: String = "plat_a") -> void:
 	_pulse_timer = 0.45
 	if not inverted_mode:
-		_hit_hold_timer = maxf(_hit_hold_timer, 2.2)
+		if part_id == "plat_a":
+			_hit_hold_timer = maxf(_hit_hold_timer, 1.15)
 		if not _reported_normal:
 			_reported_normal = true
 			balance_activated.emit(false)
@@ -90,12 +91,19 @@ func _on_step_feedback() -> void:
 			juice.audio.play_mechanism_shift()
 
 
-func on_mechanism_hit(_part_id: String, _damage: int, _hit_dir: Vector2, _hero_node: Node) -> void:
-	_hit_hold_timer = 2.6
+func on_mechanism_hit(part_id: String, _damage: int, _hit_dir: Vector2, _hero_node: Node) -> void:
 	_pulse_timer = 0.65
-	if not inverted_mode and not _reported_normal:
-		_reported_normal = true
-		balance_activated.emit(false)
+	if not inverted_mode:
+		if part_id == "plat_b":
+			_hit_hold_timer = 0.0
+		else:
+			_hit_hold_timer = 1.35
+			_phase = maxf(_phase, 0.30)
+		if not _reported_normal:
+			_reported_normal = true
+			balance_activated.emit(false)
+	else:
+		_hit_hold_timer = 1.25
 	if juice:
 		juice.add_camera_shake(0.20, Vector2.UP)
 		juice.spawn_particles(get_parent(), fulcrum_area.global_position, "gold", Vector2.UP, 10)
@@ -155,23 +163,31 @@ func _physics_process(delta: float) -> void:
 		for b in sensor_a.get_overlapping_bodies():
 			if b is HeroController and _hero_is_landing_on(b as HeroController, plat_a):
 				_hero_on_a = true
-				_on_step_feedback()
+				_on_step_feedback("plat_a")
 				break
 	if sensor_b and not _hero_on_b:
 		for b in sensor_b.get_overlapping_bodies():
 			if b is HeroController and _hero_is_landing_on(b as HeroController, plat_b):
 				_hero_on_b = true
-				_on_step_feedback()
+				_on_step_feedback("plat_b")
 				break
 
-	if _hit_hold_timer > 0.0 and not _solved_inverted:
+	if not inverted_mode and _hero_on_a:
+		_hit_hold_timer = maxf(_hit_hold_timer, 1.15)
+	elif _hit_hold_timer > 0.0 and not _solved_inverted:
 		_hit_hold_timer = maxf(0.0, _hit_hold_timer - delta)
 	_pulse_timer = maxf(0.0, _pulse_timer - delta)
 
 	if _solved_inverted:
 		_target_phase = 1.0
 	elif not inverted_mode:
-		_target_phase = 1.0 if (_hero_on_a or _hero_on_b or _hit_hold_timer > 0.0) else 0.0
+		# Contrepoids réel v2 : charger A enfonce A et élève B ; si on saute directement sur B sans poids sur A, B s'enfonce !
+		if _hero_on_a or _hit_hold_timer > 0.0:
+			_target_phase = 1.0
+		elif _hero_on_b:
+			_target_phase = -1.0
+		else:
+			_target_phase = 0.0
 	else:
 		# Mode inversé (a = −b) : monter sur un plateau l'enfonce pendant que son jumeau s'éloigne en sens opposé !
 		if _hero_on_a:
@@ -181,7 +197,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			_target_phase = 0.0
 
-	_phase = move_toward(_phase, _target_phase, delta * 1.85)
+	var phase_speed: float = 2.6 if not inverted_mode else 1.85
+	_phase = move_toward(_phase, _target_phase, delta * phase_speed)
 	_apply_positions(false, delta)
 	_update_link_lines()
 
@@ -189,11 +206,16 @@ func _physics_process(delta: float) -> void:
 func _apply_positions(snap: bool, delta: float = 0.016) -> void:
 	var target_a: Vector2
 	var target_b: Vector2
-	if not inverted_mode:
-		# a = b => a + Δ = b + Δ : les deux plateaux montent/s'alignent de concert !
+	if _solved_inverted:
+		# Pont résolu post-Impulsion sur Alg03 : deux plateaux hissés ensemble au niveau du pont
 		var dy: float = -lift_height * clampf(_phase, 0.0, 1.0)
 		target_a = platform_a_base + Vector2(0.0, dy)
 		target_b = platform_b_base + Vector2(0.0, dy)
+	elif not inverted_mode:
+		# Vrai contrepoids ΔA + ΔB = 0 : +phase => A descend (+lift), B monte (-lift)
+		var shift: float = lift_height * clampf(_phase, -1.0, 1.0)
+		target_a = platform_a_base + Vector2(0.0, shift)
+		target_b = platform_b_base + Vector2(0.0, -shift)
 	else:
 		# a = −b : décalage asymétrique permanent empêchant le pont droit (A trop bas, B trop haut, ou inversé)
 		var base_split: float = lift_height * 0.58
@@ -201,8 +223,18 @@ func _apply_positions(snap: bool, delta: float = 0.016) -> void:
 		target_b = platform_b_base + Vector2(0.0, -base_split * (0.75 - _phase * 0.45))
 
 	if snap:
+		var was_sync_a: bool = plat_a.sync_to_physics
+		var was_sync_b: bool = plat_b.sync_to_physics
+		plat_a.sync_to_physics = false
+		plat_b.sync_to_physics = false
 		plat_a.position = target_a
 		plat_b.position = target_b
+		plat_a.force_update_transform()
+		plat_b.force_update_transform()
+		plat_a.reset_physics_interpolation()
+		plat_b.reset_physics_interpolation()
+		plat_a.sync_to_physics = was_sync_a
+		plat_b.sync_to_physics = was_sync_b
 	else:
 		# Vitesse constante fluide (280 px/s) : zéro traversée one_way_collision lors de la montée !
 		var step: float = 280.0 * delta

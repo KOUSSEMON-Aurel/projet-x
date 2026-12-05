@@ -8,7 +8,7 @@ var juice: ArenaJuice
 var source_hero: Node = null
 
 
-func trigger(world_pos: Vector2, arena_juice: ArenaJuice, hero_node: Node = null) -> void:
+func trigger(world_pos: Vector2, arena_juice: ArenaJuice, hero_node: Node = null, exclude_node: Node = null) -> void:
 	global_position = world_pos
 	juice = arena_juice
 	source_hero = hero_node
@@ -33,7 +33,7 @@ func trigger(world_pos: Vector2, arena_juice: ArenaJuice, hero_node: Node = null
 	# Applique les dégâts + répulsion de zone à tous les ennemis dans le rayon d'Annulation
 	var enemies: Array[Node] = get_tree().get_nodes_in_group("enemies")
 	for e in enemies:
-		if not is_instance_valid(e) or not (e is Node2D):
+		if not is_instance_valid(e) or not (e is Node2D) or e == exclude_node:
 			continue
 		var dist: float = (e as Node2D).global_position.distance_to(world_pos)
 		if dist <= CombatMath.ANNIHILATION_RADIUS:

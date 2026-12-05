@@ -5,7 +5,7 @@ extends RefCounted
 ## Logique 100 % pure et testable en headless CLI.
 
 const DEFAULT_SAVE_PATH: String = "user://projet_x_v1_save.json"
-const SCHEMA_VERSION: int = 1
+const SCHEMA_VERSION: int = 2
 
 var version: int = SCHEMA_VERSION
 var current_room_id: String = "OriginCore"
@@ -16,9 +16,13 @@ var awakened_domains: Array[String] = []
 var absorbed_property: String = "NONE"
 var discovered_notebook: Array[String] = []
 var defeated_bosses: Array[String] = []
+var defeated_minibosses: Array[String] = []
+var opened_shortcuts: Array[String] = []
 var reached_secrets: Array[String] = []
 var deaths: int = 0
 var has_ever_absorbed: bool = false
+var max_impulse_charges: int = 2
+var hero_hp: int = 5
 
 
 func reset_new_game() -> void:
@@ -31,9 +35,35 @@ func reset_new_game() -> void:
 	absorbed_property = "NONE"
 	discovered_notebook = []
 	defeated_bosses = []
+	defeated_minibosses = []
+	opened_shortcuts = []
 	reached_secrets = []
 	deaths = 0
 	has_ever_absorbed = false
+	max_impulse_charges = 2
+	hero_hp = 5
+
+
+func mark_shortcut_opened(shortcut_id: String) -> bool:
+	if shortcut_id.is_empty() or shortcut_id in opened_shortcuts:
+		return false
+	opened_shortcuts.append(shortcut_id)
+	return true
+
+
+func is_shortcut_opened(shortcut_id: String) -> bool:
+	return shortcut_id in opened_shortcuts
+
+
+func mark_miniboss_defeated(miniboss_id: String) -> bool:
+	if miniboss_id.is_empty() or miniboss_id in defeated_minibosses:
+		return false
+	defeated_minibosses.append(miniboss_id)
+	return true
+
+
+func has_defeated_miniboss(miniboss_id: String) -> bool:
+	return miniboss_id in defeated_minibosses
 
 
 func mark_visited(room_id: String) -> void:
@@ -111,9 +141,13 @@ func to_dict() -> Dictionary:
 		"absorbed_property": absorbed_property,
 		"discovered_notebook": discovered_notebook.duplicate(),
 		"defeated_bosses": defeated_bosses.duplicate(),
+		"defeated_minibosses": defeated_minibosses.duplicate(),
+		"opened_shortcuts": opened_shortcuts.duplicate(),
 		"reached_secrets": reached_secrets.duplicate(),
 		"deaths": deaths,
 		"has_ever_absorbed": has_ever_absorbed,
+		"max_impulse_charges": max_impulse_charges,
+		"hero_hp": hero_hp,
 	}
 
 
@@ -132,9 +166,13 @@ func from_dict(data: Dictionary) -> void:
 	absorbed_property = str(data.get("absorbed_property", "NONE"))
 	discovered_notebook = _to_string_array(data.get("discovered_notebook", []))
 	defeated_bosses = _to_string_array(data.get("defeated_bosses", []))
+	defeated_minibosses = _to_string_array(data.get("defeated_minibosses", []))
+	opened_shortcuts = _to_string_array(data.get("opened_shortcuts", []))
 	reached_secrets = _to_string_array(data.get("reached_secrets", []))
 	deaths = int(data.get("deaths", 0))
 	has_ever_absorbed = bool(data.get("has_ever_absorbed", false))
+	max_impulse_charges = maxi(2, int(data.get("max_impulse_charges", 2)))
+	hero_hp = clampi(int(data.get("hero_hp", 5)), 1, 5)
 
 
 func _to_string_array(raw: Variant) -> Array[String]:

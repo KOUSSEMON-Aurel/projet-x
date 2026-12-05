@@ -54,6 +54,11 @@ func _test_property_system() -> void:
 	_check(ps.can_construct(), "Construction 3B ready at 100 % resonance")
 	_check(ps.spend_construct() and is_equal_approx(ps.resonance, 0.0), "Construction spends resonance cleanly")
 	_check(ps.has_property(), "Construction does NOT wipe held property")
+	ps.set_max_impulse_charges(3)
+	ps.refill_impulse_charges()
+	_check(ps.max_impulse_charges == 3 and ps.impulse_charges == 3, "PropertySystem scales max_impulse_charges cleanly to 3")
+	ps.add_resonance(100.0)
+	_check(ps.can_heal() and ps.spend_heal() and is_equal_approx(ps.resonance, 0.0), "Risky Heal spends 100% resonance cleanly")
 	ps.reset()
 	_check(not ps.has_property() and is_equal_approx(ps.resonance, 0.0), "Reset restores virgin state")
 
@@ -86,6 +91,10 @@ func _test_save_manager_json_roundtrip() -> void:
 	sm.discover_notebook("alg_balance_pair")
 	sm.discover_notebook("systemic_invert_bridge")
 	sm.mark_boss_defeated("sovereign_equation")
+	sm.mark_miniboss_defeated("binomial")
+	sm.mark_shortcut_opened("shortcut_alg03_alg01")
+	sm.max_impulse_charges = 3
+	sm.hero_hp = 4
 	sm.mark_secret("origin_belvedere")
 	sm.deaths = 2
 	sm.has_ever_absorbed = true
@@ -102,6 +111,9 @@ func _test_save_manager_json_roundtrip() -> void:
 	_check(sm2.get_property_enum() == PropertySystem.PropertyType.NEGATE, "absorbed_property preserved")
 	_check("systemic_invert_bridge" in sm2.discovered_notebook, "discovered_notebook preserved")
 	_check(sm2.is_boss_defeated("sovereign_equation"), "defeated_bosses preserved")
+	_check(sm2.has_defeated_miniboss("binomial"), "defeated_minibosses preserved")
+	_check(sm2.is_shortcut_opened("shortcut_alg03_alg01"), "opened_shortcuts preserved")
+	_check(sm2.max_impulse_charges == 3 and sm2.hero_hp == 4, "max_impulse_charges and hero_hp preserved")
 	_check("origin_belvedere" in sm2.reached_secrets, "reached_secrets preserved")
 	_check(sm2.deaths == 2 and sm2.has_ever_absorbed, "deaths and first absorption flag preserved")
 

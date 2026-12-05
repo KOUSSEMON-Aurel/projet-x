@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/boss/miniboss_binomial.gd" id="1_vh52x"]
+[ext_resource type="Script" path="res://entities/boss/binomial_duelist.gd" id="2_xpq7e"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="3_d07we"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss/miniboss_binomial_x.png" id="4_msd7k"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss/miniboss_binomial_b.png" id="5_8bya1"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_nyogx"]
+radius = 34.0
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_2ww8h"]
+blend_mode = 1
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_6ruri"]
+radius = 34.0
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_hyfb6"]
+blend_mode = 1
+
+[node name="MinibossBinomial" type="Node2D" unique_id=1208650053]
+z_index = 14
+script = ExtResource("1_vh52x")
+
+[node name="BalanceLinkLine" type="Line2D" parent="." unique_id=158124636]
+z_index = 1
+width = 3.2
+default_color = Color(0.9, 0.94, 1, 0.65)
+joint_mode = 2
+antialiased = true
+
+[node name="DuelistX" type="CharacterBody2D" parent="." unique_id=1461983869]
+z_index = 2
+position = Vector2(-220, 0)
+collision_layer = 4
+collision_mask = 17
+script = ExtResource("2_xpq7e")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DuelistX" unique_id=936791989]
+shape = SubResource("CircleShape2D_nyogx")
+
+[node name="SoftGlow" type="Sprite2D" parent="DuelistX" unique_id=635751905]
+modulate = Color(0.88, 0.93, 1, 0.32)
+material = SubResource("CanvasItemMaterial_2ww8h")
+scale = Vector2(0.76, 0.76)
+texture = ExtResource("3_d07we")
+
+[node name="BodyPivot" type="Node2D" parent="DuelistX" unique_id=924648289]
+position = Vector2(0, -12)
+
+[node name="BodySprite" type="Sprite2D" parent="DuelistX/BodyPivot" unique_id=1254908194]
+scale = Vector2(0.3, 0.3)
+texture = ExtResource("4_msd7k")
+
+[node name="TelegraphLine" type="Line2D" parent="DuelistX" unique_id=1179169239]
+visible = false
+width = 2.4
+
+[node name="DuelistB" type="CharacterBody2D" parent="." unique_id=1185253323]
+z_index = 2
+position = Vector2(220, 0)
+collision_layer = 4
+collision_mask = 17
+script = ExtResource("2_xpq7e")
+term_id = "b"
+sign_value = -1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DuelistB" unique_id=1331165683]
+shape = SubResource("CircleShape2D_6ruri")
+
+[node name="SoftGlow" type="Sprite2D" parent="DuelistB" unique_id=191532358]
+modulate = Color(0.88, 0.76, 0.5, 0.34)
+material = SubResource("CanvasItemMaterial_hyfb6")
+scale = Vector2(0.76, 0.76)
+texture = ExtResource("3_d07we")
+
+[node name="BodyPivot" type="Node2D" parent="DuelistB" unique_id=330304959]
+position = Vector2(0, -12)
+
+[node name="BodySprite" type="Sprite2D" parent="DuelistB/BodyPivot" unique_id=1310646453]
+scale = Vector2(0.3, 0.3)
+texture = ExtResource("5_8bya1")
+
+[node name="TelegraphLine" type="Line2D" parent="DuelistB" unique_id=152151988]
+visible = false
+width = 2.4

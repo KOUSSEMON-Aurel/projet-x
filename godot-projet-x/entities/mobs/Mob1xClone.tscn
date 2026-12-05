@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entities/mobs/mob_multiplier.gd" id="1_6utoh"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="2_jevct"]
+[ext_resource type="Texture2D" path="res://assets/sprites/mobs/mob_1x_clone.png" id="3_femi6"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_i7w8u"]
+radius = 26.0
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_1n5kp"]
+blend_mode = 1
+
+[node name="Mob1xClone" type="CharacterBody2D" unique_id=1471766102]
+z_index = 13
+collision_layer = 4
+collision_mask = 17
+script = ExtResource("1_6utoh")
+is_clone = true
+max_hp = 52
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1740418863]
+shape = SubResource("CircleShape2D_i7w8u")
+
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=793783708]
+modulate = Color(0.9, 0.94, 1, 0.28)
+material = SubResource("CanvasItemMaterial_1n5kp")
+scale = Vector2(0.46, 0.46)
+texture = ExtResource("2_jevct")
+
+[node name="BodyPivot" type="Node2D" parent="." unique_id=878675715]
+position = Vector2(0, -10)
+
+[node name="BodySprite" type="Sprite2D" parent="BodyPivot" unique_id=916810516]
+scale = Vector2(0.24, 0.24)
+texture = ExtResource("3_femi6")
+
+[node name="TelegraphLine" type="Line2D" parent="." unique_id=853574327]
+visible = false
+width = 2.2
+default_color = Color(0.92, 0.95, 1, 0.72)

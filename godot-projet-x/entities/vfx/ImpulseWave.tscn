@@ -10,21 +10,21 @@ radius = 28.0
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_qgb0q"]
 blend_mode = 1
 
-[node name="ImpulseWave" type="Area2D" unique_id=2005579363]
+[node name="ImpulseWave" type="Area2D" unique_id=129577396]
 z_index = 18
 collision_layer = 8
 collision_mask = 29
 script = ExtResource("1_4ejj7")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1707884701]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=223559782]
 shape = SubResource("CircleShape2D_1td4k")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=944605110]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=224075911]
 modulate = Color(0.86, 0.74, 0.49, 0.42)
 material = SubResource("CanvasItemMaterial_qgb0q")
 scale = Vector2(0.42, 0.42)
 texture = ExtResource("2_8qd58")
 
-[node name="GlyphSprite" type="Sprite2D" parent="." unique_id=866338188]
+[node name="GlyphSprite" type="Sprite2D" parent="." unique_id=592176579]
 scale = Vector2(0.15, 0.15)
 texture = ExtResource("3_5tnih")

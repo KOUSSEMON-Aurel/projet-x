@@ -51,7 +51,7 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[node name="CarnetOverlay" type="Control" unique_id=1337948621]
+[node name="CarnetOverlay" type="Control" unique_id=1603063164]
 process_mode = 3
 layout_mode = 3
 anchors_preset = 0
@@ -59,20 +59,20 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_yf1xa")
 
-[node name="Backdrop" type="ColorRect" parent="." unique_id=1626847559]
+[node name="Backdrop" type="ColorRect" parent="." unique_id=2096851312]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.022, 0.028, 0.048, 0.96)
 
-[node name="Header" type="Control" parent="." unique_id=1385132920]
+[node name="Header" type="Control" parent="." unique_id=2116760192]
 anchors_preset = 0
 offset_left = 48.0
 offset_top = 20.0
 offset_right = 1232.0
 offset_bottom = 72.0
 
-[node name="Title" type="Label" parent="Header" unique_id=2122860548]
+[node name="Title" type="Label" parent="Header" unique_id=1697477422]
 layout_mode = 0
 offset_right = 560.0
 offset_bottom = 36.0
@@ -81,7 +81,7 @@ theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "CARNET DE TERRAIN  ·  CONTINUUM"
 
-[node name="ProgressLabel" type="Label" parent="Header" unique_id=1829251474]
+[node name="ProgressLabel" type="Label" parent="Header" unique_id=1276051774]
 layout_mode = 0
 offset_left = 460.0
 offset_top = 8.0
@@ -93,7 +93,7 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "0 / 7  LOIS OBSERVÉES   ·   0 / 4  SCEAUX"
 horizontal_alignment = 2
 
-[node name="BtnCloseCarnet" type="Button" parent="Header" unique_id=1879618258]
+[node name="BtnCloseCarnet" type="Button" parent="Header" unique_id=1268663991]
 layout_mode = 0
 offset_left = 1018.0
 offset_top = 2.0
@@ -106,7 +106,7 @@ theme_override_fonts/font = ExtResource("2_k6h8r")
 theme_override_font_sizes/font_size = 13
 text = "[  Fermer · Tab  ]"
 
-[node name="MapBand" type="Panel" parent="." unique_id=2106202216]
+[node name="MapBand" type="Panel" parent="." unique_id=1462057317]
 layout_mode = 0
 offset_left = 48.0
 offset_top = 78.0
@@ -114,7 +114,7 @@ offset_right = 1232.0
 offset_bottom = 190.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_mn2le")
 
-[node name="@Label@2" type="Label" parent="MapBand" unique_id=2031787058]
+[node name="@Label@2" type="Label" parent="MapBand" unique_id=1662599734]
 layout_mode = 0
 offset_left = 22.0
 offset_top = 10.0
@@ -125,22 +125,22 @@ theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.62)
 text = "CARTE DU CONTINUUM  (OUEST · ALGÈBRE  ⟷  L'ORIGINE)"
 
-[node name="ContinuumSpine" type="Line2D" parent="MapBand" unique_id=1044662849]
+[node name="ContinuumSpine" type="Line2D" parent="MapBand" unique_id=1965145569]
 points = PackedVector2Array(82, 56, 732, 56)
 width = 2.0
 default_color = Color(0.9, 0.78, 0.48, 0.42)
 
-[node name="MapNodes" type="Control" parent="MapBand" unique_id=351342963]
+[node name="MapNodes" type="Control" parent="MapBand" unique_id=1866973597]
 anchors_preset = 0
 
-[node name="Node_Alg05_BossArena" type="Control" parent="MapBand/MapNodes" unique_id=1714721046]
+[node name="Node_Alg05_BossArena" type="Control" parent="MapBand/MapNodes" unique_id=1001724875]
 anchors_preset = 0
 offset_left = 30.0
 offset_top = 32.0
 offset_right = 134.0
 offset_bottom = 100.0
 
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg05_BossArena" unique_id=1425924074]
+[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg05_BossArena" unique_id=1378567891]
 layout_mode = 0
 offset_left = 45.0
 offset_top = 18.0
@@ -148,7 +148,7 @@ offset_right = 59.0
 offset_bottom = 32.0
 color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg05_BossArena" unique_id=1380599396]
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg05_BossArena" unique_id=528865118]
 visible = false
 layout_mode = 0
 offset_left = 32.0
@@ -161,7 +161,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◆"
 horizontal_alignment = 1
 
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg05_BossArena" unique_id=286729576]
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg05_BossArena" unique_id=323055605]
 layout_mode = 0
 offset_top = 42.0
 offset_right = 104.0
@@ -172,14 +172,14 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Boss"
 horizontal_alignment = 1
 
-[node name="Node_Alg04_Antichambre" type="Control" parent="MapBand/MapNodes" unique_id=418987217]
+[node name="Node_Alg04_Antichambre" type="Control" parent="MapBand/MapNodes" unique_id=2108602609]
 anchors_preset = 0
 offset_left = 160.0
 offset_top = 32.0
 offset_right = 264.0
 offset_bottom = 100.0
 
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg04_Antichambre" unique_id=940562801]
+[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg04_Antichambre" unique_id=758510533]
 layout_mode = 0
 offset_left = 45.0
 offset_top = 18.0
@@ -187,7 +187,7 @@ offset_right = 59.0
 offset_bottom = 32.0
 color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg04_Antichambre" unique_id=575030524]
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg04_Antichambre" unique_id=296063087]
 visible = false
 layout_mode = 0
 offset_left = 32.0
@@ -200,7 +200,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◆"
 horizontal_alignment = 1
 
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg04_Antichambre" unique_id=1747283139]
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg04_Antichambre" unique_id=1816802568]
 layout_mode = 0
 offset_top = 42.0
 offset_right = 104.0
@@ -211,14 +211,14 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Pivot"
 horizontal_alignment = 1
 
-[node name="Node_Alg03_ChambreSignes" type="Control" parent="MapBand/MapNodes" unique_id=2102215000]
+[node name="Node_Alg03_ChambreSignes" type="Control" parent="MapBand/MapNodes" unique_id=1276643606]
 anchors_preset = 0
 offset_left = 290.0
 offset_top = 32.0
 offset_right = 394.0
 offset_bottom = 100.0
 
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg03_ChambreSignes" unique_id=724036262]
+[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg03_ChambreSignes" unique_id=959010225]
 layout_mode = 0
 offset_left = 45.0
 offset_top = 18.0
@@ -226,7 +226,7 @@ offset_right = 59.0
 offset_bottom = 32.0
 color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg03_ChambreSignes" unique_id=828521074]
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg03_ChambreSignes" unique_id=1046027827]
 visible = false
 layout_mode = 0
 offset_left = 32.0
@@ -239,7 +239,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◆"
 horizontal_alignment = 1
 
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg03_ChambreSignes" unique_id=96161105]
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg03_ChambreSignes" unique_id=1879427468]
 layout_mode = 0
 offset_top = 42.0
 offset_right = 104.0
@@ -250,14 +250,14 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Signes"
 horizontal_alignment = 1
 
-[node name="Node_Alg02_Couloir" type="Control" parent="MapBand/MapNodes" unique_id=1184594139]
+[node name="Node_Alg02_Couloir" type="Control" parent="MapBand/MapNodes" unique_id=1906317848]
 anchors_preset = 0
 offset_left = 420.0
 offset_top = 32.0
 offset_right = 524.0
 offset_bottom = 100.0
 
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg02_Couloir" unique_id=43270033]
+[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg02_Couloir" unique_id=1954781634]
 layout_mode = 0
 offset_left = 45.0
 offset_top = 18.0
@@ -265,7 +265,7 @@ offset_right = 59.0
 offset_bottom = 32.0
 color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg02_Couloir" unique_id=1953966064]
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg02_Couloir" unique_id=1510205544]
 visible = false
 layout_mode = 0
 offset_left = 32.0
@@ -278,7 +278,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◆"
 horizontal_alignment = 1
 
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg02_Couloir" unique_id=459271704]
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg02_Couloir" unique_id=1483476390]
 layout_mode = 0
 offset_top = 42.0
 offset_right = 104.0
@@ -289,14 +289,14 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Couloir"
 horizontal_alignment = 1
 
-[node name="Node_Alg01_Seuil" type="Control" parent="MapBand/MapNodes" unique_id=1992960435]
+[node name="Node_Alg01_Seuil" type="Control" parent="MapBand/MapNodes" unique_id=1029839818]
 anchors_preset = 0
 offset_left = 550.0
 offset_top = 32.0
 offset_right = 654.0
 offset_bottom = 100.0
 
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=1281680312]
+[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=608277207]
 layout_mode = 0
 offset_left = 45.0
 offset_top = 18.0
@@ -304,7 +304,7 @@ offset_right = 59.0
 offset_bottom = 32.0
 color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=540502392]
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=917452537]
 visible = false
 layout_mode = 0
 offset_left = 32.0
@@ -317,7 +317,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◆"
 horizontal_alignment = 1
 
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=848032577]
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=1118427087]
 layout_mode = 0
 offset_top = 42.0
 offset_right = 104.0
@@ -328,14 +328,14 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Seuil"
 horizontal_alignment = 1
 
-[node name="Node_OriginCore" type="Control" parent="MapBand/MapNodes" unique_id=662163300]
+[node name="Node_OriginCore" type="Control" parent="MapBand/MapNodes" unique_id=611097953]
 anchors_preset = 0
 offset_left = 680.0
 offset_top = 32.0
 offset_right = 784.0
 offset_bottom = 100.0
 
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_OriginCore" unique_id=1742293250]
+[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_OriginCore" unique_id=1535306400]
 layout_mode = 0
 offset_left = 45.0
 offset_top = 18.0
@@ -343,7 +343,7 @@ offset_right = 59.0
 offset_bottom = 32.0
 color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_OriginCore" unique_id=1726642386]
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_OriginCore" unique_id=1979243154]
 visible = false
 layout_mode = 0
 offset_left = 32.0
@@ -356,7 +356,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◆"
 horizontal_alignment = 1
 
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_OriginCore" unique_id=347935753]
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_OriginCore" unique_id=365396229]
 layout_mode = 0
 offset_top = 42.0
 offset_right = 104.0
@@ -367,7 +367,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Origine"
 horizontal_alignment = 1
 
-[node name="@ColorRect@3" type="ColorRect" parent="MapBand" unique_id=1641055297]
+[node name="@ColorRect@3" type="ColorRect" parent="MapBand" unique_id=1179419245]
 layout_mode = 0
 offset_left = 818.0
 offset_top = 16.0
@@ -375,7 +375,7 @@ offset_right = 819.0
 offset_bottom = 96.0
 color = Color(0.9, 0.78, 0.48, 0.25)
 
-[node name="@Label@4" type="Label" parent="MapBand" unique_id=469650563]
+[node name="@Label@4" type="Label" parent="MapBand" unique_id=896782635]
 layout_mode = 0
 offset_left = 842.0
 offset_top = 12.0
@@ -386,14 +386,14 @@ theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.62)
 text = "4 SCEAUX DU CŒUR D'ORIGINE"
 
-[node name="SealsRow" type="Control" parent="MapBand" unique_id=1753865390]
+[node name="SealsRow" type="Control" parent="MapBand" unique_id=348121724]
 anchors_preset = 0
 offset_left = 842.0
 offset_top = 38.0
 offset_right = 1172.0
 offset_bottom = 102.0
 
-[node name="SealAlg" type="Label" parent="MapBand/SealsRow" unique_id=1959639194]
+[node name="SealAlg" type="Label" parent="MapBand/SealsRow" unique_id=1794725427]
 layout_mode = 0
 offset_right = 158.0
 offset_bottom = 24.0
@@ -402,7 +402,7 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "◇ = Algèbre"
 
-[node name="SealGeo" type="Label" parent="MapBand/SealsRow" unique_id=2114171515]
+[node name="SealGeo" type="Label" parent="MapBand/SealsRow" unique_id=746770452]
 layout_mode = 0
 offset_left = 162.0
 offset_right = 320.0
@@ -412,7 +412,7 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.43, 0.78, 0.9, 0.42)
 text = "◇ Δ Géométrie"
 
-[node name="SealSeq" type="Label" parent="MapBand/SealsRow" unique_id=1633999219]
+[node name="SealSeq" type="Label" parent="MapBand/SealsRow" unique_id=1131720497]
 layout_mode = 0
 offset_top = 28.0
 offset_right = 158.0
@@ -422,7 +422,7 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.88, 0.52, 0.42, 0.42)
 text = "◇ Σ Suites"
 
-[node name="SealAna" type="Label" parent="MapBand/SealsRow" unique_id=569277214]
+[node name="SealAna" type="Label" parent="MapBand/SealsRow" unique_id=1752593828]
 layout_mode = 0
 offset_left = 162.0
 offset_top = 28.0
@@ -433,21 +433,21 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.43, 0.84, 0.66, 0.42)
 text = "◇ ∫ Analyse"
 
-[node name="CardsContainer" type="Control" parent="." unique_id=1948715647]
+[node name="CardsContainer" type="Control" parent="." unique_id=419552505]
 anchors_preset = 0
 offset_left = 48.0
 offset_top = 208.0
 offset_right = 1232.0
 offset_bottom = 678.0
 
-[node name="Card_alg_balance_pair" type="Panel" parent="CardsContainer" unique_id=1600529828]
+[node name="Card_alg_balance_pair" type="Panel" parent="CardsContainer" unique_id=976176965]
 layout_mode = 0
 offset_right = 282.0
 offset_bottom = 216.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
 metadata/diagram_kind = "balance"
 
-[node name="@ColorRect@5" type="ColorRect" parent="CardsContainer/Card_alg_balance_pair" unique_id=20012485]
+[node name="@ColorRect@5" type="ColorRect" parent="CardsContainer/Card_alg_balance_pair" unique_id=688203696]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 12.0
@@ -455,24 +455,24 @@ offset_right = 270.0
 offset_bottom = 86.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_alg_balance_pair" unique_id=1516238390]
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_alg_balance_pair" unique_id=1820644906]
 position = Vector2(117, 49)
 
-[node name="@Sprite2D@6" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=1157086110]
+[node name="@Sprite2D@6" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=2138937995]
 scale = Vector2(0.11, 0.11)
 texture = ExtResource("4_hde1t")
 
-[node name="PlatA" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=1377269610]
+[node name="PlatA" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=156592119]
 position = Vector2(-48, 4)
 scale = Vector2(0.14, 0.14)
 texture = ExtResource("5_xwhl5")
 
-[node name="PlatB" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=1679426110]
+[node name="PlatB" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=1064281731]
 position = Vector2(48, 4)
 scale = Vector2(0.14, 0.14)
 texture = ExtResource("5_xwhl5")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=748506333]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=146693380]
 layout_mode = 0
 offset_left = 196.0
 offset_top = 18.0
@@ -484,7 +484,7 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "="
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=1464318139]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=187030241]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 94.0
@@ -495,7 +495,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Balance d'Égalité"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=1073764766]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=379227002]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 122.0
@@ -507,7 +507,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Agir sur un plateau déplace aussitôt son jumeau lié."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=576729668]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=431174521]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 180.0
@@ -518,7 +518,7 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
 text = "a = b  ⇒  a + Δ = b + Δ"
 
-[node name="Card_prop_invert" type="Panel" parent="CardsContainer" unique_id=543531036]
+[node name="Card_prop_invert" type="Panel" parent="CardsContainer" unique_id=970879930]
 layout_mode = 0
 offset_left = 300.0
 offset_right = 582.0
@@ -526,7 +526,7 @@ offset_bottom = 216.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
 metadata/diagram_kind = "invert"
 
-[node name="@ColorRect@7" type="ColorRect" parent="CardsContainer/Card_prop_invert" unique_id=292179915]
+[node name="@ColorRect@7" type="ColorRect" parent="CardsContainer/Card_prop_invert" unique_id=1220129822]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 12.0
@@ -534,19 +534,19 @@ offset_right = 270.0
 offset_bottom = 86.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_prop_invert" unique_id=1985559960]
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_prop_invert" unique_id=1664731418]
 position = Vector2(117, 49)
 
-[node name="@Line2D@8" type="Line2D" parent="CardsContainer/Card_prop_invert/DiagramRoot" unique_id=74954724]
+[node name="@Line2D@8" type="Line2D" parent="CardsContainer/Card_prop_invert/DiagramRoot" unique_id=945552770]
 points = PackedVector2Array(-48, 0, 48, 0)
 width = 2.0
 default_color = Color(0.9, 0.78, 0.5, 0.45)
 
-[node name="Orb" type="Sprite2D" parent="CardsContainer/Card_prop_invert/DiagramRoot" unique_id=1275843926]
+[node name="Orb" type="Sprite2D" parent="CardsContainer/Card_prop_invert/DiagramRoot" unique_id=221947704]
 scale = Vector2(0.12, 0.12)
 texture = ExtResource("7_au7nq")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=1409418447]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=180439782]
 layout_mode = 0
 offset_left = 196.0
 offset_top = 18.0
@@ -558,7 +558,7 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "−"
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=1214628260]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=1748688367]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 94.0
@@ -569,7 +569,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Inversion 3C"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=1985928429]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=913165768]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 122.0
@@ -581,7 +581,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Renverse la vitesse d'un ennemi ou annule un signe + (= 0)."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=1916761101]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=2118025220]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 180.0
@@ -592,7 +592,7 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
 text = "−(−v) = +v  ·  x + (−x) = 0"
 
-[node name="Card_prop_balance" type="Panel" parent="CardsContainer" unique_id=1322168486]
+[node name="Card_prop_balance" type="Panel" parent="CardsContainer" unique_id=961153485]
 layout_mode = 0
 offset_left = 600.0
 offset_right = 882.0
@@ -600,7 +600,7 @@ offset_bottom = 216.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
 metadata/diagram_kind = "equals"
 
-[node name="@ColorRect@9" type="ColorRect" parent="CardsContainer/Card_prop_balance" unique_id=49220989]
+[node name="@ColorRect@9" type="ColorRect" parent="CardsContainer/Card_prop_balance" unique_id=1979656658]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 12.0
@@ -608,18 +608,18 @@ offset_right = 270.0
 offset_bottom = 86.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_prop_balance" unique_id=128083137]
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_prop_balance" unique_id=2018667055]
 position = Vector2(117, 49)
 
-[node name="Ring" type="Sprite2D" parent="CardsContainer/Card_prop_balance/DiagramRoot" unique_id=1867759872]
+[node name="Ring" type="Sprite2D" parent="CardsContainer/Card_prop_balance/DiagramRoot" unique_id=1662317105]
 scale = Vector2(0.18, 0.18)
 texture = ExtResource("8_4neir")
 
-[node name="@Sprite2D@10" type="Sprite2D" parent="CardsContainer/Card_prop_balance/DiagramRoot" unique_id=1891496550]
+[node name="@Sprite2D@10" type="Sprite2D" parent="CardsContainer/Card_prop_balance/DiagramRoot" unique_id=1096464704]
 scale = Vector2(0.1, 0.1)
 texture = ExtResource("9_hhld4")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=1505542868]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=157797435]
 layout_mode = 0
 offset_left = 196.0
 offset_top = 18.0
@@ -631,7 +631,7 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "="
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=1702034549]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=223840107]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 94.0
@@ -642,7 +642,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Équilibre 3C"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=526618515]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=578170769]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 122.0
@@ -654,7 +654,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Stabilise un déséquilibre ou propage un choc lié."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=124823809]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=1852101091]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 180.0
@@ -665,7 +665,7 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
 text = "f(a) = f(b)"
 
-[node name="Card_construct_equality" type="Panel" parent="CardsContainer" unique_id=1403779572]
+[node name="Card_construct_equality" type="Panel" parent="CardsContainer" unique_id=1213744538]
 layout_mode = 0
 offset_left = 900.0
 offset_right = 1182.0
@@ -673,7 +673,7 @@ offset_bottom = 216.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
 metadata/diagram_kind = "construct"
 
-[node name="@ColorRect@11" type="ColorRect" parent="CardsContainer/Card_construct_equality" unique_id=2010101270]
+[node name="@ColorRect@11" type="ColorRect" parent="CardsContainer/Card_construct_equality" unique_id=331726898]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 12.0
@@ -681,20 +681,20 @@ offset_right = 270.0
 offset_bottom = 86.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_construct_equality" unique_id=261280482]
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_construct_equality" unique_id=1571503262]
 position = Vector2(117, 49)
 
-[node name="Bar" type="Sprite2D" parent="CardsContainer/Card_construct_equality/DiagramRoot" unique_id=867321251]
+[node name="Bar" type="Sprite2D" parent="CardsContainer/Card_construct_equality/DiagramRoot" unique_id=298297478]
 position = Vector2(0, 10)
 scale = Vector2(0.2, 0.22)
 texture = ExtResource("10_6pg6d")
 
-[node name="BounceDot" type="Sprite2D" parent="CardsContainer/Card_construct_equality/DiagramRoot" unique_id=1931443398]
+[node name="BounceDot" type="Sprite2D" parent="CardsContainer/Card_construct_equality/DiagramRoot" unique_id=61465113]
 position = Vector2(0, -14)
 scale = Vector2(0.048, 0.048)
 texture = ExtResource("11_r8myu")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=934597724]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=62837503]
 layout_mode = 0
 offset_left = 196.0
 offset_top = 18.0
@@ -706,7 +706,7 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "≡"
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=1295673501]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=1219458230]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 94.0
@@ -717,7 +717,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Construction ="
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=1357007533]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=869741200]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 122.0
@@ -729,7 +729,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Pose une barre solide pogo qui renvoie les tirs et lie deux cibles."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=936326463]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=2147451793]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 180.0
@@ -740,7 +740,7 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
 text = "A ≡ B  (dégâts partagés)"
 
-[node name="Card_systemic_invert_bridge" type="Panel" parent="CardsContainer" unique_id=460957183]
+[node name="Card_systemic_invert_bridge" type="Panel" parent="CardsContainer" unique_id=46079224]
 layout_mode = 0
 offset_left = 150.0
 offset_top = 234.0
@@ -749,7 +749,7 @@ offset_bottom = 450.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
 metadata/diagram_kind = "bridge"
 
-[node name="@ColorRect@12" type="ColorRect" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=669512789]
+[node name="@ColorRect@12" type="ColorRect" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1735068605]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 12.0
@@ -757,24 +757,24 @@ offset_right = 270.0
 offset_bottom = 86.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=920280346]
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1585216948]
 position = Vector2(117, 49)
 
-[node name="@Sprite2D@13" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=1822639288]
+[node name="@Sprite2D@13" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=1578591316]
 scale = Vector2(0.11, 0.11)
 texture = ExtResource("4_hde1t")
 
-[node name="PlatA" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=1709382527]
+[node name="PlatA" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=287693668]
 position = Vector2(-46, 0)
 scale = Vector2(0.14, 0.14)
 texture = ExtResource("5_xwhl5")
 
-[node name="PlatB" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=1282002274]
+[node name="PlatB" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=198257226]
 position = Vector2(46, 0)
 scale = Vector2(0.14, 0.14)
 texture = ExtResource("5_xwhl5")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=328350826]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1926960328]
 layout_mode = 0
 offset_left = 196.0
 offset_top = 18.0
@@ -786,7 +786,7 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "−→="
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1096646207]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1125758920]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 94.0
@@ -797,7 +797,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Pont Inversé"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1805304571]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1967806370]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 122.0
@@ -809,7 +809,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Une Impulsion − sur une balance inversée aligne les deux rives."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1529695915]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=896668542]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 180.0
@@ -820,7 +820,7 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
 text = "−(a = −b)  ⇒  a = b"
 
-[node name="Card_boss_sovereign_equation" type="Panel" parent="CardsContainer" unique_id=620864443]
+[node name="Card_boss_sovereign_equation" type="Panel" parent="CardsContainer" unique_id=90589791]
 layout_mode = 0
 offset_left = 450.0
 offset_top = 234.0
@@ -829,7 +829,7 @@ offset_bottom = 450.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
 metadata/diagram_kind = "boss"
 
-[node name="@ColorRect@14" type="ColorRect" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=1324406018]
+[node name="@ColorRect@14" type="ColorRect" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=522441402]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 12.0
@@ -837,24 +837,24 @@ offset_right = 270.0
 offset_bottom = 86.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=579998735]
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=1609369455]
 position = Vector2(117, 49)
 
-[node name="Astro" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=2023513446]
+[node name="Astro" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=36160954]
 scale = Vector2(0.14, 0.14)
 texture = ExtResource("12_ngfep")
 
-[node name="TermL" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=1438797877]
+[node name="TermL" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=326705312]
 position = Vector2(-42, 0)
 scale = Vector2(0.1, 0.1)
 texture = ExtResource("13_qwns5")
 
-[node name="TermR" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=1427932395]
+[node name="TermR" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=548096862]
 position = Vector2(42, 0)
 scale = Vector2(0.1, 0.1)
 texture = ExtResource("7_au7nq")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=381082832]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=1132387053]
 layout_mode = 0
 offset_left = 196.0
 offset_top = 18.0
@@ -866,7 +866,7 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "+x=−a"
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=868561692]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=751957255]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 94.0
@@ -877,7 +877,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Équation Souveraine"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=1714216807]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=2007904029]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 122.0
@@ -889,7 +889,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Briser son équilibre ou parer sa charge l'effondre au sol."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=1776496553]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=823943224]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 180.0
@@ -900,7 +900,7 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
 text = "+x = −a  ⇔  x + a = 0"
 
-[node name="Card_axiom_wave_algebra" type="Panel" parent="CardsContainer" unique_id=255918212]
+[node name="Card_axiom_wave_algebra" type="Panel" parent="CardsContainer" unique_id=316840259]
 layout_mode = 0
 offset_left = 750.0
 offset_top = 234.0
@@ -909,7 +909,7 @@ offset_bottom = 450.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
 metadata/diagram_kind = "axiom"
 
-[node name="@ColorRect@15" type="ColorRect" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1314274972]
+[node name="@ColorRect@15" type="ColorRect" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=619760797]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 12.0
@@ -917,14 +917,14 @@ offset_right = 270.0
 offset_bottom = 86.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=431920113]
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1400364007]
 position = Vector2(117, 49)
 
-[node name="Seal" type="Sprite2D" parent="CardsContainer/Card_axiom_wave_algebra/DiagramRoot" unique_id=349706893]
+[node name="Seal" type="Sprite2D" parent="CardsContainer/Card_axiom_wave_algebra/DiagramRoot" unique_id=337832868]
 scale = Vector2(0.16, 0.16)
 texture = ExtResource("14_wx71s")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1095281855]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1202534663]
 layout_mode = 0
 offset_left = 196.0
 offset_top = 18.0
@@ -936,7 +936,7 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "◇"
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=387918921]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=941851270]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 94.0
@@ -947,7 +947,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Onde d'Axiome"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=643437109]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1798302566]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 122.0
@@ -959,7 +959,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Éveille le 1er Sceau et solidifie les Nœuds dormants de L'Origine."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=407200091]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1740388349]
 layout_mode = 0
 offset_left = 14.0
 offset_top = 180.0
@@ -970,7 +970,7 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
 text = "Domaine Algèbre ∈ Axiomes"
 
-[node name="@Label@16" type="Label" parent="." unique_id=2126961822]
+[node name="@Label@16" type="Label" parent="." unique_id=1955584840]
 layout_mode = 0
 offset_left = 48.0
 offset_top = 682.0

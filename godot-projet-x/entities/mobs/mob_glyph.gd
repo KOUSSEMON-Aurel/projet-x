@@ -24,6 +24,10 @@ var state: State = State.CHASE
 var juice: ArenaJuice
 var hero: HeroController
 
+@export var has_frontal_armor: bool = true
+var is_polarity_flipped: bool = false
+var facing_dir: float = -1.0
+
 var _state_timer: float = 0.0
 var _charge_dir: float = -1.0
 var _contact_cd: float = 0.0
@@ -39,6 +43,7 @@ var _annihilated: bool = false
 # Sous-pièces articulées (optionnelles selon le type de mob)
 var _wing_left: Sprite2D = null
 var _wing_right: Sprite2D = null
+var _armor_plate: Sprite2D = null
 var _orbital_ring: Sprite2D = null
 
 
@@ -46,10 +51,14 @@ func _ready() -> void:
 	add_to_group("enemies")
 	add_to_group("pogo_targets")
 	hp = max_hp
+	if sign_value < 0:
+		has_frontal_armor = false
 	telegraph_line.visible = false
 	_wing_left = body_pivot.get_node_or_null("WingLeft") as Sprite2D
 	_wing_right = body_pivot.get_node_or_null("WingRight") as Sprite2D
+	_armor_plate = body_pivot.get_node_or_null("ArmorPlate") as Sprite2D
 	_orbital_ring = body_pivot.get_node_or_null("OrbitalRing") as Sprite2D
+	_refresh_armor_visual()
 	_update_visual_tint()
 
 
@@ -86,6 +95,9 @@ func _physics_process(delta: float) -> void:
 		State.STUNNED:
 			velocity.x = move_toward(velocity.x, 0.0, 920.0 * delta)
 			if _state_timer <= 0.0:
+				if is_polarity_flipped:
+					is_polarity_flipped = false
+					sign_value = -1
 				state = State.CHASE
 				_update_visual_tint()
 		State.LAUNCHED:
@@ -138,6 +150,8 @@ func _process_chase(delta: float) -> void:
 	var dx: float = hero.global_position.x - global_position.x
 	var dist: float = absf(dx)
 	var dir_x: float = 1.0 if dx >= 0.0 else -1.0
+	facing_dir = dir_x
+	_refresh_armor_visual()
 
 	if sign_value > 0:
 		# Le Bélier-Somme (+) : charge agressive au corps-à-corps !
@@ -305,9 +319,27 @@ func on_parried(hero_node: Node) -> void:
 		juice.flash_node(body_pivot, DomainRegistry.COLOR_GOLD, 0.10)
 
 
-func take_hero_hit(damage: int, hit_dir: Vector2, _hero_node: Node) -> void:
+func take_hero_hit(damage: int, hit_dir: Vector2, hero_node: Node) -> void:
 	if state == State.TELEGRAPH:
 		telegraph_line.visible = false
+	# Armure frontale V1.3a sur MobPlus : 40 % dégâts en attaque frontale + zéro recul + ricochet sonore
+	var hit_from_front: bool = false
+	if sign_value > 0 and has_frontal_armor and state != State.STUNNED and absf(hit_dir.y) < 0.5:
+		if hero_node is Node2D:
+			var hero_side: float = 1.0 if (hero_node as Node2D).global_position.x >= global_position.x else -1.0
+			hit_from_front = (hero_side == facing_dir)
+		else:
+			hit_from_front = (hit_dir.x * facing_dir < 0.0)
+	if hit_from_front:
+		var armor_dmg: int = maxi(1, int(round(float(damage) * 0.40)))
+		_apply_damage(armor_dmg, Vector2.ZERO)
+		if juice:
+			juice.flash_node(_armor_plate if _armor_plate else body_pivot, DomainRegistry.COLOR_GOLD, 0.08)
+			juice.spawn_particles(get_parent(), global_position + Vector2(facing_dir * 26.0, -6.0), "gold", Vector2(facing_dir, -0.4), 10)
+			if juice.audio:
+				juice.audio.play_armor_ricochet()
+		return
+
 	var kb := Vector2(hit_dir.x * 320.0, -180.0 if hit_dir.y == 0.0 else -90.0)
 	_apply_damage(damage, kb)
 	if juice:
@@ -323,12 +355,44 @@ func take_shared_equality_damage(damage: int) -> void:
 
 func apply_impulse_property(prop: PropertySystem.PropertyType, dir: Vector2, hero_node: Node) -> void:
 	if prop == PropertySystem.PropertyType.NEGATE:
-		if sign_value > 0 and (hp <= int(float(max_hp) * 0.65) or state == State.STUNNED):
-			_trigger_annihilation(global_position, null, hero_node)
-			return
 		telegraph_line.visible = false
 		if is_in_group("parryable"):
 			remove_from_group("parryable")
+		# 1. MobPlus avec armure frontale -> Annulation = 0 brise l'armure, retire 65 % PV et étourdit 1,1 s !
+		if sign_value > 0 and has_frontal_armor:
+			has_frontal_armor = false
+			_refresh_armor_visual()
+			var cancel_dmg: int = int(ceil(float(max_hp) * 0.65))
+			state = State.STUNNED
+			_state_timer = 1.1
+			_launched_by = hero_node
+			var burst: AnnihilationZero = ANNIHILATION_SCENE.instantiate() as AnnihilationZero
+			get_parent().add_child(burst)
+			burst.trigger(global_position, juice, hero_node, self)
+			_apply_damage(cancel_dmg, Vector2(dir.x * 280.0, -180.0))
+			return
+		# 2. MobPlus déjà brisé/affaibli ou retourné '+' -> Annulation = 0 fatale !
+		if sign_value > 0 and (hp <= int(float(max_hp) * 0.65) or state == State.STUNNED or is_polarity_flipped):
+			_trigger_annihilation(global_position, null, hero_node)
+			return
+		# 3. MobMinus (−) frappé par Impulsion − -> Inversion de polarité −(−x) = +x, chute au sol étourdi 1,6 s !
+		if sign_value < 0:
+			is_polarity_flipped = true
+			sign_value = 1
+			state = State.STUNNED
+			_state_timer = 1.6
+			velocity = Vector2(dir.x * 210.0, 260.0)
+			_update_visual_tint()
+			if juice:
+				juice.trigger_hitstop(0.075, body_pivot)
+				juice.add_camera_shake(0.42, Vector2.DOWN)
+				juice.trigger_shockwave(global_position, 0.34, 0.04, 0.30, DomainRegistry.COLOR_CHALK)
+				juice.flash_node(body_pivot, DomainRegistry.COLOR_CHALK, 0.14)
+				juice.spawn_particles(get_parent(), global_position, "chalk", Vector2.DOWN, 18)
+				if juice.audio:
+					juice.audio.play_polarity_flip()
+			return
+		# 4. Projection physique 3C classique
 		var away_x: float = dir.x if absf(dir.x) > 0.1 else (1.0 if (hero_node is Node2D and global_position.x >= (hero_node as Node2D).global_position.x) else -1.0)
 		velocity = CombatMath.compute_velocity_inversion(velocity, away_x, 860.0)
 		state = State.LAUNCHED
@@ -387,11 +451,21 @@ func _die() -> void:
 	queue_free()
 
 
+func _refresh_armor_visual() -> void:
+	if _armor_plate == null:
+		return
+	_armor_plate.visible = (sign_value > 0 and has_frontal_armor)
+	if _armor_plate.visible:
+		_armor_plate.position = Vector2(facing_dir * 22.0, -2.0)
+		_armor_plate.scale = Vector2(facing_dir * 0.28, 0.28)
+
+
 func _update_visual_tint() -> void:
+	_refresh_armor_visual()
 	if sign_value < 0:
 		body_pivot.modulate = Color(1.02, 0.96, 0.86, 1.0)
 		glow_sprite.modulate = Color(0.86, 0.74, 0.49, 0.28)
 	else:
 		# Mob '+' strictement BLANC CRAIE lumineux (zéro teinte dorée)
-		body_pivot.modulate = Color(1.12, 1.15, 1.22, 1.0)
-		glow_sprite.modulate = Color(0.88, 0.93, 1.0, 0.28)
+		body_pivot.modulate = Color(1.16, 1.19, 1.26, 1.0)
+		glow_sprite.modulate = Color(0.88, 0.93, 1.0, 0.34 if is_polarity_flipped else 0.28)

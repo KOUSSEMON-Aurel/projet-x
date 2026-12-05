@@ -67,7 +67,8 @@ func propagate_shared_damage(hit_enemy: Node2D, damage: int) -> void:
 		return
 	var other: Node2D = linked_enemies[1] if linked_enemies[0] == hit_enemy else linked_enemies[0]
 	if is_instance_valid(other) and other.has_method("take_shared_equality_damage"):
-		other.call("take_shared_equality_damage", maxi(4, int(roundf(float(damage) * 0.55))))
+		var mult: float = 1.5 if (hit_enemy is MobMultiplier or other is MobMultiplier) else 0.55
+		other.call("take_shared_equality_damage", maxi(4, int(roundf(float(damage) * mult))))
 		if juice:
 			juice.spawn_particles(get_parent(), other.global_position, "gold", Vector2.UP, 6)
 

@@ -73,7 +73,7 @@ point_count = 41
 _data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.55), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[node name="Alg02_Couloir" type="Node2D" unique_id=512367467]
+[node name="Alg02_Couloir" type="Node2D" unique_id=1825290124]
 script = ExtResource("1_376pv")
 room_id = "Alg02_Couloir"
 room_title = "COULOIR D'ÉQUILIBRE"
@@ -85,17 +85,17 @@ auto_combat_focus = true
 has_west_wall = false
 has_east_wall = false
 
-[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1588234953]
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=631603336]
 z_index = -6
 scroll_scale = Vector2(0.16, 0.08)
 
-[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=1400503575]
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=1116044677]
 modulate = Color(1, 1, 1, 0.96)
 position = Vector2(-120, -60)
 texture = ExtResource("2_kb5tu")
 centered = false
 
-[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=335129310]
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=1411011175]
 z_index = -1
 position = Vector2(960, 390)
 amount = 28
@@ -104,68 +104,68 @@ lifetime = 6.5
 preprocess = 3.5
 process_material = SubResource("ParticleProcessMaterial_oq24p")
 
-[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=1911912329]
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=907290314]
 z_index = 2
 scale = Vector2(0.5, 0.5)
 tile_map_data = PackedByteArray("AAAAAAsAAAAAAAAAAAAAAAwAAAABAAEAAAAAAA0AAAABAAEAAAABAAsAAAAAAAAAAAABAAwAAAABAAEAAAABAA0AAAABAAEAAAACAAsAAAABAAAAAAACAAwAAAABAAEAAAACAA0AAAABAAEAAAADAAsAAAAAAAAAAAADAAwAAAABAAEAAAADAA0AAAABAAEAAAAEAAsAAAACAAAAAAAEAAwAAAABAAEAAAAEAA0AAAABAAEAAAAFAAsAAAAAAAAAAAAFAAwAAAABAAEAAAAFAA0AAAABAAEAAAAGAAsAAAABAAAAAAAGAAwAAAABAAEAAAAGAA0AAAABAAEAAAAHAAsAAAAAAAAAAAAHAAwAAAABAAEAAAAHAA0AAAABAAEAAAAIAAsAAAAAAAAAAAAIAAwAAAABAAEAAAAIAA0AAAABAAEAAAAJAAsAAAADAAAAAAAJAAwAAAABAAEAAAAJAA0AAAABAAEAAAAKAAsAAAAAAAAAAAAKAAwAAAABAAEAAAAKAA0AAAABAAEAAAALAAsAAAABAAAAAAALAAwAAAABAAEAAAALAA0AAAABAAEAAAAMAAsAAAAAAAAAAAAMAAwAAAABAAEAAAAMAA0AAAABAAEAAAANAAsAAAACAAAAAAANAAwAAAABAAEAAAANAA0AAAABAAEAAAAOAAsAAAAAAAAAAAAOAAwAAAABAAEAAAAOAA0AAAABAAEAAAAPAAsAAAAAAAAAAAAPAAwAAAABAAEAAAAPAA0AAAABAAEAAAAQAAsAAAAAAAAAAAAQAAwAAAABAAEAAAAQAA0AAAABAAEAAAARAAsAAAABAAAAAAARAAwAAAABAAEAAAARAA0AAAABAAEAAAASAAsAAAAAAAAAAAASAAwAAAABAAEAAAASAA0AAAABAAEAAAATAAsAAAACAAAAAAATAAwAAAABAAEAAAATAA0AAAABAAEAAAAUAAsAAAAAAAAAAAAUAAwAAAABAAEAAAAUAA0AAAABAAEAAAAVAAsAAAABAAAAAAAVAAwAAAABAAEAAAAVAA0AAAABAAEAAAAWAAsAAAAAAAAAAAAWAAwAAAABAAEAAAAWAA0AAAABAAEAAAAXAAsAAAAAAAAAAAAXAAwAAAABAAEAAAAXAA0AAAABAAEAAAAYAAsAAAADAAAAAAAYAAwAAAABAAEAAAAYAA0AAAABAAEAAAAZAAsAAAAAAAAAAAAZAAwAAAABAAEAAAAZAA0AAAABAAEAAAAaAAsAAAABAAAAAAAaAAwAAAABAAEAAAAaAA0AAAABAAEAAAAbAAsAAAAAAAAAAAAbAAwAAAABAAEAAAAbAA0AAAABAAEAAAAcAAsAAAACAAAAAAAcAAwAAAABAAEAAAAcAA0AAAABAAEAAAAdAAsAAAAAAAAAAAAdAAwAAAABAAEAAAAdAA0AAAABAAEAAAAeAAsAAAAAAAAAAAAeAAwAAAABAAEAAAAeAA0AAAABAAEAAAAEAAgAAAAAAAIAAAAFAAgAAAADAAIAAAAGAAgAAAABAAIAAAAHAAgAAAACAAIAAAANAAYAAAAAAAIAAAAOAAYAAAABAAIAAAAPAAYAAAADAAIAAAAQAAYAAAACAAIAAAAWAAgAAAAAAAIAAAAXAAgAAAADAAIAAAAYAAgAAAABAAIAAAAZAAgAAAACAAIAAAA=")
 tile_set = SubResource("TileSet_mhlau")
 
-[node name="TransitionArchLeft" type="Sprite2D" parent="." unique_id=540991470]
+[node name="TransitionArchLeft" type="Sprite2D" parent="." unique_id=675560764]
 z_index = 5
 position = Vector2(0, -6)
 scale = Vector2(0.66, 0.74583334)
 texture = ExtResource("5_y87cw")
 centered = false
 
-[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=765732560]
+[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=1479547670]
 z_index = 5
 position = Vector2(1666.56, -6)
 scale = Vector2(0.66, 0.74583334)
 texture = ExtResource("6_qqeth")
 centered = false
 
-[node name="CouloirPillarWest" type="Sprite2D" parent="." unique_id=311980203]
+[node name="CouloirPillarWest" type="Sprite2D" parent="." unique_id=969202486]
 z_index = 1
 position = Vector2(384, 614)
 scale = Vector2(0.36, 0.36809817)
 texture = ExtResource("7_f17av")
 
-[node name="CouloirPillarEast" type="Sprite2D" parent="." unique_id=1654495037]
+[node name="CouloirPillarEast" type="Sprite2D" parent="." unique_id=955129044]
 z_index = 1
 position = Vector2(1536, 614)
 scale = Vector2(0.36, 0.36809817)
 texture = ExtResource("7_f17av")
 
-[node name="CouloirMidCornice" type="Sprite2D" parent="." unique_id=271250827]
+[node name="CouloirMidCornice" type="Sprite2D" parent="." unique_id=949564631]
 z_index = 3
 position = Vector2(960, 400)
 scale = Vector2(0.7100271, 0.42)
 texture = ExtResource("8_x3hha")
 
-[node name="SurfableSineCurve" type="Node2D" parent="." unique_id=1220576477]
+[node name="SurfableSineCurve" type="Node2D" parent="." unique_id=275096029]
 z_index = 4
 
-[node name="CurvePath" type="Path2D" parent="SurfableSineCurve" unique_id=1961185850]
+[node name="CurvePath" type="Path2D" parent="SurfableSineCurve" unique_id=1181015691]
 curve = SubResource("Curve2D_3ocg2")
 
-[node name="CurveBody" type="StaticBody2D" parent="SurfableSineCurve" unique_id=1913698197 groups=["surfable_curve"]]
+[node name="CurveBody" type="StaticBody2D" parent="SurfableSineCurve" unique_id=122129472 groups=["surfable_curve"]]
 collision_mask = 0
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableSineCurve/CurveBody" unique_id=619345299]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableSineCurve/CurveBody" unique_id=210813691]
 polygon = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704, 1400, 716, 520, 716)
 
-[node name="CurveFill" type="Polygon2D" parent="SurfableSineCurve" unique_id=746290089]
+[node name="CurveFill" type="Polygon2D" parent="SurfableSineCurve" unique_id=438751855]
 color = Color(0.032, 0.042, 0.072, 0.94)
 polygon = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704, 1400, 716, 520, 716)
 
-[node name="CurveGoldUnder" type="Line2D" parent="SurfableSineCurve" unique_id=245185672]
+[node name="CurveGoldUnder" type="Line2D" parent="SurfableSineCurve" unique_id=893358123]
 position = Vector2(0, 3)
 points = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704)
 width = 6.2
 default_color = Color(0.86, 0.74, 0.49, 0.34)
 joint_mode = 2
 
-[node name="CurveChalkLine" type="Line2D" parent="SurfableSineCurve" unique_id=917173219]
+[node name="CurveChalkLine" type="Line2D" parent="SurfableSineCurve" unique_id=1151420124]
 points = PackedVector2Array(520, 704, 542, 699.4439, 564, 694.0189, 586, 687.91895, 608, 681.4311, 630, 674.9081, 652, 668.7341, 674, 663.287, 696, 658.9007, 718, 655.8313, 740, 654.23047, 762, 654.1288, 784, 655.4311, 806, 657.9234, 828, 661.2916, 850, 665.15063, 872, 669.0795, 894, 672.6611, 916, 675.5212, 938, 677.36395, 960, 678, 982, 677.36395, 1004, 675.5212, 1026, 672.6611, 1048, 669.0795, 1070, 665.15063, 1092, 661.2916, 1114, 657.9234, 1136, 655.4311, 1158, 654.1288, 1180, 654.23047, 1202, 655.8313, 1224, 658.9007, 1246, 663.287, 1268, 668.7341, 1290, 674.9081, 1312, 681.4311, 1334, 687.91895, 1356, 694.0189, 1378, 699.4439, 1400, 704)
 width = 4.0
 width_curve = SubResource("Curve_oon5x")
@@ -173,23 +173,23 @@ default_color = Color(1.1, 1.14, 1.2, 1)
 joint_mode = 2
 antialiased = true
 
-[node name="Entities" type="Node2D" parent="." unique_id=962160065]
+[node name="Entities" type="Node2D" parent="." unique_id=438957814]
 
-[node name="MobPlusEast" type="CharacterBody2D" parent="Entities" unique_id=510841601 instance=ExtResource("9_w68gm")]
+[node name="MobPlusEast" type="CharacterBody2D" parent="Entities" unique_id=779838491 instance=ExtResource("9_w68gm")]
 z_index = 13
 position = Vector2(1260, 648)
 collision_layer = 4
 collision_mask = 17
 script = ExtResource("10_scw45")
 
-[node name="MobPlusWest" type="CharacterBody2D" parent="Entities" unique_id=2083488498 instance=ExtResource("9_w68gm")]
+[node name="MobPlusWest" type="CharacterBody2D" parent="Entities" unique_id=252991975 instance=ExtResource("9_w68gm")]
 z_index = 13
 position = Vector2(680, 648)
 collision_layer = 4
 collision_mask = 17
 script = ExtResource("10_scw45")
 
-[node name="MobMinusRanged" type="CharacterBody2D" parent="Entities" unique_id=1187218432 instance=ExtResource("11_qximo")]
+[node name="MobMinusRanged" type="CharacterBody2D" parent="Entities" unique_id=78483921 instance=ExtResource("11_qximo")]
 z_index = 13
 position = Vector2(960, 495)
 collision_layer = 4

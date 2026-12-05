@@ -32,12 +32,18 @@ const SFX_PATHS: Dictionary = {
 	"mechanism_shift": "res://assets/audio/sfx/mechanism_shift.ogg",
 	"sanctuary_heal": "res://assets/audio/sfx/sanctuary_heal.ogg",
 	"secret_shard": "res://assets/audio/sfx/secret_shard.ogg",
+	"armor_ricochet": "res://assets/audio/sfx/armor_ricochet.ogg",
+	"polarity_flip": "res://assets/audio/sfx/polarity_flip.ogg",
+	"split_2x": "res://assets/audio/sfx/split_2x.ogg",
+	"heal_resonance": "res://assets/audio/sfx/heal_resonance.ogg",
+	"boss_overload_neg": "res://assets/audio/sfx/boss_overload_neg.ogg",
 }
 
 const AMBIENCE_PATHS: Dictionary = {
 	DomainRegistry.DomainId.ORIGIN: "res://assets/audio/ambience/origin_pad.ogg",
 	DomainRegistry.DomainId.ALGEBRA: "res://assets/audio/ambience/algebra_pad.ogg",
 }
+const BOSS_LAYER_PATH: String = "res://assets/audio/ambience/boss_phase3_layer.ogg"
 
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_idx: int = 0
@@ -46,10 +52,13 @@ var _enemy_idx: int = 0
 
 var _amb_a: AudioStreamPlayer
 var _amb_b: AudioStreamPlayer
+var _boss_layer_player: AudioStreamPlayer
 var _amb_active_is_a: bool = true
 var _amb_base_db: float = -10.0
 var _amb_tween: Tween = null
+var _layer_tween: Tween = null
 var _victory_tween: Tween = null
+var _intensity_active: bool = false
 
 var _domain: DomainRegistry.DomainId = DomainRegistry.DomainId.ALGEBRA
 var _streams: Dictionary = {}
@@ -82,6 +91,11 @@ func _ready() -> void:
 	_amb_b.volume_db = -60.0
 	add_child(_amb_b)
 
+	_boss_layer_player = AudioStreamPlayer.new()
+	_boss_layer_player.bus = amb_bus
+	_boss_layer_player.volume_db = -60.0
+	add_child(_boss_layer_player)
+
 	_preload_all_streams()
 	_start_initial_ambience()
 
@@ -93,6 +107,8 @@ func _exit_tree() -> void:
 func stop_all_and_release() -> void:
 	if _amb_tween and _amb_tween.is_valid():
 		_amb_tween.kill()
+	if _layer_tween and _layer_tween.is_valid():
+		_layer_tween.kill()
 	if _victory_tween and _victory_tween.is_valid():
 		_victory_tween.kill()
 	for p in _sfx_players:
@@ -109,6 +125,9 @@ func stop_all_and_release() -> void:
 	if is_instance_valid(_amb_b):
 		_amb_b.stop()
 		_amb_b.stream = null
+	if is_instance_valid(_boss_layer_player):
+		_boss_layer_player.stop()
+		_boss_layer_player.stream = null
 	_streams.clear()
 
 
@@ -124,6 +143,11 @@ func _preload_all_streams() -> void:
 			if st is AudioStreamOggVorbis:
 				(st as AudioStreamOggVorbis).loop = true
 			_streams["amb_" + str(dom_id)] = st
+	if ResourceLoader.exists(BOSS_LAYER_PATH):
+		var lst: AudioStream = load(BOSS_LAYER_PATH) as AudioStream
+		if lst is AudioStreamOggVorbis:
+			(lst as AudioStreamOggVorbis).loop = true
+		_streams["amb_boss_layer"] = lst
 
 
 func _get_ambience_stream(dom_id: DomainRegistry.DomainId) -> AudioStream:
@@ -263,6 +287,49 @@ func play_sanctuary_heal() -> void:
 
 func play_secret_shard() -> void:
 	_play_sfx("secret_shard", -3.5, 0.99, 1.02, false)
+
+
+func play_armor_ricochet() -> void:
+	_play_sfx("armor_ricochet", -2.5, 0.96, 1.05, true)
+
+
+func play_polarity_flip() -> void:
+	_play_sfx("polarity_flip", -2.5, 0.98, 1.04, false)
+
+
+func play_split_2x() -> void:
+	_play_sfx("split_2x", -2.0, 0.97, 1.03, true)
+
+
+func play_heal_resonance() -> void:
+	_play_sfx("heal_resonance", -3.0, 0.99, 1.02, false)
+
+
+func play_boss_overload_neg() -> void:
+	_play_sfx("boss_overload_neg", -1.5, 0.96, 1.03, true)
+
+
+func set_intensity_layer(active: bool) -> void:
+	if _intensity_active == active or not is_instance_valid(_boss_layer_player):
+		return
+	_intensity_active = active
+	if _layer_tween and _layer_tween.is_valid():
+		_layer_tween.kill()
+	_layer_tween = create_tween()
+	if active:
+		var lst: AudioStream = _streams.get("amb_boss_layer", null) as AudioStream
+		if lst == null:
+			return
+		_boss_layer_player.stream = lst
+		_boss_layer_player.volume_db = -52.0
+		_boss_layer_player.play()
+		_layer_tween.tween_property(_boss_layer_player, "volume_db", -11.5, 0.9).set_ease(Tween.EASE_OUT)
+	else:
+		_layer_tween.tween_property(_boss_layer_player, "volume_db", -58.0, 0.7).set_ease(Tween.EASE_IN)
+		_layer_tween.tween_callback(func() -> void:
+			if is_instance_valid(_boss_layer_player):
+				_boss_layer_player.stop()
+		)
 
 
 func play_victory_climax() -> void:

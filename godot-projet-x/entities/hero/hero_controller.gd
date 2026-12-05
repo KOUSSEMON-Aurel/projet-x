@@ -43,13 +43,15 @@ const BUFFERED_ACTIONS: Array[String] = ["jump", "dash", "attack", "parry", "imp
 @export var dash_speed: float = 750.0
 @export var dash_duration: float = 0.15
 @export var dash_cooldown: float = 0.34
-@export var max_hp: int = 6
+@export var max_hp: int = 5
 ## Spritesheet 2B pure (forme de base Jalon 1 : encre noire fluide, losange blanc creux, mains nues)
 @export var frames_2b_pure: SpriteFrames = null
 ## Slot dédié à la transformation 2C « État Résolu » (ref_hero_2c_resolved.jpg, débloquée post-Algèbre / Jalon 2)
 @export var frames_2c_resolved: SpriteFrames = null
 
-var hp: int = 6
+var hp: int = 5
+const HEAL_CHANNEL_DURATION: float = 0.75
+var _heal_channel_timer: float = 0.0
 var facing: int = 1
 var current_form: HeroForm = HeroForm.INK_2B_PURE
 var property_system: PropertySystem = PropertySystem.new()
@@ -103,6 +105,7 @@ var first_absorption_slow: bool = true
 @onready var epure_sprite: Sprite2D = $Epure2C
 @onready var parry_sprite: Sprite2D = $ParryGuard3A
 @onready var tether_line: Line2D = $AbsorptionTether
+@onready var heal_halo: Sprite2D = get_node_or_null("RigRoot/VisualSquash/HealHalo") as Sprite2D
 @onready var ink_particles: GPUParticles2D = get_node_or_null("InkWispsParticles") as GPUParticles2D
 @onready var ink_ribbon_upper: Line2D = get_node_or_null("InkRibbonUpper") as Line2D
 @onready var ink_ribbon_lower: Line2D = get_node_or_null("InkRibbonLower") as Line2D
@@ -127,6 +130,8 @@ func _ready() -> void:
 		parry_sprite.visible = false
 	if tether_line:
 		tether_line.visible = false
+	if heal_halo:
+		heal_halo.visible = false
 	if attack_area:
 		attack_area.monitoring = false
 	if anim_sprite:
@@ -236,6 +241,8 @@ func place_in_room(spawn_pos: Vector2, face_dir: int = 0) -> void:
 		epure_sprite.visible = false
 	if tether_line:
 		tether_line.visible = false
+	if heal_halo:
+		heal_halo.visible = false
 	if face_dir != 0:
 		facing = 1 if face_dir > 0 else -1
 		if rig_root:
@@ -249,6 +256,11 @@ func place_in_room(spawn_pos: Vector2, face_dir: int = 0) -> void:
 func heal_full() -> void:
 	hp = max_hp
 	property_system.refill_impulse_charges()
+	hp_changed.emit(hp, max_hp)
+
+
+func heal(amount: int) -> void:
+	hp = mini(max_hp, hp + maxi(0, amount))
 	hp_changed.emit(hp, max_hp)
 
 
@@ -266,6 +278,7 @@ func set_camera_limits(room_size: Vector2, margin_left: int = 0, margin_right: i
 func _physics_process(delta: float) -> void:
 	_poll_direct_just_pressed()
 	_tick_timers(delta)
+	_process_risky_heal_channel(delta)
 	_handle_combat_inputs()
 	_handle_movement(delta)
 
@@ -369,6 +382,7 @@ func _handle_movement(delta: float) -> void:
 				juice.audio.play_dash()
 
 	if _dash_timer > 0.0:
+		_heal_channel_timer = 0.0
 		_dash_timer -= delta
 		velocity = Vector2(_dash_dir * dash_speed, 0.0)
 		_ghost_timer -= delta
@@ -379,6 +393,7 @@ func _handle_movement(delta: float) -> void:
 
 	# Saut normal ou Wall-Jump (consommé depuis tampon wall-clock 120 ms !)
 	if _has_buffered("jump"):
+		_heal_channel_timer = 0.0
 		if _coyote_timer > 0.0:
 			_consume_buffered("jump")
 			_jump_snap_suppress = 2
@@ -406,7 +421,7 @@ func _handle_movement(delta: float) -> void:
 		velocity.y *= 0.52
 
 	# Accélération horizontale & Courbes surfables V1.2 (ZÉRO freinage en montée, boost +185 px/s en descente !)
-	if _hurt_timer <= 0.0:
+	if _hurt_timer <= 0.0 and _heal_channel_timer <= 0.0:
 		var target_vx: float = input_x * move_speed
 		var on_curve: bool = _is_standing_on_surfable_curve()
 		if on_curve and absf(input_x) > 0.05:
@@ -525,6 +540,7 @@ func _start_attack() -> void:
 	var is_up: bool = aim_y < -0.35
 
 	_hit_this_swing.clear()
+	_heal_channel_timer = 0.0
 	_pogo_bounced_this_swing = false
 	_attack_timer = 0.22
 	_attack_cd_timer = 0.23
@@ -648,7 +664,7 @@ func _complete_parry_absorb(source_node: Node) -> void:
 	var prop := PropertySystem.PropertyType.NEGATE
 	if source_node.has_method("get_absorbable_property"):
 		prop = source_node.call("get_absorbable_property")
-	property_system.absorb_property(prop, 26.0)
+	property_system.absorb_property(prop, 35.0)
 
 	if source_node is Node2D:
 		_tether_from_world = (source_node as Node2D).global_position
@@ -733,6 +749,9 @@ func receive_enemy_hit(damage: int, knockback: Vector2, source_node: Node = null
 		return false
 
 	hp = maxi(0, hp - damage)
+	_heal_channel_timer = 0.0
+	if heal_halo:
+		heal_halo.visible = false
 	_invuln_timer = 0.85
 	_hurt_timer = 0.22
 	velocity = knockback
@@ -750,6 +769,33 @@ func receive_enemy_hit(damage: int, knockback: Vector2, source_node: Node = null
 	if hp <= 0:
 		hero_died.emit()
 	return false
+
+
+func _process_risky_heal_channel(delta: float) -> void:
+	var wants_heal: bool = Input.is_action_pressed("heal_focus") or (Input.is_action_pressed("parry") and _parry_timer <= 0.0 and _parry_cd_timer <= 0.0)
+	if is_on_floor() and _hurt_timer <= 0.0 and _attack_timer <= 0.0 and _dash_timer <= 0.0 and hp < max_hp and property_system.can_heal() and wants_heal:
+		_heal_channel_timer += delta
+		velocity.x = move_toward(velocity.x, 0.0, 1400.0 * delta)
+		if heal_halo:
+			var p: float = clampf(_heal_channel_timer / HEAL_CHANNEL_DURATION, 0.0, 1.0)
+			heal_halo.visible = true
+			heal_halo.scale = Vector2.ONE * lerpf(0.30, 0.88, p)
+			heal_halo.modulate = Color(0.95, 0.90, 0.72, lerpf(0.25, 0.72, p))
+		if _heal_channel_timer >= HEAL_CHANNEL_DURATION:
+			_heal_channel_timer = 0.0
+			if heal_halo:
+				heal_halo.visible = false
+			if property_system.spend_heal():
+				heal(PropertySystem.HEAL_AMOUNT)
+				if juice:
+					juice.trigger_shockwave(global_position + Vector2(0.0, -44.0), 0.34, 0.042, 0.30, DomainRegistry.COLOR_GOLD)
+					juice.spawn_particles(get_parent(), global_position + Vector2(0.0, -40.0), "gold", Vector2.UP, 16)
+					if juice.audio:
+						juice.audio.play_heal_resonance()
+	else:
+		_heal_channel_timer = 0.0
+		if heal_halo:
+			heal_halo.visible = false
 
 
 func _trigger_epure_2c_if_charged() -> void:

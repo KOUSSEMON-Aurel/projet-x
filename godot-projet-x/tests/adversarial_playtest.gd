@@ -50,6 +50,12 @@ func _run_all() -> void:
 	await _test_4_construction_anti_stack()
 	await _test_5_impulse_anti_spam()
 	await _test_6_boss_anti_cheese()
+	await _test_8_balance_counterweight_v2()
+	await _test_9_mob_plus_armor_and_cancel()
+	await _test_10_mob_minus_polarity_flip()
+	await _test_11_multiplier_2x_split_and_eq_link()
+	await _test_12_miniboss_binomial()
+	await _test_13_boss_3_phases_and_7_of_10_advantage()
 	_test_7_audio_and_visual_guards()
 
 	# Nettoyage complet anti-fuite ObjectDB/RID
@@ -270,14 +276,14 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 	_check(_world.current_room.room_id == "Alg01_Seuil" and hero.global_position.x > 390.0,
 		"Spamming jump/wall-jump against MonolithWallAlg01 overhang cannot bypass 5A (x=%.1f)" % hero.global_position.x)
 
-	# 3C. Résolution légitime : monter sur PlatformA (x=550, y=527), laisser la balance s'élever, franchir le monolithe vers l'Ouest !
+	# 3C. Résolution légitime V1.3a : monter sur PlatformA (x=895), A descend / B (x=565) monte, sauter A -> B -> monolithe -> Ouest !
 	var eq: EqualityBalancePair = _world.current_room.get_node_or_null("EqualityBalance5A") as EqualityBalancePair
 	_check(eq != null, "EqualityBalance5A exists in Alg01_Seuil")
-	# Se placer sous PlatformA et sauter dessus
+	# Se placer sous PlatformA (x=872) et sauter dessus
 	Input.action_press("move_right")
-	for _f in range(55):
+	for _f in range(95):
 		await physics_frame
-		if hero.global_position.x >= 550.0:
+		if hero.global_position.x >= 870.0:
 			break
 	Input.action_release("move_right")
 	await _tick_physics(6)
@@ -285,19 +291,37 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 	Input.action_press("jump")
 	await _tick_physics(22)
 	Input.action_release("jump")
-	# Attendre l'élévation fluide des deux plateaux au-dessus du monolithe (y=375 < 392)
-	await _tick_physics(65)
+	await _tick_physics(42)
 
-	_check(eq._phase > 0.75, "Stepping on EqualityBalance5A raises both linked platforms (phase=%.2f)" % eq._phase)
+	_check(eq._phase > 0.65 and eq.plat_a.position.y > eq.platform_a_base.y and eq.plat_b.position.y < eq.platform_b_base.y,
+		"Counterweight 5A active on PlatformA (phase=%.2f, A_y=%.1f > %.1f, B_y=%.1f < %.1f)" % [eq._phase, eq.plat_a.position.y, eq.platform_a_base.y, eq.plat_b.position.y, eq.platform_b_base.y])
 	_check("alg_balance_pair" in _world.save_mgr.discovered_notebook, "Activating EqualityBalance5A unlocks 'alg_balance_pair' in Carnet")
 
-	# Traverser à gauche par-dessus MonolithWallAlg01 jusqu'à la sortie Ouest (transition vers Alg02_Couloir)
+	# Saut 1 : s'avancer au bord Ouest de A (x<=812) puis sauter sur B élevé (tenir jump 24 frames), puis Saut 2 : B -> MonolithWallAlg01 -> Ouest Alg02
 	Input.action_press("move_left")
+	var jumped_to_b: bool = false
+	var landed_on_b: bool = false
+	var jumped_over_mono: bool = false
+	var jump_hold_frames: int = 0
 	var crossed_monolith: bool = false
 	var entered_alg02: bool = false
-	for f in range(200):
-		if f == 2:
+	for f in range(340):
+		if jump_hold_frames > 0:
+			jump_hold_frames -= 1
+			if jump_hold_frames == 0:
+				Input.action_release("jump")
+		if not jumped_to_b and hero.global_position.x <= 812.0 and hero.is_on_floor():
 			_inject_action_to_hero(hero, "jump")
+			Input.action_press("jump")
+			jump_hold_frames = 24
+			jumped_to_b = true
+		if jumped_to_b and not landed_on_b and hero.global_position.x <= 665.0 and hero.global_position.y <= 475.0 and hero.is_on_floor():
+			landed_on_b = true
+		if landed_on_b and not jumped_over_mono and hero.global_position.x <= 565.0 and hero.is_on_floor():
+			_inject_action_to_hero(hero, "jump")
+			Input.action_press("jump")
+			jump_hold_frames = 24
+			jumped_over_mono = true
 		await physics_frame
 		if _world.current_room.room_id == "Alg02_Couloir":
 			entered_alg02 = true
@@ -305,8 +329,8 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 			break
 		if hero.global_position.x < 280.0:
 			crossed_monolith = true
+	Input.action_release("jump")
 	Input.action_release("move_left")
-	# Attendre fin de tween de transition si en cours
 	var tw_guard: int = 0
 	while _world._is_transitioning and tw_guard < 40:
 		await process_frame
@@ -315,7 +339,7 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 		entered_alg02 = true
 
 	_check(crossed_monolith and entered_alg02,
-		"After activating 5A balance, Hero smoothly crosses MonolithWallAlg01 and exits West into Alg02_Couloir (room=%s, x=%.1f)" % [_world.current_room.room_id, hero.global_position.x])
+		"After activating 5A counterweight A->B, Hero smoothly crosses MonolithWallAlg01 and exits West into Alg02_Couloir (room=%s, x=%.1f)" % [_world.current_room.room_id, hero.global_position.x])
 
 
 # =============================================================================
@@ -493,7 +517,7 @@ func _test_6_boss_anti_cheese() -> void:
 	_check(defeated, "Spammer bot was able to reach and defeat lowered Boss (elapsed=%.2fs)" % fight_elapsed)
 	_check(fight_elapsed >= 18.0, "Boss fight resists spammer melt for >= 18.0s (elapsed=%.2fs)" % fight_elapsed)
 	_check(min_collapse_gap >= 8.0, "Consecutive boss collapses separated by >= 8.0s (count=%d, min_gap=%.2fs)" % [recorded_collapses.size(), min_collapse_gap])
-	_check(max_phase == 2, "Boss reliably reached Phase 2 before death (max_phase=%d)" % max_phase)
+	_check(max_phase >= 2, "Boss reliably reached Phase >= 2 before death (max_phase=%d)" % max_phase)
 	_check(saw_sweep and saw_transpose, "Boss executed BOTH SWEEP_ACTIVE (%s) and TRANSPOSE (%s) before death" % [str(saw_sweep), str(saw_transpose)])
 
 
@@ -590,11 +614,279 @@ func _test_7_audio_and_visual_guards() -> void:
 		"Hero.tscn uses 100%% Piste B 2D (anims=%d, idle=%df, run=%df, legacy_3d=%d) + Touche A + dual 2B/2C" % [anim_count, idle_cnt, run_cnt, legacy_leftover])
 	hero_inst.free()
 
-	# Zéro _draw() / draw_line() / draw_rect()
+	# Zéro _draw() / draw_line() / draw_rect() & zéro Skeleton2D mort dans build_scenes.gd
+	var bs_src := FileAccess.get_file_as_string("res://tools/build_scenes.gd")
+	_check(not bs_src.contains("func _make_bone(") and not bs_src.contains("func _populate_hero_animations("),
+		"Dead Skeleton2D functions removed cleanly from tools/build_scenes.gd")
 	var bad_hits: Array[String] = []
 	for d in ["res://entities", "res://world", "res://arenas", "res://ui"]:
 		_scan_gd_for_draw(d, bad_hits)
 	_check(bad_hits.is_empty(), "Zero _draw()/draw_line()/draw_rect() calls across entities/world/arenas/ui (hits=%d)" % bad_hits.size())
+
+
+# =============================================================================
+# TESTS V1.3a (PROFONDEUR TACTIQUE 7/10, NOUVEAUX ENNEMIS & BOSS 3 PHASES)
+# =============================================================================
+func _test_8_balance_counterweight_v2() -> void:
+	print("[8] Balance Counterweight v2 (never elevator, A drops -> B rises)")
+	_release_all_inputs()
+	_world.load_room_immediate("Alg01_Seuil", Vector2(872.0, 480.0), -1)
+	await _tick_physics(35)
+	var eq: EqualityBalancePair = _world.current_room.get_node_or_null("EqualityBalance5A") as EqualityBalancePair
+	_check(eq != null and eq.plat_a.position.y > eq.platform_a_base.y + 20.0 and eq.plat_b.position.y < eq.platform_b_base.y - 20.0,
+		"Standing on PlatformA lowers A (y=%.1f) and raises B (y=%.1f) like a real counterweight" % [eq.plat_a.position.y, eq.plat_b.position.y])
+
+	# Direct step on resting B (without weighting A) must sink B instead of rising!
+	_world.load_room_immediate("Alg01_Seuil", Vector2(588.0, 480.0), 1)
+	await _tick_physics(35)
+	eq = _world.current_room.get_node_or_null("EqualityBalance5A") as EqualityBalancePair
+	_check(eq != null and eq.plat_b.position.y > eq.platform_b_base.y + 15.0,
+		"Stepping directly on resting PlatformB sinks B (y=%.1f > %.1f, never an elevator)" % [eq.plat_b.position.y, eq.platform_b_base.y])
+
+
+func _test_9_mob_plus_armor_and_cancel() -> void:
+	print("[9] MobPlus Frontal Armor (40% melee) vs Back (100%) & Annulation =0 (>=60% HP)")
+	_release_all_inputs()
+	_world.load_room_immediate("Alg04_Antichambre", Vector2(460.0, 566.0), 1)
+	await _tick_physics(6)
+	var mob: MobGlyph = (load("res://entities/mobs/MobPlus.tscn") as PackedScene).instantiate() as MobGlyph
+	_world.current_room.add_child(mob)
+	mob.juice = _world.juice
+	mob.hero = _world.hero
+	mob.global_position = Vector2(640.0, 566.0)
+	mob.facing_dir = -1.0 # Face vers la gauche (où se trouve le héros)
+	await _tick_physics(2)
+
+	var hp_start: int = mob.hp
+	mob.take_hero_hit(20, Vector2.RIGHT, _world.hero)
+	var dmg_front: int = hp_start - mob.hp
+	_check(mob.has_frontal_armor and dmg_front == 8, "Frontal melee on armored MobPlus deals 40%% dmg (%d/20)" % dmg_front)
+
+	# Frappe dans le dos (héros placé à droite x=740 pendant que MobPlus regarde à gauche)
+	_world.hero.global_position = Vector2(740.0, 566.0)
+	var hp_mid: int = mob.hp
+	mob.take_hero_hit(10, Vector2.LEFT, _world.hero)
+	_check(hp_mid - mob.hp == 10, "Back melee bypasses armor and deals 100%% dmg (%d)" % (hp_mid - mob.hp))
+
+	# Re-spawn MobPlus frais pour tester Annulation = 0 complète (>=60% PV + armure détruite)
+	mob.queue_free()
+	await process_frame
+	var mob2: MobGlyph = (load("res://entities/mobs/MobPlus.tscn") as PackedScene).instantiate() as MobGlyph
+	_world.current_room.add_child(mob2)
+	mob2.juice = _world.juice
+	mob2.hero = _world.hero
+	mob2.global_position = Vector2(640.0, 566.0)
+	await _tick_physics(2)
+	var hp2_before: int = mob2.hp
+	mob2.apply_impulse_property(PropertySystem.PropertyType.NEGATE, Vector2.RIGHT, _world.hero)
+	await process_frame
+	var hp2_lost_ratio: float = float(hp2_before - mob2.hp) / float(mob2.max_hp)
+	_check(not mob2.has_frontal_armor and hp2_lost_ratio >= 0.60 and mob2.state == MobGlyph.State.STUNNED,
+		"Impulsion '-' shatters MobPlus armor, removes %.0f%% HP, and stuns" % (hp2_lost_ratio * 100.0))
+	mob2.queue_free()
+	await process_frame
+
+
+func _test_10_mob_minus_polarity_flip() -> void:
+	print("[10] MobMinus Polarity Flip −(−x) = +x")
+	_release_all_inputs()
+	_world.load_room_immediate("Alg04_Antichambre", Vector2(460.0, 566.0), 1)
+	await _tick_physics(6)
+	var mob: MobGlyph = (load("res://entities/mobs/MobMinus.tscn") as PackedScene).instantiate() as MobGlyph
+	_world.current_room.add_child(mob)
+	mob.juice = _world.juice
+	mob.hero = _world.hero
+	mob.global_position = Vector2(680.0, 480.0)
+	await _tick_physics(2)
+
+	mob.apply_impulse_property(PropertySystem.PropertyType.NEGATE, Vector2.RIGHT, _world.hero)
+	await _tick_physics(4)
+	_check(mob.sign_value == 1 and mob.is_polarity_flipped and mob.state == MobGlyph.State.STUNNED,
+		"Impulsion '-' flips MobMinus from -1 to +1 (flipped=%s, state=%d)" % [str(mob.is_polarity_flipped), mob.state])
+	mob.queue_free()
+	await process_frame
+
+
+func _test_11_multiplier_2x_split_and_eq_link() -> void:
+	print("[11] Le Multiplicateur (2x) Split <=60% HP & Construction '=' x1.5 Link")
+	_release_all_inputs()
+	_world.load_room_immediate("Alg04_Antichambre", Vector2(640.0, 566.0), 1)
+	await _tick_physics(6)
+	var hero: HeroController = _world.hero
+	var mm: MobMultiplier = (load("res://entities/mobs/MobMultiplier2x.tscn") as PackedScene).instantiate() as MobMultiplier
+	_world.current_room.add_child(mm)
+	mm.juice = _world.juice
+	mm.hero = hero
+	mm.global_position = Vector2(720.0, 566.0)
+	var clones: Array[MobMultiplier] = []
+	mm.split_occurred.connect(func(a: MobMultiplier, b: MobMultiplier) -> void:
+		clones.append(a)
+		clones.append(b)
+	)
+	await _tick_physics(2)
+
+	mm.take_hero_hit(65, Vector2.RIGHT, hero) # 135 -> 70 (51.8% <= 60%)
+	await _tick_physics(4)
+	_check(clones.size() == 2 and is_instance_valid(clones[0]) and is_instance_valid(clones[1]) and clones[0].is_clone and clones[1].is_clone,
+		"MobMultiplier 2x splits into 2 independent 'x' clones at <=60%% HP (clones=%d)" % clones.size())
+	if clones.size() == 2:
+		clones[0].global_position = Vector2(670.0, 566.0)
+		clones[1].global_position = Vector2(790.0, 566.0)
+		hero.global_position = Vector2(620.0, 566.0)
+		hero.facing = 1
+		hero.property_system.resonance = PropertySystem.MAX_RESONANCE
+		hero._trigger_construction()
+		await _tick_physics(3)
+		var c0_hp_before: int = clones[0].hp
+		var c1_hp_before: int = clones[1].hp
+		var eq_node: ConstructionEquality = get_nodes_in_group("constructs")[0] as ConstructionEquality
+		clones[0].take_hero_hit(12, Vector2.RIGHT, hero)
+		eq_node.propagate_shared_damage(clones[0], 12)
+		var c1_lost: int = c1_hp_before - clones[1].hp
+		_check(c0_hp_before - clones[0].hp == 12 and c1_lost == 18,
+			"Construction '=' links 2x clones and propagates x1.5 shared damage (12 -> %d)" % c1_lost)
+		for cl in clones:
+			if is_instance_valid(cl):
+				cl.queue_free()
+	await process_frame
+
+
+func _test_12_miniboss_binomial() -> void:
+	print("[12] Mini-Boss Le Binome (+x tied to -b): >25% Transfer + Defeat")
+	_release_all_inputs()
+	_world.load_room_immediate("Alg04_Antichambre", Vector2(200.0, 566.0), 1)
+	await _tick_physics(6)
+	var mb: MinibossBinomial = (load("res://entities/boss/MinibossBinomial.tscn") as PackedScene).instantiate() as MinibossBinomial
+	_world.current_room.add_child(mb)
+	mb.global_position = Vector2(740.0, 560.0)
+	mb.setup(_world.hero, _world.juice)
+	var mb_state := {"defeated": false, "transfers": 0}
+	mb.energy_transferred.connect(func(_f: String, _t: String, _amt: int) -> void:
+		mb_state["transfers"] = int(mb_state["transfers"]) + 1
+	)
+	mb.miniboss_defeated.connect(func() -> void:
+		mb_state["defeated"] = true
+	)
+	await _tick_physics(2)
+
+	# Blesse uniquement +x de 42 PV (>25% de 120 = 30) -> déclenche transfert 12 PV + enrage 4s
+	mb.duelist_x.take_hero_hit(42, Vector2.RIGHT, _world.hero)
+	await _tick_physics(4)
+	_check(int(mb_state["transfers"]) >= 1 and mb.transfer_count >= 1 and mb.duelist_x.enraged_timer >= 3.0 and mb.duelist_b.hp == 108,
+		"HP gap >25%% triggers energy transfer (transfers=%d, b_hp=%d, x_hp=%d, enrage=%.1fs)" % [int(mb_state["transfers"]), mb.duelist_b.hp, mb.duelist_x.hp, mb.duelist_x.enraged_timer])
+
+	# Défaite propre équilibrée des deux duellistes
+	mb.duelist_x.take_shared_equality_damage(150)
+	mb.duelist_b.take_shared_equality_damage(150)
+	await _tick_physics(35)
+	_check(bool(mb_state["defeated"]), "Defeating both duelists emits miniboss_defeated cleanly")
+
+
+func _test_13_boss_3_phases_and_7_of_10_advantage() -> void:
+	print("[13] Boss 3 Phases + Tactical 7/10 Bot >= 1.8x faster than Pure Melee Bot")
+	# --- RUN A : Pure Melee Bot (spams one arm -> Phase 1 shield sanction, no Impulsion cancel) ---
+	var melee_res: Dictionary = await _run_boss_bot(false)
+	# --- RUN B : Tactical 7/10 Bot (alternates arms, intentionally tests -(-) overload once in P2, parries + cancels + arms) ---
+	var tact_res: Dictionary = await _run_boss_bot(true)
+
+	var melee_t: float = float(melee_res["elapsed"])
+	var tact_t: float = float(tact_res["elapsed"])
+	var speedup: float = melee_t / maxf(0.1, tact_t)
+	_check(bool(melee_res["defeated"]) and bool(melee_res["did_shield"]) and int(melee_res["max_phase"]) == 3,
+		"Pure Melee bot wins cleanly via 3 phases with Phase 1 arm shield sanction (t=%.2fs)" % melee_t)
+	_check(bool(tact_res["defeated"]) and bool(tact_res["did_overload"]) and bool(tact_res["did_cancel"]) and int(tact_res["max_phase"]) == 3,
+		"Tactical 7/10 bot hits all 3 phases, P2 overload -(-)=+, and P2 Cancel =0 (t=%.2fs)" % tact_t)
+	_check(speedup >= 1.8, "Tactical 7/10 mastery defeats Boss >= 1.8x faster than pure melee (%.2fx: tact=%.2fs vs melee=%.2fs)" % [speedup, tact_t, melee_t])
+
+
+func _run_boss_bot(tactical: bool) -> Dictionary:
+	_release_all_inputs()
+	_world.save_mgr.reset_new_game()
+	_world.load_room_immediate("Alg05_BossArena", Vector2(1260.0, 630.0), -1)
+	await _tick_physics(15)
+	var boss: BossSovereignEquation = _world.current_room._active_boss
+	var hero: HeroController = _world.hero
+	hero.property_system.absorb_property(PropertySystem.PropertyType.NEGATE, 100.0)
+	hero.property_system.refill_impulse_charges()
+
+	var bot_state := {"defeated": false}
+	var max_phase := 1
+	var did_shield := false
+	var did_overload := false
+	var did_cancel := false
+	var elapsed := 0.0
+	var tested_overload := false
+	boss.boss_defeated.connect(func() -> void: bot_state["defeated"] = true)
+
+	for f in range(60 * 95):
+		await physics_frame
+		elapsed += 1.0 / 60.0
+		if bool(bot_state["defeated"]) or not is_instance_valid(boss):
+			bot_state["defeated"] = true
+			break
+		max_phase = maxi(max_phase, boss.phase)
+		did_shield = did_shield or boss.did_phase1_shield
+		did_overload = did_overload or boss.did_phase2_overload
+		did_cancel = did_cancel or boss.did_phase2_cancel_zero
+		if hero.hp <= 2:
+			hero.hp = hero.max_hp
+
+		var target_part: Node2D = boss.eq_center
+		if boss.state != BossSovereignEquation.BossState.COLLAPSED:
+			if tactical:
+				if boss.phase == 3:
+					target_part = boss.eq_center
+				elif boss.left_sign > 0:
+					target_part = boss.term_left
+				else:
+					target_part = boss.term_right
+			else:
+				# Pure melee spams left arm first to trigger Phase 1 shield sanction
+				target_part = boss.term_left if boss.phase == 1 else (boss.term_left if (f / 40) % 2 == 0 else boss.term_right)
+
+		var dx: float = target_part.global_position.x - hero.global_position.x
+		Input.action_release("move_left")
+		Input.action_release("move_right")
+		if dx < -46.0:
+			Input.action_press("move_left")
+		elif dx > 46.0:
+			Input.action_press("move_right")
+		if absf(dx) < 160.0 and target_part.global_position.y < hero.global_position.y - 75.0 and hero.is_on_floor() and (f % 16 == 0):
+			_inject_action_to_hero(hero, "jump")
+
+		if absf(dx) < 165.0 and absf(target_part.global_position.y - (hero.global_position.y - 35.0)) < 145.0:
+			if f % (8 if tactical else 12) == 0:
+				_inject_action_to_hero(hero, "attack")
+
+		if tactical:
+			if boss.phase == 2 and not tested_overload and boss.state == BossSovereignEquation.BossState.HOVER and boss._phase2_invuln_timer <= 0.0 and boss._impulse_hurt_cd <= 0.0 and hero.property_system.impulse_charges > 0:
+				tested_overload = true
+				var neg_part: Area2D = boss.term_right if boss.right_sign < 0 else boss.term_left
+				var neg_side: int = 1 if neg_part == boss.term_right else -1
+				if hero.property_system.spend_impulse_charge(true):
+					hero._impulse_cd_timer = 0.35
+					boss.handle_part_impulse(neg_part, neg_side, PropertySystem.PropertyType.NEGATE, hero)
+			elif f % 26 == 4 and boss.state != BossSovereignEquation.BossState.TRANSPOSE and boss._phase2_invuln_timer <= 0.0 and hero._impulse_cd_timer <= 0.0 and hero.property_system.impulse_charges > 0:
+				var pos_part: Area2D = boss.term_left if boss.left_sign > 0 else boss.term_right
+				var pos_side: int = -1 if pos_part == boss.term_left else 1
+				if boss.phase == 3:
+					pos_part = boss.eq_bar_top
+					pos_side = 0
+				if hero.property_system.spend_impulse_charge(true):
+					hero._impulse_cd_timer = 0.35
+					boss.handle_part_impulse(pos_part, pos_side, PropertySystem.PropertyType.NEGATE, hero)
+			if (boss.state == BossSovereignEquation.BossState.COMP_CHARGE or boss.state == BossSovereignEquation.BossState.SWEEP_ACTIVE) and (f % 16 == 0):
+				_inject_action_to_hero(hero, "parry")
+
+	_release_all_inputs()
+	return {
+		"defeated": bool(bot_state["defeated"]),
+		"elapsed": elapsed,
+		"max_phase": max_phase,
+		"did_shield": did_shield,
+		"did_overload": did_overload,
+		"did_cancel": did_cancel,
+	}
 
 
 func _scan_gd_for_draw(dir_path: String, bad_hits: Array[String]) -> void:

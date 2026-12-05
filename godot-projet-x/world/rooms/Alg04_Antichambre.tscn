@@ -61,7 +61,7 @@ physics_layer_0/collision_layer = 1
 physics_layer_0/collision_mask = 0
 sources/0 = SubResource("TileSetAtlasSource_yqc1m")
 
-[node name="Alg04_Antichambre" type="Node2D" unique_id=16518134]
+[node name="Alg04_Antichambre" type="Node2D" unique_id=601085250]
 script = ExtResource("1_w8ca1")
 room_id = "Alg04_Antichambre"
 room_title = "ANTICHAMBRE DU PIVOT"
@@ -72,17 +72,17 @@ edge_east_room = "Alg03_ChambreSignes"
 has_west_wall = false
 has_east_wall = false
 
-[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=360618834]
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=344541097]
 z_index = -6
 scroll_scale = Vector2(0.16, 0.08)
 
-[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=531544660]
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=1902436211]
 modulate = Color(1, 1, 1, 0.96)
 position = Vector2(-260, -100)
 texture = ExtResource("2_ws14t")
 centered = false
 
-[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=275541647]
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=2033956119]
 z_index = -1
 position = Vector2(640, 350)
 amount = 24
@@ -91,43 +91,43 @@ lifetime = 6.5
 preprocess = 3.5
 process_material = SubResource("ParticleProcessMaterial_yb0ff")
 
-[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=460390921]
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=413279593]
 z_index = 2
 scale = Vector2(0.5, 0.5)
 tile_map_data = PackedByteArray("AAAAAAkAAAAAAAAAAAAAAAoAAAABAAEAAAAAAAsAAAABAAEAAAABAAkAAAAAAAAAAAABAAoAAAABAAEAAAABAAsAAAABAAEAAAACAAkAAAABAAAAAAACAAoAAAABAAEAAAACAAsAAAABAAEAAAADAAkAAAAAAAAAAAADAAoAAAABAAEAAAADAAsAAAABAAEAAAAEAAkAAAACAAAAAAAEAAoAAAABAAEAAAAEAAsAAAABAAEAAAAFAAkAAAAAAAAAAAAFAAoAAAABAAEAAAAFAAsAAAABAAEAAAAGAAkAAAABAAAAAAAGAAoAAAABAAEAAAAGAAsAAAABAAEAAAAHAAkAAAAAAAAAAAAHAAoAAAABAAEAAAAHAAsAAAABAAEAAAAIAAkAAAAAAAAAAAAIAAoAAAABAAEAAAAIAAsAAAABAAEAAAAJAAkAAAADAAAAAAAJAAoAAAABAAEAAAAJAAsAAAABAAEAAAAKAAkAAAAAAAAAAAAKAAoAAAABAAEAAAAKAAsAAAABAAEAAAALAAkAAAABAAAAAAALAAoAAAABAAEAAAALAAsAAAABAAEAAAAMAAkAAAAAAAAAAAAMAAoAAAABAAEAAAAMAAsAAAABAAEAAAANAAkAAAACAAAAAAANAAoAAAABAAEAAAANAAsAAAABAAEAAAAOAAkAAAAAAAAAAAAOAAoAAAABAAEAAAAOAAsAAAABAAEAAAAPAAkAAAAAAAAAAAAPAAoAAAABAAEAAAAPAAsAAAABAAEAAAAQAAkAAAAAAAAAAAAQAAoAAAABAAEAAAAQAAsAAAABAAEAAAARAAkAAAABAAAAAAARAAoAAAABAAEAAAARAAsAAAABAAEAAAASAAkAAAAAAAAAAAASAAoAAAABAAEAAAASAAsAAAABAAEAAAATAAkAAAACAAAAAAATAAoAAAABAAEAAAATAAsAAAABAAEAAAAUAAkAAAAAAAAAAAAUAAoAAAABAAEAAAAUAAsAAAABAAEAAAA=")
 tile_set = SubResource("TileSet_mhlau")
 
-[node name="TransitionArchLeft" type="Sprite2D" parent="." unique_id=1160101621]
+[node name="TransitionArchLeft" type="Sprite2D" parent="." unique_id=1479318769]
 z_index = 5
 position = Vector2(0, -6)
 scale = Vector2(0.66, 0.6125)
 texture = ExtResource("5_yu38e")
 centered = false
 
-[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=717225166]
+[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=443046243]
 z_index = 5
 position = Vector2(1026.56, -6)
 scale = Vector2(0.66, 0.6125)
 texture = ExtResource("6_wiamg")
 centered = false
 
-[node name="SanctuaryPillarLeft" type="Sprite2D" parent="." unique_id=258732018]
+[node name="SanctuaryPillarLeft" type="Sprite2D" parent="." unique_id=1179721299]
 z_index = -1
 position = Vector2(390, 328)
 scale = Vector2(0.42, 1.0143149)
 texture = ExtResource("7_1y44t")
 
-[node name="SanctuaryPillarRight" type="Sprite2D" parent="." unique_id=2033650227]
+[node name="SanctuaryPillarRight" type="Sprite2D" parent="." unique_id=1415882902]
 z_index = -1
 position = Vector2(890, 328)
 scale = Vector2(0.42, 1.0143149)
 texture = ExtResource("7_1y44t")
 
-[node name="SanctuaryZero" type="Area2D" parent="." unique_id=1668150158 instance=ExtResource("8_gfcsx")]
+[node name="SanctuaryZero" type="Area2D" parent="." unique_id=1370994885 instance=ExtResource("8_gfcsx")]
 z_index = 6
 position = Vector2(640, 526)
 collision_layer = 16
 collision_mask = 2
 script = ExtResource("9_huf76")
 
-[node name="Entities" type="Node2D" parent="." unique_id=382128283]
+[node name="Entities" type="Node2D" parent="." unique_id=277526156]

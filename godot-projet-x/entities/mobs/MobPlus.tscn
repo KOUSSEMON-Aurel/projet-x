@@ -1,17 +1,18 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://entities/mobs/mob_glyph.gd" id="1_fi344"]
-[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="2_wksx8"]
-[ext_resource type="Texture2D" path="res://assets/sprites/mobs/mob_plus_wing.png" id="3_4cy2p"]
-[ext_resource type="Texture2D" path="res://assets/sprites/mobs/mob_plus_core.png" id="4_4o8hs"]
+[ext_resource type="Script" path="res://entities/mobs/mob_glyph.gd" id="1_wksx8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/soft_glow.png" id="2_4cy2p"]
+[ext_resource type="Texture2D" path="res://assets/sprites/mobs/mob_plus_wing.png" id="3_4o8hs"]
+[ext_resource type="Texture2D" path="res://assets/sprites/mobs/mob_plus_core.png" id="4_awqcy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/mobs/mob_plus_armor_plate.png" id="5_3gykt"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_awqcy"]
+[sub_resource type="CircleShape2D" id="CircleShape2D_jl0ai"]
 radius = 28.0
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_3gykt"]
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_eq3ux"]
 blend_mode = 1
 
-[sub_resource type="Animation" id="Animation_jl0ai"]
+[sub_resource type="Animation" id="Animation_mxlwg"]
 length = 0.28
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -26,7 +27,7 @@ tracks/0/keys = {
 "values": [Vector2(1.28, 0.74), Vector2(1, 1)]
 }
 
-[sub_resource type="Animation" id="Animation_eq3ux"]
+[sub_resource type="Animation" id="Animation_htdvd"]
 length = 0.16
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -41,7 +42,7 @@ tracks/0/keys = {
 "values": [Vector2(1.25, 0.74), Vector2(1, 1)]
 }
 
-[sub_resource type="Animation" id="Animation_mxlwg"]
+[sub_resource type="Animation" id="Animation_5cwvg"]
 length = 0.44
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -56,49 +57,55 @@ tracks/0/keys = {
 "values": [Vector2(1, 1), Vector2(0.76, 1.24), Vector2(1.26, 0.76)]
 }
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_htdvd"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_gecqh"]
 _data = {
-&"charge": SubResource("Animation_jl0ai"),
-&"hurt": SubResource("Animation_eq3ux"),
-&"telegraph": SubResource("Animation_mxlwg")
+&"charge": SubResource("Animation_mxlwg"),
+&"hurt": SubResource("Animation_htdvd"),
+&"telegraph": SubResource("Animation_5cwvg")
 }
 
-[node name="MobPlus" type="CharacterBody2D" unique_id=510841601]
+[node name="MobPlus" type="CharacterBody2D" unique_id=779838491]
 z_index = 13
 collision_layer = 4
 collision_mask = 17
-script = ExtResource("1_fi344")
+script = ExtResource("1_wksx8")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1656391096]
-shape = SubResource("CircleShape2D_awqcy")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1485854506]
+shape = SubResource("CircleShape2D_jl0ai")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=857860026]
-material = SubResource("CanvasItemMaterial_3gykt")
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1155866879]
+material = SubResource("CanvasItemMaterial_eq3ux")
 scale = Vector2(0.58, 0.58)
-texture = ExtResource("2_wksx8")
+texture = ExtResource("2_4cy2p")
 
-[node name="BodyPivot" type="Node2D" parent="." unique_id=2784821]
+[node name="BodyPivot" type="Node2D" parent="." unique_id=2081194104]
 position = Vector2(0, -10)
 
-[node name="WingLeft" type="Sprite2D" parent="BodyPivot" unique_id=1139173280]
+[node name="WingLeft" type="Sprite2D" parent="BodyPivot" unique_id=143952907]
 position = Vector2(-4, 0)
 scale = Vector2(-0.24, 0.24)
-texture = ExtResource("3_4cy2p")
+texture = ExtResource("3_4o8hs")
 
-[node name="WingRight" type="Sprite2D" parent="BodyPivot" unique_id=1917037717]
+[node name="WingRight" type="Sprite2D" parent="BodyPivot" unique_id=1985595006]
 position = Vector2(4, 0)
 scale = Vector2(0.24, 0.24)
-texture = ExtResource("3_4cy2p")
+texture = ExtResource("3_4o8hs")
 
-[node name="GlyphSprite" type="Sprite2D" parent="BodyPivot" unique_id=81182095]
+[node name="GlyphSprite" type="Sprite2D" parent="BodyPivot" unique_id=228088407]
 z_index = 2
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("4_4o8hs")
+texture = ExtResource("4_awqcy")
 
-[node name="TelegraphLine" type="Line2D" parent="." unique_id=1663549125]
+[node name="ArmorPlate" type="Sprite2D" parent="BodyPivot" unique_id=594797078]
+z_index = 4
+position = Vector2(-22, -2)
+scale = Vector2(-0.28, 0.28)
+texture = ExtResource("5_3gykt")
+
+[node name="TelegraphLine" type="Line2D" parent="." unique_id=244544400]
 visible = false
 width = 2.2
 default_color = Color(0.92, 0.95, 1, 0.68)
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=145315205]
-libraries/ = SubResource("AnimationLibrary_htdvd")
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=182835380]
+libraries/ = SubResource("AnimationLibrary_gecqh")

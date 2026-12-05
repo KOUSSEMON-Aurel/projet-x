@@ -73,19 +73,23 @@ func _ready() -> void:
 	# Démarrage selon choix Écran Titre (Continuer vs Nouvelle Équation)
 	if pending_boot_mode == "continue" and save_mgr.load_from_file():
 		hero.first_absorption_slow = not save_mgr.has_ever_absorbed
+		hero.property_system.set_max_impulse_charges(save_mgr.max_impulse_charges)
 		hero.property_system.set_held_property(save_mgr.get_property_enum())
+		hero.hp = clampi(save_mgr.hero_hp, 1, hero.max_hp)
 		load_room_immediate(save_mgr.current_room_id, save_mgr.checkpoint_pos if save_mgr.current_room_id == save_mgr.checkpoint_room_id else Vector2.ZERO)
 	else:
 		save_mgr.reset_new_game()
 		hero.first_absorption_slow = true
+		hero.property_system.set_max_impulse_charges(2)
 		hero.property_system.reset()
+		hero.hp = hero.max_hp
 		save_mgr.save_to_file()
 		load_room_immediate("OriginCore", Vector2.ZERO)
 
 	_on_hero_hp_changed(hero.hp, hero.max_hp)
 	_on_property_changed(hero.property_system.held_property)
 	_on_resonance_changed(hero.property_system.resonance, PropertySystem.MAX_RESONANCE)
-	_on_impulse_charges_changed(hero.property_system.impulse_charges, PropertySystem.MAX_IMPULSE_CHARGES)
+	_on_impulse_charges_changed(hero.property_system.impulse_charges, hero.property_system.max_impulse_charges)
 
 
 func _wire_pause_menu() -> void:
@@ -383,10 +387,13 @@ func _on_hero_died() -> void:
 
 func _save_current_progress() -> void:
 	save_mgr.set_property_from_enum(hero.property_system.held_property)
+	save_mgr.max_impulse_charges = hero.property_system.max_impulse_charges
+	save_mgr.hero_hp = hero.hp
 	save_mgr.save_to_file()
 
 
 func _on_hero_hp_changed(cur: int, maximum: int) -> void:
+	save_mgr.hero_hp = cur
 	var pips := ""
 	for i in range(maximum):
 		pips += "◆ " if i < cur else "◇ "
@@ -405,7 +412,7 @@ func _on_property_changed(prop: PropertySystem.PropertyType) -> void:
 		prop_badge.modulate = DomainRegistry.COLOR_GOLD
 		if impulse_charges_lbl:
 			impulse_charges_lbl.visible = true
-			_on_impulse_charges_changed(hero.property_system.impulse_charges, PropertySystem.MAX_IMPULSE_CHARGES)
+			_on_impulse_charges_changed(hero.property_system.impulse_charges, hero.property_system.max_impulse_charges)
 
 
 func _on_impulse_charges_changed(cur: int, maximum: int) -> void:

@@ -10,4 +10,8 @@ captures-godot-v1-j1/
 captures-godot-v1-2/
 captures-godot-v1-2b/
 captures-godot-v1-2c/
+captures-godot-v1-3a/
+captures-godot-v1-3b/
 docs/assets-incoming/
+__pycache__/
+*.pyc

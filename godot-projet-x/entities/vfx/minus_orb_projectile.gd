@@ -123,13 +123,14 @@ func _on_body_entered(body: Node) -> void:
 		if body is MobGlyph:
 			var mob := body as MobGlyph
 			if mob.sign_value > 0:
-				# Orbe '−' renvoyé sur Mob '+' -> Annulation (= 0) immédiate !
-				var burst: AnnihilationZero = ANNIHILATION_SCENE.instantiate() as AnnihilationZero
-				get_parent().add_child(burst)
-				burst.trigger(mob.global_position, juice, hero_ref)
-				mob.call("_die")
+				mob.apply_impulse_property(PropertySystem.PropertyType.NEGATE, velocity.normalized(), hero_ref)
 			else:
-				mob.take_hero_hit(26, velocity.normalized(), hero_ref)
+				mob.apply_impulse_property(PropertySystem.PropertyType.NEGATE, velocity.normalized(), hero_ref)
+				if is_instance_valid(mob) and not mob.is_queued_for_deletion():
+					mob.take_hero_hit(14, velocity.normalized(), hero_ref)
+			_destroy()
+		elif body.has_method("apply_impulse_property"):
+			body.call("apply_impulse_property", PropertySystem.PropertyType.NEGATE, velocity.normalized(), hero_ref)
 			_destroy()
 		elif body is TileMapLayer or (body is StaticBody2D and not body.is_in_group("constructs")):
 			if juice:

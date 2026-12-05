@@ -48,6 +48,19 @@ func configure_room(hero: HeroController, juice: ArenaJuice, save_mgr: SaveManag
 			m.hero = hero
 			if not m.died.is_connected(_on_mob_died):
 				m.died.connect(_on_mob_died)
+		elif child is MobMultiplier:
+			var mm := child as MobMultiplier
+			mm.juice = juice
+			mm.hero = hero
+			if not mm.died.is_connected(_on_any_enemy_died):
+				mm.died.connect(_on_any_enemy_died)
+			if not mm.split_occurred.is_connected(_on_multiplier_split):
+				mm.split_occurred.connect(_on_multiplier_split)
+		elif child is MinibossBinomial:
+			var mb := child as MinibossBinomial
+			mb.setup(hero, juice)
+			if not mb.miniboss_defeated.is_connected(_on_miniboss_binomial_defeated):
+				mb.miniboss_defeated.connect(_on_miniboss_binomial_defeated)
 		elif child is EqualityBalancePair:
 			var eq := child as EqualityBalancePair
 			eq.juice = juice
@@ -122,7 +135,9 @@ func get_superposition_nodes() -> Array[SuperpositionPlatform]:
 func get_alive_enemy_count() -> int:
 	var count: int = 0
 	for n in _find_all_children(self):
-		if n is MobGlyph and is_instance_valid(n) and not n.is_queued_for_deletion():
+		if (n is MobGlyph or n is MobMultiplier) and is_instance_valid(n) and not n.is_queued_for_deletion():
+			count += 1
+		elif n is BinomialDuelist and is_instance_valid(n) and (n as BinomialDuelist).is_alive():
 			count += 1
 	if is_instance_valid(_active_boss) and not _active_boss.is_queued_for_deletion():
 		count += 1
@@ -163,6 +178,26 @@ func _set_barriers_locked(locked: bool, play_vfx: bool) -> void:
 
 
 func _on_mob_died(_mob: MobGlyph) -> void:
+	call_deferred("_emit_mob_count")
+
+
+func _on_any_enemy_died(_mob: Node) -> void:
+	call_deferred("_emit_mob_count")
+
+
+func _on_multiplier_split(clone_a: MobMultiplier, clone_b: MobMultiplier) -> void:
+	for c in [clone_a, clone_b]:
+		if is_instance_valid(c) and not c.died.is_connected(_on_any_enemy_died):
+			c.died.connect(_on_any_enemy_died)
+	call_deferred("_emit_mob_count")
+
+
+func _on_miniboss_binomial_defeated() -> void:
+	if _save_mgr:
+		_save_mgr.mark_miniboss_defeated("binomial")
+		_save_mgr.save_to_file()
+	_set_barriers_locked(false, true)
+	mechanism_discovered.emit("miniboss_binomial")
 	call_deferred("_emit_mob_count")
 
 
