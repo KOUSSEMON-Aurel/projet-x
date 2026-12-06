@@ -10,20 +10,20 @@ size = Vector2(28, 260)
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_ihmde"]
 blend_mode = 1
 
-[node name="ArenaLockBarrier" type="StaticBody2D" unique_id=36610122]
+[node name="ArenaLockBarrier" type="StaticBody2D" unique_id=1015531459]
 z_index = 10
 collision_mask = 0
 script = ExtResource("1_qlq5b")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=265453069]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1034258454]
 shape = SubResource("RectangleShape2D_qojg3")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1473511983]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1202738948]
 modulate = Color(0.9, 0.78, 0.5, 0.36)
 material = SubResource("CanvasItemMaterial_ihmde")
 scale = Vector2(0.42, 1.45)
 texture = ExtResource("2_kq8hs")
 
-[node name="BarrierSprite" type="Sprite2D" parent="." unique_id=528654113]
+[node name="BarrierSprite" type="Sprite2D" parent="." unique_id=1203903774]
 scale = Vector2(0.45, 0.52)
 texture = ExtResource("3_w544a")

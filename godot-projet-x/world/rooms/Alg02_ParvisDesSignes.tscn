@@ -1,0 +1,232 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://world/continuum_room.gd" id="1_yfaqa"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/RoomTransitionZone.tscn" id="2_annv0"]
+[ext_resource type="Script" path="res://entities/mechanisms/room_transition_zone.gd" id="3_1omn6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_threshold.png" id="4_1wkf1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_spark_gold.png" id="5_68vtp"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tileset/tileset_obsidian_chalk.png" id="6_2j6af"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/arch_transition_left.png" id="7_6j5ad"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/arch_transition_right.png" id="8_5ximg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/pillar_column_25d.png" id="9_07nlt"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/ledge_cornice_25d.png" id="10_dm8tm"]
+[ext_resource type="PackedScene" path="res://entities/mobs/MobPlus.tscn" id="11_drpoh"]
+[ext_resource type="Script" path="res://entities/mobs/mob_glyph.gd" id="12_6blhy"]
+[ext_resource type="PackedScene" path="res://entities/mobs/MobMinus.tscn" id="13_ch8eq"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_wfx62"]
+emission_shape = 3
+emission_box_extents = Vector3(960, 360.8, 0)
+direction = Vector3(0, -1, 0)
+spread = 22.0
+initial_velocity_min = 8.0
+initial_velocity_max = 24.0
+gravity = Vector3(0, -4, 0)
+scale_min = 0.06
+scale_max = 0.14
+color = Color(0.9, 0.78, 0.5, 0.3)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_nk74k"]
+texture = ExtResource("6_2j6af")
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:0/0 = 0
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:1/0 = 0
+1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+2:2/0 = 0
+2:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+0:3/0 = 0
+1:3/0 = 0
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:3/0 = 0
+3:3/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_0uh2s"]
+tile_size = Vector2i(128, 128)
+physics_layer_0/collision_layer = 1
+physics_layer_0/collision_mask = 0
+sources/0 = SubResource("TileSetAtlasSource_nk74k")
+
+[sub_resource type="Curve2D" id="Curve2D_fgk8e"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 560, 704, 0, 0, 0, 0, 582, 699.4439, 0, 0, 0, 0, 604, 694.0189, 0, 0, 0, 0, 626, 687.91895, 0, 0, 0, 0, 648, 681.4311, 0, 0, 0, 0, 670, 674.9081, 0, 0, 0, 0, 692, 668.7341, 0, 0, 0, 0, 714, 663.287, 0, 0, 0, 0, 736, 658.9007, 0, 0, 0, 0, 758, 655.8313, 0, 0, 0, 0, 780, 654.23047, 0, 0, 0, 0, 802, 654.1288, 0, 0, 0, 0, 824, 655.4311, 0, 0, 0, 0, 846, 657.9234, 0, 0, 0, 0, 868, 661.2916, 0, 0, 0, 0, 890, 665.15063, 0, 0, 0, 0, 912, 669.0795, 0, 0, 0, 0, 934, 672.6611, 0, 0, 0, 0, 956, 675.5212, 0, 0, 0, 0, 978, 677.36395, 0, 0, 0, 0, 1000, 678, 0, 0, 0, 0, 1022, 677.36395, 0, 0, 0, 0, 1044, 675.5212, 0, 0, 0, 0, 1066, 672.6611, 0, 0, 0, 0, 1088, 669.0795, 0, 0, 0, 0, 1110, 665.15063, 0, 0, 0, 0, 1132, 661.2916, 0, 0, 0, 0, 1154, 657.9234, 0, 0, 0, 0, 1176, 655.4311, 0, 0, 0, 0, 1198, 654.1288, 0, 0, 0, 0, 1220, 654.23047, 0, 0, 0, 0, 1242, 655.8313, 0, 0, 0, 0, 1264, 658.9007, 0, 0, 0, 0, 1286, 663.287, 0, 0, 0, 0, 1308, 668.7341, 0, 0, 0, 0, 1330, 674.9081, 0, 0, 0, 0, 1352, 681.4311, 0, 0, 0, 0, 1374, 687.91895, 0, 0, 0, 0, 1396, 694.0189, 0, 0, 0, 0, 1418, 699.4439, 0, 0, 0, 0, 1440, 704)
+}
+point_count = 41
+
+[sub_resource type="Curve" id="Curve_na1nd"]
+_data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.55), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[node name="Alg02_ParvisDesSignes" type="Node2D" unique_id=145053344]
+script = ExtResource("1_yfaqa")
+room_id = "Alg02_ParvisDesSignes"
+room_title = "PARVIS DES SIGNES"
+room_size = Vector2(2000, 840)
+domain_id = 1
+auto_combat_focus = true
+has_west_wall = false
+has_east_wall = false
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1294271327]
+
+[node name="default" type="Marker2D" parent="SpawnPoints" unique_id=230894725]
+position = Vector2(1840, 694)
+
+[node name="from_east" type="Marker2D" parent="SpawnPoints" unique_id=415141027]
+position = Vector2(1840, 694)
+
+[node name="from_west" type="Marker2D" parent="SpawnPoints" unique_id=2019546188]
+position = Vector2(140, 694)
+
+[node name="Transitions" type="Node2D" parent="." unique_id=170652769]
+
+[node name="ExitEast" type="Area2D" parent="Transitions" unique_id=2077463395 instance=ExtResource("2_annv0")]
+position = Vector2(1980, 616)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("3_1omn6")
+exit_id = "ExitEast"
+target_room_id = "Alg01_Seuil"
+target_spawn_id = "from_west"
+direction = "east"
+
+[node name="ExitWest" type="Area2D" parent="Transitions" unique_id=1073929779 instance=ExtResource("2_annv0")]
+position = Vector2(20, 616)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("3_1omn6")
+exit_id = "ExitWest"
+target_room_id = "Alg03_PuitsDesBalances"
+target_spawn_id = "from_east_mid"
+
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=138347274]
+z_index = -6
+scroll_scale = Vector2(0.16, 0.08)
+
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=96332478]
+modulate = Color(1, 1, 1, 0.96)
+position = Vector2(-120, -60)
+texture = ExtResource("4_1wkf1")
+centered = false
+
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=1013962953]
+z_index = -1
+position = Vector2(1000, 410)
+amount = 30
+texture = ExtResource("5_68vtp")
+lifetime = 6.5
+preprocess = 3.5
+process_material = SubResource("ParticleProcessMaterial_wfx62")
+
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=125732409]
+z_index = 2
+scale = Vector2(0.5, 0.5)
+tile_map_data = PackedByteArray("AAAAAAsAAAAAAAAAAAAAAAwAAAABAAEAAAAAAA0AAAABAAEAAAABAAsAAAAAAAAAAAABAAwAAAABAAEAAAABAA0AAAABAAEAAAACAAsAAAABAAAAAAACAAwAAAABAAEAAAACAA0AAAABAAEAAAADAAsAAAAAAAAAAAADAAwAAAABAAEAAAADAA0AAAABAAEAAAAEAAsAAAACAAAAAAAEAAwAAAABAAEAAAAEAA0AAAABAAEAAAAFAAsAAAAAAAAAAAAFAAwAAAABAAEAAAAFAA0AAAABAAEAAAAGAAsAAAABAAAAAAAGAAwAAAABAAEAAAAGAA0AAAABAAEAAAAHAAsAAAAAAAAAAAAHAAwAAAABAAEAAAAHAA0AAAABAAEAAAAIAAsAAAAAAAAAAAAIAAwAAAABAAEAAAAIAA0AAAABAAEAAAAJAAsAAAADAAAAAAAJAAwAAAABAAEAAAAJAA0AAAABAAEAAAAKAAsAAAAAAAAAAAAKAAwAAAABAAEAAAAKAA0AAAABAAEAAAALAAsAAAABAAAAAAALAAwAAAABAAEAAAALAA0AAAABAAEAAAAMAAsAAAAAAAAAAAAMAAwAAAABAAEAAAAMAA0AAAABAAEAAAANAAsAAAACAAAAAAANAAwAAAABAAEAAAANAA0AAAABAAEAAAAOAAsAAAAAAAAAAAAOAAwAAAABAAEAAAAOAA0AAAABAAEAAAAPAAsAAAAAAAAAAAAPAAwAAAABAAEAAAAPAA0AAAABAAEAAAAQAAsAAAAAAAAAAAAQAAwAAAABAAEAAAAQAA0AAAABAAEAAAARAAsAAAABAAAAAAARAAwAAAABAAEAAAARAA0AAAABAAEAAAASAAsAAAAAAAAAAAASAAwAAAABAAEAAAASAA0AAAABAAEAAAATAAsAAAACAAAAAAATAAwAAAABAAEAAAATAA0AAAABAAEAAAAUAAsAAAAAAAAAAAAUAAwAAAABAAEAAAAUAA0AAAABAAEAAAAVAAsAAAABAAAAAAAVAAwAAAABAAEAAAAVAA0AAAABAAEAAAAWAAsAAAAAAAAAAAAWAAwAAAABAAEAAAAWAA0AAAABAAEAAAAXAAsAAAAAAAAAAAAXAAwAAAABAAEAAAAXAA0AAAABAAEAAAAYAAsAAAADAAAAAAAYAAwAAAABAAEAAAAYAA0AAAABAAEAAAAZAAsAAAAAAAAAAAAZAAwAAAABAAEAAAAZAA0AAAABAAEAAAAaAAsAAAABAAAAAAAaAAwAAAABAAEAAAAaAA0AAAABAAEAAAAbAAsAAAAAAAAAAAAbAAwAAAABAAEAAAAbAA0AAAABAAEAAAAcAAsAAAACAAAAAAAcAAwAAAABAAEAAAAcAA0AAAABAAEAAAAdAAsAAAAAAAAAAAAdAAwAAAABAAEAAAAdAA0AAAABAAEAAAAeAAsAAAAAAAAAAAAeAAwAAAABAAEAAAAeAA0AAAABAAEAAAAfAAsAAAAAAAAAAAAfAAwAAAABAAEAAAAfAA0AAAABAAEAAAAEAAkAAAAAAAIAAAAFAAkAAAADAAIAAAAGAAkAAAABAAIAAAAHAAkAAAACAAIAAAAMAAcAAAAAAAIAAAANAAcAAAADAAIAAAAOAAcAAAABAAIAAAAPAAcAAAADAAIAAAAQAAcAAAABAAIAAAARAAcAAAACAAIAAAAXAAkAAAAAAAIAAAAYAAkAAAABAAIAAAAZAAkAAAADAAIAAAAaAAkAAAACAAIAAAA=")
+tile_set = SubResource("TileSet_0uh2s")
+
+[node name="TransitionArchLeft" type="Sprite2D" parent="." unique_id=1507967448]
+z_index = 5
+position = Vector2(0, -6)
+scale = Vector2(0.62, 0.75208336)
+texture = ExtResource("7_6j5ad")
+centered = false
+
+[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=1743605941]
+z_index = 5
+position = Vector2(1761.92, -6)
+scale = Vector2(0.62, 0.75208336)
+texture = ExtResource("8_5ximg")
+centered = false
+
+[node name="ParvisPillarWest" type="Sprite2D" parent="." unique_id=545613504]
+z_index = 1
+position = Vector2(384, 645)
+scale = Vector2(0.36, 0.2413088)
+texture = ExtResource("9_07nlt")
+
+[node name="ParvisPillarEast" type="Sprite2D" parent="." unique_id=1281210883]
+z_index = 1
+position = Vector2(1600, 645)
+scale = Vector2(0.36, 0.2413088)
+texture = ExtResource("9_07nlt")
+
+[node name="ParvisUpperCornice" type="Sprite2D" parent="." unique_id=961823278]
+z_index = 3
+position = Vector2(960, 464)
+scale = Vector2(1.0460705, 0.42)
+texture = ExtResource("10_dm8tm")
+
+[node name="SurfableSineCurve" type="Node2D" parent="." unique_id=1199082478]
+z_index = 4
+
+[node name="CurvePath" type="Path2D" parent="SurfableSineCurve" unique_id=1885381027]
+curve = SubResource("Curve2D_fgk8e")
+
+[node name="CurveBody" type="StaticBody2D" parent="SurfableSineCurve" unique_id=1039870029 groups=["surfable_curve"]]
+collision_mask = 0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableSineCurve/CurveBody" unique_id=1659683137]
+polygon = PackedVector2Array(560, 704, 582, 699.4439, 604, 694.0189, 626, 687.91895, 648, 681.4311, 670, 674.9081, 692, 668.7341, 714, 663.287, 736, 658.9007, 758, 655.8313, 780, 654.23047, 802, 654.1288, 824, 655.4311, 846, 657.9234, 868, 661.2916, 890, 665.15063, 912, 669.0795, 934, 672.6611, 956, 675.5212, 978, 677.36395, 1000, 678, 1022, 677.36395, 1044, 675.5212, 1066, 672.6611, 1088, 669.0795, 1110, 665.15063, 1132, 661.2916, 1154, 657.9234, 1176, 655.4311, 1198, 654.1288, 1220, 654.23047, 1242, 655.8313, 1264, 658.9007, 1286, 663.287, 1308, 668.7341, 1330, 674.9081, 1352, 681.4311, 1374, 687.91895, 1396, 694.0189, 1418, 699.4439, 1440, 704, 1440, 716, 560, 716)
+
+[node name="CurveFill" type="Polygon2D" parent="SurfableSineCurve" unique_id=265211729]
+color = Color(0.032, 0.042, 0.072, 0.94)
+polygon = PackedVector2Array(560, 704, 582, 699.4439, 604, 694.0189, 626, 687.91895, 648, 681.4311, 670, 674.9081, 692, 668.7341, 714, 663.287, 736, 658.9007, 758, 655.8313, 780, 654.23047, 802, 654.1288, 824, 655.4311, 846, 657.9234, 868, 661.2916, 890, 665.15063, 912, 669.0795, 934, 672.6611, 956, 675.5212, 978, 677.36395, 1000, 678, 1022, 677.36395, 1044, 675.5212, 1066, 672.6611, 1088, 669.0795, 1110, 665.15063, 1132, 661.2916, 1154, 657.9234, 1176, 655.4311, 1198, 654.1288, 1220, 654.23047, 1242, 655.8313, 1264, 658.9007, 1286, 663.287, 1308, 668.7341, 1330, 674.9081, 1352, 681.4311, 1374, 687.91895, 1396, 694.0189, 1418, 699.4439, 1440, 704, 1440, 716, 560, 716)
+
+[node name="CurveGoldUnder" type="Line2D" parent="SurfableSineCurve" unique_id=25398192]
+position = Vector2(0, 3)
+points = PackedVector2Array(560, 704, 582, 699.4439, 604, 694.0189, 626, 687.91895, 648, 681.4311, 670, 674.9081, 692, 668.7341, 714, 663.287, 736, 658.9007, 758, 655.8313, 780, 654.23047, 802, 654.1288, 824, 655.4311, 846, 657.9234, 868, 661.2916, 890, 665.15063, 912, 669.0795, 934, 672.6611, 956, 675.5212, 978, 677.36395, 1000, 678, 1022, 677.36395, 1044, 675.5212, 1066, 672.6611, 1088, 669.0795, 1110, 665.15063, 1132, 661.2916, 1154, 657.9234, 1176, 655.4311, 1198, 654.1288, 1220, 654.23047, 1242, 655.8313, 1264, 658.9007, 1286, 663.287, 1308, 668.7341, 1330, 674.9081, 1352, 681.4311, 1374, 687.91895, 1396, 694.0189, 1418, 699.4439, 1440, 704)
+width = 6.2
+default_color = Color(0.86, 0.74, 0.49, 0.34)
+joint_mode = 2
+
+[node name="CurveChalkLine" type="Line2D" parent="SurfableSineCurve" unique_id=405722127]
+points = PackedVector2Array(560, 704, 582, 699.4439, 604, 694.0189, 626, 687.91895, 648, 681.4311, 670, 674.9081, 692, 668.7341, 714, 663.287, 736, 658.9007, 758, 655.8313, 780, 654.23047, 802, 654.1288, 824, 655.4311, 846, 657.9234, 868, 661.2916, 890, 665.15063, 912, 669.0795, 934, 672.6611, 956, 675.5212, 978, 677.36395, 1000, 678, 1022, 677.36395, 1044, 675.5212, 1066, 672.6611, 1088, 669.0795, 1110, 665.15063, 1132, 661.2916, 1154, 657.9234, 1176, 655.4311, 1198, 654.1288, 1220, 654.23047, 1242, 655.8313, 1264, 658.9007, 1286, 663.287, 1308, 668.7341, 1330, 674.9081, 1352, 681.4311, 1374, 687.91895, 1396, 694.0189, 1418, 699.4439, 1440, 704)
+width = 4.0
+width_curve = SubResource("Curve_na1nd")
+default_color = Color(1.1, 1.14, 1.2, 1)
+joint_mode = 2
+antialiased = true
+
+[node name="Entities" type="Node2D" parent="." unique_id=126219652]
+
+[node name="MobPlusEast" type="CharacterBody2D" parent="Entities" unique_id=817003923 instance=ExtResource("11_drpoh")]
+z_index = 13
+position = Vector2(1320, 648)
+collision_layer = 4
+collision_mask = 17
+script = ExtResource("12_6blhy")
+
+[node name="MobPlusWest" type="CharacterBody2D" parent="Entities" unique_id=1455491333 instance=ExtResource("11_drpoh")]
+z_index = 13
+position = Vector2(680, 648)
+collision_layer = 4
+collision_mask = 17
+script = ExtResource("12_6blhy")
+
+[node name="MobMinusRanged" type="CharacterBody2D" parent="Entities" unique_id=453949419 instance=ExtResource("13_ch8eq")]
+z_index = 13
+position = Vector2(1000, 495)
+collision_layer = 4
+collision_mask = 17
+script = ExtResource("12_6blhy")
+sign_value = -1

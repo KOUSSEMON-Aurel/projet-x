@@ -17,30 +17,32 @@ func _init() -> void:
 	_ensure_dirs()
 	_shared_tileset = _build_sculpted_tileset()
 
-	# 1. Mécanismes réutilisables Voie A
+	# 1. Mécanismes réutilisables Voie A (V1.2 + V1.3b)
 	_build_equality_balance_scene()
 	_build_sanctuary_zero_scene()
 	_build_superposition_platform_scene()
 	_build_belvedere_shard_scene()
 	_build_minus_emitter_scene()
 	_build_arena_lock_barrier_scene()
+	_build_room_transition_zone_scene()
+	_build_shortcut_pivot_scene()
+	_build_theorem_stele_scene()
+	_build_flux_inverter_scene()
+	_build_origin_return_beacon_scene()
 
-	# 2. UI V1 : Carnet de Terrain 2x4 + Écran Titre Sculptural
+	# 2. UI V1.3b : Carnet de Terrain v2 (Carte 2D Multi-Strates + 12 Lois) + Écran Titre Sculptural
 	_build_carnet_overlay_scene()
 	_build_title_scene()
 
-	# 3. Les 6 Salles Continues du Jalon 1
-	_build_room_origin_core()
-	_build_room_alg01_seuil()
-	_build_room_alg02_couloir()
-	_build_room_alg03_chambre_signes()
-	_build_room_alg04_antichambre()
-	_build_room_alg05_boss_arena()
+	# 3. Les 11 Salles Continues V1.3b (L'Origine + Grand Domaine Algèbre 10 Salles Metroidvania)
+	var rooms_builder := AlgebraRoomsBuilder.new()
+	rooms_builder.setup(_shared_tileset, Callable(self, "_save_scene"))
+	rooms_builder.build_all_rooms()
 
-	# 4. WorldRoot (Gestionnaire Continu + HUD + Carnet + Pause)
+	# 4. WorldRoot (Gestionnaire Continu + HUD + Carnet v2 + Pause)
 	_build_world_root_scene()
 
-	print("=== ALL 15 JALON 1 SCENES SAVED CLEANLY ===")
+	print("=== ALL V1.3b GRAND ALGEBRA SCENES SAVED CLEANLY ===")
 	quit(0)
 
 
@@ -588,6 +590,182 @@ func _build_arena_lock_barrier_scene() -> void:
 	_save_scene(root, "res://entities/mechanisms/ArenaLockBarrier.tscn")
 
 
+func _build_room_transition_zone_scene() -> void:
+	var root := Area2D.new()
+	root.name = "RoomTransitionZone"
+	root.collision_layer = 0
+	root.collision_mask = 2
+	root.monitoring = true
+	root.monitorable = false
+	root.set_script(load("res://entities/mechanisms/room_transition_zone.gd"))
+
+	var cs := CollisionShape2D.new()
+	cs.name = "CollisionShape2D"
+	var sh := RectangleShape2D.new()
+	sh.size = Vector2(40.0, 176.0)
+	cs.shape = sh
+	root.add_child(cs)
+
+	_save_scene(root, "res://entities/mechanisms/RoomTransitionZone.tscn")
+
+
+func _build_shortcut_pivot_scene() -> void:
+	var root := Area2D.new()
+	root.name = "ShortcutPivot"
+	root.collision_layer = 16
+	root.collision_mask = 0
+	root.z_index = 8
+	root.set_script(load("res://entities/mechanisms/shortcut_pivot.gd"))
+
+	var cs := CollisionShape2D.new()
+	cs.name = "CollisionShape2D"
+	var sh := CircleShape2D.new()
+	sh.radius = 52.0
+	cs.shape = sh
+	root.add_child(cs)
+
+	var glow := Sprite2D.new()
+	glow.name = "SoftGlow"
+	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
+	glow.scale = Vector2(0.82, 0.82)
+	glow.modulate = Color(0.90, 0.78, 0.50, 0.34)
+	glow.material = _make_add_mat()
+	root.add_child(glow)
+
+	var spr := Sprite2D.new()
+	spr.name = "PivotSprite"
+	spr.texture = load("res://assets/sprites/props/prop_shortcut_pivot.png")
+	spr.scale = Vector2(0.32, 0.32)
+	root.add_child(spr)
+
+	_save_scene(root, "res://entities/mechanisms/ShortcutPivot.tscn")
+
+
+func _build_theorem_stele_scene() -> void:
+	var root := Area2D.new()
+	root.name = "TheoremStele"
+	root.collision_layer = 16
+	root.collision_mask = 2
+	root.z_index = 8
+	root.set_script(load("res://entities/mechanisms/theorem_stele.gd"))
+
+	var cs := CollisionShape2D.new()
+	cs.name = "CollisionShape2D"
+	cs.position = Vector2(0.0, -64.0)
+	var sh := RectangleShape2D.new()
+	sh.size = Vector2(88.0, 148.0)
+	cs.shape = sh
+	root.add_child(cs)
+
+	var glow := Sprite2D.new()
+	glow.name = "SoftGlow"
+	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
+	glow.position = Vector2(0.0, -76.0)
+	glow.scale = Vector2(1.18, 1.32)
+	glow.modulate = Color(0.96, 0.84, 0.54, 0.50)
+	glow.material = _make_add_mat()
+	root.add_child(glow)
+
+	var spr := Sprite2D.new()
+	spr.name = "SteleSprite"
+	spr.texture = load("res://assets/sprites/props/prop_theorem_stele.png")
+	spr.position = Vector2(0.0, -68.0)
+	spr.scale = Vector2(0.32, 0.32)
+	root.add_child(spr)
+
+	_save_scene(root, "res://entities/mechanisms/TheoremStele.tscn")
+
+
+func _build_flux_inverter_scene() -> void:
+	var root := Area2D.new()
+	root.name = "FluxInverter"
+	root.collision_layer = 16
+	root.collision_mask = 0
+	root.z_index = 8
+	root.set_script(load("res://entities/mechanisms/flux_inverter.gd"))
+
+	var cs := CollisionShape2D.new()
+	cs.name = "CollisionShape2D"
+	var sh := CircleShape2D.new()
+	sh.radius = 48.0
+	cs.shape = sh
+	root.add_child(cs)
+
+	var glow := Sprite2D.new()
+	glow.name = "SoftGlow"
+	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
+	glow.scale = Vector2(0.86, 0.86)
+	glow.modulate = Color(0.94, 0.78, 0.46, 0.48)
+	glow.material = _make_add_mat()
+	root.add_child(glow)
+
+	var spr := Sprite2D.new()
+	spr.name = "PylonSprite"
+	spr.texture = load("res://assets/sprites/props/prop_flux_inverter.png")
+	spr.scale = Vector2(0.34, 0.34)
+	root.add_child(spr)
+
+	var field := Area2D.new()
+	field.name = "FluxFieldArea"
+	field.collision_layer = 0
+	field.collision_mask = 2
+	field.monitoring = true
+	field.monitorable = false
+	var fcs := CollisionShape2D.new()
+	fcs.name = "CollisionShape2D"
+	var fsh := RectangleShape2D.new()
+	fsh.size = Vector2(280.0, 220.0)
+	fcs.shape = fsh
+	field.add_child(fcs)
+	root.add_child(field)
+
+	for lname in ["FluxLineTop", "FluxLineMid", "FluxLineBot"]:
+		var l := Line2D.new()
+		l.name = lname
+		l.width = 3.2
+		l.default_color = Color(0.94, 0.80, 0.48, 0.72)
+		l.joint_mode = Line2D.LINE_JOINT_ROUND
+		l.antialiased = true
+		root.add_child(l)
+
+	_save_scene(root, "res://entities/mechanisms/FluxInverter.tscn")
+
+
+func _build_origin_return_beacon_scene() -> void:
+	var root := Area2D.new()
+	root.name = "OriginReturnBeacon"
+	root.collision_layer = 16
+	root.collision_mask = 2
+	root.z_index = 8
+	root.set_script(load("res://entities/mechanisms/origin_return_beacon.gd"))
+
+	var cs := CollisionShape2D.new()
+	cs.name = "CollisionShape2D"
+	cs.position = Vector2(0.0, -54.0)
+	var sh := CircleShape2D.new()
+	sh.radius = 54.0
+	cs.shape = sh
+	root.add_child(cs)
+
+	var glow := Sprite2D.new()
+	glow.name = "SoftGlow"
+	glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
+	glow.position = Vector2(0.0, -60.0)
+	glow.scale = Vector2(1.05, 1.15)
+	glow.modulate = Color(0.92, 0.96, 1.0, 0.48)
+	glow.material = _make_add_mat()
+	root.add_child(glow)
+
+	var spr := Sprite2D.new()
+	spr.name = "BeaconSprite"
+	spr.texture = load("res://assets/sprites/props/prop_return_beacon.png")
+	spr.position = Vector2(0.0, -58.0)
+	spr.scale = Vector2(0.32, 0.32)
+	root.add_child(spr)
+
+	_save_scene(root, "res://entities/mechanisms/OriginReturnBeacon.tscn")
+
+
 # =============================================================================
 # 2. UI V1 : CARNET DE TERRAIN 2x4 + ÉCRAN TITRE SCULPTURAL VOIE A
 # =============================================================================
@@ -720,6 +898,12 @@ func _make_controls_card(parent: Node, panel_name: String) -> Control:
 	return modal
 
 
+func _map_cell_center(grid_pos: Vector2i) -> Vector2:
+	# Colonnes X = -2..5 (8 colonnes), Strates Y = 0..2 (Haut / Milieu / Bas)
+	var col_idx: int = grid_pos.x + 2
+	return Vector2(92.0 + float(col_idx) * 98.0, 54.0 + float(grid_pos.y) * 48.0)
+
+
 func _build_carnet_overlay_scene() -> void:
 	var font_math: Font = load(FONT_MATH_PATH)
 	var font_text: Font = load(FONT_TEXT_PATH)
@@ -733,7 +917,6 @@ func _build_carnet_overlay_scene() -> void:
 	root.offset_bottom = 0.0
 	root.set_script(load("res://ui/carnet_overlay.gd"))
 
-	# Fond très opaque (0.96) qui masque intégralement le HUD et la barre du boss
 	var bg := ColorRect.new()
 	bg.name = "Backdrop"
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -742,135 +925,235 @@ func _build_carnet_overlay_scene() -> void:
 	bg.color = Color(0.022, 0.028, 0.048, 0.96)
 	root.add_child(bg)
 
-	# En-tête éditorial épuré
+	# 1. En-tête éditorial épuré (y = 14..56)
 	var header := Control.new()
 	header.name = "Header"
-	header.position = Vector2(48.0, 20.0)
-	header.size = Vector2(1184.0, 52.0)
+	header.position = Vector2(48.0, 14.0)
+	header.size = Vector2(1184.0, 44.0)
 	root.add_child(header)
 
 	var htitle := Label.new()
 	htitle.name = "Title"
 	htitle.position = Vector2(0.0, 0.0)
-	htitle.size = Vector2(560.0, 36.0)
-	htitle.text = "CARNET DE TERRAIN  ·  CONTINUUM"
+	htitle.size = Vector2(600.0, 34.0)
+	htitle.text = "CARNET DE TERRAIN  ·  GRAND DOMAINE ALGÈBRE"
 	htitle.add_theme_font_override("font", font_text)
-	htitle.add_theme_font_size_override("font_size", 24)
+	htitle.add_theme_font_size_override("font_size", 22)
 	htitle.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
 	header.add_child(htitle)
 
 	var hprog := Label.new()
 	hprog.name = "ProgressLabel"
-	hprog.position = Vector2(460.0, 8.0)
-	hprog.size = Vector2(520.0, 26.0)
+	hprog.position = Vector2(560.0, 7.0)
+	hprog.size = Vector2(430.0, 24.0)
 	hprog.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hprog.text = "0 / 7  LOIS OBSERVÉES   ·   0 / 4  SCEAUX"
+	hprog.text = "0 / 12  LOIS OBSERVÉES   ·   0 / 4  SCEAUX"
 	hprog.add_theme_font_override("font", font_text)
 	hprog.add_theme_font_size_override("font_size", 13)
 	hprog.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
 	header.add_child(hprog)
 
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = Color(0.06, 0.08, 0.14, 0.94)
+	bsb.border_color = Color(0.90, 0.78, 0.48, 0.55)
+	bsb.set_border_width_all(1)
+	bsb.set_corner_radius_all(3)
+
 	var btn_close := Button.new()
 	btn_close.name = "BtnCloseCarnet"
 	btn_close.position = Vector2(1018.0, 2.0)
-	btn_close.size = Vector2(166.0, 34.0)
+	btn_close.size = Vector2(166.0, 32.0)
 	btn_close.text = "[  Fermer · Tab  ]"
 	btn_close.add_theme_font_override("font", font_text)
 	btn_close.add_theme_font_size_override("font_size", 13)
 	btn_close.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
-	var bsb := StyleBoxFlat.new()
-	bsb.bg_color = Color(0.06, 0.08, 0.14, 0.92)
-	bsb.border_color = Color(0.90, 0.78, 0.48, 0.55)
-	bsb.set_border_width_all(1)
-	bsb.set_corner_radius_all(3)
 	btn_close.add_theme_stylebox_override("normal", bsb)
 	btn_close.add_theme_stylebox_override("hover", bsb)
 	header.add_child(btn_close)
 
-	# Bandeau Carte du Continuum (6 salles nommées Ouest -> Est + état des 4 Sceaux)
+	# 2. Carte 2D Multi-Strates Metroidvania (y = 62..256, 1184 x 194 px)
 	var map_band := Panel.new()
 	map_band.name = "MapBand"
-	map_band.position = Vector2(48.0, 78.0)
-	map_band.size = Vector2(1184.0, 112.0)
+	map_band.position = Vector2(48.0, 62.0)
+	map_band.size = Vector2(1184.0, 194.0)
 	var msb := StyleBoxFlat.new()
-	msb.bg_color = Color(0.036, 0.046, 0.078, 0.95)
-	msb.border_color = Color(0.90, 0.78, 0.48, 0.32)
+	msb.bg_color = Color(0.036, 0.046, 0.078, 0.96)
+	msb.border_color = Color(0.90, 0.78, 0.48, 0.34)
 	msb.set_border_width_all(1)
 	msb.set_corner_radius_all(4)
 	map_band.add_theme_stylebox_override("panel", msb)
 	root.add_child(map_band)
 
 	var map_sub := Label.new()
-	map_sub.position = Vector2(22.0, 10.0)
-	map_sub.size = Vector2(420.0, 20.0)
-	map_sub.text = "CARTE DU CONTINUUM  (OUEST · ALGÈBRE  ⟷  L'ORIGINE)"
+	map_sub.position = Vector2(18.0, 8.0)
+	map_sub.size = Vector2(560.0, 18.0)
+	map_sub.text = "CARTE 2D MULTI-STRATES  (OUEST · ARÈNE  ⟷  PUITS  ⟷  L'ORIGINE)"
 	map_sub.add_theme_font_override("font", font_text)
 	map_sub.add_theme_font_size_override("font_size", 11)
 	map_sub.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.62))
 	map_band.add_child(map_sub)
 
-	# Trait fin reliant les 6 salles nommées
-	var map_line := Line2D.new()
-	map_line.name = "ContinuumSpine"
-	map_line.points = PackedVector2Array([Vector2(82.0, 56.0), Vector2(732.0, 56.0)])
-	map_line.width = 2.0
-	map_line.default_color = Color(0.90, 0.78, 0.48, 0.42)
-	map_band.add_child(map_line)
+	# Repères de strates discrets (Haut / Milieu / Bas)
+	for sspec in [["HAUT", 0], ["MIL.", 1], ["BAS", 2]]:
+		var st_lbl := Label.new()
+		st_lbl.position = Vector2(10.0, 44.0 + float(sspec[1]) * 48.0)
+		st_lbl.size = Vector2(36.0, 18.0)
+		st_lbl.text = sspec[0]
+		st_lbl.add_theme_font_override("font", font_text)
+		st_lbl.add_theme_font_size_override("font_size", 10)
+		st_lbl.add_theme_color_override("font_color", Color(0.70, 0.75, 0.86, 0.45))
+		map_band.add_child(st_lbl)
 
+	# Couche Couloirs (Line2D sous les salles)
+	var corr_layer := Node2D.new()
+	corr_layer.name = "CorridorsLayer"
+	map_band.add_child(corr_layer)
+	for ci in range(NotebookCatalog.MAP_CORRIDORS.size()):
+		var cmeta: Dictionary = NotebookCatalog.MAP_CORRIDORS[ci]
+		var l := Line2D.new()
+		l.name = "SecretCorridor_Alg06" if bool(cmeta.get("secret", false)) else ("Corridor_%d" % ci)
+		l.points = PackedVector2Array([
+			_map_cell_center(cmeta["from"] as Vector2i),
+			_map_cell_center(cmeta["to"] as Vector2i),
+		])
+		l.width = 2.6
+		l.default_color = Color(0.92, 0.80, 0.50, 0.52) if bool(cmeta.get("secret", false)) else Color(0.76, 0.82, 0.92, 0.36)
+		l.antialiased = true
+		if bool(cmeta.get("secret", false)):
+			l.visible = false
+		corr_layer.add_child(l)
+
+	# Couche Raccourcis (pointillés si fermés, or champagne plein si ouverts — ZÉRO _draw() !)
+	var sc_layer := Node2D.new()
+	sc_layer.name = "ShortcutsLayer"
+	map_band.add_child(sc_layer)
+	for sc in NotebookCatalog.MAP_SHORTCUTS:
+		var sid: String = str(sc["id"])
+		var p0: Vector2 = _map_cell_center(sc["from"] as Vector2i) + Vector2(38.0, 0.0)
+		var p1: Vector2 = _map_cell_center(sc["to"] as Vector2i) - Vector2(38.0, 0.0)
+
+		var dashed_holder := Node2D.new()
+		dashed_holder.name = "Dashed_" + sid
+		for di in range(6):
+			var u0: float = float(di) / 6.0
+			var u1: float = minf(1.0, u0 + 0.095)
+			var seg := Line2D.new()
+			seg.points = PackedVector2Array([p0.lerp(p1, u0), p0.lerp(p1, u1)])
+			seg.width = 2.4
+			seg.default_color = Color(0.84, 0.74, 0.48, 0.44)
+			dashed_holder.add_child(seg)
+		sc_layer.add_child(dashed_holder)
+
+		var solid_l := Line2D.new()
+		solid_l.name = "Solid_" + sid
+		solid_l.points = PackedVector2Array([p0, p1])
+		solid_l.width = 3.2
+		solid_l.default_color = DomainRegistry.COLOR_GOLD
+		solid_l.antialiased = true
+		solid_l.visible = false
+		sc_layer.add_child(solid_l)
+
+		var tick := Label.new()
+		tick.name = "Tick_" + sid
+		tick.position = (p0 + p1) * 0.5 + Vector2(-12.0, -20.0)
+		tick.size = Vector2(24.0, 18.0)
+		tick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tick.text = "="
+		tick.add_theme_font_override("font", font_math)
+		tick.add_theme_font_size_override("font_size", 13)
+		tick.add_theme_color_override("font_color", Color(0.75, 0.72, 0.62, 0.60))
+		sc_layer.add_child(tick)
+
+	# Couche Salles (11 salles placées aux vraies coordonnées 2D X, Y avec spans verticaux Alg03 / Alg07)
 	var map_nodes := Control.new()
 	map_nodes.name = "MapNodes"
 	map_band.add_child(map_nodes)
 
-	for i in range(NotebookCatalog.MAP_ORDER_WEST_TO_EAST.size()):
-		var rid: String = NotebookCatalog.MAP_ORDER_WEST_TO_EAST[i]
-		var rmeta: Dictionary = NotebookCatalog.get_room_meta(rid)
-		var nx: float = 82.0 + float(i) * 130.0
+	var box_sb := StyleBoxFlat.new()
+	box_sb.bg_color = Color(0.055, 0.070, 0.112, 0.94)
+	box_sb.border_color = Color(0.90, 0.78, 0.48, 0.60)
+	box_sb.set_border_width_all(1)
+	box_sb.set_corner_radius_all(3)
+
+	for room_id in NotebookCatalog.ALL_ROOM_IDS:
+		var rmeta: Dictionary = NotebookCatalog.get_room_meta(room_id)
+		var gpos: Vector2i = rmeta["map_pos"] as Vector2i
+		var gspan: Vector2i = rmeta["map_span"] as Vector2i
+		var top_center: Vector2 = _map_cell_center(gpos)
+		var box_w: float = 80.0
+		var box_h: float = 34.0 + float(gspan.y - 1) * 48.0
+
 		var slot := Control.new()
-		slot.name = "Node_" + rid
-		slot.position = Vector2(nx - 52.0, 32.0)
-		slot.size = Vector2(104.0, 68.0)
+		slot.name = "Node_" + room_id
+		slot.position = Vector2(top_center.x - box_w * 0.5, top_center.y - 17.0)
+		slot.size = Vector2(box_w, box_h)
+		if bool(rmeta.get("is_secret", false)):
+			slot.visible = false
 		map_nodes.add_child(slot)
 
-		var dot := ColorRect.new()
-		dot.name = "Dot"
-		dot.position = Vector2(45.0, 18.0)
-		dot.size = Vector2(14.0, 14.0)
-		dot.color = DomainRegistry.COLOR_GOLD
-		slot.add_child(dot)
+		var box := Panel.new()
+		box.name = "RoomBox"
+		box.position = Vector2.ZERO
+		box.size = Vector2(box_w, box_h)
+		box.add_theme_stylebox_override("panel", box_sb)
+		slot.add_child(box)
 
+		var rlbl := Label.new()
+		rlbl.name = "RoomLabel"
+		rlbl.position = Vector2(2.0, box_h * 0.5 - 10.0)
+		rlbl.size = Vector2(box_w - 4.0, 20.0)
+		rlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rlbl.text = str(rmeta["label"])
+		rlbl.add_theme_font_override("font", font_text)
+		rlbl.add_theme_font_size_override("font_size", 11)
+		rlbl.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
+		slot.add_child(rlbl)
+
+		# Icônes Sanctuaire '0', Secret '★', Mini-Boss '±', Boss '='
+		var badge_txt: String = ""
+		if bool(rmeta.get("has_sanctuary", false)):
+			badge_txt = "0"
+		elif bool(rmeta.get("is_secret", false)):
+			badge_txt = "★"
+		elif bool(rmeta.get("is_miniboss", false)):
+			badge_txt = "±"
+		elif bool(rmeta.get("is_boss", false)):
+			badge_txt = "="
+		if not badge_txt.is_empty():
+			var badge := Label.new()
+			badge.name = "IconBadge"
+			badge.position = Vector2(box_w - 18.0, 1.0)
+			badge.size = Vector2(16.0, 16.0)
+			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			badge.text = badge_txt
+			badge.add_theme_font_override("font", font_math)
+			badge.add_theme_font_size_override("font_size", 11)
+			badge.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
+			slot.add_child(badge)
+
+		# Losange blanc indiquant la salle actuelle du héros
 		var diam := Label.new()
 		diam.name = "CurrentDiamond"
-		diam.position = Vector2(32.0, -4.0)
-		diam.size = Vector2(40.0, 24.0)
+		diam.position = Vector2(0.0, -18.0)
+		diam.size = Vector2(box_w, 18.0)
 		diam.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		diam.text = "◆"
 		diam.add_theme_font_override("font", font_math)
-		diam.add_theme_font_size_override("font_size", 15)
+		diam.add_theme_font_size_override("font_size", 13)
 		diam.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
 		diam.visible = false
 		slot.add_child(diam)
 
-		var rlbl := Label.new()
-		rlbl.name = "RoomLabel"
-		rlbl.position = Vector2(0.0, 42.0)
-		rlbl.size = Vector2(104.0, 22.0)
-		rlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rlbl.text = str(rmeta["label"])
-		rlbl.add_theme_font_override("font", font_text)
-		rlbl.add_theme_font_size_override("font_size", 13)
-		rlbl.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
-		slot.add_child(rlbl)
-
-	# Séparateur vertical & colonne des 4 Sceaux à droite de la carte
+	# Séparateur vertical & colonne des 4 Sceaux + Légende à droite de la carte 2D
 	var vsep := ColorRect.new()
-	vsep.position = Vector2(818.0, 16.0)
-	vsep.size = Vector2(1.0, 80.0)
+	vsep.position = Vector2(842.0, 14.0)
+	vsep.size = Vector2(1.0, 166.0)
 	vsep.color = Color(0.90, 0.78, 0.48, 0.25)
 	map_band.add_child(vsep)
 
 	var seals_title := Label.new()
-	seals_title.position = Vector2(842.0, 12.0)
-	seals_title.size = Vector2(320.0, 20.0)
+	seals_title.position = Vector2(862.0, 12.0)
+	seals_title.size = Vector2(304.0, 18.0)
 	seals_title.text = "4 SCEAUX DU CŒUR D'ORIGINE"
 	seals_title.add_theme_font_override("font", font_text)
 	seals_title.add_theme_font_size_override("font_size", 11)
@@ -879,38 +1162,103 @@ func _build_carnet_overlay_scene() -> void:
 
 	var seals_row := Control.new()
 	seals_row.name = "SealsRow"
-	seals_row.position = Vector2(842.0, 38.0)
-	seals_row.size = Vector2(330.0, 64.0)
+	seals_row.position = Vector2(862.0, 38.0)
+	seals_row.size = Vector2(310.0, 72.0)
 	map_band.add_child(seals_row)
 
-	var seal_specs: Array = [
+	for ss in [
 		["SealAlg", "◇ = Algèbre", Vector2(0.0, 0.0), DomainRegistry.COLOR_GOLD],
-		["SealGeo", "◇ Δ Géométrie", Vector2(162.0, 0.0), Color(0.43, 0.78, 0.90, 0.42)],
-		["SealSeq", "◇ Σ Suites", Vector2(0.0, 28.0), Color(0.88, 0.52, 0.42, 0.42)],
-		["SealAna", "◇ ∫ Analyse", Vector2(162.0, 28.0), Color(0.43, 0.84, 0.66, 0.42)],
-	]
-	for ss in seal_specs:
+		["SealGeo", "◇ Δ Géométrie", Vector2(154.0, 0.0), Color(0.43, 0.78, 0.90, 0.42)],
+		["SealSeq", "◇ Σ Suites", Vector2(0.0, 30.0), Color(0.88, 0.52, 0.42, 0.42)],
+		["SealAna", "◇ ∫ Analyse", Vector2(154.0, 30.0), Color(0.43, 0.84, 0.66, 0.42)],
+	]:
 		var sl := Label.new()
 		sl.name = ss[0]
 		sl.position = ss[2]
-		sl.size = Vector2(158.0, 24.0)
+		sl.size = Vector2(150.0, 24.0)
 		sl.text = ss[1]
 		sl.add_theme_font_override("font", font_math)
 		sl.add_theme_font_size_override("font_size", 14)
 		sl.add_theme_color_override("font_color", ss[3])
 		seals_row.add_child(sl)
 
-	# Grille propre 2 rangées (4 cartes en haut + 3 cartes centrées en bas — ZÉRO débordement !)
+	var leg_sep := ColorRect.new()
+	leg_sep.position = Vector2(862.0, 114.0)
+	leg_sep.size = Vector2(298.0, 1.0)
+	leg_sep.color = Color(0.90, 0.78, 0.48, 0.22)
+	map_band.add_child(leg_sep)
+
+	var legend := Label.new()
+	legend.position = Vector2(862.0, 124.0)
+	legend.size = Vector2(304.0, 56.0)
+	legend.text = "◆ Position   ·   0 Sanctuaire\n± Mini-Boss  ·   = Raccourci / Boss\n★ Alcôve Secrète (si découverte)"
+	legend.add_theme_font_override("font", font_text)
+	legend.add_theme_font_size_override("font_size", 11)
+	legend.add_theme_color_override("font_color", Color(0.82, 0.87, 0.95, 0.68))
+	map_band.add_child(legend)
+
+	# 3. Barre de pagination (12 lois sur 2 pages propres 2x3 — zéro débordement !)
+	var page_bar := Control.new()
+	page_bar.name = "PageBar"
+	page_bar.position = Vector2(48.0, 264.0)
+	page_bar.size = Vector2(1184.0, 30.0)
+	root.add_child(page_bar)
+
+	var laws_hdr := Label.new()
+	laws_hdr.position = Vector2(0.0, 4.0)
+	laws_hdr.size = Vector2(600.0, 22.0)
+	laws_hdr.text = "LOIS ALGÉBRIQUES OBSERVÉES  (12 AXIOMES · FLÈCHES G/D POUR FEUILLETER)"
+	laws_hdr.add_theme_font_override("font", font_text)
+	laws_hdr.add_theme_font_size_override("font_size", 12)
+	laws_hdr.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.68))
+	page_bar.add_child(laws_hdr)
+
+	var btn_prev := Button.new()
+	btn_prev.name = "BtnPrevPage"
+	btn_prev.position = Vector2(878.0, 1.0)
+	btn_prev.size = Vector2(92.0, 28.0)
+	btn_prev.text = "‹  Préc."
+	btn_prev.add_theme_font_override("font", font_text)
+	btn_prev.add_theme_font_size_override("font_size", 12)
+	btn_prev.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
+	btn_prev.add_theme_stylebox_override("normal", bsb)
+	btn_prev.add_theme_stylebox_override("hover", bsb)
+	page_bar.add_child(btn_prev)
+
+	var page_lbl := Label.new()
+	page_lbl.name = "PageLabel"
+	page_lbl.position = Vector2(976.0, 4.0)
+	page_lbl.size = Vector2(108.0, 22.0)
+	page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page_lbl.text = "PAGE  1 / 2"
+	page_lbl.add_theme_font_override("font", font_text)
+	page_lbl.add_theme_font_size_override("font_size", 12)
+	page_lbl.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
+	page_bar.add_child(page_lbl)
+
+	var btn_next := Button.new()
+	btn_next.name = "BtnNextPage"
+	btn_next.position = Vector2(1092.0, 1.0)
+	btn_next.size = Vector2(92.0, 28.0)
+	btn_next.text = "Suiv.  ›"
+	btn_next.add_theme_font_override("font", font_text)
+	btn_next.add_theme_font_size_override("font_size", 12)
+	btn_next.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
+	btn_next.add_theme_stylebox_override("normal", bsb)
+	btn_next.add_theme_stylebox_override("hover", bsb)
+	page_bar.add_child(btn_next)
+
+	# 4. Grille propre 2 rangées x 3 colonnes par page (y = 300..672)
 	var cards_root := Control.new()
 	cards_root.name = "CardsContainer"
-	cards_root.position = Vector2(48.0, 208.0)
-	cards_root.size = Vector2(1184.0, 470.0)
+	cards_root.position = Vector2(48.0, 300.0)
+	cards_root.size = Vector2(1184.0, 372.0)
 	root.add_child(cards_root)
 
-	var card_w: float = 282.0
-	var card_h: float = 216.0
-	var gap_x: float = 18.0
-	var gap_y: float = 18.0
+	var card_w: float = 382.0
+	var card_h: float = 178.0
+	var gap_x: float = 19.0
+	var gap_y: float = 14.0
 
 	var card_sb := StyleBoxFlat.new()
 	card_sb.bg_color = Color(0.042, 0.054, 0.088, 0.96)
@@ -920,79 +1268,79 @@ func _build_carnet_overlay_scene() -> void:
 
 	for i in range(NotebookCatalog.ENTRIES.size()):
 		var entry: Dictionary = NotebookCatalog.ENTRIES[i]
-		var row: int = 0 if i < 4 else 1
-		var col: int = i if row == 0 else (i - 4)
-		var row_offset_x: float = 0.0 if row == 0 else (card_w + gap_x) * 0.5
-		var cx: float = row_offset_x + float(col) * (card_w + gap_x)
+		var page_slot: int = i % 6
+		var row: int = page_slot / 3
+		var col: int = page_slot % 3
+		var cx: float = float(col) * (card_w + gap_x)
 		var cy: float = float(row) * (card_h + gap_y)
 
 		var card := Panel.new()
 		card.name = "Card_" + str(entry["id"])
 		card.position = Vector2(cx, cy)
 		card.size = Vector2(card_w, card_h)
+		card.visible = (i < 6)
 		card.set_meta("diagram_kind", str(entry["diagram_kind"]))
 		card.add_theme_stylebox_override("panel", card_sb)
 		cards_root.add_child(card)
 
-		# Cadre sombre du mini-diagramme animé en haut de la carte
 		var diag_bg := ColorRect.new()
-		diag_bg.position = Vector2(12.0, 12.0)
-		diag_bg.size = Vector2(card_w - 24.0, 74.0)
+		diag_bg.position = Vector2(12.0, 10.0)
+		diag_bg.size = Vector2(card_w - 24.0, 62.0)
 		diag_bg.color = Color(0.022, 0.029, 0.050, 0.95)
 		card.add_child(diag_bg)
 
 		var diag := _build_card_mini_diagram(str(entry["diagram_kind"]))
 		diag.name = "DiagramRoot"
-		diag.position = Vector2(card_w * 0.5 - 24.0, 49.0)
+		diag.position = Vector2(card_w * 0.5 - 32.0, 41.0)
 		card.add_child(diag)
 
 		var sym := Label.new()
 		sym.name = "SymbolBadge"
-		sym.position = Vector2(card_w - 86.0, 18.0)
-		sym.size = Vector2(72.0, 32.0)
+		sym.position = Vector2(card_w - 94.0, 16.0)
+		sym.size = Vector2(78.0, 28.0)
 		sym.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		sym.text = str(entry["symbol"])
 		sym.add_theme_font_override("font", font_math)
-		sym.add_theme_font_size_override("font_size", 20)
+		sym.add_theme_font_size_override("font_size", 18)
 		sym.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
 		card.add_child(sym)
 
 		var title := Label.new()
 		title.name = "TitleLabel"
-		title.position = Vector2(14.0, 94.0)
-		title.size = Vector2(card_w - 28.0, 26.0)
+		title.position = Vector2(14.0, 78.0)
+		title.size = Vector2(card_w - 28.0, 24.0)
 		title.text = str(entry["title"])
 		title.add_theme_font_override("font", font_text)
-		title.add_theme_font_size_override("font_size", 16)
+		title.add_theme_font_size_override("font_size", 15)
 		title.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)
 		card.add_child(title)
 
 		var rule := Label.new()
 		rule.name = "RuleLabel"
-		rule.position = Vector2(14.0, 122.0)
-		rule.size = Vector2(card_w - 28.0, 50.0)
+		rule.position = Vector2(14.0, 102.0)
+		rule.size = Vector2(card_w - 28.0, 44.0)
 		rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rule.text = str(entry["intuitive_rule"])
 		rule.add_theme_font_override("font", font_text)
-		rule.add_theme_font_size_override("font_size", 13)
+		rule.add_theme_font_size_override("font_size", 12)
 		rule.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
 		card.add_child(rule)
 
 		var note := Label.new()
 		note.name = "MathNoteLabel"
-		note.position = Vector2(14.0, 180.0)
-		note.size = Vector2(card_w - 28.0, 24.0)
+		note.position = Vector2(14.0, 150.0)
+		note.size = Vector2(card_w - 28.0, 22.0)
 		note.text = str(entry["math_note"])
 		note.add_theme_font_override("font", font_italic)
-		note.add_theme_font_size_override("font_size", 13)
-		note.add_theme_color_override("font_color", Color(0.84, 0.87, 0.94, 0.72))
+		note.add_theme_font_size_override("font_size", 12)
+		note.add_theme_color_override("font_color", Color(0.84, 0.87, 0.94, 0.74))
 		card.add_child(note)
 
 	var footer := Label.new()
-	footer.position = Vector2(48.0, 682.0)
-	footer.size = Vector2(1184.0, 24.0)
+	footer.position = Vector2(48.0, 684.0)
+	footer.size = Vector2(1184.0, 22.0)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer.text = "VOIE LIBRE  ·  L'ALGÈBRE S'OBSERVE PAR L'ACTION   ·   [Tab / M / Échap] REPRENDRE"
+	footer.text = "VOIE LIBRE  ·  L'ALGÈBRE S'OBSERVE PAR L'ACTION   ·   [← / →] PAGES   ·   [Tab / M / Échap] REPRENDRE"
 	footer.add_theme_font_override("font", font_text)
 	footer.add_theme_font_size_override("font_size", 12)
 	footer.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.45))
@@ -1007,14 +1355,14 @@ func _build_card_mini_diagram(kind: String) -> Node2D:
 		"balance":
 			var fulc := Sprite2D.new()
 			fulc.texture = load("res://assets/sprites/props/prop_balance_fulcrum.png")
-			fulc.scale = Vector2(0.11, 0.11)
+			fulc.scale = Vector2(0.10, 0.10)
 			d.add_child(fulc)
 			for pspec in [["PlatA", -48.0], ["PlatB", 48.0]]:
 				var p := Sprite2D.new()
 				p.name = pspec[0]
 				p.texture = load("res://assets/sprites/props/prop_balance_platform.png")
 				p.position = Vector2(pspec[1], 4.0)
-				p.scale = Vector2(0.14, 0.14)
+				p.scale = Vector2(0.13, 0.13)
 				d.add_child(p)
 		"invert":
 			var line := Line2D.new()
@@ -1025,66 +1373,128 @@ func _build_card_mini_diagram(kind: String) -> Node2D:
 			var orb := Sprite2D.new()
 			orb.name = "Orb"
 			orb.texture = load("res://assets/sprites/glyphs/glyph_minus_gold.png")
-			orb.scale = Vector2(0.12, 0.12)
+			orb.scale = Vector2(0.11, 0.11)
 			d.add_child(orb)
-		"equals":
+		"cancel_zero":
+			var gp := Sprite2D.new()
+			gp.name = "GlyphP"
+			gp.texture = load("res://assets/sprites/glyphs/glyph_plus.png")
+			gp.position = Vector2(-34.0, 0.0)
+			gp.scale = Vector2(0.10, 0.10)
+			d.add_child(gp)
+			var gm := Sprite2D.new()
+			gm.name = "GlyphM"
+			gm.texture = load("res://assets/sprites/glyphs/glyph_minus_gold.png")
+			gm.position = Vector2(34.0, 0.0)
+			gm.scale = Vector2(0.10, 0.10)
+			d.add_child(gm)
 			var ring := Sprite2D.new()
-			ring.name = "Ring"
+			ring.name = "BurstRing"
 			ring.texture = load("res://assets/sprites/epures/epure_parry_guard.png")
-			ring.scale = Vector2(0.18, 0.18)
+			ring.scale = Vector2(0.12, 0.12)
 			d.add_child(ring)
-			var eq := Sprite2D.new()
-			eq.texture = load("res://assets/sprites/glyphs/glyph_equals.png")
-			eq.scale = Vector2(0.10, 0.10)
-			d.add_child(eq)
+		"double_neg":
+			var target := Sprite2D.new()
+			target.name = "FlipGlyph"
+			target.texture = load("res://assets/sprites/glyphs/glyph_plus.png")
+			target.scale = Vector2(0.12, 0.12)
+			d.add_child(target)
 		"construct":
 			var bar := Sprite2D.new()
 			bar.name = "Bar"
 			bar.texture = load("res://assets/sprites/boss/boss_eq_blade.png")
-			bar.position = Vector2(0.0, 10.0)
-			bar.scale = Vector2(0.20, 0.22)
+			bar.position = Vector2(0.0, 8.0)
+			bar.scale = Vector2(0.18, 0.20)
 			d.add_child(bar)
 			var dot := Sprite2D.new()
 			dot.name = "BounceDot"
 			dot.texture = load("res://assets/sprites/hero/hero_head_diamond.png")
-			dot.position = Vector2(0.0, -14.0)
-			dot.scale = Vector2(0.048, 0.048)
+			dot.position = Vector2(0.0, -12.0)
+			dot.scale = Vector2(0.045, 0.045)
 			d.add_child(dot)
+		"multiplier_2x":
+			var link := Line2D.new()
+			link.points = PackedVector2Array([Vector2(-42.0, 0.0), Vector2(42.0, 0.0)])
+			link.width = 2.2
+			link.default_color = DomainRegistry.COLOR_GOLD
+			d.add_child(link)
+			for cspec in [["CloneA", -28.0], ["CloneB", 28.0]]:
+				var c := Sprite2D.new()
+				c.name = cspec[0]
+				c.texture = load("res://assets/sprites/mobs/mob_1x_clone.png")
+				c.position = Vector2(cspec[1], 0.0)
+				c.scale = Vector2(0.13, 0.13)
+				d.add_child(c)
 		"bridge":
 			var fulc := Sprite2D.new()
 			fulc.texture = load("res://assets/sprites/props/prop_balance_fulcrum.png")
-			fulc.scale = Vector2(0.11, 0.11)
+			fulc.scale = Vector2(0.10, 0.10)
 			d.add_child(fulc)
 			for pspec in [["PlatA", -46.0], ["PlatB", 46.0]]:
 				var p := Sprite2D.new()
 				p.name = pspec[0]
 				p.texture = load("res://assets/sprites/props/prop_balance_platform.png")
 				p.position = Vector2(pspec[1], 0.0)
-				p.scale = Vector2(0.14, 0.14)
+				p.scale = Vector2(0.13, 0.13)
 				d.add_child(p)
+		"binomial":
+			var link := Line2D.new()
+			link.points = PackedVector2Array([Vector2(-38.0, 0.0), Vector2(38.0, 0.0)])
+			link.width = 2.0
+			link.default_color = DomainRegistry.COLOR_GOLD
+			d.add_child(link)
+			var dx := Sprite2D.new()
+			dx.name = "BinX"
+			dx.texture = load("res://assets/sprites/boss/miniboss_binomial_x.png")
+			dx.position = Vector2(-38.0, 0.0)
+			dx.scale = Vector2(0.12, 0.12)
+			d.add_child(dx)
+			var db := Sprite2D.new()
+			db.name = "BinB"
+			db.texture = load("res://assets/sprites/boss/miniboss_binomial_b.png")
+			db.position = Vector2(38.0, 0.0)
+			db.scale = Vector2(0.12, 0.12)
+			d.add_child(db)
+		"theorem_secret":
+			var st := Sprite2D.new()
+			st.name = "Stele"
+			st.texture = load("res://assets/sprites/props/prop_theorem_stele.png")
+			st.scale = Vector2(0.10, 0.10)
+			d.add_child(st)
+		"resonance_heal":
+			var halo := Sprite2D.new()
+			halo.name = "Halo"
+			halo.texture = load("res://assets/sprites/epures/epure_parry_guard.png")
+			halo.scale = Vector2(0.20, 0.20)
+			halo.modulate = DomainRegistry.COLOR_GOLD
+			d.add_child(halo)
+			var z := Sprite2D.new()
+			z.texture = load("res://assets/sprites/props/prop_sanctuary_zero.png")
+			z.scale = Vector2(0.10, 0.10)
+			d.add_child(z)
 		"boss":
 			var astro := Sprite2D.new()
 			astro.name = "Astro"
 			astro.texture = load("res://assets/sprites/boss/boss_eq_astrolabe.png")
-			astro.scale = Vector2(0.14, 0.14)
+			astro.scale = Vector2(0.13, 0.13)
 			d.add_child(astro)
 			var tl := Sprite2D.new()
 			tl.name = "TermL"
 			tl.texture = load("res://assets/sprites/glyphs/glyph_plus.png")
 			tl.position = Vector2(-42.0, 0.0)
-			tl.scale = Vector2(0.10, 0.10)
+			tl.scale = Vector2(0.09, 0.09)
 			d.add_child(tl)
 			var tr := Sprite2D.new()
 			tr.name = "TermR"
 			tr.texture = load("res://assets/sprites/glyphs/glyph_minus_gold.png")
 			tr.position = Vector2(42.0, 0.0)
-			tr.scale = Vector2(0.10, 0.10)
+			tr.scale = Vector2(0.09, 0.09)
 			d.add_child(tr)
 		_:
 			var seal := Sprite2D.new()
 			seal.name = "Seal"
 			seal.texture = load("res://assets/sprites/props/prop_seal_west.png")
-			seal.scale = Vector2(0.16, 0.16)
+			seal.scale = Vector2(0.15, 0.15)
 			d.add_child(seal)
 	return d
 
@@ -1226,7 +1636,7 @@ func _build_title_scene() -> void:
 	ver.position = Vector2(714.0, 668.0)
 	ver.size = Vector2(530.0, 24.0)
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ver.text = "V1.2 · ÉVEIL ALGÈBRE   ·   VOIE A   ·   [F1] LABORATOIRE D'ARÈNE"
+	ver.text = "V1.3b · GRAND DOMAINE ALGÈBRE   ·   VOIE A   ·   [F1] LABORATOIRE D'ARÈNE"
 	ver.add_theme_font_override("font", font_text)
 	ver.add_theme_font_size_override("font_size", 11)
 	ver.add_theme_color_override("font_color", Color(0.86, 0.90, 0.96, 0.36))
@@ -1244,477 +1654,6 @@ func _build_title_scene() -> void:
 	root.add_child(fade)
 
 	_save_scene(root, "res://ui/TitleScene.tscn")
-
-
-# =============================================================================
-# 3. LES 6 SALLES CONTINUES DU JALON 1 (Zéro portail, zéro texte tutoriel)
-# =============================================================================
-
-func _make_room_shell(rid: String, rtitle: String, rsize: Vector2, dom: DomainRegistry.DomainId,
-		west_room: String, east_room: String, west_wall: bool, east_wall: bool,
-		combat_focus: bool = false, boss_room: bool = false) -> Node2D:
-	var root := Node2D.new()
-	root.name = rid
-	root.set_script(load("res://world/continuum_room.gd"))
-	root.set("room_id", rid)
-	root.set("room_title", rtitle)
-	root.set("room_size", rsize)
-	root.set("domain_id", dom)
-	root.set("edge_west_room", west_room)
-	root.set("edge_east_room", east_room)
-	root.set("has_west_wall", west_wall)
-	root.set("has_east_wall", east_wall)
-	root.set("auto_combat_focus", combat_focus)
-	root.set("is_boss_room", boss_room)
-	return root
-
-
-func _build_room_origin_core() -> void:
-	# 0. L'Origine (1800x900) — Carrefour central ouvert, Cœur scellé, 4 Sceaux, Belvédère secret (Superposition)
-	var root := _make_room_shell(
-		"OriginCore", "L'ORIGINE", Vector2(1800.0, 900.0),
-		DomainRegistry.DomainId.ORIGIN, "Alg01_Seuil", "", false, true, false, false
-	)
-
-	# Parallaxe cathédrale 1B maître passée à la LUT 1C Projet X
-	var p_far := Parallax2D.new()
-	p_far.name = "ParallaxOrigin"
-	p_far.scroll_scale = Vector2(0.18, 0.10)
-	p_far.z_index = -6
-	var bg_spr := Sprite2D.new()
-	bg_spr.name = "OriginCathedral"
-	bg_spr.texture = load("res://assets/sprites/bg/bg_origin_cathedral.png")
-	bg_spr.centered = false
-	bg_spr.position = Vector2(-60.0, -40.0)
-	bg_spr.modulate = Color(1.02, 1.03, 1.06, 0.96)
-	p_far.add_child(bg_spr)
-	root.add_child(p_far)
-
-	root.add_child(_make_ambient_motes(Vector2(1800.0, 860.0), Color(0.88, 0.92, 1.0, 0.36), 34))
-
-	# Monument central : Cœur scellé de L'Équation Totale + 4 Sceaux cardinaux
-	var mon := Node2D.new()
-	mon.name = "OriginMonument"
-	mon.position = Vector2(880.0, 412.0)
-	mon.z_index = -3
-	root.add_child(mon)
-
-	var core_glow := Sprite2D.new()
-	core_glow.name = "CoreAwakenedGlow"
-	core_glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	core_glow.scale = Vector2(2.3, 2.3)
-	core_glow.modulate = Color(0.90, 0.78, 0.48, 0.36)
-	core_glow.material = _make_add_mat()
-	core_glow.visible = false
-	mon.add_child(core_glow)
-
-	var sealed_core := Sprite2D.new()
-	sealed_core.name = "SealedCore"
-	sealed_core.texture = load("res://assets/sprites/bg/bg_origin_sealed_core.png")
-	sealed_core.scale = Vector2(0.56, 0.56)
-	sealed_core.modulate = Color(0.95, 0.97, 1.0, 0.92)
-	mon.add_child(sealed_core)
-
-	# 4 Conduits + 4 Sceaux (Ouest Algèbre, Est Géométrie, Bas Suites, Haut Analyse)
-	var conduit_specs: Array = [
-		["ConduitWest", Vector2(-90.0, 0.0), Vector2(-248.0, 0.0), Color(0.55, 0.60, 0.72, 0.18)],
-		["ConduitEast", Vector2(90.0, 0.0), Vector2(248.0, 0.0), Color(0.43, 0.78, 0.90, 0.14)],
-		["ConduitSouth", Vector2(0.0, 90.0), Vector2(0.0, 198.0), Color(0.88, 0.52, 0.42, 0.14)],
-		["ConduitNorth", Vector2(0.0, -90.0), Vector2(0.0, -198.0), Color(0.43, 0.84, 0.66, 0.14)],
-	]
-	for cs in conduit_specs:
-		var cl := Line2D.new()
-		cl.name = cs[0]
-		cl.points = PackedVector2Array([cs[1], cs[2]])
-		cl.width = 2.0
-		cl.default_color = cs[3]
-		cl.antialiased = true
-		mon.add_child(cl)
-
-	var sw_glow := Sprite2D.new()
-	sw_glow.name = "SealWestGlow"
-	sw_glow.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	sw_glow.position = Vector2(-248.0, 0.0)
-	sw_glow.scale = Vector2(0.86, 0.86)
-	sw_glow.modulate = Color(0.92, 0.80, 0.50, 0.52)
-	sw_glow.material = _make_add_mat()
-	sw_glow.visible = false
-	mon.add_child(sw_glow)
-
-	var seal_nodes: Array = [
-		["SealWest", "res://assets/sprites/props/prop_seal_west.png", Vector2(-248.0, 0.0), Color(0.54, 0.58, 0.68, 0.52)],
-		["SealEast", "res://assets/sprites/props/prop_seal_east.png", Vector2(248.0, 0.0), Color(0.48, 0.62, 0.70, 0.36)],
-		["SealSouth", "res://assets/sprites/props/prop_seal_south.png", Vector2(0.0, 198.0), Color(0.68, 0.52, 0.48, 0.34)],
-		["SealNorth", "res://assets/sprites/props/prop_seal_north.png", Vector2(0.0, -198.0), Color(0.46, 0.66, 0.58, 0.34)],
-	]
-	for sn in seal_nodes:
-		var s := Sprite2D.new()
-		s.name = sn[0]
-		s.texture = load(sn[1])
-		s.position = sn[2]
-		s.scale = Vector2(0.24, 0.24)
-		s.modulate = sn[3]
-		mon.add_child(s)
-
-	# Discret repère lumineux champagne au sol vers l'arche Ouest ouverte (Algèbre) — zéro texte tutoriel !
-	var west_whisper := Sprite2D.new()
-	west_whisper.name = "WestHorizonGlow"
-	west_whisper.texture = load("res://assets/sprites/vfx/soft_glow.png")
-	west_whisper.position = Vector2(40.0, 695.0)
-	west_whisper.scale = Vector2(0.95, 1.35)
-	west_whisper.modulate = Color(0.90, 0.78, 0.50, 0.24)
-	west_whisper.material = _make_add_mat()
-	west_whisper.z_index = -1
-	root.add_child(west_whisper)
-
-	# TileMap monolithique (1800x900 -> 29 cols, floor row 12 -> top y = 768)
-	var tm := _make_tilemap()
-	_paint_floor_span(tm, 0, 28, 12, 2)
-	# Mur Est complet (horizon scellé Géométrie) — ZÉRO moignon flottant côté Ouest !
-	_paint_wall_column(tm, 27, 0, 11, true)
-	_paint_wall_column(tm, 28, 0, 11, true)
-	# Marchepied bas droit + Belvédère secret en hauteur (accessible uniquement via Superposition éveillée)
-	_paint_slab_platform(tm, 18, 20, 10)
-	_paint_slab_platform(tm, 24, 26, 6)
-	root.add_child(tm)
-
-	# Kit 2.5D Cycles : vraie arche Ouest pleine hauteur + colonnes sculptées sous le Belvédère
-	_add_transition_arch(root, "left", 1800.0, 768.0)
-	_add_pillar_25d(root, "BelvedereStepPillar", 1248.0, 650.0, 768.0, 0.36, 1)
-	_add_pillar_25d(root, "BelvedereMainPillar", 1632.0, 396.0, 768.0, 0.48, 1)
-	_add_cornice_25d(root, "BelvedereCornice", 1632.0, 384.0, 198.0, 3)
-
-	# 2 Nœuds de Superposition (pointillés dormants -> solides lumineux une fois ALGEBRA éveillé !)
-	var sup_scene: PackedScene = load("res://entities/mechanisms/SuperpositionPlatform.tscn") as PackedScene
-	var sup1: Node2D = sup_scene.instantiate() as Node2D
-	sup1.name = "SuperpositionNode1"
-	sup1.position = Vector2(1335.0, 540.0)
-	sup1.set("required_domain", "ALGEBRA")
-	root.add_child(sup1)
-
-	var sup2: Node2D = sup_scene.instantiate() as Node2D
-	sup2.name = "SuperpositionNode2"
-	sup2.position = Vector2(1485.0, 442.0)
-	sup2.set("required_domain", "ALGEBRA")
-	root.add_child(sup2)
-
-	# Éclat de Résonance du Belvédère secret (récompense climax du Jalon 1)
-	var shard: Node2D = (load("res://entities/mechanisms/BelvedereShard.tscn") as PackedScene).instantiate() as Node2D
-	shard.name = "BelvedereShard"
-	shard.position = Vector2(1624.0, 324.0)
-	shard.set("secret_id", "origin_belvedere")
-	root.add_child(shard)
-
-	var entities := Node2D.new()
-	entities.name = "Entities"
-	root.add_child(entities)
-
-	_save_scene(root, "res://world/rooms/OriginCore.tscn")
-
-
-func _build_room_alg01_seuil() -> void:
-	# 1. Seuil d'Algèbre (1600x760) — Découverte silencieuse 5A NON-CONTOURNABLE :
-	#    MonolithWallAlg01 (248 px + rebord anti-wall-jump côté Est) oblige à activer EqualityBalance5A pour franchir vers l'Ouest.
-	var root := _make_room_shell(
-		"Alg01_Seuil", "SEUIL D'ALGÈBRE", Vector2(1600.0, 760.0),
-		DomainRegistry.DomainId.ALGEBRA, "Alg02_Couloir", "OriginCore", false, false, false, false
-	)
-	_add_algebra_parallax(root)
-	root.add_child(_make_ambient_motes(Vector2(1600.0, 740.0), Color(0.90, 0.78, 0.50, 0.34), 26))
-
-	var tm := _make_tilemap()
-	_paint_floor_span(tm, 0, 25, 10, 2)
-	# Marchepieds Ouest (rows 8 & 6 -> y=512 & y=384) permettant un retour fluide d'Ouest en Est sans bloquer le backtracking !
-	_paint_slab_platform(tm, 3, 4, 8)
-	_paint_slab_platform(tm, 1, 2, 6)
-	# Corniche haute Est (observation panoramique dès qu'on élève PlatformB)
-	_paint_slab_platform(tm, 19, 22, 5)
-	root.add_child(tm)
-
-	# Arches 2.5D Cycles pleine hauteur Ouest & Est (ZÉRO moignon flottant !)
-	_add_transition_arch(root, "left", 1600.0, 640.0)
-	_add_transition_arch(root, "right", 1600.0, 640.0)
-	_add_pillar_25d(root, "FulcrumPedestal25D", 730.0, 544.0, 640.0, 0.34, 1)
-	_add_pillar_25d(root, "WestReturnPillar", 256.0, 520.0, 640.0, 0.30, 1)
-	_add_cornice_25d(root, "EastCornice25D", 1344.0, 320.0, 260.0, 3)
-
-	# Mur monolithique NON-CONTOURNABLE (hauteur 288 px : y = 352..640, x = 270..410) + rebord anti-wall-jump Est (x = 410..448)
-	# Impossible à sauter depuis le sol (288 px) OU depuis B au repos (159 px > 158 px), obligeant le contrepoids A↓ / B↑ !
-	var monolith := StaticBody2D.new()
-	monolith.name = "MonolithWallAlg01"
-	monolith.position = Vector2(340.0, 496.0)
-	monolith.collision_layer = 1
-	monolith.collision_mask = 0
-	monolith.z_index = 5
-	monolith.add_to_group("monolith_wall", true)
-	monolith.add_to_group("no_wall_jump", true)
-
-	var m_col := CollisionShape2D.new()
-	m_col.name = "MainWallShape"
-	var m_rect := RectangleShape2D.new()
-	m_rect.size = Vector2(140.0, 288.0)
-	m_col.shape = m_rect
-	monolith.add_child(m_col)
-
-	var lip_col := CollisionShape2D.new()
-	lip_col.name = "OverhangAntiWallJump"
-	lip_col.position = Vector2(88.0, -128.0)
-	var lip_rect := RectangleShape2D.new()
-	lip_rect.size = Vector2(38.0, 32.0)
-	lip_col.shape = lip_rect
-	monolith.add_child(lip_col)
-
-	var m_spr := Sprite2D.new()
-	m_spr.name = "MonolithSprite"
-	m_spr.texture = load("res://assets/sprites/arch/monolith_wall_alg01.png")
-	m_spr.position = Vector2(0.0, -4.0)
-	m_spr.scale = Vector2(0.74, 0.83)
-	monolith.add_child(m_spr)
-
-	var m_lip_spr := Sprite2D.new()
-	m_lip_spr.name = "OverhangCornice"
-	m_lip_spr.texture = load("res://assets/sprites/arch/ledge_cornice_25d.png")
-	m_lip_spr.position = Vector2(20.0, -130.0)
-	m_lip_spr.scale = Vector2(0.51, 0.42)
-	monolith.add_child(m_lip_spr)
-	root.add_child(monolith)
-
-	# Grande parabole surfable à l'entrée Est (x = 1080..1420) -> dégagement propre sous PlatformA & prise d'élan !
-	var pts := PackedVector2Array()
-	for i in range(33):
-		var u: float = float(i) / 32.0
-		var x: float = lerpf(1080.0, 1420.0, u)
-		var norm: float = (u - 0.5) * 2.0
-		var y: float = 640.0 - 66.0 * (1.0 - norm * norm)
-		pts.append(Vector2(x, y))
-	root.add_child(_build_surfable_curve(pts, 640.0, "SurfableParabola5A"))
-
-	# Mécanisme EqualityBalancePair v2 (vrai contrepoids A↓ / B↑ en 5A) :
-	# A (Est, x=872) s'enfonce quand on monte/frappe dessus -> B (Ouest, x=588) s'élève à surface y=455 (103 px sous monolith top y=352) !
-	var eq_pair: Node2D = (load("res://entities/mechanisms/EqualityBalancePair.tscn") as PackedScene).instantiate() as Node2D
-	eq_pair.name = "EqualityBalance5A"
-	eq_pair.position = Vector2(730.0, 524.0)
-	eq_pair.set("inverted_mode", false)
-	eq_pair.set("lift_height", 56.0)
-	eq_pair.set("platform_a_base", Vector2(142.0, 0.0))
-	eq_pair.set("platform_b_base", Vector2(-142.0, 0.0))
-	eq_pair.set("fulcrum_base", Vector2(0.0, 34.0))
-	(eq_pair.get_node("PlatformA") as Node2D).position = Vector2(142.0, 0.0)
-	(eq_pair.get_node("PlatformB") as Node2D).position = Vector2(-142.0, 0.0)
-	(eq_pair.get_node("FulcrumArea") as Node2D).position = Vector2(0.0, 34.0)
-	root.add_child(eq_pair)
-
-	var entities := Node2D.new()
-	entities.name = "Entities"
-	root.add_child(entities)
-
-	_save_scene(root, "res://world/rooms/Alg01_Seuil.tscn")
-
-
-func _build_room_alg02_couloir() -> void:
-	# 2. Couloir d'Équilibre (1920x800) — Combat 3A/3B/3C + 2C + 5B + reliefs de saut / wall-jump autour de la sinusoïde
-	var root := _make_room_shell(
-		"Alg02_Couloir", "COULOIR D'ÉQUILIBRE", Vector2(1920.0, 800.0),
-		DomainRegistry.DomainId.ALGEBRA, "Alg03_ChambreSignes", "Alg01_Seuil", false, false, true, false
-	)
-	_add_algebra_parallax(root, Vector2(-40.0, 0.0), Vector2(-20.0, 0.0))
-	root.add_child(_make_ambient_motes(Vector2(1920.0, 780.0), Color(0.90, 0.78, 0.50, 0.28), 28))
-
-	var tm := _make_tilemap()
-	_paint_floor_span(tm, 0, 30, 11, 2)
-	# Plateformes tactiques propres (V1.2b : suppression définitive des 3 blocs carrés gris empilés !)
-	_paint_slab_platform(tm, 4, 7, 8)
-	_paint_slab_platform(tm, 13, 16, 6)
-	_paint_slab_platform(tm, 22, 25, 8)
-	root.add_child(tm)
-
-	_add_transition_arch(root, "left", 1920.0, 704.0)
-	_add_transition_arch(root, "right", 1920.0, 704.0)
-	_add_pillar_25d(root, "CouloirPillarWest", 384.0, 524.0, 704.0, 0.36, 1)
-	_add_pillar_25d(root, "CouloirPillarEast", 1536.0, 524.0, 704.0, 0.36, 1)
-	_add_cornice_25d(root, "CouloirMidCornice", 960.0, 384.0, 262.0, 3)
-
-	# Grande courbe sinusoïdale surfable Path2D (x = 520..1400)
-	var pts := PackedVector2Array()
-	for i in range(41):
-		var u: float = float(i) / 40.0
-		var x: float = lerpf(520.0, 1400.0, u)
-		var env: float = sin(u * PI)
-		var wave: float = 52.0 * env + 26.0 * sin(u * TAU * 1.5) * env
-		var y: float = 704.0 - maxf(0.0, wave)
-		pts.append(Vector2(x, y))
-	root.add_child(_build_surfable_curve(pts, 704.0, "SurfableSineCurve"))
-
-	var entities := Node2D.new()
-	entities.name = "Entities"
-	root.add_child(entities)
-
-	var mob_plus_scene: PackedScene = load("res://entities/mobs/MobPlus.tscn") as PackedScene
-	var mob_minus_scene: PackedScene = load("res://entities/mobs/MobMinus.tscn") as PackedScene
-
-	var mp1: Node2D = mob_plus_scene.instantiate() as Node2D
-	mp1.name = "MobPlusEast"
-	mp1.position = Vector2(1260.0, 648.0)
-	entities.add_child(mp1)
-
-	var mp2: Node2D = mob_plus_scene.instantiate() as Node2D
-	mp2.name = "MobPlusWest"
-	mp2.position = Vector2(680.0, 648.0)
-	entities.add_child(mp2)
-
-	var mm1: Node2D = mob_minus_scene.instantiate() as Node2D
-	mm1.name = "MobMinusRanged"
-	mm1.position = Vector2(960.0, 495.0)
-	entities.add_child(mm1)
-
-	_save_scene(root, "res://world/rooms/Alg02_Couloir.tscn")
-
-
-func _build_room_alg03_chambre_signes() -> void:
-	# 3. Chambre des Signes (1680x800) — Réflexion Systémique 5C :
-	# Balance '=' inversée bloquant la corniche Ouest haute ; émetteur calme '−' + Faucheur '−' -> Impulsion − aligne le pont !
-	var root := _make_room_shell(
-		"Alg03_ChambreSignes", "CHAMBRE DES SIGNES", Vector2(1680.0, 800.0),
-		DomainRegistry.DomainId.ALGEBRA, "Alg04_Antichambre", "Alg02_Couloir", false, false, false, false
-	)
-	_add_algebra_parallax(root)
-	root.add_child(_make_ambient_motes(Vector2(1680.0, 780.0), Color(0.90, 0.78, 0.50, 0.34), 26))
-
-	var tm := _make_tilemap()
-	# Passage bas continu 100 % Voie Libre (zéro blocage possible entre Alg02 et Alg04, zéro moignon flottant !)
-	_paint_floor_span(tm, 0, 26, 11, 2)
-
-	# Galerie Est (dalle basse -> marchepied intermédiaire -> galerie haute de l'émetteur calme)
-	_paint_slab_platform(tm, 20, 22, 9)
-	_paint_slab_platform(tm, 23, 24, 8)
-	_paint_slab_platform(tm, 19, 22, 6)
-	# Galerie haute Ouest (alcôve récompense / raccourci haut atteint en alignant le pont 5C)
-	_paint_slab_platform(tm, 1, 5, 6)
-	root.add_child(tm)
-
-	_add_transition_arch(root, "left", 1680.0, 704.0)
-	_add_transition_arch(root, "right", 1680.0, 704.0)
-	_add_pillar_25d(root, "SignesFulcrumPillar", 840.0, 492.0, 704.0, 0.40, 1)
-	_add_pillar_25d(root, "SignesAlcovePillar", 224.0, 396.0, 704.0, 0.38, 1)
-	_add_cornice_25d(root, "SignesAlcoveCornice", 224.0, 384.0, 326.0, 3)
-	_add_cornice_25d(root, "SignesEmitterCornice", 1344.0, 384.0, 262.0, 3)
-
-	# Balance inversée 5C (a = −b -> Impulsion − la passe en a = b et aligne les 2 plateaux à hauteur de pont !)
-	var eq_inv: Node2D = (load("res://entities/mechanisms/EqualityBalancePair.tscn") as PackedScene).instantiate() as Node2D
-	eq_inv.name = "InvertedBridge5C"
-	eq_inv.position = Vector2(840.0, 476.0)
-	eq_inv.set("inverted_mode", true)
-	eq_inv.set("lift_height", 92.0)
-	eq_inv.set("platform_a_base", Vector2(-238.0, 0.0))
-	eq_inv.set("platform_b_base", Vector2(238.0, 0.0))
-	eq_inv.set("fulcrum_base", Vector2(0.0, 14.0))
-	root.add_child(eq_inv)
-
-	# Émetteur géométrique calme de projectiles '−' parables (garantit ZÉRO softlock !)
-	var emitter: Node2D = (load("res://entities/mechanisms/MinusEmitter.tscn") as PackedScene).instantiate() as Node2D
-	emitter.name = "CalmMinusEmitter"
-	emitter.position = Vector2(1415.0, 384.0)
-	emitter.set("fire_direction", Vector2.LEFT)
-	emitter.set("fire_interval", 2.6)
-	emitter.set("projectile_speed", 250.0)
-	root.add_child(emitter)
-
-	# Éclat / récompense dans l'alcôve Ouest haute
-	var alcove_shard: Node2D = (load("res://entities/mechanisms/BelvedereShard.tscn") as PackedScene).instantiate() as Node2D
-	alcove_shard.name = "SignesAlcoveShard"
-	alcove_shard.position = Vector2(180.0, 326.0)
-	alcove_shard.set("secret_id", "alg03_signes_alcove")
-	root.add_child(alcove_shard)
-
-	var entities := Node2D.new()
-	entities.name = "Entities"
-	root.add_child(entities)
-
-	var mm: Node2D = (load("res://entities/mobs/MobMinus.tscn") as PackedScene).instantiate() as Node2D
-	mm.name = "MobMinusGuardian"
-	mm.position = Vector2(1180.0, 610.0)
-	entities.add_child(mm)
-
-	_save_scene(root, "res://world/rooms/Alg03_ChambreSignes.tscn")
-
-
-func _build_room_alg04_antichambre() -> void:
-	# 4. Antichambre du Pivot (1280x720) — Salle calme monumentale (zéro ennemi) + Sanctuaire '0' (soin + save)
-	var root := _make_room_shell(
-		"Alg04_Antichambre", "ANTICHAMBRE DU PIVOT", Vector2(1280.0, 720.0),
-		DomainRegistry.DomainId.ALGEBRA, "Alg05_BossArena", "Alg03_ChambreSignes", false, false, false, false
-	)
-	_add_algebra_parallax(root, Vector2(-180.0, -40.0), Vector2(-140.0, -40.0))
-	root.add_child(_make_ambient_motes(Vector2(1280.0, 700.0), Color(0.92, 0.80, 0.52, 0.42), 24))
-
-	var tm := _make_tilemap()
-	_paint_floor_span(tm, 0, 20, 9, 2)
-	root.add_child(tm)
-
-	_add_transition_arch(root, "left", 1280.0, 576.0)
-	_add_transition_arch(root, "right", 1280.0, 576.0)
-	_add_pillar_25d(root, "SanctuaryPillarLeft", 390.0, 80.0, 576.0, 0.42, -1)
-	_add_pillar_25d(root, "SanctuaryPillarRight", 890.0, 80.0, 576.0, 0.42, -1)
-
-	var sanctuary: Node2D = (load("res://entities/mechanisms/SanctuaryZero.tscn") as PackedScene).instantiate() as Node2D
-	sanctuary.name = "SanctuaryZero"
-	sanctuary.position = Vector2(640.0, 526.0)
-	root.add_child(sanctuary)
-
-	var entities := Node2D.new()
-	entities.name = "Entities"
-	root.add_child(entities)
-
-	_save_scene(root, "res://world/rooms/Alg04_Antichambre.tscn")
-
-
-func _build_room_alg05_boss_arena() -> void:
-	# 5. Arène Souveraine (1600x760) — Boss 4C L'Équation Souveraine abaissé (y=435, floor_y=640) + barrière dorée Est
-	var root := _make_room_shell(
-		"Alg05_BossArena", "ARÈNE SOUVERAINE", Vector2(1600.0, 760.0),
-		DomainRegistry.DomainId.ALGEBRA, "", "Alg04_Antichambre", true, false, true, true
-	)
-	_add_algebra_parallax(root)
-	root.add_child(_make_ambient_motes(Vector2(1600.0, 740.0), Color(0.90, 0.78, 0.50, 0.30), 28))
-
-	var tm := _make_tilemap()
-	_paint_floor_span(tm, 0, 25, 10, 2)
-	# Mur Ouest complet (bout du Domaine Algèbre) — ZÉRO moignon flottant côté Est !
-	_paint_wall_column(tm, 0, 0, 11, false)
-	# 2 plateformes tactiques + 2 perchoirs hauts laissant le centre 100 % libre pour le Titan abaissé
-	_paint_slab_platform(tm, 3, 6, 7)
-	_paint_slab_platform(tm, 18, 21, 7)
-	_paint_slab_platform(tm, 1, 2, 4)
-	_paint_slab_platform(tm, 22, 23, 4)
-	root.add_child(tm)
-
-	_add_transition_arch(root, "right", 1600.0, 640.0)
-	_add_pillar_25d(root, "ArenaPillarLeft", 288.0, 456.0, 640.0, 0.36, 1)
-	_add_pillar_25d(root, "ArenaPillarRight", 1312.0, 456.0, 640.0, 0.36, 1)
-	_add_cornice_25d(root, "ArenaCorniceLeft", 320.0, 448.0, 260.0, 3)
-	_add_cornice_25d(root, "ArenaCorniceRight", 1280.0, 448.0, 260.0, 3)
-
-	# Grande parabole centrale surfable (identique à l'arène validée)
-	var pts := PackedVector2Array()
-	for i in range(33):
-		var u: float = float(i) / 32.0
-		var x: float = lerpf(512.0, 1088.0, u)
-		var norm: float = (u - 0.5) * 2.0
-		var y: float = 640.0 - 76.0 * (1.0 - norm * norm)
-		pts.append(Vector2(x, y))
-	root.add_child(_build_surfable_curve(pts, 640.0, "BossArenaParabola"))
-
-	# Barrière dorée verrouillant la sortie Est pendant le combat
-	var barrier: Node2D = (load("res://entities/mechanisms/ArenaLockBarrier.tscn") as PackedScene).instantiate() as Node2D
-	barrier.name = "EastLockBarrier"
-	barrier.position = Vector2(1518.0, 512.0)
-	root.add_child(barrier)
-
-	var entities := Node2D.new()
-	entities.name = "Entities"
-	root.add_child(entities)
-
-	_save_scene(root, "res://world/rooms/Alg05_BossArena.tscn")
 
 
 # =============================================================================
@@ -1809,7 +1748,7 @@ func _build_world_root_scene() -> void:
 
 	var hp_lbl := Label.new()
 	hp_lbl.name = "HpPips"
-	hp_lbl.text = "◆ ◆ ◆ ◆ ◆ ◆"
+	hp_lbl.text = "◆ ◆ ◆ ◆ ◆"
 	hp_lbl.add_theme_font_override("font", font_math)
 	hp_lbl.add_theme_font_size_override("font_size", 18)
 	hp_lbl.add_theme_color_override("font_color", DomainRegistry.COLOR_CHALK)
@@ -1827,7 +1766,7 @@ func _build_world_root_scene() -> void:
 	var imp_lbl := Label.new()
 	imp_lbl.name = "ImpulseCharges"
 	imp_lbl.position = Vector2(0.0, 46.0)
-	imp_lbl.text = "3C  ● ●"
+	imp_lbl.text = "IMPULSION  ◆ ◆"
 	imp_lbl.add_theme_font_override("font", font_math)
 	imp_lbl.add_theme_font_size_override("font_size", 12)
 	imp_lbl.add_theme_color_override("font_color", DomainRegistry.COLOR_GOLD)

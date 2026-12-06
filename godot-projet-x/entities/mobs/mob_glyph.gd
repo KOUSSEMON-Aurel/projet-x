@@ -8,6 +8,7 @@ extends CharacterBody2D
 ## et déclenche l'Annulation (= 0) au contact d'un signe opposé.
 
 signal died(mob: MobGlyph)
+signal law_observed(entry_id: String)
 
 const ANNIHILATION_SCENE: PackedScene = preload("res://entities/vfx/AnnihilationZero.tscn")
 const MINUS_ORB_SCENE_PATH: String = "res://entities/vfx/MinusOrbProjectile.tscn"
@@ -369,6 +370,7 @@ func apply_impulse_property(prop: PropertySystem.PropertyType, dir: Vector2, her
 			var burst: AnnihilationZero = ANNIHILATION_SCENE.instantiate() as AnnihilationZero
 			get_parent().add_child(burst)
 			burst.trigger(global_position, juice, hero_node, self)
+			law_observed.emit("armor_cancel_zero")
 			_apply_damage(cancel_dmg, Vector2(dir.x * 280.0, -180.0))
 			return
 		# 2. MobPlus déjà brisé/affaibli ou retourné '+' -> Annulation = 0 fatale !
@@ -383,6 +385,7 @@ func apply_impulse_property(prop: PropertySystem.PropertyType, dir: Vector2, her
 			_state_timer = 1.6
 			velocity = Vector2(dir.x * 210.0, 260.0)
 			_update_visual_tint()
+			law_observed.emit("polarity_double_neg")
 			if juice:
 				juice.trigger_hitstop(0.075, body_pivot)
 				juice.add_camera_shake(0.42, Vector2.DOWN)

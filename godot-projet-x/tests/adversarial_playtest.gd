@@ -56,6 +56,8 @@ func _run_all() -> void:
 	await _test_11_multiplier_2x_split_and_eq_link()
 	await _test_12_miniboss_binomial()
 	await _test_13_boss_3_phases_and_7_of_10_advantage()
+	await _test_14_alg04_two_step_5c_puzzle()
+	await _test_15_v1_3b_persistence_and_secret_3_charges()
 	_test_7_audio_and_visual_guards()
 
 	# Nettoyage complet anti-fuite ObjectDB/RID
@@ -114,7 +116,7 @@ func _inject_action_to_hero(hero: HeroController, action_name: String) -> void:
 func _test_1_hitstop_input_buffer() -> void:
 	print("[1] Anti-Mange-Inputs (Hitstop 90ms + Wall-Clock Input Buffer)")
 	_release_all_inputs()
-	_world.load_room_immediate("Alg04_Antichambre", Vector2(640.0, 566.0), 1)
+	_world.load_room_immediate("Alg09_Antichambre", Vector2(700.0, 630.0), 1)
 	await _tick_physics(10)
 	var hero: HeroController = _world.hero
 	_check(hero.is_on_floor(), "Hero settled cleanly on floor before hitstop jump test")
@@ -144,7 +146,7 @@ func _test_1_hitstop_input_buffer() -> void:
 	_check(jumped_in_2_frames, "Buffered 'jump' fired at t=40ms executed within 2 physics frames after hitstop (vy=%.1f)" % hero.velocity.y)
 
 	# 1B. Test Dash pendant hitstop de 90 ms
-	_world.load_room_immediate("Alg04_Antichambre", Vector2(520.0, 566.0), 1)
+	_world.load_room_immediate("Alg09_Antichambre", Vector2(560.0, 630.0), 1)
 	await _tick_physics(10)
 	hero._dash_cd_timer = 0.0
 	_world.juice.trigger_hitstop(0.090)
@@ -174,8 +176,8 @@ func _test_2_surfable_curves_fluidity() -> void:
 	_release_all_inputs()
 	var hero: HeroController = _world.hero
 
-	# 2A. Parabole d'Alg01 (x = 1070..1410, sommet à x = 1240)
-	_world.load_room_immediate("Alg01_Seuil", Vector2(960.0, 636.0), 1)
+	# 2A. Parabole d'Alg01 (x = 1140..1520, sommet à x = 1330)
+	_world.load_room_immediate("Alg01_Seuil", Vector2(1040.0, 694.0), 1)
 	await _tick_physics(12)
 	Input.action_press("move_right")
 
@@ -188,15 +190,15 @@ func _test_2_surfable_curves_fluidity() -> void:
 	for _f in range(150):
 		await physics_frame
 		var hx: float = hero.global_position.x
-		if hx >= 1095.0 and hx <= 1235.0:
+		if hx >= 1160.0 and hx <= 1320.0:
 			uphill_samples += 1
 			min_uphill_vx = minf(min_uphill_vx, hero.velocity.x)
-		elif hx >= 1265.0 and hx <= 1410.0:
+		elif hx >= 1350.0 and hx <= 1505.0:
 			downhill_samples += 1
 			max_downhill_vx = maxf(max_downhill_vx, hero.velocity.x)
 			if not hero.is_on_floor():
 				downhill_airborne_frames += 1
-		if hx > 1460.0:
+		if hx > 1550.0:
 			break
 	Input.action_release("move_right")
 
@@ -207,8 +209,8 @@ func _test_2_surfable_curves_fluidity() -> void:
 	_check(max_downhill_vx >= hero.move_speed + 60.0,
 		"Alg01 Parabola grants thrilling downhill boost (max_vx=%.1f vs base=%.1f)" % [max_downhill_vx, hero.move_speed])
 
-	# 2B. Sinusoïde d'Alg02 (x = 520..1400) — neutraliser les mobs pendant la mesure pure de pente
-	_world.load_room_immediate("Alg02_Couloir", Vector2(440.0, 698.0), 1)
+	# 2B. Sinusoïde d'Alg02_ParvisDesSignes (x = 560..1440) — neutraliser les mobs pendant la mesure pure de pente
+	_world.load_room_immediate("Alg02_ParvisDesSignes", Vector2(460.0, 698.0), 1)
 	for e in get_nodes_in_group("enemies"):
 		if is_instance_valid(e):
 			e.queue_free()
@@ -223,7 +225,7 @@ func _test_2_surfable_curves_fluidity() -> void:
 	for _f in range(240):
 		await physics_frame
 		var hx: float = hero.global_position.x
-		if hx >= 540.0 and hx <= 1385.0:
+		if hx >= 580.0 and hx <= 1425.0:
 			var n: Vector2 = hero.get_floor_normal()
 			if hero.is_on_floor() and n.x < -0.02:
 				sine_up_samples += 1
@@ -232,7 +234,7 @@ func _test_2_surfable_curves_fluidity() -> void:
 				sine_down_samples += 1
 				if not hero.is_on_floor():
 					sine_down_airborne += 1
-		if hx > 1440.0:
+		if hx > 1480.0:
 			break
 	Input.action_release("move_right")
 
@@ -249,7 +251,7 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 	print("[3] Anti-Contournement 5A (Alg01_Seuil non-bypassable monolith)")
 	_release_all_inputs()
 	_world.save_mgr.reset_new_game()
-	_world.load_room_immediate("Alg01_Seuil", Vector2(1460.0, 630.0), -1)
+	_world.load_room_immediate("Alg01_Seuil", Vector2(1620.0, 694.0), -1)
 	await _tick_physics(10)
 	var hero: HeroController = _world.hero
 
@@ -259,7 +261,7 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 		await physics_frame
 	Input.action_release("move_left")
 
-	_check(_world.current_room.room_id == "Alg01_Seuil" and hero.global_position.x > 390.0 and hero.global_position.x < 480.0,
+	_check(_world.current_room.room_id == "Alg01_Seuil" and hero.global_position.x > 450.0 and hero.global_position.x < 540.0,
 		"Holding move_left for 6s without 5A passes smoothly under balance and is blocked squarely by MonolithWallAlg01 (room=%s, x=%.1f)" % [_world.current_room.room_id, hero.global_position.x])
 
 	# 3B. Tentative de cheese par saut/wall-jump répété sans activer la balance
@@ -273,17 +275,16 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 		await physics_frame
 	_release_all_inputs()
 
-	_check(_world.current_room.room_id == "Alg01_Seuil" and hero.global_position.x > 390.0,
+	_check(_world.current_room.room_id == "Alg01_Seuil" and hero.global_position.x > 450.0,
 		"Spamming jump/wall-jump against MonolithWallAlg01 overhang cannot bypass 5A (x=%.1f)" % hero.global_position.x)
 
-	# 3C. Résolution légitime V1.3a : monter sur PlatformA (x=895), A descend / B (x=565) monte, sauter A -> B -> monolithe -> Ouest !
+	# 3C. Résolution légitime V1.3b : monter sur PlatformA (x=932), A descend / B (x=648) monte, sauter A -> B -> monolithe -> Ouest !
 	var eq: EqualityBalancePair = _world.current_room.get_node_or_null("EqualityBalance5A") as EqualityBalancePair
 	_check(eq != null, "EqualityBalance5A exists in Alg01_Seuil")
-	# Se placer sous PlatformA (x=872) et sauter dessus
 	Input.action_press("move_right")
 	for _f in range(95):
 		await physics_frame
-		if hero.global_position.x >= 870.0:
+		if hero.global_position.x >= 930.0:
 			break
 	Input.action_release("move_right")
 	await _tick_physics(6)
@@ -297,7 +298,7 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 		"Counterweight 5A active on PlatformA (phase=%.2f, A_y=%.1f > %.1f, B_y=%.1f < %.1f)" % [eq._phase, eq.plat_a.position.y, eq.platform_a_base.y, eq.plat_b.position.y, eq.platform_b_base.y])
 	_check("alg_balance_pair" in _world.save_mgr.discovered_notebook, "Activating EqualityBalance5A unlocks 'alg_balance_pair' in Carnet")
 
-	# Saut 1 : s'avancer au bord Ouest de A (x<=812) puis sauter sur B élevé (tenir jump 24 frames), puis Saut 2 : B -> MonolithWallAlg01 -> Ouest Alg02
+	# Saut 1 : s'avancer au bord Ouest de A (x<=872) puis sauter sur B élevé, puis Saut 2 : B -> MonolithWallAlg01 -> Ouest Alg02_ParvisDesSignes
 	Input.action_press("move_left")
 	var jumped_to_b: bool = false
 	var landed_on_b: bool = false
@@ -305,29 +306,29 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 	var jump_hold_frames: int = 0
 	var crossed_monolith: bool = false
 	var entered_alg02: bool = false
-	for f in range(340):
+	for f in range(360):
 		if jump_hold_frames > 0:
 			jump_hold_frames -= 1
 			if jump_hold_frames == 0:
 				Input.action_release("jump")
-		if not jumped_to_b and hero.global_position.x <= 812.0 and hero.is_on_floor():
+		if not jumped_to_b and hero.global_position.x <= 872.0 and hero.is_on_floor():
 			_inject_action_to_hero(hero, "jump")
 			Input.action_press("jump")
 			jump_hold_frames = 24
 			jumped_to_b = true
-		if jumped_to_b and not landed_on_b and hero.global_position.x <= 665.0 and hero.global_position.y <= 475.0 and hero.is_on_floor():
+		if jumped_to_b and not landed_on_b and hero.global_position.x <= 725.0 and hero.global_position.y <= 540.0 and hero.is_on_floor():
 			landed_on_b = true
-		if landed_on_b and not jumped_over_mono and hero.global_position.x <= 565.0 and hero.is_on_floor():
+		if landed_on_b and not jumped_over_mono and hero.global_position.x <= 625.0 and hero.is_on_floor():
 			_inject_action_to_hero(hero, "jump")
 			Input.action_press("jump")
 			jump_hold_frames = 24
 			jumped_over_mono = true
 		await physics_frame
-		if _world.current_room.room_id == "Alg02_Couloir":
+		if _world.current_room.room_id == "Alg02_ParvisDesSignes":
 			entered_alg02 = true
 			crossed_monolith = true
 			break
-		if hero.global_position.x < 280.0:
+		if hero.global_position.x < 330.0:
 			crossed_monolith = true
 	Input.action_release("jump")
 	Input.action_release("move_left")
@@ -335,11 +336,11 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 	while _world._is_transitioning and tw_guard < 40:
 		await process_frame
 		tw_guard += 1
-	if _world.current_room.room_id == "Alg02_Couloir":
+	if _world.current_room.room_id == "Alg02_ParvisDesSignes":
 		entered_alg02 = true
 
 	_check(crossed_monolith and entered_alg02,
-		"After activating 5A counterweight A->B, Hero smoothly crosses MonolithWallAlg01 and exits West into Alg02_Couloir (room=%s, x=%.1f)" % [_world.current_room.room_id, hero.global_position.x])
+		"After activating 5A counterweight A->B, Hero smoothly crosses MonolithWallAlg01 and exits West into Alg02_ParvisDesSignes (room=%s, x=%.1f)" % [_world.current_room.room_id, hero.global_position.x])
 
 
 # =============================================================================
@@ -348,7 +349,7 @@ func _test_3_alg01_anti_bypass_5a() -> void:
 func _test_4_construction_anti_stack() -> void:
 	print("[4] Anti-Empilement Construction '=' (max 1 active construct)")
 	_release_all_inputs()
-	_world.load_room_immediate("Alg04_Antichambre", Vector2(640.0, 566.0), 1)
+	_world.load_room_immediate("Alg09_Antichambre", Vector2(700.0, 630.0), 1)
 	await _tick_physics(6)
 	var hero: HeroController = _world.hero
 
@@ -373,12 +374,13 @@ func _test_5_impulse_anti_spam() -> void:
 	_release_all_inputs()
 	var hero: HeroController = _world.hero
 
-	# 5A. Combat actif dans Alg02_Couloir (3 ennemis vivants)
-	_world.load_room_immediate("Alg02_Couloir", Vector2(1740.0, 694.0), -1)
+	# 5A. Combat actif dans Alg02_ParvisDesSignes (3 ennemis vivants)
+	_world.load_room_immediate("Alg02_ParvisDesSignes", Vector2(1820.0, 694.0), -1)
 	await _tick_physics(6)
+	hero.property_system.set_max_impulse_charges(2)
 	hero.property_system.absorb_property(PropertySystem.PropertyType.NEGATE, 0.0)
 	hero.property_system.refill_impulse_charges()
-	_check(hero._is_in_active_combat(), "Hero detects active combat in Alg02_Couloir")
+	_check(hero._is_in_active_combat(), "Hero detects active combat in Alg02_ParvisDesSignes")
 
 	var waves_before: int = _count_impulse_waves()
 	var fired_count: int = 0
@@ -404,10 +406,10 @@ func _test_5_impulse_anti_spam() -> void:
 	hero.property_system.on_parry_recharges_impulse()
 	_check(hero.property_system.impulse_charges == 2, "1 successful parry restores +1 Impulsion charge (back to 2/2)")
 
-	# 5B. Hors combat dans Alg04_Antichambre (0 ennemi) : Impulsion infinie pour les énigmes 5C !
-	_world.load_room_immediate("Alg04_Antichambre", Vector2(640.0, 566.0), 1)
+	# 5B. Hors combat dans Alg09_Antichambre (0 ennemi) : Impulsion infinie pour les énigmes 5C !
+	_world.load_room_immediate("Alg09_Antichambre", Vector2(700.0, 630.0), 1)
 	await _tick_physics(6)
-	_check(not hero._is_in_active_combat(), "Alg04_Antichambre recognized as out-of-combat")
+	_check(not hero._is_in_active_combat(), "Alg09_Antichambre recognized as out-of-combat")
 	var ooc_waves_before: int = _count_impulse_waves()
 	for _i in range(5):
 		hero._impulse_cd_timer = 0.0
@@ -432,11 +434,12 @@ func _test_6_boss_anti_cheese() -> void:
 	print("[6] Anti-Cheese Boss (L'Equation Souveraine — reachability, >=18s, 8s collapse immunity, Phase 2)")
 	_release_all_inputs()
 	_world.save_mgr.reset_new_game()
-	_world.load_room_immediate("Alg05_BossArena", Vector2(1260.0, 630.0), -1)
+	_world.load_room_immediate("Alg10_AreneSouveraine", Vector2(1380.0, 630.0), -1)
 	await _tick_physics(15)
 
 	var boss: BossSovereignEquation = _world.current_room._active_boss if _world.current_room else null
-	_check(is_instance_valid(boss), "BossSovereignEquation spawned cleanly in Alg05_BossArena")
+	_check(is_instance_valid(boss), "BossSovereignEquation spawned cleanly in Alg10_AreneSouveraine")
+	_check(not _world.room_banner.visible, "V1.3b Polish: Room banner killed immediately on Boss spawn (zero ghost text)")
 	if not is_instance_valid(boss):
 		return
 
@@ -630,14 +633,14 @@ func _test_7_audio_and_visual_guards() -> void:
 func _test_8_balance_counterweight_v2() -> void:
 	print("[8] Balance Counterweight v2 (never elevator, A drops -> B rises)")
 	_release_all_inputs()
-	_world.load_room_immediate("Alg01_Seuil", Vector2(872.0, 480.0), -1)
+	_world.load_room_immediate("Alg01_Seuil", Vector2(932.0, 540.0), -1)
 	await _tick_physics(35)
 	var eq: EqualityBalancePair = _world.current_room.get_node_or_null("EqualityBalance5A") as EqualityBalancePair
 	_check(eq != null and eq.plat_a.position.y > eq.platform_a_base.y + 20.0 and eq.plat_b.position.y < eq.platform_b_base.y - 20.0,
 		"Standing on PlatformA lowers A (y=%.1f) and raises B (y=%.1f) like a real counterweight" % [eq.plat_a.position.y, eq.plat_b.position.y])
 
 	# Direct step on resting B (without weighting A) must sink B instead of rising!
-	_world.load_room_immediate("Alg01_Seuil", Vector2(588.0, 480.0), 1)
+	_world.load_room_immediate("Alg01_Seuil", Vector2(648.0, 540.0), 1)
 	await _tick_physics(35)
 	eq = _world.current_room.get_node_or_null("EqualityBalance5A") as EqualityBalancePair
 	_check(eq != null and eq.plat_b.position.y > eq.platform_b_base.y + 15.0,
@@ -647,13 +650,13 @@ func _test_8_balance_counterweight_v2() -> void:
 func _test_9_mob_plus_armor_and_cancel() -> void:
 	print("[9] MobPlus Frontal Armor (40% melee) vs Back (100%) & Annulation =0 (>=60% HP)")
 	_release_all_inputs()
-	_world.load_room_immediate("Alg04_Antichambre", Vector2(460.0, 566.0), 1)
+	_world.load_room_immediate("Alg09_Antichambre", Vector2(460.0, 630.0), 1)
 	await _tick_physics(6)
 	var mob: MobGlyph = (load("res://entities/mobs/MobPlus.tscn") as PackedScene).instantiate() as MobGlyph
 	_world.current_room.add_child(mob)
 	mob.juice = _world.juice
 	mob.hero = _world.hero
-	mob.global_position = Vector2(640.0, 566.0)
+	mob.global_position = Vector2(640.0, 630.0)
 	mob.facing_dir = -1.0 # Face vers la gauche (où se trouve le héros)
 	await _tick_physics(2)
 
@@ -663,7 +666,7 @@ func _test_9_mob_plus_armor_and_cancel() -> void:
 	_check(mob.has_frontal_armor and dmg_front == 8, "Frontal melee on armored MobPlus deals 40%% dmg (%d/20)" % dmg_front)
 
 	# Frappe dans le dos (héros placé à droite x=740 pendant que MobPlus regarde à gauche)
-	_world.hero.global_position = Vector2(740.0, 566.0)
+	_world.hero.global_position = Vector2(740.0, 630.0)
 	var hp_mid: int = mob.hp
 	mob.take_hero_hit(10, Vector2.LEFT, _world.hero)
 	_check(hp_mid - mob.hp == 10, "Back melee bypasses armor and deals 100%% dmg (%d)" % (hp_mid - mob.hp))
@@ -675,7 +678,7 @@ func _test_9_mob_plus_armor_and_cancel() -> void:
 	_world.current_room.add_child(mob2)
 	mob2.juice = _world.juice
 	mob2.hero = _world.hero
-	mob2.global_position = Vector2(640.0, 566.0)
+	mob2.global_position = Vector2(640.0, 630.0)
 	await _tick_physics(2)
 	var hp2_before: int = mob2.hp
 	mob2.apply_impulse_property(PropertySystem.PropertyType.NEGATE, Vector2.RIGHT, _world.hero)
@@ -690,13 +693,13 @@ func _test_9_mob_plus_armor_and_cancel() -> void:
 func _test_10_mob_minus_polarity_flip() -> void:
 	print("[10] MobMinus Polarity Flip −(−x) = +x")
 	_release_all_inputs()
-	_world.load_room_immediate("Alg04_Antichambre", Vector2(460.0, 566.0), 1)
+	_world.load_room_immediate("Alg09_Antichambre", Vector2(460.0, 630.0), 1)
 	await _tick_physics(6)
 	var mob: MobGlyph = (load("res://entities/mobs/MobMinus.tscn") as PackedScene).instantiate() as MobGlyph
 	_world.current_room.add_child(mob)
 	mob.juice = _world.juice
 	mob.hero = _world.hero
-	mob.global_position = Vector2(680.0, 480.0)
+	mob.global_position = Vector2(680.0, 520.0)
 	await _tick_physics(2)
 
 	mob.apply_impulse_property(PropertySystem.PropertyType.NEGATE, Vector2.RIGHT, _world.hero)
@@ -710,14 +713,14 @@ func _test_10_mob_minus_polarity_flip() -> void:
 func _test_11_multiplier_2x_split_and_eq_link() -> void:
 	print("[11] Le Multiplicateur (2x) Split <=60% HP & Construction '=' x1.5 Link")
 	_release_all_inputs()
-	_world.load_room_immediate("Alg04_Antichambre", Vector2(640.0, 566.0), 1)
+	_world.load_room_immediate("Alg09_Antichambre", Vector2(640.0, 630.0), 1)
 	await _tick_physics(6)
 	var hero: HeroController = _world.hero
 	var mm: MobMultiplier = (load("res://entities/mobs/MobMultiplier2x.tscn") as PackedScene).instantiate() as MobMultiplier
 	_world.current_room.add_child(mm)
 	mm.juice = _world.juice
 	mm.hero = hero
-	mm.global_position = Vector2(720.0, 566.0)
+	mm.global_position = Vector2(720.0, 630.0)
 	var clones: Array[MobMultiplier] = []
 	mm.split_occurred.connect(func(a: MobMultiplier, b: MobMultiplier) -> void:
 		clones.append(a)
@@ -730,9 +733,9 @@ func _test_11_multiplier_2x_split_and_eq_link() -> void:
 	_check(clones.size() == 2 and is_instance_valid(clones[0]) and is_instance_valid(clones[1]) and clones[0].is_clone and clones[1].is_clone,
 		"MobMultiplier 2x splits into 2 independent 'x' clones at <=60%% HP (clones=%d)" % clones.size())
 	if clones.size() == 2:
-		clones[0].global_position = Vector2(670.0, 566.0)
-		clones[1].global_position = Vector2(790.0, 566.0)
-		hero.global_position = Vector2(620.0, 566.0)
+		clones[0].global_position = Vector2(670.0, 630.0)
+		clones[1].global_position = Vector2(790.0, 630.0)
+		hero.global_position = Vector2(620.0, 630.0)
 		hero.facing = 1
 		hero.property_system.resonance = PropertySystem.MAX_RESONANCE
 		hero._trigger_construction()
@@ -752,14 +755,16 @@ func _test_11_multiplier_2x_split_and_eq_link() -> void:
 
 
 func _test_12_miniboss_binomial() -> void:
-	print("[12] Mini-Boss Le Binome (+x tied to -b): >25% Transfer + Defeat")
+	print("[12] Mini-Boss Le Binome (+x tied to -b): >25% Transfer + Defeat in Alg08_TribunalDuPivot")
 	_release_all_inputs()
-	_world.load_room_immediate("Alg04_Antichambre", Vector2(200.0, 566.0), 1)
-	await _tick_physics(6)
-	var mb: MinibossBinomial = (load("res://entities/boss/MinibossBinomial.tscn") as PackedScene).instantiate() as MinibossBinomial
-	_world.current_room.add_child(mb)
-	mb.global_position = Vector2(740.0, 560.0)
-	mb.setup(_world.hero, _world.juice)
+	_world.save_mgr.reset_new_game()
+	_world.load_room_immediate("Alg08_TribunalDuPivot", Vector2(1580.0, 694.0), -1)
+	await _tick_physics(8)
+	var mb: MinibossBinomial = _world.current_room.get_node_or_null("Entities/MinibossBinomial") as MinibossBinomial
+	var west_bar: ArenaLockBarrier = _world.current_room.get_node_or_null("WestMinibossBarrier") as ArenaLockBarrier
+	_check(mb != null and west_bar != null and west_bar.is_locked, "MinibossBinomial active in Alg08_TribunalDuPivot with West barrier locked")
+	if mb == null:
+		return
 	var mb_state := {"defeated": false, "transfers": 0}
 	mb.energy_transferred.connect(func(_f: String, _t: String, _amt: int) -> void:
 		mb_state["transfers"] = int(mb_state["transfers"]) + 1
@@ -775,11 +780,12 @@ func _test_12_miniboss_binomial() -> void:
 	_check(int(mb_state["transfers"]) >= 1 and mb.transfer_count >= 1 and mb.duelist_x.enraged_timer >= 3.0 and mb.duelist_b.hp == 108,
 		"HP gap >25%% triggers energy transfer (transfers=%d, b_hp=%d, x_hp=%d, enrage=%.1fs)" % [int(mb_state["transfers"]), mb.duelist_b.hp, mb.duelist_x.hp, mb.duelist_x.enraged_timer])
 
-	# Défaite propre équilibrée des deux duellistes
+	# Défaite propre équilibrée des deux duellistes -> déverrouille la barrière Ouest vers Alg09 !
 	mb.duelist_x.take_shared_equality_damage(150)
 	mb.duelist_b.take_shared_equality_damage(150)
 	await _tick_physics(35)
-	_check(bool(mb_state["defeated"]), "Defeating both duelists emits miniboss_defeated cleanly")
+	_check(bool(mb_state["defeated"]) and not west_bar.is_locked and _world.save_mgr.has_defeated_miniboss("binomial"),
+		"Defeating Le Binome unlocks West barrier to Alg09 and saves miniboss_binomial")
 
 
 func _test_13_boss_3_phases_and_7_of_10_advantage() -> void:
@@ -796,16 +802,20 @@ func _test_13_boss_3_phases_and_7_of_10_advantage() -> void:
 		"Pure Melee bot wins cleanly via 3 phases with Phase 1 arm shield sanction (t=%.2fs)" % melee_t)
 	_check(bool(tact_res["defeated"]) and bool(tact_res["did_overload"]) and bool(tact_res["did_cancel"]) and int(tact_res["max_phase"]) == 3,
 		"Tactical 7/10 bot hits all 3 phases, P2 overload -(-)=+, and P2 Cancel =0 (t=%.2fs)" % tact_t)
-	_check(speedup >= 1.8, "Tactical 7/10 mastery defeats Boss >= 1.8x faster than pure melee (%.2fx: tact=%.2fs vs melee=%.2fs)" % [speedup, tact_t, melee_t])
+	_check(speedup >= 2.0 and tact_t >= 22.0 and tact_t <= 28.5,
+		"V1.3b Polish: Tactical 7/10 Boss duel calibrated in 22-28s target band (%.2fx: tact=%.2fs vs melee=%.2fs)" % [speedup, tact_t, melee_t])
+	_check(float(tact_res["max_p3_orbit_dx"]) >= 170.0,
+		"V1.3b Polish: Phase 3 Isolation arm orbit cleanly separated >=170px from center '=' (dx=%.1fpx)" % float(tact_res["max_p3_orbit_dx"]))
 
 
 func _run_boss_bot(tactical: bool) -> Dictionary:
 	_release_all_inputs()
 	_world.save_mgr.reset_new_game()
-	_world.load_room_immediate("Alg05_BossArena", Vector2(1260.0, 630.0), -1)
+	_world.load_room_immediate("Alg10_AreneSouveraine", Vector2(1380.0, 630.0), -1)
 	await _tick_physics(15)
 	var boss: BossSovereignEquation = _world.current_room._active_boss
 	var hero: HeroController = _world.hero
+	hero.property_system.set_max_impulse_charges(2)
 	hero.property_system.absorb_property(PropertySystem.PropertyType.NEGATE, 100.0)
 	hero.property_system.refill_impulse_charges()
 
@@ -814,6 +824,7 @@ func _run_boss_bot(tactical: bool) -> Dictionary:
 	var did_shield := false
 	var did_overload := false
 	var did_cancel := false
+	var max_p3_orbit_dx := 0.0
 	var elapsed := 0.0
 	var tested_overload := false
 	boss.boss_defeated.connect(func() -> void: bot_state["defeated"] = true)
@@ -825,6 +836,8 @@ func _run_boss_bot(tactical: bool) -> Dictionary:
 			bot_state["defeated"] = true
 			break
 		max_phase = maxi(max_phase, boss.phase)
+		if boss.phase == 3 and boss.state == BossSovereignEquation.BossState.HOVER:
+			max_p3_orbit_dx = maxf(max_p3_orbit_dx, absf(boss.term_left.position.x - boss.eq_center.position.x))
 		did_shield = did_shield or boss.did_phase1_shield
 		did_overload = did_overload or boss.did_phase2_overload
 		did_cancel = did_cancel or boss.did_phase2_cancel_zero
@@ -886,7 +899,94 @@ func _run_boss_bot(tactical: bool) -> Dictionary:
 		"did_shield": did_shield,
 		"did_overload": did_overload,
 		"did_cancel": did_cancel,
+		"max_p3_orbit_dx": max_p3_orbit_dx,
 	}
+
+
+# =============================================================================
+# TESTS V1.3b : ÉNIGME 2 TEMPS Alg04 + PERSISTANCE COMPLÈTE METROIDVANIA
+# =============================================================================
+func _test_14_alg04_two_step_5c_puzzle() -> void:
+	print("[14] Alg04_GalerieDesSignes Two-Step 5C Puzzle (FluxInverter + InvertedBridge)")
+	_release_all_inputs()
+	_world.save_mgr.reset_new_game()
+	_world.load_room_immediate("Alg04_GalerieDesSignes", Vector2(1380.0, 566.0), -1)
+	await _tick_physics(10)
+	var hero: HeroController = _world.hero
+	var flux: FluxInverter = _world.current_room.get_node_or_null("FluxInverter5C") as FluxInverter
+	var bridge: EqualityBalancePair = _world.current_room.get_node_or_null("InvertedBridge5C") as EqualityBalancePair
+	_check(flux != null and flux.is_repelling and bridge != null and bridge.inverted_mode,
+		"Alg04 starts with active FluxInverter and misaligned InvertedBridge5C")
+
+	# Tentative de forcer le passage à l'Ouest contre le FluxInverter actif -> repoussé à l'Est !
+	Input.action_press("move_left")
+	await _tick_physics(45)
+	Input.action_release("move_left")
+	_check(hero.global_position.x > 1180.0, "Active FluxInverter repels hero East and blocks brute-force crossing (x=%.1f)" % hero.global_position.x)
+
+	# Temps 1 : Impulsion '-' sur FluxInverter -> polarité inversée !
+	hero.property_system.set_held_property(PropertySystem.PropertyType.NEGATE)
+	flux.apply_impulse_property(PropertySystem.PropertyType.NEGATE, Vector2.LEFT, hero)
+	await _tick_physics(4)
+	_check(not flux.is_repelling, "Step 1 solved: Impulsion '-' neutralizes FluxInverter")
+
+	# Temps 2 : Impulsion '-' sur InvertedBridge5C -> pont aligné + Carnet !
+	bridge.apply_impulse_property(PropertySystem.PropertyType.NEGATE, Vector2.LEFT, hero)
+	await _tick_physics(4)
+	_check(bridge.is_bridge_aligned() and "systemic_invert_bridge" in _world.save_mgr.discovered_notebook,
+		"Step 2 solved: Impulsion '-' aligns InvertedBridge5C & unlocks 'systemic_invert_bridge'")
+
+
+func _test_15_v1_3b_persistence_and_secret_3_charges() -> void:
+	print("[15] V1.3b Full JSON Persistence (Shortcut Alg07<->Alg03 + Secret 3rd Charge + Miniboss + Carnet v2)")
+	_release_all_inputs()
+	_world.save_mgr.reset_new_game()
+	_world.hero.property_system.set_max_impulse_charges(2)
+	_world.hero.property_system.set_held_property(PropertySystem.PropertyType.NEGATE)
+
+	# 1. Ouvrir le raccourci depuis Alg07_ViaducDesTermes
+	_world.load_room_immediate("Alg07_ViaducDesTermes", Vector2(1980.0, 758.0), 1)
+	await _tick_physics(8)
+	var piv: ShortcutPivot = _world.current_room.get_node_or_null("ShortcutPivotAlg07") as ShortcutPivot
+	var bar7: ArenaLockBarrier = _world.current_room.get_node_or_null("ShortcutBarrierViaduct") as ArenaLockBarrier
+	_check(piv != null and bar7 != null and bar7.is_locked, "Alg07 shortcut barrier starts locked before pivot activation")
+	piv.take_hero_hit(15, Vector2.RIGHT, _world.hero)
+	await _tick_physics(4)
+	_check(not bar7.is_locked and _world.save_mgr.is_shortcut_opened("shortcut_alg07_alg03"),
+		"Activating ShortcutPivotAlg07 unlocks viaduct barrier and saves shortcut_alg07_alg03")
+
+	# 2. Obtenir le Théorème Secret dans Alg06_ChambreDuTheoreme (max_impulse_charges 2 -> 3 + 3 losanges HUD !)
+	_world.load_room_immediate("Alg06_ChambreDuTheoreme", Vector2(1344.0, 360.0), 1)
+	await _tick_physics(10)
+	_check(_world.hero.property_system.max_impulse_charges == 3 and _world.save_mgr.max_impulse_charges == 3,
+		"Claiming TheoremStele in Alg06 permanently upgrades max_impulse_charges to 3")
+	_check(_world.impulse_charges_lbl.text.count("◆") == 3 and "secret_theorem_charges" in _world.save_mgr.discovered_notebook,
+		"HUD displays 3 champagne impulse diamonds ('%s') & Carnet records secret_theorem_charges" % _world.impulse_charges_lbl.text)
+
+	# 3. Marquer Le Binôme vaincu, sauvegarder sur disque, recharger dans un SaveManager vierge et re-vérifier Alg03 + Carnet v2 !
+	_world.save_mgr.mark_miniboss_defeated("binomial")
+	_world.save_mgr.save_to_file(ADV_SAVE_PATH)
+
+	var reloaded := SaveManager.new()
+	_check(reloaded.load_from_file(ADV_SAVE_PATH), "V1.3b state reloaded cleanly from JSON file")
+	_world.save_mgr = reloaded
+	_world.hero.property_system.set_max_impulse_charges(reloaded.max_impulse_charges)
+	_world.hero.property_system.refill_impulse_charges()
+
+	_world.load_room_immediate("Alg03_PuitsDesBalances", Vector2(960.0, 758.0), -1)
+	await _tick_physics(8)
+	var bar3: ArenaLockBarrier = _world.current_room.get_node_or_null("ShortcutBarrierAlg07") as ArenaLockBarrier
+	var tz_sc: RoomTransitionZone = _world.current_room.get_node_or_null("Transitions/ExitWestMid") as RoomTransitionZone
+	_check(bar3 != null and not bar3.is_locked and tz_sc != null and tz_sc.is_unlocked,
+		"After JSON reload, Alg03 shortcut barrier is permanently unlocked and ExitWestMid is open")
+
+	_world.set_carnet_open(true)
+	await process_frame
+	var sec_map_node: Control = _world.carnet_overlay.get_node_or_null("MapBand/MapNodes/Node_Alg06_ChambreDuTheoreme") as Control
+	var sc_solid: CanvasItem = _world.carnet_overlay.get_node_or_null("MapBand/ShortcutsLayer/Solid_shortcut_alg07_alg03") as CanvasItem
+	_check(sec_map_node != null and sec_map_node.visible and sc_solid != null and sc_solid.visible and not _world.hud_layer.visible,
+		"Carnet v2 restores secret room, solid champagne shortcut on 2D map, and masks HUD cleanly")
+	_world.set_carnet_open(false)
 
 
 func _scan_gd_for_draw(dir_path: String, bad_hits: Array[String]) -> void:

@@ -1,10 +1,11 @@
 class_name WorldManager
 extends Node2D
 
-## Gestionnaire du Continuum V1 Jalon 1 :
-##   - Charge bord-à-bord les 6 salles continues (OriginCore ↔ Alg01..Alg05) sans aucun portail.
-##   - Conserve l'état persistant du héros (PV, Résonance, propriété stockée).
-##   - Pilote la sauvegarde JSON, le Carnet de Terrain 2x3/2x4, le Menu Pause, l'audio 7C et l'Onde d'Axiome.
+## Gestionnaire du Continuum V1.3b — Grand Domaine Algèbre 10 Salles Metroidvania :
+##   - Charge bord-à-bord (4 directions + paliers multiples via RoomTransitionZone) les 11 salles continues.
+##   - Conserve l'état persistant du héros (PV, Résonance, propriété stockée, max_impulse_charges 2->3).
+##   - Pilote la sauvegarde JSON (raccourcis, mini-boss, secrets), le Carnet v2 (Carte 2D + 12 lois),
+##     le Menu Pause, l'audio 7C CC0 et l'Onde d'Axiome.
 
 static var pending_boot_mode: String = "new" # "new" ou "continue"
 
@@ -29,7 +30,7 @@ static var pending_boot_mode: String = "new" # "new" ou "continue"
 @onready var room_banner: Label = $HudLayer/RoomBanner
 @onready var carnet_toast: Label = $HudLayer/CarnetToast
 
-# Overlays propres (Carnet + Pause + Commandes)
+# Overlays propres (Carnet v2 + Pause + Commandes)
 @onready var carnet_overlay: CarnetOverlay = $OverlayLayer/CarnetOverlay
 @onready var pause_menu: Control = $OverlayLayer/PauseMenu
 @onready var controls_panel: Control = $OverlayLayer/ControlsPanel
@@ -55,6 +56,7 @@ func _ready() -> void:
 	hero.hero_died.connect(_on_hero_died)
 	hero.property_absorbed.connect(_on_hero_property_absorbed)
 	hero.equality_constructed.connect(_on_hero_equality_constructed)
+	hero.resonance_healed.connect(_on_hero_resonance_healed)
 	hero.property_system.property_changed.connect(_on_property_changed)
 	hero.property_system.resonance_changed.connect(_on_resonance_changed)
 	hero.property_system.impulse_charges_changed.connect(_on_impulse_charges_changed)
@@ -76,7 +78,10 @@ func _ready() -> void:
 		hero.property_system.set_max_impulse_charges(save_mgr.max_impulse_charges)
 		hero.property_system.set_held_property(save_mgr.get_property_enum())
 		hero.hp = clampi(save_mgr.hero_hp, 1, hero.max_hp)
-		load_room_immediate(save_mgr.current_room_id, save_mgr.checkpoint_pos if save_mgr.current_room_id == save_mgr.checkpoint_room_id else Vector2.ZERO)
+		var target_id: String = save_mgr.current_room_id
+		if not NotebookCatalog.CONTINUUM_ROOMS.has(target_id):
+			target_id = "OriginCore"
+		load_room_immediate(target_id, save_mgr.checkpoint_pos if target_id == save_mgr.checkpoint_room_id else Vector2.ZERO)
 	else:
 		save_mgr.reset_new_game()
 		hero.first_absorption_slow = true
@@ -216,43 +221,62 @@ func _physics_process(delta: float) -> void:
 		_edge_grace_timer -= delta
 		return
 
-	# Détection de transition bord-à-bord continue (ZÉRO portail)
-	if not current_room.edge_west_room.is_empty() and hero.global_position.x <= 34.0:
+	# Filet de sécurité 4 directions pour les salles à sorties simples par bord (si non intercepté par RoomTransitionZone)
+	if not current_room.edge_west_room.is_empty() and hero.global_position.x <= 32.0:
 		transition_to_room(current_room.edge_west_room, "east")
-	elif not current_room.edge_east_room.is_empty() and hero.global_position.x >= current_room.room_size.x - 34.0:
+	elif not current_room.edge_east_room.is_empty() and hero.global_position.x >= current_room.room_size.x - 32.0:
 		transition_to_room(current_room.edge_east_room, "west")
+	elif not current_room.edge_north_room.is_empty() and hero.global_position.y <= 34.0:
+		transition_to_room(current_room.edge_north_room, "south")
+	elif not current_room.edge_south_room.is_empty() and hero.global_position.y >= current_room.room_size.y - 26.0:
+		transition_to_room(current_room.edge_south_room, "north")
 
 
 func transition_to_room(target_room_id: String, entered_from_side: String) -> void:
-	if _is_transitioning:
+	var spawn_id: String = "default"
+	var dir: String = "west"
+	match entered_from_side:
+		"east":
+			spawn_id = "from_east"
+			dir = "west"
+		"west":
+			spawn_id = "from_west"
+			dir = "east"
+		"north":
+			spawn_id = "from_north"
+			dir = "south"
+		"south":
+			spawn_id = "from_south"
+			dir = "north"
+	transition_to_spawn(target_room_id, spawn_id, dir)
+
+
+func transition_to_spawn(target_room_id: String, target_spawn_id: String, direction: String = "west") -> void:
+	if _is_transitioning or target_room_id.is_empty():
 		return
 	_is_transitioning = true
 	if juice:
 		juice.clear_hitstop()
 
 	var tw := create_tween()
-	tw.tween_property(transition_rect, "color:a", 1.0, 0.14).set_ease(Tween.EASE_IN)
+	tw.tween_property(transition_rect, "color:a", 1.0, 0.13).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void:
-		var meta: Dictionary = NotebookCatalog.get_room_meta(target_room_id)
-		var spawn: Vector2 = meta["spawn_default"]
-		var face: int = 1
-		if entered_from_side == "east":
-			spawn = meta["spawn_from_east"]
+		var face: int = 0
+		if direction == "west":
 			face = -1
-		elif entered_from_side == "west":
-			spawn = meta["spawn_from_west"]
+		elif direction == "east":
 			face = 1
-		load_room_immediate(target_room_id, spawn, face)
+		load_room_immediate(target_room_id, Vector2.ZERO, face, target_spawn_id)
 		_save_current_progress()
 	)
-	tw.tween_property(transition_rect, "color:a", 0.0, 0.14).set_ease(Tween.EASE_OUT)
+	tw.tween_property(transition_rect, "color:a", 0.0, 0.13).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func() -> void:
 		_is_transitioning = false
-		_edge_grace_timer = 0.25
+		_edge_grace_timer = 0.28
 	)
 
 
-func load_room_immediate(target_room_id: String, spawn_override: Vector2 = Vector2.ZERO, face_dir: int = 0) -> ContinuumRoom:
+func load_room_immediate(target_room_id: String, spawn_override: Vector2 = Vector2.ZERO, face_dir: int = 0, spawn_id: String = "") -> ContinuumRoom:
 	if juice:
 		juice.clear_hitstop()
 
@@ -266,6 +290,11 @@ func load_room_immediate(target_room_id: String, spawn_override: Vector2 = Vecto
 		current_room.queue_free()
 		current_room = null
 
+	# V1.3b polish : coupe immédiatement toute bannière précédente (zéro texte fantôme sous la barre Boss !)
+	_banner_timer = 0.0
+	if room_banner:
+		room_banner.visible = false
+		room_banner.modulate.a = 0.0
 	boss_hud.visible = false
 
 	var meta: Dictionary = NotebookCatalog.get_room_meta(target_room_id)
@@ -282,10 +311,21 @@ func load_room_immediate(target_room_id: String, spawn_override: Vector2 = Vecto
 	current_room.mechanism_discovered.connect(_on_mechanism_discovered)
 	current_room.checkpoint_reached.connect(_on_checkpoint_reached)
 	current_room.secret_reached.connect(_on_secret_reached)
+	current_room.shortcut_opened.connect(_on_shortcut_opened)
+	current_room.theorem_claimed.connect(_on_theorem_claimed)
+	current_room.transition_requested.connect(_on_room_transition_requested)
+	current_room.return_to_origin_requested.connect(_on_return_to_origin_requested)
 	current_room.boss_spawned.connect(_on_room_boss_spawned)
 	current_room.boss_victory_triggered.connect(_on_boss_victory_axiom_wave)
 
-	var spawn_pos: Vector2 = spawn_override if spawn_override != Vector2.ZERO else (meta["spawn_default"] as Vector2)
+	var spawn_pos: Vector2 = spawn_override
+	if spawn_pos == Vector2.ZERO and not spawn_id.is_empty():
+		spawn_pos = current_room.get_spawn_position(spawn_id)
+	if spawn_pos == Vector2.ZERO:
+		spawn_pos = current_room.get_spawn_position("default")
+	if spawn_pos == Vector2.ZERO:
+		spawn_pos = meta["spawn_default"] as Vector2
+
 	hero.place_in_room(spawn_pos, face_dir)
 	var ml: int = 64 if current_room.has_west_wall else 0
 	var mr: int = 74 if current_room.has_east_wall else 0
@@ -293,12 +333,46 @@ func load_room_immediate(target_room_id: String, spawn_override: Vector2 = Vecto
 	juice.set_room_bounds(current_room.room_size)
 	audio.set_domain(current_room.domain_id)
 	hero.property_system.refill_impulse_charges()
+	_edge_grace_timer = maxf(_edge_grace_timer, 0.25)
 
 	current_room.configure_room(hero, juice, save_mgr)
 	juice.set_combat_focus(current_room.auto_combat_focus and current_room.get_alive_enemy_count() > 0)
 	if not current_room.is_boss_room:
 		_show_room_banner(current_room.room_title)
 	return current_room
+
+
+func _on_room_transition_requested(target_room_id: String, target_spawn_id: String, direction: String) -> void:
+	if _is_transitioning or _edge_grace_timer > 0.0:
+		return
+	transition_to_spawn(target_room_id, target_spawn_id, direction)
+
+
+func _on_return_to_origin_requested() -> void:
+	if _is_transitioning:
+		return
+	transition_to_spawn("OriginCore", "default", "east")
+
+
+func _on_shortcut_opened(shortcut_id: String) -> void:
+	if save_mgr.mark_shortcut_opened(shortcut_id):
+		_save_current_progress()
+		_show_carnet_toast("=  ·  RACCOURCI DU PUITS DÉVERROUILLÉ")
+
+
+func _on_theorem_claimed(secret_id: String, notebook_entry_id: String) -> void:
+	save_mgr.mark_secret(secret_id)
+	save_mgr.max_impulse_charges = 3
+	hero.property_system.set_max_impulse_charges(3)
+	hero.property_system.refill_impulse_charges()
+	if not notebook_entry_id.is_empty():
+		save_mgr.discover_notebook(notebook_entry_id)
+	_save_current_progress()
+	if impulse_charges_lbl:
+		impulse_charges_lbl.visible = true
+		_on_impulse_charges_changed(hero.property_system.impulse_charges, hero.property_system.max_impulse_charges)
+	_show_room_banner("THÉORÈME D'ÉQUILIBRE  ·  3ᵉ CHARGE D'IMPULSION")
+	_show_carnet_toast("CARNET  ·  Théorème d'Équilibre (◆ ◆ ◆)")
 
 
 func _on_room_mob_count_changed(remaining: int) -> void:
@@ -326,6 +400,10 @@ func _on_secret_reached(secret_id: String) -> void:
 
 
 func _on_room_boss_spawned(boss: BossSovereignEquation) -> void:
+	_banner_timer = 0.0
+	if room_banner:
+		room_banner.visible = false
+		room_banner.modulate.a = 0.0
 	juice.set_combat_focus(true)
 	boss_hud.visible = true
 	boss.boss_hp_changed.connect(_on_boss_hp_changed)
@@ -343,13 +421,13 @@ func _on_boss_victory_axiom_wave() -> void:
 	save_mgr.discover_notebook("axiom_wave_algebra")
 	_save_current_progress()
 	_show_room_banner("ONDE D'AXIOME  ·  ALGÈBRE ÉVEILLÉE")
-	_show_carnet_toast("1er SCEAU ÉVEILLÉ  ·  RETOUR À L'ORIGINE")
+	_show_carnet_toast("1er SCEAU ÉVEILLÉ  ·  BALISE 0 ACTIVE")
 
 
 func _on_hero_property_absorbed(prop: PropertySystem.PropertyType) -> void:
 	save_mgr.has_ever_absorbed = true
 	save_mgr.set_property_from_enum(prop)
-	var entry_id: String = "prop_invert" if prop == PropertySystem.PropertyType.NEGATE else "prop_balance"
+	var entry_id: String = "prop_invert" if prop == PropertySystem.PropertyType.NEGATE else "alg_balance_pair"
 	if save_mgr.discover_notebook(entry_id):
 		var e: Dictionary = NotebookCatalog.get_entry(entry_id)
 		_show_carnet_toast("CARNET  ·  %s" % str(e.get("title", entry_id)))
@@ -359,6 +437,12 @@ func _on_hero_property_absorbed(prop: PropertySystem.PropertyType) -> void:
 func _on_hero_equality_constructed() -> void:
 	if save_mgr.discover_notebook("construct_equality"):
 		_show_carnet_toast("CARNET  ·  Construction =")
+		_save_current_progress()
+
+
+func _on_hero_resonance_healed() -> void:
+	if save_mgr.discover_notebook("resonance_heal_choice"):
+		_show_carnet_toast("CARNET  ·  Soin de Résonance")
 		_save_current_progress()
 
 
@@ -381,7 +465,7 @@ func _on_hero_died() -> void:
 	tw.tween_property(transition_rect, "color:a", 0.0, 0.22)
 	tw.tween_callback(func() -> void:
 		_is_transitioning = false
-		_edge_grace_timer = 0.25
+		_edge_grace_timer = 0.28
 	)
 
 
@@ -406,7 +490,9 @@ func _on_property_changed(prop: PropertySystem.PropertyType) -> void:
 		prop_badge.text = "◇  NOYAU VIERGE"
 		prop_badge.modulate = Color(0.86, 0.90, 0.96, 0.78)
 		if impulse_charges_lbl:
-			impulse_charges_lbl.visible = false
+			impulse_charges_lbl.visible = hero.property_system.max_impulse_charges >= 3
+			if impulse_charges_lbl.visible:
+				_on_impulse_charges_changed(hero.property_system.impulse_charges, hero.property_system.max_impulse_charges)
 	else:
 		prop_badge.text = "◆  PROPRIÉTÉ  [ %s ]" % sym
 		prop_badge.modulate = DomainRegistry.COLOR_GOLD

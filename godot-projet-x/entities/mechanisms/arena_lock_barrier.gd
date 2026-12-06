@@ -1,8 +1,12 @@
 class_name ArenaLockBarrier
 extends StaticBody2D
 
-## Barrière dorée verrouillant la sortie Est de l'Arène Souveraine pendant le duel de boss,
-## puis se brisant en éclats champagne lors de l'Onde d'Axiome.
+## Barrière dorée verrouillant un accès (Boss, Mini-Boss, ou Raccourci unidirectionnel Alg07 ↔ Alg03),
+## puis se brisant en éclats champagne lors du déverrouillage.
+
+@export var shortcut_id: String = ""
+@export var miniboss_id: String = ""
+@export var boss_id: String = ""
 
 var juice: ArenaJuice = null
 var is_locked: bool = true

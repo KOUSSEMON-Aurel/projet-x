@@ -1,0 +1,233 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://world/continuum_room.gd" id="1_q1air"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/RoomTransitionZone.tscn" id="2_hrk0r"]
+[ext_resource type="Script" path="res://entities/mechanisms/room_transition_zone.gd" id="3_lppi5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_viaduct.png" id="4_wkg0k"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_spark_gold.png" id="5_7ocre"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tileset/tileset_obsidian_chalk.png" id="6_wnwmn"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/monolith_wall_alg01.png" id="7_2wk7p"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/ledge_cornice_25d.png" id="8_n6q0n"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/arch_transition_right.png" id="9_vknt3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/arch_transition_left.png" id="10_6rnwx"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/pillar_column_25d.png" id="11_8phhk"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/FluxInverter.tscn" id="12_bds88"]
+[ext_resource type="Script" path="res://entities/mechanisms/flux_inverter.gd" id="13_as256"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/MinusEmitter.tscn" id="14_0tpaj"]
+[ext_resource type="Script" path="res://entities/mechanisms/minus_emitter.gd" id="15_vteqg"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/EqualityBalancePair.tscn" id="16_t3olt"]
+[ext_resource type="Script" path="res://entities/mechanisms/equality_balance_pair.gd" id="17_x8uvk"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_a8mf5"]
+emission_shape = 3
+emission_box_extents = Vector3(921.6, 360.8, 0)
+direction = Vector3(0, -1, 0)
+spread = 22.0
+initial_velocity_min = 8.0
+initial_velocity_max = 24.0
+gravity = Vector3(0, -4, 0)
+scale_min = 0.06
+scale_max = 0.14
+color = Color(0.92, 0.8, 0.52, 0.34)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_nk74k"]
+texture = ExtResource("6_wnwmn")
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:0/0 = 0
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:1/0 = 0
+1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+2:2/0 = 0
+2:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+0:3/0 = 0
+1:3/0 = 0
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:3/0 = 0
+3:3/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_0uh2s"]
+tile_size = Vector2i(128, 128)
+physics_layer_0/collision_layer = 1
+physics_layer_0/collision_mask = 0
+sources/0 = SubResource("TileSetAtlasSource_nk74k")
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_grnob"]
+size = Vector2(96, 256)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bbsok"]
+size = Vector2(38, 32)
+
+[node name="Alg04_GalerieDesSignes" type="Node2D" unique_id=1862835740]
+script = ExtResource("1_q1air")
+room_id = "Alg04_GalerieDesSignes"
+room_title = "GALERIE DES SIGNES"
+room_size = Vector2(1920, 840)
+domain_id = 1
+has_west_wall = false
+has_east_wall = false
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1480792822]
+
+[node name="default" type="Marker2D" parent="SpawnPoints" unique_id=655975050]
+position = Vector2(1760, 694)
+
+[node name="from_east" type="Marker2D" parent="SpawnPoints" unique_id=1130162186]
+position = Vector2(1760, 694)
+
+[node name="from_west" type="Marker2D" parent="SpawnPoints" unique_id=333567663]
+position = Vector2(140, 438)
+
+[node name="Transitions" type="Node2D" parent="." unique_id=177152003]
+
+[node name="ExitEast" type="Area2D" parent="Transitions" unique_id=2077463395 instance=ExtResource("2_hrk0r")]
+position = Vector2(1900, 616)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("3_lppi5")
+exit_id = "ExitEast"
+target_room_id = "Alg03_PuitsDesBalances"
+target_spawn_id = "from_west_top"
+direction = "east"
+
+[node name="ExitWest" type="Area2D" parent="Transitions" unique_id=2105142860 instance=ExtResource("2_hrk0r")]
+position = Vector2(20, 360)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("3_lppi5")
+exit_id = "ExitWest"
+target_room_id = "Alg07_ViaducDesTermes"
+target_spawn_id = "from_east_top"
+
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=582536943]
+z_index = -6
+scroll_scale = Vector2(0.16, 0.08)
+
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=1719970694]
+modulate = Color(1, 1, 1, 0.96)
+position = Vector2(-110, -80)
+texture = ExtResource("4_wkg0k")
+centered = false
+
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=1725094973]
+z_index = -1
+position = Vector2(960, 410)
+amount = 30
+texture = ExtResource("5_7ocre")
+lifetime = 6.5
+preprocess = 3.5
+process_material = SubResource("ParticleProcessMaterial_a8mf5")
+
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=532838776]
+z_index = 2
+scale = Vector2(0.5, 0.5)
+tile_map_data = PackedByteArray("AAAAAAsAAAAAAAAAAAAAAAwAAAABAAEAAAAAAA0AAAABAAEAAAABAAsAAAAAAAAAAAABAAwAAAABAAEAAAABAA0AAAABAAEAAAACAAsAAAABAAAAAAACAAwAAAABAAEAAAACAA0AAAABAAEAAAADAAsAAAAAAAAAAAADAAwAAAABAAEAAAADAA0AAAABAAEAAAAEAAsAAAACAAAAAAAEAAwAAAABAAEAAAAEAA0AAAABAAEAAAAFAAsAAAAAAAAAAAAFAAwAAAABAAEAAAAFAA0AAAABAAEAAAAGAAsAAAABAAAAAAAGAAwAAAABAAEAAAAGAA0AAAABAAEAAAAHAAsAAAAAAAAAAAAHAAwAAAABAAEAAAAHAA0AAAABAAEAAAAIAAsAAAAAAAAAAAAIAAwAAAABAAEAAAAIAA0AAAABAAEAAAAJAAsAAAADAAAAAAAJAAwAAAABAAEAAAAJAA0AAAABAAEAAAAKAAsAAAAAAAAAAAAKAAwAAAABAAEAAAAKAA0AAAABAAEAAAALAAsAAAABAAAAAAALAAwAAAABAAEAAAALAA0AAAABAAEAAAAMAAsAAAAAAAAAAAAMAAwAAAABAAEAAAAMAA0AAAABAAEAAAANAAsAAAACAAAAAAANAAwAAAABAAEAAAANAA0AAAABAAEAAAAOAAsAAAAAAAAAAAAOAAwAAAABAAEAAAAOAA0AAAABAAEAAAAPAAsAAAAAAAAAAAAPAAwAAAABAAEAAAAPAA0AAAABAAEAAAAQAAsAAAAAAAAAAAAQAAwAAAABAAEAAAAQAA0AAAABAAEAAAARAAsAAAABAAAAAAARAAwAAAABAAEAAAARAA0AAAABAAEAAAASAAsAAAAAAAAAAAASAAwAAAABAAEAAAASAA0AAAABAAEAAAATAAsAAAACAAAAAAATAAwAAAABAAEAAAATAA0AAAABAAEAAAAUAAsAAAAAAAAAAAAUAAwAAAABAAEAAAAUAA0AAAABAAEAAAAVAAsAAAABAAAAAAAVAAwAAAABAAEAAAAVAA0AAAABAAEAAAAWAAsAAAAAAAAAAAAWAAwAAAABAAEAAAAWAA0AAAABAAEAAAAXAAsAAAAAAAAAAAAXAAwAAAABAAEAAAAXAA0AAAABAAEAAAAYAAsAAAADAAAAAAAYAAwAAAABAAEAAAAYAA0AAAABAAEAAAAZAAsAAAAAAAAAAAAZAAwAAAABAAEAAAAZAA0AAAABAAEAAAAaAAsAAAABAAAAAAAaAAwAAAABAAEAAAAaAA0AAAABAAEAAAAbAAsAAAAAAAAAAAAbAAwAAAABAAEAAAAbAA0AAAABAAEAAAAcAAsAAAACAAAAAAAcAAwAAAABAAEAAAAcAA0AAAABAAEAAAAdAAsAAAAAAAAAAAAdAAwAAAABAAEAAAAdAA0AAAABAAEAAAAQAAAAAAACAAEAAAARAAAAAAABAAEAAAASAAAAAAABAAEAAAATAAAAAAABAAEAAAAUAAAAAAABAAEAAAAVAAAAAAABAAEAAAAWAAAAAAAAAAEAAAAQAAEAAAACAAEAAAARAAEAAAABAAEAAAASAAEAAAABAAEAAAATAAEAAAABAAEAAAAUAAEAAAABAAEAAAAVAAEAAAABAAEAAAAWAAEAAAAAAAEAAAAQAAIAAAACAAEAAAARAAIAAAABAAEAAAASAAIAAAABAAEAAAATAAIAAAABAAEAAAAUAAIAAAABAAEAAAAVAAIAAAABAAEAAAAWAAIAAAAAAAEAAAAQAAMAAAADAAEAAAARAAMAAAABAAEAAAASAAMAAAABAAEAAAATAAMAAAABAAEAAAAUAAMAAAABAAEAAAAVAAMAAAABAAEAAAAWAAMAAAABAAMAAAAQAAQAAAACAAEAAAARAAQAAAABAAEAAAASAAQAAAABAAEAAAATAAQAAAABAAEAAAAUAAQAAAABAAEAAAAVAAQAAAABAAEAAAAWAAQAAAAAAAEAAAAQAAUAAAACAAEAAAARAAUAAAABAAEAAAASAAUAAAABAAEAAAATAAUAAAABAAEAAAAUAAUAAAABAAEAAAAVAAUAAAABAAEAAAAWAAUAAAAAAAEAAAAYAAkAAAAAAAIAAAAZAAkAAAADAAIAAAAaAAkAAAABAAIAAAAbAAkAAAACAAIAAAARAAkAAAAAAAIAAAASAAkAAAABAAIAAAATAAkAAAADAAIAAAAUAAkAAAABAAIAAAAVAAkAAAADAAIAAAAWAAkAAAABAAIAAAAXAAkAAAACAAIAAAAZAAcAAAAAAAIAAAAaAAcAAAABAAIAAAAbAAcAAAADAAIAAAAcAAcAAAACAAIAAAAAAAcAAAAAAAIAAAABAAcAAAADAAIAAAACAAcAAAABAAIAAAADAAcAAAADAAIAAAAEAAcAAAABAAIAAAAFAAcAAAACAAIAAAAAAAgAAAACAAEAAAAAAAkAAAACAAEAAAAAAAoAAAACAAEAAAA=")
+tile_set = SubResource("TileSet_0uh2s")
+
+[node name="MonolithWestGateAlg04" type="StaticBody2D" parent="." unique_id=35306807 groups=["monolith_wall", "no_wall_jump"]]
+z_index = 5
+position = Vector2(416, 576)
+collision_mask = 0
+
+[node name="MainWallShape" type="CollisionShape2D" parent="MonolithWestGateAlg04" unique_id=1046993868]
+shape = SubResource("RectangleShape2D_grnob")
+
+[node name="OverhangAntiWallJump" type="CollisionShape2D" parent="MonolithWestGateAlg04" unique_id=1649197165]
+position = Vector2(66, -112)
+shape = SubResource("RectangleShape2D_bbsok")
+
+[node name="MonolithSprite" type="Sprite2D" parent="MonolithWestGateAlg04" unique_id=723713107]
+position = Vector2(0, -4)
+scale = Vector2(0.50793654, 0.73775214)
+texture = ExtResource("7_2wk7p")
+
+[node name="OverhangCornice" type="Sprite2D" parent="MonolithWestGateAlg04" unique_id=987163425]
+position = Vector2(20, -114)
+scale = Vector2(0.51, 0.42)
+texture = ExtResource("8_n6q0n")
+
+[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=1021124703]
+z_index = 5
+position = Vector2(1681.92, -6)
+scale = Vector2(0.62, 0.75208336)
+texture = ExtResource("9_vknt3")
+centered = false
+
+[node name="ArchWestUpper" type="Sprite2D" parent="." unique_id=120494005]
+z_index = 5
+position = Vector2(0, 40)
+scale = Vector2(0.42, 0.4375)
+texture = ExtResource("10_6rnwx")
+centered = false
+
+[node name="GalerieFulcrumPillar" type="Sprite2D" parent="." unique_id=188051941]
+z_index = 1
+position = Vector2(770, 632)
+scale = Vector2(0.38, 0.29447854)
+texture = ExtResource("11_8phhk")
+
+[node name="GalerieInverterPillar" type="Sprite2D" parent="." unique_id=1733623746]
+z_index = 1
+position = Vector2(1160, 640)
+scale = Vector2(0.36, 0.2617587)
+texture = ExtResource("11_8phhk")
+
+[node name="GalerieArchSoffit" type="Sprite2D" parent="." unique_id=1194443484]
+z_index = 3
+position = Vector2(1248, 384)
+scale = Vector2(1.2140921, 0.42)
+texture = ExtResource("8_n6q0n")
+
+[node name="GalerieWestCornice" type="Sprite2D" parent="." unique_id=2016244490]
+z_index = 3
+position = Vector2(192, 464)
+scale = Vector2(1.0406504, 0.42)
+texture = ExtResource("8_n6q0n")
+
+[node name="FluxInverter5C" type="Area2D" parent="." unique_id=186088342 instance=ExtResource("12_bds88")]
+z_index = 8
+position = Vector2(1152, 520)
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("13_as256")
+push_force = 1120.0
+field_length = 310.0
+field_height = 210.0
+
+[node name="CalmMinusEmitterAlg04" type="Node2D" parent="." unique_id=1180756880 instance=ExtResource("14_0tpaj")]
+z_index = 6
+position = Vector2(1720, 448)
+script = ExtResource("15_vteqg")
+fire_interval = 2.4
+projectile_speed = 250.0
+
+[node name="InvertedBridge5C" type="Node2D" parent="." unique_id=1790619937 instance=ExtResource("16_t3olt")]
+z_index = 6
+position = Vector2(770, 560)
+script = ExtResource("17_x8uvk")
+inverted_mode = true
+lift_height = 96.0
+platform_a_base = Vector2(-190, 0)
+platform_b_base = Vector2(190, 0)
+fulcrum_base = Vector2(0, 14)
+
+[node name="Entities" type="Node2D" parent="." unique_id=1628668406]

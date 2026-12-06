@@ -127,41 +127,52 @@ def build_mob_1x_clone():
 
 
 def build_miniboss_binomial_pair():
-    # 1) +x Duelist (cool chalk crest + spear-crescent spire)
+    # V1.3b Polish #3 : Silhouettes très élancées / lames-rapières acérées, distinctes des gros bras du Boss final !
+    # 1) +x Duelist (lame-fuseau verticale effilée encre & craie + aileron supérieur acéré)
     path_x = os.path.join(OUT_BOSS, "miniboss_binomial_x.png")
-    scene, _ = gab.reset_scene(384, 384, ortho_scale=2.3, samples=40)
-    mat_obs = gab.make_ink_rim_mat("BinXObs", gab.OBSIDIAN_CORE, (0.14, 0.19, 0.30), gab.CHALK_RGB, 0.46)
-    mat_chalk = gab.make_emissive_mat("BinXChalk", gab.CHALK_RGB, 1.05)
-    mat_void = gab.make_emissive_mat("BinXVoid", (0.015, 0.020, 0.035), 1.0)
+    scene, _ = gab.reset_scene(384, 384, ortho_scale=2.25, samples=40)
+    mat_obs = gab.make_ink_rim_mat("BinXObs", gab.OBSIDIAN_CORE, (0.14, 0.19, 0.30), gab.CHALK_RGB, 0.48)
+    mat_chalk = gab.make_emissive_mat("BinXChalk", gab.CHALK_RGB, 1.06)
 
     spire_x = [
-        (0.0, 0.96), (0.24, 0.64), (0.58, 0.28), (0.44, -0.18),
-        (0.54, -0.64), (0.12, -0.92), (-0.28, -0.70), (-0.54, -0.14),
-        (-0.34, 0.42)
+        (0.04, 1.02), (0.20, 0.56), (0.36, 0.14), (0.26, -0.34),
+        (0.02, -1.00), (-0.18, -0.52), (-0.34, -0.06), (-0.16, 0.48)
     ]
-    gab.add_beveled_blade_poly(scene, "BinSpireX", spire_x, 0.12, mat_obs, 0.0, mat_chalk, 0.018)
-    add_ring_arc(scene, "OrbitX1", 0.72, 0.75, 110, 250, mat_chalk, z=0.06)
+    gab.add_beveled_blade_poly(scene, "BinSpireX", spire_x, 0.10, mat_obs, 0.0, mat_chalk, 0.017)
+    # Fine rapier crest plume extending upward-left
+    plume_x = [(-0.14, 0.46), (-0.42, 0.86), (-0.22, 0.34)]
+    gab.add_beveled_blade_poly(scene, "BinPlumeX", plume_x, 0.06, mat_obs, 0.02, mat_chalk, 0.014)
+    add_ring_arc(scene, "OrbitX1", 0.54, 0.57, 130, 235, mat_chalk, z=0.06)
+    gab.add_poly_line(scene, "SpineXTop", [(0.02, 0.90), (0.02, 0.28)], 0.012, mat_chalk, z=0.09)
+    gab.add_poly_line(scene, "SpineXBot", [(0.02, -0.28), (0.02, -0.90)], 0.012, mat_chalk, z=0.09)
+
     mat_gx = gab.make_glyph_face_mat("BinGlyphX", gab.CHALK_RGB, (0.28, 0.34, 0.45))
-    gab.add_stix_glyph_mesh(scene, "PlusX_Sign", "+", gab.FONT_MATH, 0.38, (-0.18, 0.0, 0.15), mat_gx, extrude=0.05, bevel=0.010)
-    gab.add_stix_glyph_mesh(scene, "PlusX_Var", "x", gab.FONT_BOLD_ITALIC, 0.42, (0.16, 0.0, 0.15), mat_gx, extrude=0.05, bevel=0.010)
+    gab.add_stix_glyph_mesh(scene, "PlusX_Sign", "+", gab.FONT_MATH, 0.34, (-0.16, 0.0, 0.15), mat_gx, extrude=0.05, bevel=0.010)
+    gab.add_stix_glyph_mesh(scene, "PlusX_Var", "x", gab.FONT_BOLD_ITALIC, 0.38, (0.14, 0.0, 0.15), mat_gx, extrude=0.05, bevel=0.010)
     gab.render_to(scene, path_x)
     clean_alpha_file(path_x)
 
-    # 2) −b Duelist (champagne amber crescent + balanced counter-pendulum)
+    # 2) −b Duelist (lame-croissant élancée asymétrique or champagne + queue de faux acérée)
     path_b = os.path.join(OUT_BOSS, "miniboss_binomial_b.png")
-    scene, _ = gab.reset_scene(384, 384, ortho_scale=2.3, samples=40)
-    mat_obs_b = gab.make_ink_rim_mat("BinBObs", gab.OBSIDIAN_CORE, (0.15, 0.14, 0.12), gab.CHAMPAGNE_RGB, 0.46)
-    mat_gold = gab.make_emissive_mat("BinBGold", gab.CHAMPAGNE_RGB, 1.06)
+    scene, _ = gab.reset_scene(384, 384, ortho_scale=2.25, samples=40)
+    mat_obs_b = gab.make_ink_rim_mat("BinBObs", gab.OBSIDIAN_CORE, (0.16, 0.14, 0.12), gab.CHAMPAGNE_RGB, 0.48)
+    mat_gold = gab.make_emissive_mat("BinBGold", gab.CHAMPAGNE_RGB, 1.07)
 
     spire_b = [
-        (-0.14, 0.92), (0.34, 0.72), (0.58, 0.18), (0.38, -0.34),
-        (0.0, -0.96), (-0.46, -0.62), (-0.60, -0.10), (-0.38, 0.34)
+        (-0.04, 1.00), (0.22, 0.54), (0.34, 0.06), (0.20, -0.44),
+        (-0.04, -1.02), (-0.28, -0.46), (-0.36, -0.02), (-0.22, 0.46)
     ]
-    gab.add_beveled_blade_poly(scene, "BinSpireB", spire_b, 0.12, mat_obs_b, 0.0, mat_gold, 0.018)
-    add_ring_arc(scene, "OrbitB1", 0.72, 0.75, -70, 70, mat_gold, z=0.06)
+    gab.add_beveled_blade_poly(scene, "BinSpireB", spire_b, 0.10, mat_obs_b, 0.0, mat_gold, 0.017)
+    # Swept downward-right crescent barb
+    barb_b = [(0.18, -0.38), (0.46, -0.84), (0.26, -0.22)]
+    gab.add_beveled_blade_poly(scene, "BinBarbB", barb_b, 0.06, mat_obs_b, 0.02, mat_gold, 0.014)
+    add_ring_arc(scene, "OrbitB1", 0.54, 0.57, -55, 50, mat_gold, z=0.06)
+    gab.add_poly_line(scene, "SpineBTop", [(-0.02, 0.90), (-0.02, 0.28)], 0.012, mat_gold, z=0.09)
+    gab.add_poly_line(scene, "SpineBBot", [(-0.02, -0.28), (-0.02, -0.90)], 0.012, mat_gold, z=0.09)
+
     mat_gb = gab.make_glyph_face_mat("BinGlyphB", gab.CHAMPAGNE_RGB, (0.38, 0.30, 0.18))
-    gab.add_stix_glyph_mesh(scene, "MinusB_Sign", "−", gab.FONT_MATH, 0.38, (-0.18, 0.0, 0.15), mat_gb, extrude=0.05, bevel=0.010)
-    gab.add_stix_glyph_mesh(scene, "MinusB_Var", "b", gab.FONT_BOLD_ITALIC, 0.42, (0.16, 0.0, 0.15), mat_gb, extrude=0.05, bevel=0.010)
+    gab.add_stix_glyph_mesh(scene, "MinusB_Sign", "−", gab.FONT_MATH, 0.34, (-0.16, 0.0, 0.15), mat_gb, extrude=0.05, bevel=0.010)
+    gab.add_stix_glyph_mesh(scene, "MinusB_Var", "b", gab.FONT_BOLD_ITALIC, 0.38, (0.14, 0.0, 0.15), mat_gb, extrude=0.05, bevel=0.010)
     gab.render_to(scene, path_b)
     clean_alpha_file(path_b)
 

@@ -1,0 +1,298 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://world/continuum_room.gd" id="1_bwcyr"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/RoomTransitionZone.tscn" id="2_4pkro"]
+[ext_resource type="Script" path="res://entities/mechanisms/room_transition_zone.gd" id="3_m5vvr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bg/bg_algebra_depths.png" id="4_rcrn7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/particle_spark_gold.png" id="5_1c1bl"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tileset/tileset_obsidian_chalk.png" id="6_owhcf"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/arch_transition_right.png" id="7_gfduu"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/arch_transition_left.png" id="8_fya2p"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/pillar_column_25d.png" id="9_3ondf"]
+[ext_resource type="Texture2D" path="res://assets/sprites/arch/ledge_cornice_25d.png" id="10_bj8le"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/SanctuaryZero.tscn" id="11_wis0v"]
+[ext_resource type="Script" path="res://entities/mechanisms/sanctuary_zero.gd" id="12_ekrne"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/ArenaLockBarrier.tscn" id="13_0uny3"]
+[ext_resource type="Script" path="res://entities/mechanisms/arena_lock_barrier.gd" id="14_4477i"]
+[ext_resource type="PackedScene" path="res://entities/mechanisms/EqualityBalancePair.tscn" id="15_dq5ke"]
+[ext_resource type="Script" path="res://entities/mechanisms/equality_balance_pair.gd" id="16_s01wo"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_k81a6"]
+emission_shape = 3
+emission_box_extents = Vector3(768, 616, 0)
+direction = Vector3(0, -1, 0)
+spread = 22.0
+initial_velocity_min = 8.0
+initial_velocity_max = 24.0
+gravity = Vector3(0, -4, 0)
+scale_min = 0.06
+scale_max = 0.14
+color = Color(0.84, 0.9, 1, 0.34)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_nk74k"]
+texture = ExtResource("6_owhcf")
+texture_region_size = Vector2i(128, 128)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:0/0 = 0
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+1:1/0 = 0
+1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+2:2/0 = 0
+2:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, -14, -64, -14)
+0:3/0 = 0
+1:3/0 = 0
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-64, -64, 64, -64, 64, 64, -64, 64)
+2:3/0 = 0
+3:3/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_0uh2s"]
+tile_size = Vector2i(128, 128)
+physics_layer_0/collision_layer = 1
+physics_layer_0/collision_mask = 0
+sources/0 = SubResource("TileSetAtlasSource_nk74k")
+
+[sub_resource type="Curve2D" id="Curve2D_vrey3"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 420, 1344, 0, 0, 0, 0, 443.57144, 1336.0103, 0, 0, 0, 0, 467.14285, 1328.6123, 0, 0, 0, 0, 490.7143, 1321.8062, 0, 0, 0, 0, 514.2857, 1315.5918, 0, 0, 0, 0, 537.8571, 1309.9694, 0, 0, 0, 0, 561.4286, 1304.9387, 0, 0, 0, 0, 585, 1300.5, 0, 0, 0, 0, 608.5714, 1296.6531, 0, 0, 0, 0, 632.1429, 1293.398, 0, 0, 0, 0, 655.7143, 1290.7347, 0, 0, 0, 0, 679.2857, 1288.6632, 0, 0, 0, 0, 702.8571, 1287.1837, 0, 0, 0, 0, 726.4286, 1286.2959, 0, 0, 0, 0, 750, 1286, 0, 0, 0, 0, 773.5714, 1286.2959, 0, 0, 0, 0, 797.1429, 1287.1837, 0, 0, 0, 0, 820.7143, 1288.6632, 0, 0, 0, 0, 844.2857, 1290.7347, 0, 0, 0, 0, 867.8571, 1293.398, 0, 0, 0, 0, 891.4286, 1296.6531, 0, 0, 0, 0, 915, 1300.5, 0, 0, 0, 0, 938.5714, 1304.9387, 0, 0, 0, 0, 962.1429, 1309.9694, 0, 0, 0, 0, 985.7143, 1315.5918, 0, 0, 0, 0, 1009.2857, 1321.8062, 0, 0, 0, 0, 1032.8572, 1328.6123, 0, 0, 0, 0, 1056.4286, 1336.0103, 0, 0, 0, 0, 1080, 1344)
+}
+point_count = 29
+
+[sub_resource type="Curve" id="Curve_8x5h6"]
+_data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.55), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[node name="Alg03_PuitsDesBalances" type="Node2D" unique_id=1626637974]
+script = ExtResource("1_bwcyr")
+room_id = "Alg03_PuitsDesBalances"
+room_title = "PUITS DES BALANCES"
+room_size = Vector2(1600, 1440)
+domain_id = 1
+has_west_wall = false
+has_east_wall = false
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1099148002]
+
+[node name="default" type="Marker2D" parent="SpawnPoints" unique_id=1281814772]
+position = Vector2(960, 758)
+
+[node name="from_east_mid" type="Marker2D" parent="SpawnPoints" unique_id=1106591100]
+position = Vector2(1450, 758)
+
+[node name="from_west_top" type="Marker2D" parent="SpawnPoints" unique_id=63762310]
+position = Vector2(150, 246)
+
+[node name="from_west_bot" type="Marker2D" parent="SpawnPoints" unique_id=481499569]
+position = Vector2(150, 1334)
+
+[node name="from_east_top" type="Marker2D" parent="SpawnPoints" unique_id=98372137]
+position = Vector2(1450, 246)
+
+[node name="from_west_mid" type="Marker2D" parent="SpawnPoints" unique_id=920533223]
+position = Vector2(260, 758)
+
+[node name="Transitions" type="Node2D" parent="." unique_id=59994424]
+
+[node name="ExitEastMid" type="Area2D" parent="Transitions" unique_id=2077463395 instance=ExtResource("2_4pkro")]
+position = Vector2(1580, 680)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("3_m5vvr")
+exit_id = "ExitEastMid"
+target_room_id = "Alg02_ParvisDesSignes"
+target_spawn_id = "from_west"
+direction = "east"
+
+[node name="ExitWestTop" type="Area2D" parent="Transitions" unique_id=2041579610 instance=ExtResource("2_4pkro")]
+position = Vector2(20, 168)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("3_m5vvr")
+exit_id = "ExitWestTop"
+target_room_id = "Alg04_GalerieDesSignes"
+target_spawn_id = "from_east"
+
+[node name="ExitWestBot" type="Area2D" parent="Transitions" unique_id=988436224 instance=ExtResource("2_4pkro")]
+position = Vector2(20, 1256)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("3_m5vvr")
+exit_id = "ExitWestBot"
+target_room_id = "Alg05_FosseDesFacteurs"
+target_spawn_id = "from_east"
+
+[node name="ExitEastTop" type="Area2D" parent="Transitions" unique_id=1288026062 instance=ExtResource("2_4pkro")]
+position = Vector2(1580, 168)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("3_m5vvr")
+exit_id = "ExitEastTop"
+target_room_id = "Alg06_ChambreDuTheoreme"
+target_spawn_id = "from_west"
+direction = "east"
+
+[node name="ExitWestMid" type="Area2D" parent="Transitions" unique_id=312412634 instance=ExtResource("2_4pkro")]
+position = Vector2(20, 680)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("3_m5vvr")
+exit_id = "ExitWestMid"
+target_room_id = "Alg07_ViaducDesTermes"
+target_spawn_id = "from_east_mid"
+required_shortcut_id = "shortcut_alg07_alg03"
+
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1241291946]
+z_index = -6
+scroll_scale = Vector2(0.16, 0.08)
+
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=461894475]
+modulate = Color(1, 1, 1, 0.96)
+position = Vector2(-140, -100)
+scale = Vector2(1, 1.6)
+texture = ExtResource("4_rcrn7")
+centered = false
+
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=1597682154]
+z_index = -1
+position = Vector2(800, 700)
+amount = 42
+texture = ExtResource("5_1c1bl")
+lifetime = 6.5
+preprocess = 3.5
+process_material = SubResource("ParticleProcessMaterial_k81a6")
+
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=916046345]
+z_index = 2
+scale = Vector2(0.5, 0.5)
+tile_map_data = PackedByteArray("AAAAAAAAAAABAAEAAAABAAAAAAABAAEAAAACAAAAAAABAAEAAAADAAAAAAABAAEAAAAEAAAAAAABAAEAAAAFAAAAAAABAAEAAAAGAAAAAAABAAEAAAAHAAAAAAABAAEAAAAIAAAAAAABAAEAAAAJAAAAAAABAAEAAAAKAAAAAAABAAEAAAALAAAAAAABAAEAAAAMAAAAAAABAAEAAAANAAAAAAABAAEAAAAOAAAAAAABAAEAAAAPAAAAAAABAAEAAAAQAAAAAAABAAEAAAARAAAAAAABAAEAAAASAAAAAAABAAEAAAATAAAAAAABAAEAAAAUAAAAAAABAAEAAAAVAAAAAAABAAEAAAAWAAAAAAABAAEAAAAXAAAAAAABAAEAAAAYAAAAAAABAAEAAAAAABUAAAAAAAAAAAAAABYAAAABAAEAAAAAABcAAAABAAEAAAABABUAAAAAAAAAAAABABYAAAABAAEAAAABABcAAAABAAEAAAACABUAAAABAAAAAAACABYAAAABAAEAAAACABcAAAABAAEAAAADABUAAAAAAAAAAAADABYAAAABAAEAAAADABcAAAABAAEAAAAEABUAAAACAAAAAAAEABYAAAABAAEAAAAEABcAAAABAAEAAAAFABUAAAAAAAAAAAAFABYAAAABAAEAAAAFABcAAAABAAEAAAAGABUAAAABAAAAAAAGABYAAAABAAEAAAAGABcAAAABAAEAAAAHABUAAAAAAAAAAAAHABYAAAABAAEAAAAHABcAAAABAAEAAAAIABUAAAAAAAAAAAAIABYAAAABAAEAAAAIABcAAAABAAEAAAAJABUAAAADAAAAAAAJABYAAAABAAEAAAAJABcAAAABAAEAAAAKABUAAAAAAAAAAAAKABYAAAABAAEAAAAKABcAAAABAAEAAAALABUAAAABAAAAAAALABYAAAABAAEAAAALABcAAAABAAEAAAAMABUAAAAAAAAAAAAMABYAAAABAAEAAAAMABcAAAABAAEAAAANABUAAAACAAAAAAANABYAAAABAAEAAAANABcAAAABAAEAAAAOABUAAAAAAAAAAAAOABYAAAABAAEAAAAOABcAAAABAAEAAAAPABUAAAAAAAAAAAAPABYAAAABAAEAAAAPABcAAAABAAEAAAAQABUAAAAAAAAAAAAQABYAAAABAAEAAAAQABcAAAABAAEAAAARABUAAAABAAAAAAARABYAAAABAAEAAAARABcAAAABAAEAAAASABUAAAAAAAAAAAASABYAAAABAAEAAAASABcAAAABAAEAAAATABUAAAACAAAAAAATABYAAAABAAEAAAATABcAAAABAAEAAAAUABUAAAAAAAAAAAAUABYAAAABAAEAAAAUABcAAAABAAEAAAAVABUAAAABAAAAAAAVABYAAAABAAEAAAAVABcAAAABAAEAAAAWABUAAAAAAAAAAAAWABYAAAABAAEAAAAWABcAAAABAAEAAAAXABUAAAAAAAAAAAAXABYAAAABAAEAAAAXABcAAAABAAEAAAAYABUAAAADAAAAAAAYABYAAAABAAEAAAAYABcAAAABAAEAAAAAAAUAAAACAAEAAAAAAAYAAAACAAEAAAAAAAcAAAACAAEAAAAAAAgAAAACAAEAAAAAAA0AAAACAAEAAAAAAA4AAAACAAEAAAAAAA8AAAACAAEAAAAAABAAAAACAAEAAAAAABEAAAACAAEAAAAYAAUAAAAAAAEAAAAYAAYAAAAAAAEAAAAYAAcAAAAAAAEAAAAYAAgAAAAAAAEAAAAYAA0AAAAAAAEAAAAYAA4AAAAAAAEAAAAYAA8AAAAAAAEAAAAYABAAAAABAAMAAAAYABEAAAABAAMAAAAYABIAAAABAAMAAAAYABMAAAAAAAEAAAAYABQAAAAAAAEAAAAAAAwAAAAAAAIAAAABAAwAAAADAAIAAAACAAwAAAABAAIAAAADAAwAAAADAAIAAAAEAAwAAAABAAIAAAAFAAwAAAACAAIAAAAJAAwAAAAAAAIAAAAKAAwAAAABAAIAAAALAAwAAAADAAIAAAAMAAwAAAABAAIAAAANAAwAAAADAAIAAAAOAAwAAAABAAIAAAAPAAwAAAADAAIAAAAQAAwAAAABAAIAAAARAAwAAAADAAIAAAASAAwAAAABAAIAAAATAAwAAAADAAIAAAAUAAwAAAABAAIAAAAVAAwAAAADAAIAAAAWAAwAAAABAAIAAAAXAAwAAAADAAIAAAAYAAwAAAACAAIAAAAQABMAAAAAAAIAAAARABMAAAADAAIAAAASABMAAAABAAIAAAATABMAAAADAAIAAAAUABMAAAACAAIAAAAIABEAAAAAAAIAAAAJABEAAAADAAIAAAAKABEAAAABAAIAAAALABEAAAADAAIAAAAMABEAAAACAAIAAAAPAA8AAAAAAAIAAAAQAA8AAAABAAIAAAARAA8AAAADAAIAAAASAA8AAAABAAIAAAATAA8AAAACAAIAAAAFAA4AAAAAAAIAAAAGAA4AAAABAAIAAAAHAA4AAAADAAIAAAAIAA4AAAACAAIAAAAEAAoAAAAAAAIAAAAFAAoAAAADAAIAAAAGAAoAAAABAAIAAAAHAAoAAAACAAIAAAALAAgAAAAAAAIAAAAMAAgAAAABAAIAAAANAAgAAAADAAIAAAAOAAgAAAABAAIAAAAPAAgAAAACAAIAAAAEAAYAAAAAAAIAAAAFAAYAAAADAAIAAAAGAAYAAAABAAIAAAAHAAYAAAADAAIAAAAIAAYAAAACAAIAAAAAAAQAAAAAAAIAAAABAAQAAAADAAIAAAACAAQAAAABAAIAAAADAAQAAAADAAIAAAAEAAQAAAABAAIAAAAFAAQAAAADAAIAAAAGAAQAAAACAAIAAAAQAAYAAAAAAAIAAAARAAYAAAADAAIAAAASAAYAAAACAAIAAAAUAAQAAAAAAAIAAAAVAAQAAAADAAIAAAAWAAQAAAABAAIAAAAXAAQAAAADAAIAAAAYAAQAAAACAAIAAAA=")
+tile_set = SubResource("TileSet_0uh2s")
+
+[node name="ArchEastMid" type="Sprite2D" parent="." unique_id=1930057079]
+z_index = 5
+position = Vector2(1438.72, 440)
+scale = Vector2(0.42, 0.35416666)
+texture = ExtResource("7_gfduu")
+centered = false
+
+[node name="ArchWestTop" type="Sprite2D" parent="." unique_id=338553390]
+z_index = 5
+position = Vector2(0, 40)
+scale = Vector2(0.42, 0.28)
+texture = ExtResource("8_fya2p")
+centered = false
+
+[node name="ArchEastTop" type="Sprite2D" parent="." unique_id=65427115]
+z_index = 5
+position = Vector2(1438.72, 40)
+scale = Vector2(0.42, 0.28)
+texture = ExtResource("7_gfduu")
+centered = false
+
+[node name="ArchWestMidShortcut" type="Sprite2D" parent="." unique_id=488442285]
+z_index = 5
+position = Vector2(0, 440)
+scale = Vector2(0.42, 0.35416666)
+texture = ExtResource("8_fya2p")
+centered = false
+
+[node name="ArchWestBot" type="Sprite2D" parent="." unique_id=1457358311]
+z_index = 5
+position = Vector2(0, 980)
+scale = Vector2(0.42, 0.39166668)
+texture = ExtResource("8_fya2p")
+centered = false
+
+[node name="ShaftColLeft" type="Sprite2D" parent="." unique_id=1734066826]
+z_index = -1
+position = Vector2(480, 704)
+scale = Vector2(0.36, 2.6175869)
+texture = ExtResource("9_3ondf")
+
+[node name="ShaftColRight" type="Sprite2D" parent="." unique_id=1905989368]
+z_index = -1
+position = Vector2(1120, 704)
+scale = Vector2(0.36, 2.6175869)
+texture = ExtResource("9_3ondf")
+
+[node name="SanctuaryCornice" type="Sprite2D" parent="." unique_id=521823509]
+z_index = 3
+position = Vector2(1056, 784)
+scale = Vector2(1.4092141, 0.42)
+texture = ExtResource("10_bj8le")
+
+[node name="ShaftBottomParabola" type="Node2D" parent="." unique_id=1718744125]
+z_index = 4
+
+[node name="CurvePath" type="Path2D" parent="ShaftBottomParabola" unique_id=486750040]
+curve = SubResource("Curve2D_vrey3")
+
+[node name="CurveBody" type="StaticBody2D" parent="ShaftBottomParabola" unique_id=1164623629 groups=["surfable_curve"]]
+collision_mask = 0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="ShaftBottomParabola/CurveBody" unique_id=1686287485]
+polygon = PackedVector2Array(420, 1344, 443.57144, 1336.0103, 467.14285, 1328.6123, 490.7143, 1321.8062, 514.2857, 1315.5918, 537.8571, 1309.9694, 561.4286, 1304.9387, 585, 1300.5, 608.5714, 1296.6531, 632.1429, 1293.398, 655.7143, 1290.7347, 679.2857, 1288.6632, 702.8571, 1287.1837, 726.4286, 1286.2959, 750, 1286, 773.5714, 1286.2959, 797.1429, 1287.1837, 820.7143, 1288.6632, 844.2857, 1290.7347, 867.8571, 1293.398, 891.4286, 1296.6531, 915, 1300.5, 938.5714, 1304.9387, 962.1429, 1309.9694, 985.7143, 1315.5918, 1009.2857, 1321.8062, 1032.8572, 1328.6123, 1056.4286, 1336.0103, 1080, 1344, 1080, 1356, 420, 1356)
+
+[node name="CurveFill" type="Polygon2D" parent="ShaftBottomParabola" unique_id=1132378690]
+color = Color(0.032, 0.042, 0.072, 0.94)
+polygon = PackedVector2Array(420, 1344, 443.57144, 1336.0103, 467.14285, 1328.6123, 490.7143, 1321.8062, 514.2857, 1315.5918, 537.8571, 1309.9694, 561.4286, 1304.9387, 585, 1300.5, 608.5714, 1296.6531, 632.1429, 1293.398, 655.7143, 1290.7347, 679.2857, 1288.6632, 702.8571, 1287.1837, 726.4286, 1286.2959, 750, 1286, 773.5714, 1286.2959, 797.1429, 1287.1837, 820.7143, 1288.6632, 844.2857, 1290.7347, 867.8571, 1293.398, 891.4286, 1296.6531, 915, 1300.5, 938.5714, 1304.9387, 962.1429, 1309.9694, 985.7143, 1315.5918, 1009.2857, 1321.8062, 1032.8572, 1328.6123, 1056.4286, 1336.0103, 1080, 1344, 1080, 1356, 420, 1356)
+
+[node name="CurveGoldUnder" type="Line2D" parent="ShaftBottomParabola" unique_id=146455074]
+position = Vector2(0, 3)
+points = PackedVector2Array(420, 1344, 443.57144, 1336.0103, 467.14285, 1328.6123, 490.7143, 1321.8062, 514.2857, 1315.5918, 537.8571, 1309.9694, 561.4286, 1304.9387, 585, 1300.5, 608.5714, 1296.6531, 632.1429, 1293.398, 655.7143, 1290.7347, 679.2857, 1288.6632, 702.8571, 1287.1837, 726.4286, 1286.2959, 750, 1286, 773.5714, 1286.2959, 797.1429, 1287.1837, 820.7143, 1288.6632, 844.2857, 1290.7347, 867.8571, 1293.398, 891.4286, 1296.6531, 915, 1300.5, 938.5714, 1304.9387, 962.1429, 1309.9694, 985.7143, 1315.5918, 1009.2857, 1321.8062, 1032.8572, 1328.6123, 1056.4286, 1336.0103, 1080, 1344)
+width = 6.2
+default_color = Color(0.86, 0.74, 0.49, 0.34)
+joint_mode = 2
+
+[node name="CurveChalkLine" type="Line2D" parent="ShaftBottomParabola" unique_id=1605811194]
+points = PackedVector2Array(420, 1344, 443.57144, 1336.0103, 467.14285, 1328.6123, 490.7143, 1321.8062, 514.2857, 1315.5918, 537.8571, 1309.9694, 561.4286, 1304.9387, 585, 1300.5, 608.5714, 1296.6531, 632.1429, 1293.398, 655.7143, 1290.7347, 679.2857, 1288.6632, 702.8571, 1287.1837, 726.4286, 1286.2959, 750, 1286, 773.5714, 1286.2959, 797.1429, 1287.1837, 820.7143, 1288.6632, 844.2857, 1290.7347, 867.8571, 1293.398, 891.4286, 1296.6531, 915, 1300.5, 938.5714, 1304.9387, 962.1429, 1309.9694, 985.7143, 1315.5918, 1009.2857, 1321.8062, 1032.8572, 1328.6123, 1056.4286, 1336.0103, 1080, 1344)
+width = 4.0
+width_curve = SubResource("Curve_8x5h6")
+default_color = Color(1.1, 1.14, 1.2, 1)
+joint_mode = 2
+antialiased = true
+
+[node name="SanctuaryZeroShaft" type="Area2D" parent="." unique_id=263762665 instance=ExtResource("11_wis0v")]
+z_index = 6
+position = Vector2(960, 718)
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("12_ekrne")
+
+[node name="ShortcutBarrierAlg07" type="StaticBody2D" parent="." unique_id=1015531459 instance=ExtResource("13_0uny3")]
+z_index = 10
+position = Vector2(180, 640)
+collision_mask = 0
+script = ExtResource("14_4477i")
+shortcut_id = "shortcut_alg07_alg03"
+
+[node name="ShaftBalanceMid" type="Node2D" parent="." unique_id=1790619937 instance=ExtResource("15_dq5ke")]
+z_index = 6
+position = Vector2(460, 1170)
+script = ExtResource("16_s01wo")
+lift_height = 60.0
+platform_a_base = Vector2(140, 0)
+platform_b_base = Vector2(-140, 0)
+fulcrum_base = Vector2(0, 26)
+
+[node name="Entities" type="Node2D" parent="." unique_id=284886481]

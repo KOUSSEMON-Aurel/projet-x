@@ -177,7 +177,7 @@ func _begin_entry_choreography() -> void:
 	eq_bar_bot.position = Vector2(0.0, 24.0)
 	term_left.position = Vector2(110.0, 220.0)
 	term_right.position = Vector2(1490.0, 220.0)
-	sat_two.position = Vector2(800.0, -140.0)
+	sat_two.position = Vector2(arena_center.x, -140.0)
 	sat_two.visible = true
 
 	_kill_active_tweens()
@@ -308,21 +308,27 @@ func _process_hover(delta: float) -> void:
 	trail_bot.visible = false
 
 	if phase >= 3:
-		# Phase 3 Isolation Finale : les deux bras gravitent étroitement autour du cœur '=' exposé !
-		_phase3_orbit_angle += delta * 2.4
-		var orb_r: float = 136.0
-		var off_l := Vector2(cos(_phase3_orbit_angle) * orb_r, sin(_phase3_orbit_angle) * 48.0)
+		# Phase 3 Isolation Finale (V1.3b polish) : orbite élargie 190 px derrière '=' à scale 0.85 pour lisibilité parfaite !
+		_phase3_orbit_angle += delta * 2.2
+		var off_l := Vector2(cos(_phase3_orbit_angle) * 190.0, sin(_phase3_orbit_angle) * 64.0)
 		term_left.position = term_left.position.lerp(eq_center.position + off_l, delta * 8.0)
 		term_right.position = term_right.position.lerp(eq_center.position - off_l, delta * 8.0)
 		term_left.rotation = 0.0
 		term_right.rotation = 0.0
+		term_left.z_index = -1
+		term_right.z_index = -1
+		eq_center.z_index = 2
+		term_left.scale = term_left.scale.lerp(Vector2(0.85, 0.85), delta * 8.0)
+		term_right.scale = term_right.scale.lerp(Vector2(0.85, 0.85), delta * 8.0)
 	else:
+		term_left.z_index = 0
+		term_right.z_index = 0
 		term_left.position = term_left.position.lerp(arena_center + Vector2(-268.0, bob - tilt_y), delta * 5.0)
 		term_right.position = term_right.position.lerp(arena_center + Vector2(268.0, -bob + tilt_y), delta * 5.0)
 		term_left.rotation = lerpf(term_left.rotation, -0.06 + sin(t) * 0.05, delta * 6.0)
 		term_right.rotation = lerpf(term_right.rotation, 0.06 - sin(t) * 0.05, delta * 6.0)
-	term_left.scale = term_left.scale.lerp(Vector2.ONE, delta * 8.0)
-	term_right.scale = term_right.scale.lerp(Vector2.ONE, delta * 8.0)
+		term_left.scale = term_left.scale.lerp(Vector2.ONE, delta * 8.0)
+		term_right.scale = term_right.scale.lerp(Vector2.ONE, delta * 8.0)
 	_update_tension_arcs(0.38 if phase >= 3 else 0.24)
 
 	if _timer <= 0.0:
@@ -357,7 +363,7 @@ func _start_term_slam() -> void:
 	_timer = 0.54
 	_active_term_side = -1 if (_attack_cycle % 2 == 0) else 1
 	_active_term = term_left if _active_term_side < 0 else term_right
-	_slam_target_x = clampf(hero.global_position.x if is_instance_valid(hero) else 800.0, 220.0, 1380.0)
+	_slam_target_x = clampf(hero.global_position.x if is_instance_valid(hero) else arena_center.x, arena_center.x - 580.0, arena_center.x + 580.0)
 	telegraph_line.visible = true
 
 
@@ -452,11 +458,11 @@ func _start_equals_sweep() -> void:
 	telegraph_line.visible = true
 	telegraph_line_2.visible = true
 	telegraph_line.clear_points()
-	telegraph_line.add_point(Vector2(90.0, floor_y - 16.0))
-	telegraph_line.add_point(Vector2(1510.0, floor_y - 16.0))
+	telegraph_line.add_point(Vector2(arena_center.x - 710.0, floor_y - 16.0))
+	telegraph_line.add_point(Vector2(arena_center.x + 710.0, floor_y - 16.0))
 	telegraph_line_2.clear_points()
-	telegraph_line_2.add_point(Vector2(90.0, floor_y - 142.0))
-	telegraph_line_2.add_point(Vector2(1510.0, floor_y - 142.0))
+	telegraph_line_2.add_point(Vector2(arena_center.x - 710.0, floor_y - 142.0))
+	telegraph_line_2.add_point(Vector2(arena_center.x + 710.0, floor_y - 142.0))
 	if juice and juice.audio:
 		juice.audio.play_boss_sweep()
 
@@ -481,8 +487,8 @@ func _process_sweep_prep(delta: float) -> void:
 	telegraph_line_2.default_color = beam_col
 
 	# Les deux lames effilées se placent en position d'armement avec fondu d'entrée propre
-	eq_bar_bot.global_position = eq_bar_bot.global_position.lerp(Vector2(220.0, floor_y - 16.0), delta * 11.0)
-	eq_bar_top.global_position = eq_bar_top.global_position.lerp(Vector2(1380.0, floor_y - 142.0), delta * 11.0)
+	eq_bar_bot.global_position = eq_bar_bot.global_position.lerp(Vector2(arena_center.x - 580.0, floor_y - 16.0), delta * 11.0)
+	eq_bar_top.global_position = eq_bar_top.global_position.lerp(Vector2(arena_center.x + 580.0, floor_y - 142.0), delta * 11.0)
 	eq_bar_bot.scale = eq_bar_bot.scale.lerp(Vector2(1.32, 0.95), delta * 10.0)
 	eq_bar_top.scale = eq_bar_top.scale.lerp(Vector2(1.32, 0.95), delta * 10.0)
 
@@ -542,7 +548,7 @@ func _start_compensation_charge(side: int) -> void:
 	_timer = 0.48
 	_active_term_side = side
 	_active_term = term_left if side < 0 else term_right
-	var hero_x: float = hero.global_position.x if is_instance_valid(hero) else 800.0
+	var hero_x: float = hero.global_position.x if is_instance_valid(hero) else arena_center.x
 	_charge_dir = 1.0 if hero_x >= _active_term.global_position.x else -1.0
 	if not _active_term.is_in_group("parryable"):
 		_active_term.add_to_group("parryable")
@@ -667,7 +673,7 @@ func _process_satellite_harass(delta: float) -> void:
 				sat_two.add_to_group("parryable")
 	else:
 		sat_two.position += _sat_vel * delta
-		if _sat_dive_timer <= 0.0 or sat_two.position.y > floor_y - 22.0 or sat_two.position.x < 110.0 or sat_two.position.x > 1490.0:
+		if _sat_dive_timer <= 0.0 or sat_two.position.y > floor_y - 22.0 or sat_two.position.x < arena_center.x - 690.0 or sat_two.position.x > arena_center.x + 690.0:
 			_sat_active = false
 			_sat_dive_timer = 1.45 if phase >= 3 else 2.5
 			sat_two.rotation = 0.0
@@ -761,7 +767,7 @@ func _spawn_overload_wave_deferred(origin_pos: Vector2) -> void:
 		return
 	for dir_x in [-1.0, 1.0]:
 		var wave_node := Area2D.new()
-		wave_node.position = Vector2(clampf(origin_pos.x, 180.0, 1420.0), floor_y - 22.0)
+		wave_node.position = Vector2(clampf(origin_pos.x, arena_center.x - 620.0, arena_center.x + 620.0), floor_y - 22.0)
 		wave_node.add_to_group("pogo_targets")
 		wave_node.add_to_group("parryable")
 		var spr := Sprite2D.new()
@@ -844,12 +850,12 @@ func handle_part_hit(part: Area2D, side: int, damage: int, hit_dir: Vector2) -> 
 		return
 	if _boss_hurt_cd > 0.0:
 		return
-	_boss_hurt_cd = 0.29 if state == BossState.COLLAPSED else 0.50
+	_boss_hurt_cd = 0.38 if state == BossState.COLLAPSED else 0.54
 
 	var mult: float = 1.25 if state == BossState.COLLAPSED else 0.72
 	if phase >= 3 and side == 0 and state != BossState.COLLAPSED:
 		# Cœur '=' exposé en Isolation Finale
-		mult = 1.15
+		mult = 1.05
 	elif phase == 1 and side != 0 and state != BossState.COLLAPSED:
 		if _shielded_side == side and _shield_timer > 0.0:
 			mult *= 0.40 # −60 % dégâts sur le bras blindé
@@ -888,13 +894,14 @@ func handle_part_impulse(part: Area2D, side: int, prop: PropertySystem.PropertyT
 		return
 	if _impulse_hurt_cd > 0.0:
 		return
-	_impulse_hurt_cd = 0.62
+	_impulse_hurt_cd = 2.05
+	_boss_hurt_cd = maxf(_boss_hurt_cd, 0.42)
 	var eff_side: int = side if side != 0 else (-1 if part.global_position.x < eq_center.global_position.x else 1)
 
 	if prop == PropertySystem.PropertyType.NEGATE:
 		var part_sign: int = left_sign if side < 0 else (right_sign if side > 0 else 1)
 		if part_sign > 0 or part == sat_two or side == 0:
-			# Annulation = 0 sur terme '+' -> brise le blindage éventuel + dégâts massifs ×2,2 !
+			# Annulation = 0 sur terme '+' -> brise le blindage éventuel + dégâts tactiques calibrés (~22-28s duel) !
 			if _shielded_side == side:
 				_shielded_side = 0
 				_shield_timer = 0.0
@@ -906,7 +913,7 @@ func handle_part_impulse(part: Area2D, side: int, prop: PropertySystem.PropertyT
 			get_parent().add_child(burst)
 			burst.trigger(part.global_position, juice, hero_node)
 			tilt = CombatMath.apply_equilibrium_hit(tilt, eff_side, 0.36)
-			_apply_boss_damage_amount(24, part, eff_side, Vector2.UP)
+			_apply_boss_damage_amount(16, part, eff_side, Vector2.UP)
 		else:
 			# Surcharge −(−) = + sur terme '−' : alerte sonore + onde de choc rapide à esquiver/parer !
 			did_phase2_overload = true

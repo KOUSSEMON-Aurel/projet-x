@@ -1,22 +1,26 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/carnet_overlay.gd" id="1_yf1xa"]
-[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText-Regular.ttf" id="2_k6h8r"]
-[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoMath-Regular.ttf" id="3_tovng"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_balance_fulcrum.png" id="4_hde1t"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_balance_platform.png" id="5_xwhl5"]
-[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText-Italic.ttf" id="6_4vrmk"]
-[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_minus_gold.png" id="7_au7nq"]
-[ext_resource type="Texture2D" path="res://assets/sprites/epures/epure_parry_guard.png" id="8_4neir"]
-[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_equals.png" id="9_hhld4"]
-[ext_resource type="Texture2D" path="res://assets/sprites/boss/boss_eq_blade.png" id="10_6pg6d"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hero/hero_head_diamond.png" id="11_r8myu"]
-[ext_resource type="Texture2D" path="res://assets/sprites/boss/boss_eq_astrolabe.png" id="12_ngfep"]
-[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_plus.png" id="13_qwns5"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_seal_west.png" id="14_wx71s"]
+[ext_resource type="Script" path="res://ui/carnet_overlay.gd" id="1_xwhl5"]
+[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText-Regular.ttf" id="2_4vrmk"]
+[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoMath-Regular.ttf" id="3_au7nq"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_balance_fulcrum.png" id="4_4neir"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_balance_platform.png" id="5_hhld4"]
+[ext_resource type="FontFile" path="res://assets/fonts/STIXTwoText-Italic.ttf" id="6_6pg6d"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_minus_gold.png" id="7_r8myu"]
+[ext_resource type="Texture2D" path="res://assets/sprites/glyphs/glyph_plus.png" id="8_ngfep"]
+[ext_resource type="Texture2D" path="res://assets/sprites/epures/epure_parry_guard.png" id="9_qwns5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss/boss_eq_blade.png" id="10_wx71s"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero/hero_head_diamond.png" id="11_3kdid"]
+[ext_resource type="Texture2D" path="res://assets/sprites/mobs/mob_1x_clone.png" id="12_mn2le"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss/miniboss_binomial_x.png" id="13_bb7wb"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss/miniboss_binomial_b.png" id="14_4nak5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_theorem_stele.png" id="15_k5hph"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_sanctuary_zero.png" id="16_6dwc2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss/boss_eq_astrolabe.png" id="17_b42d4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/prop_seal_west.png" id="18_45yae"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3kdid"]
-bg_color = Color(0.06, 0.08, 0.14, 0.92)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0n8iv"]
+bg_color = Color(0.06, 0.08, 0.14, 0.94)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -27,19 +31,31 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mn2le"]
-bg_color = Color(0.036, 0.046, 0.078, 0.95)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vqf1r"]
+bg_color = Color(0.036, 0.046, 0.078, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.9, 0.78, 0.48, 0.32)
+border_color = Color(0.9, 0.78, 0.48, 0.34)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bb7wb"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_caw1o"]
+bg_color = Color(0.055, 0.07, 0.112, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9, 0.78, 0.48, 0.6)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_17ib0"]
 bg_color = Color(0.042, 0.054, 0.088, 0.96)
 border_width_left = 1
 border_width_top = 1
@@ -51,933 +67,1776 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[node name="CarnetOverlay" type="Control" unique_id=1603063164]
+[node name="CarnetOverlay" type="Control" unique_id=1866417179]
 process_mode = 3
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-script = ExtResource("1_yf1xa")
+script = ExtResource("1_xwhl5")
 
-[node name="Backdrop" type="ColorRect" parent="." unique_id=2096851312]
+[node name="Backdrop" type="ColorRect" parent="." unique_id=451657542]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.022, 0.028, 0.048, 0.96)
 
-[node name="Header" type="Control" parent="." unique_id=2116760192]
+[node name="Header" type="Control" parent="." unique_id=1707725882]
 anchors_preset = 0
 offset_left = 48.0
-offset_top = 20.0
+offset_top = 14.0
 offset_right = 1232.0
-offset_bottom = 72.0
+offset_bottom = 58.0
 
-[node name="Title" type="Label" parent="Header" unique_id=1697477422]
+[node name="Title" type="Label" parent="Header" unique_id=1756009298]
 layout_mode = 0
-offset_right = 560.0
-offset_bottom = 36.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 24
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "CARNET DE TERRAIN  ·  CONTINUUM"
-
-[node name="ProgressLabel" type="Label" parent="Header" unique_id=1276051774]
-layout_mode = 0
-offset_left = 460.0
-offset_top = 8.0
-offset_right = 980.0
+offset_right = 600.0
 offset_bottom = 34.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "CARNET DE TERRAIN  ·  GRAND DOMAINE ALGÈBRE"
+
+[node name="ProgressLabel" type="Label" parent="Header" unique_id=1935221918]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 7.0
+offset_right = 990.0
+offset_bottom = 31.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
-text = "0 / 7  LOIS OBSERVÉES   ·   0 / 4  SCEAUX"
+text = "0 / 12  LOIS OBSERVÉES   ·   0 / 4  SCEAUX"
 horizontal_alignment = 2
 
-[node name="BtnCloseCarnet" type="Button" parent="Header" unique_id=1268663991]
+[node name="BtnCloseCarnet" type="Button" parent="Header" unique_id=1634086889]
 layout_mode = 0
 offset_left = 1018.0
 offset_top = 2.0
 offset_right = 1184.0
-offset_bottom = 36.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_3kdid")
-theme_override_styles/hover = SubResource("StyleBoxFlat_3kdid")
+offset_bottom = 34.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_0n8iv")
+theme_override_styles/hover = SubResource("StyleBoxFlat_0n8iv")
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-theme_override_fonts/font = ExtResource("2_k6h8r")
+theme_override_fonts/font = ExtResource("2_4vrmk")
 theme_override_font_sizes/font_size = 13
 text = "[  Fermer · Tab  ]"
 
-[node name="MapBand" type="Panel" parent="." unique_id=1462057317]
+[node name="MapBand" type="Panel" parent="." unique_id=48932939]
 layout_mode = 0
 offset_left = 48.0
-offset_top = 78.0
+offset_top = 62.0
 offset_right = 1232.0
-offset_bottom = 190.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_mn2le")
+offset_bottom = 256.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_vqf1r")
 
-[node name="@Label@2" type="Label" parent="MapBand" unique_id=1662599734]
+[node name="@Label@2" type="Label" parent="MapBand" unique_id=1941949579]
 layout_mode = 0
-offset_left = 22.0
-offset_top = 10.0
-offset_right = 442.0
-offset_bottom = 33.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
+offset_left = 18.0
+offset_top = 8.0
+offset_right = 578.0
+offset_bottom = 31.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.62)
-text = "CARTE DU CONTINUUM  (OUEST · ALGÈBRE  ⟷  L'ORIGINE)"
+text = "CARTE 2D MULTI-STRATES  (OUEST · ARÈNE  ⟷  PUITS  ⟷  L'ORIGINE)"
 
-[node name="ContinuumSpine" type="Line2D" parent="MapBand" unique_id=1965145569]
-points = PackedVector2Array(82, 56, 732, 56)
-width = 2.0
-default_color = Color(0.9, 0.78, 0.48, 0.42)
-
-[node name="MapNodes" type="Control" parent="MapBand" unique_id=1866973597]
-anchors_preset = 0
-
-[node name="Node_Alg05_BossArena" type="Control" parent="MapBand/MapNodes" unique_id=1001724875]
-anchors_preset = 0
-offset_left = 30.0
-offset_top = 32.0
-offset_right = 134.0
-offset_bottom = 100.0
-
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg05_BossArena" unique_id=1378567891]
+[node name="@Label@3" type="Label" parent="MapBand" unique_id=1572933585]
 layout_mode = 0
-offset_left = 45.0
-offset_top = 18.0
-offset_right = 59.0
-offset_bottom = 32.0
-color = Color(0.90196, 0.77647, 0.47843, 1)
+offset_left = 10.0
+offset_top = 44.0
+offset_right = 46.0
+offset_bottom = 67.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.7, 0.75, 0.86, 0.45)
+text = "HAUT"
 
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg05_BossArena" unique_id=528865118]
+[node name="@Label@4" type="Label" parent="MapBand" unique_id=676250285]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 92.0
+offset_right = 46.0
+offset_bottom = 115.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.7, 0.75, 0.86, 0.45)
+text = "MIL."
+
+[node name="@Label@5" type="Label" parent="MapBand" unique_id=393165130]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 140.0
+offset_right = 46.0
+offset_bottom = 163.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.7, 0.75, 0.86, 0.45)
+text = "BAS"
+
+[node name="CorridorsLayer" type="Node2D" parent="MapBand" unique_id=977212786]
+
+[node name="Corridor_0" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=1228439316]
+points = PackedVector2Array(778, 102, 680, 102)
+width = 2.6
+default_color = Color(0.76, 0.82, 0.92, 0.36)
+antialiased = true
+
+[node name="Corridor_1" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=305959481]
+points = PackedVector2Array(680, 102, 582, 102)
+width = 2.6
+default_color = Color(0.76, 0.82, 0.92, 0.36)
+antialiased = true
+
+[node name="Corridor_2" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=1278939453]
+points = PackedVector2Array(582, 102, 484, 102)
+width = 2.6
+default_color = Color(0.76, 0.82, 0.92, 0.36)
+antialiased = true
+
+[node name="Corridor_3" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=56629632]
+points = PackedVector2Array(484, 54, 386, 54)
+width = 2.6
+default_color = Color(0.76, 0.82, 0.92, 0.36)
+antialiased = true
+
+[node name="Corridor_4" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=1684917063]
+points = PackedVector2Array(386, 54, 288, 54)
+width = 2.6
+default_color = Color(0.76, 0.82, 0.92, 0.36)
+antialiased = true
+
+[node name="Corridor_5" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=1666955895]
+points = PackedVector2Array(288, 102, 288, 150)
+width = 2.6
+default_color = Color(0.76, 0.82, 0.92, 0.36)
+antialiased = true
+
+[node name="Corridor_6" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=390287446]
+points = PackedVector2Array(484, 150, 386, 150)
+width = 2.6
+default_color = Color(0.76, 0.82, 0.92, 0.36)
+antialiased = true
+
+[node name="Corridor_7" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=941527659]
+points = PackedVector2Array(386, 150, 288, 150)
+width = 2.6
+default_color = Color(0.76, 0.82, 0.92, 0.36)
+antialiased = true
+
+[node name="Corridor_8" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=2042345544]
+points = PackedVector2Array(288, 150, 190, 150)
+width = 2.6
+default_color = Color(0.76, 0.82, 0.92, 0.36)
+antialiased = true
+
+[node name="Corridor_9" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=588857819]
+points = PackedVector2Array(190, 150, 92, 150)
+width = 2.6
+default_color = Color(0.76, 0.82, 0.92, 0.36)
+antialiased = true
+
+[node name="SecretCorridor_Alg06" type="Line2D" parent="MapBand/CorridorsLayer" unique_id=803846887]
 visible = false
-layout_mode = 0
-offset_left = 32.0
-offset_top = -4.0
-offset_right = 72.0
-offset_bottom = 20.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "◆"
-horizontal_alignment = 1
+points = PackedVector2Array(484, 54, 582, 54)
+width = 2.6
+default_color = Color(0.92, 0.8, 0.5, 0.52)
+antialiased = true
 
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg05_BossArena" unique_id=323055605]
-layout_mode = 0
-offset_top = 42.0
-offset_right = 104.0
-offset_bottom = 65.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Boss"
-horizontal_alignment = 1
+[node name="ShortcutsLayer" type="Node2D" parent="MapBand" unique_id=1105242711]
 
-[node name="Node_Alg04_Antichambre" type="Control" parent="MapBand/MapNodes" unique_id=2108602609]
-anchors_preset = 0
-offset_left = 160.0
-offset_top = 32.0
-offset_right = 264.0
-offset_bottom = 100.0
+[node name="Dashed_shortcut_alg07_alg03" type="Node2D" parent="MapBand/ShortcutsLayer" unique_id=59315681]
 
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg04_Antichambre" unique_id=758510533]
-layout_mode = 0
-offset_left = 45.0
-offset_top = 18.0
-offset_right = 59.0
-offset_bottom = 32.0
-color = Color(0.90196, 0.77647, 0.47843, 1)
+[node name="@Line2D@6" type="Line2D" parent="MapBand/ShortcutsLayer/Dashed_shortcut_alg07_alg03" unique_id=323793706]
+points = PackedVector2Array(326, 102, 337.4, 102)
+width = 2.4
+default_color = Color(0.84, 0.74, 0.48, 0.44)
 
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg04_Antichambre" unique_id=296063087]
+[node name="@Line2D@7" type="Line2D" parent="MapBand/ShortcutsLayer/Dashed_shortcut_alg07_alg03" unique_id=1783968944]
+points = PackedVector2Array(346, 102, 357.4, 102)
+width = 2.4
+default_color = Color(0.84, 0.74, 0.48, 0.44)
+
+[node name="@Line2D@8" type="Line2D" parent="MapBand/ShortcutsLayer/Dashed_shortcut_alg07_alg03" unique_id=1591314464]
+points = PackedVector2Array(366, 102, 377.4, 102)
+width = 2.4
+default_color = Color(0.84, 0.74, 0.48, 0.44)
+
+[node name="@Line2D@9" type="Line2D" parent="MapBand/ShortcutsLayer/Dashed_shortcut_alg07_alg03" unique_id=1556115612]
+points = PackedVector2Array(386, 102, 397.4, 102)
+width = 2.4
+default_color = Color(0.84, 0.74, 0.48, 0.44)
+
+[node name="@Line2D@10" type="Line2D" parent="MapBand/ShortcutsLayer/Dashed_shortcut_alg07_alg03" unique_id=407380007]
+points = PackedVector2Array(406, 102, 417.4, 102)
+width = 2.4
+default_color = Color(0.84, 0.74, 0.48, 0.44)
+
+[node name="@Line2D@11" type="Line2D" parent="MapBand/ShortcutsLayer/Dashed_shortcut_alg07_alg03" unique_id=1274231220]
+points = PackedVector2Array(426, 102, 437.4, 102)
+width = 2.4
+default_color = Color(0.84, 0.74, 0.48, 0.44)
+
+[node name="Solid_shortcut_alg07_alg03" type="Line2D" parent="MapBand/ShortcutsLayer" unique_id=2108304496]
 visible = false
-layout_mode = 0
-offset_left = 32.0
-offset_top = -4.0
-offset_right = 72.0
-offset_bottom = 20.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "◆"
-horizontal_alignment = 1
+points = PackedVector2Array(326, 102, 446, 102)
+width = 3.2
+default_color = Color(0.90196, 0.77647, 0.47843, 1)
+antialiased = true
 
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg04_Antichambre" unique_id=1816802568]
-layout_mode = 0
-offset_top = 42.0
-offset_right = 104.0
-offset_bottom = 65.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
+[node name="Tick_shortcut_alg07_alg03" type="Label" parent="MapBand/ShortcutsLayer" unique_id=412406552]
+offset_left = 374.0
+offset_top = 82.0
+offset_right = 398.0
+offset_bottom = 105.0
+theme_override_fonts/font = ExtResource("3_au7nq")
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Pivot"
+theme_override_colors/font_color = Color(0.75, 0.72, 0.62, 0.6)
+text = "="
 horizontal_alignment = 1
 
-[node name="Node_Alg03_ChambreSignes" type="Control" parent="MapBand/MapNodes" unique_id=1276643606]
+[node name="MapNodes" type="Control" parent="MapBand" unique_id=139493403]
 anchors_preset = 0
-offset_left = 290.0
-offset_top = 32.0
-offset_right = 394.0
-offset_bottom = 100.0
 
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg03_ChambreSignes" unique_id=959010225]
-layout_mode = 0
-offset_left = 45.0
-offset_top = 18.0
-offset_right = 59.0
-offset_bottom = 32.0
-color = Color(0.90196, 0.77647, 0.47843, 1)
-
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg03_ChambreSignes" unique_id=1046027827]
-visible = false
-layout_mode = 0
-offset_left = 32.0
-offset_top = -4.0
-offset_right = 72.0
-offset_bottom = 20.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "◆"
-horizontal_alignment = 1
-
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg03_ChambreSignes" unique_id=1879427468]
-layout_mode = 0
-offset_top = 42.0
-offset_right = 104.0
-offset_bottom = 65.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Signes"
-horizontal_alignment = 1
-
-[node name="Node_Alg02_Couloir" type="Control" parent="MapBand/MapNodes" unique_id=1906317848]
+[node name="Node_OriginCore" type="Control" parent="MapBand/MapNodes" unique_id=428900964]
 anchors_preset = 0
-offset_left = 420.0
-offset_top = 32.0
-offset_right = 524.0
-offset_bottom = 100.0
+offset_left = 738.0
+offset_top = 85.0
+offset_right = 818.0
+offset_bottom = 119.0
 
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg02_Couloir" unique_id=1954781634]
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_OriginCore" unique_id=1102953028]
 layout_mode = 0
-offset_left = 45.0
-offset_top = 18.0
-offset_right = 59.0
-offset_bottom = 32.0
-color = Color(0.90196, 0.77647, 0.47843, 1)
+offset_right = 80.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
 
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg02_Couloir" unique_id=1510205544]
-visible = false
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_OriginCore" unique_id=322275068]
 layout_mode = 0
-offset_left = 32.0
-offset_top = -4.0
-offset_right = 72.0
-offset_bottom = 20.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "◆"
-horizontal_alignment = 1
-
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg02_Couloir" unique_id=1483476390]
-layout_mode = 0
-offset_top = 42.0
-offset_right = 104.0
-offset_bottom = 65.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Couloir"
-horizontal_alignment = 1
-
-[node name="Node_Alg01_Seuil" type="Control" parent="MapBand/MapNodes" unique_id=1029839818]
-anchors_preset = 0
-offset_left = 550.0
-offset_top = 32.0
-offset_right = 654.0
-offset_bottom = 100.0
-
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=608277207]
-layout_mode = 0
-offset_left = 45.0
-offset_top = 18.0
-offset_right = 59.0
-offset_bottom = 32.0
-color = Color(0.90196, 0.77647, 0.47843, 1)
-
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=917452537]
-visible = false
-layout_mode = 0
-offset_left = 32.0
-offset_top = -4.0
-offset_right = 72.0
-offset_bottom = 20.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "◆"
-horizontal_alignment = 1
-
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=1118427087]
-layout_mode = 0
-offset_top = 42.0
-offset_right = 104.0
-offset_bottom = 65.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Seuil"
-horizontal_alignment = 1
-
-[node name="Node_OriginCore" type="Control" parent="MapBand/MapNodes" unique_id=611097953]
-anchors_preset = 0
-offset_left = 680.0
-offset_top = 32.0
-offset_right = 784.0
-offset_bottom = 100.0
-
-[node name="Dot" type="ColorRect" parent="MapBand/MapNodes/Node_OriginCore" unique_id=1535306400]
-layout_mode = 0
-offset_left = 45.0
-offset_top = 18.0
-offset_right = 59.0
-offset_bottom = 32.0
-color = Color(0.90196, 0.77647, 0.47843, 1)
-
-[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_OriginCore" unique_id=1979243154]
-visible = false
-layout_mode = 0
-offset_left = 32.0
-offset_top = -4.0
-offset_right = 72.0
-offset_bottom = 20.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "◆"
-horizontal_alignment = 1
-
-[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_OriginCore" unique_id=365396229]
-layout_mode = 0
-offset_top = 42.0
-offset_right = 104.0
-offset_bottom = 65.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
+offset_left = 2.0
+offset_top = 7.0
+offset_right = 78.0
+offset_bottom = 30.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "Origine"
 horizontal_alignment = 1
 
-[node name="@ColorRect@3" type="ColorRect" parent="MapBand" unique_id=1179419245]
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_OriginCore" unique_id=971640411]
+visible = false
 layout_mode = 0
-offset_left = 818.0
-offset_top = 16.0
-offset_right = 819.0
-offset_bottom = 96.0
-color = Color(0.9, 0.78, 0.48, 0.25)
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
 
-[node name="@Label@4" type="Label" parent="MapBand" unique_id=896782635]
+[node name="Node_Alg01_Seuil" type="Control" parent="MapBand/MapNodes" unique_id=434940757]
+anchors_preset = 0
+offset_left = 640.0
+offset_top = 85.0
+offset_right = 720.0
+offset_bottom = 119.0
+
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=1873826853]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
+
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=1365659696]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 7.0
+offset_right = 78.0
+offset_bottom = 30.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Seuil"
+horizontal_alignment = 1
+
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg01_Seuil" unique_id=1202983781]
+visible = false
+layout_mode = 0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
+
+[node name="Node_Alg02_ParvisDesSignes" type="Control" parent="MapBand/MapNodes" unique_id=862636359]
+anchors_preset = 0
+offset_left = 542.0
+offset_top = 85.0
+offset_right = 622.0
+offset_bottom = 119.0
+
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_Alg02_ParvisDesSignes" unique_id=1733633104]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
+
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg02_ParvisDesSignes" unique_id=2123566023]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 7.0
+offset_right = 78.0
+offset_bottom = 30.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Parvis"
+horizontal_alignment = 1
+
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg02_ParvisDesSignes" unique_id=1795825281]
+visible = false
+layout_mode = 0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
+
+[node name="Node_Alg03_PuitsDesBalances" type="Control" parent="MapBand/MapNodes" unique_id=1397971383]
+anchors_preset = 0
+offset_left = 444.0
+offset_top = 37.0
+offset_right = 524.0
+offset_bottom = 167.0
+
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_Alg03_PuitsDesBalances" unique_id=1714450952]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 130.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
+
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg03_PuitsDesBalances" unique_id=253300043]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 55.0
+offset_right = 78.0
+offset_bottom = 78.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Puits"
+horizontal_alignment = 1
+
+[node name="IconBadge" type="Label" parent="MapBand/MapNodes/Node_Alg03_PuitsDesBalances" unique_id=2010027885]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 1.0
+offset_right = 78.0
+offset_bottom = 24.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "0"
+horizontal_alignment = 1
+
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg03_PuitsDesBalances" unique_id=1324651704]
+visible = false
+layout_mode = 0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
+
+[node name="Node_Alg04_GalerieDesSignes" type="Control" parent="MapBand/MapNodes" unique_id=2121600805]
+anchors_preset = 0
+offset_left = 346.0
+offset_top = 37.0
+offset_right = 426.0
+offset_bottom = 71.0
+
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_Alg04_GalerieDesSignes" unique_id=1725299722]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
+
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg04_GalerieDesSignes" unique_id=1327525762]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 7.0
+offset_right = 78.0
+offset_bottom = 30.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Galerie"
+horizontal_alignment = 1
+
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg04_GalerieDesSignes" unique_id=1838067077]
+visible = false
+layout_mode = 0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
+
+[node name="Node_Alg05_FosseDesFacteurs" type="Control" parent="MapBand/MapNodes" unique_id=1709196496]
+anchors_preset = 0
+offset_left = 346.0
+offset_top = 133.0
+offset_right = 426.0
+offset_bottom = 167.0
+
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_Alg05_FosseDesFacteurs" unique_id=906637274]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
+
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg05_FosseDesFacteurs" unique_id=1347319433]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 7.0
+offset_right = 78.0
+offset_bottom = 30.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Fosse 2x"
+horizontal_alignment = 1
+
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg05_FosseDesFacteurs" unique_id=169626758]
+visible = false
+layout_mode = 0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
+
+[node name="Node_Alg06_ChambreDuTheoreme" type="Control" parent="MapBand/MapNodes" unique_id=1343830834]
+visible = false
+anchors_preset = 0
+offset_left = 542.0
+offset_top = 37.0
+offset_right = 622.0
+offset_bottom = 71.0
+
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_Alg06_ChambreDuTheoreme" unique_id=1277465582]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
+
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg06_ChambreDuTheoreme" unique_id=2130015563]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 7.0
+offset_right = 78.0
+offset_bottom = 30.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Théorème"
+horizontal_alignment = 1
+
+[node name="IconBadge" type="Label" parent="MapBand/MapNodes/Node_Alg06_ChambreDuTheoreme" unique_id=455411846]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 1.0
+offset_right = 78.0
+offset_bottom = 24.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "★"
+horizontal_alignment = 1
+
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg06_ChambreDuTheoreme" unique_id=559253596]
+visible = false
+layout_mode = 0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
+
+[node name="Node_Alg07_ViaducDesTermes" type="Control" parent="MapBand/MapNodes" unique_id=982660515]
+anchors_preset = 0
+offset_left = 248.0
+offset_top = 37.0
+offset_right = 328.0
+offset_bottom = 119.0
+
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_Alg07_ViaducDesTermes" unique_id=1116390012]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 82.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
+
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg07_ViaducDesTermes" unique_id=1506404274]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 31.0
+offset_right = 78.0
+offset_bottom = 54.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Viaduc"
+horizontal_alignment = 1
+
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg07_ViaducDesTermes" unique_id=1792977428]
+visible = false
+layout_mode = 0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
+
+[node name="Node_Alg08_TribunalDuPivot" type="Control" parent="MapBand/MapNodes" unique_id=1674606006]
+anchors_preset = 0
+offset_left = 248.0
+offset_top = 133.0
+offset_right = 328.0
+offset_bottom = 167.0
+
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_Alg08_TribunalDuPivot" unique_id=308168975]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
+
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg08_TribunalDuPivot" unique_id=2113002620]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 7.0
+offset_right = 78.0
+offset_bottom = 30.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Tribunal"
+horizontal_alignment = 1
+
+[node name="IconBadge" type="Label" parent="MapBand/MapNodes/Node_Alg08_TribunalDuPivot" unique_id=2027404605]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 1.0
+offset_right = 78.0
+offset_bottom = 24.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "±"
+horizontal_alignment = 1
+
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg08_TribunalDuPivot" unique_id=799334068]
+visible = false
+layout_mode = 0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
+
+[node name="Node_Alg09_Antichambre" type="Control" parent="MapBand/MapNodes" unique_id=2091523072]
+anchors_preset = 0
+offset_left = 150.0
+offset_top = 133.0
+offset_right = 230.0
+offset_bottom = 167.0
+
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_Alg09_Antichambre" unique_id=407470256]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
+
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg09_Antichambre" unique_id=553100284]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 7.0
+offset_right = 78.0
+offset_bottom = 30.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Sanctuaire"
+horizontal_alignment = 1
+
+[node name="IconBadge" type="Label" parent="MapBand/MapNodes/Node_Alg09_Antichambre" unique_id=1944975975]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 1.0
+offset_right = 78.0
+offset_bottom = 24.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "0"
+horizontal_alignment = 1
+
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg09_Antichambre" unique_id=2070351548]
+visible = false
+layout_mode = 0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
+
+[node name="Node_Alg10_AreneSouveraine" type="Control" parent="MapBand/MapNodes" unique_id=1692325755]
+anchors_preset = 0
+offset_left = 52.0
+offset_top = 133.0
+offset_right = 132.0
+offset_bottom = 167.0
+
+[node name="RoomBox" type="Panel" parent="MapBand/MapNodes/Node_Alg10_AreneSouveraine" unique_id=664791225]
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_caw1o")
+
+[node name="RoomLabel" type="Label" parent="MapBand/MapNodes/Node_Alg10_AreneSouveraine" unique_id=1655739585]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 7.0
+offset_right = 78.0
+offset_bottom = 30.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Arène"
+horizontal_alignment = 1
+
+[node name="IconBadge" type="Label" parent="MapBand/MapNodes/Node_Alg10_AreneSouveraine" unique_id=2074025625]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 1.0
+offset_right = 78.0
+offset_bottom = 24.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "="
+horizontal_alignment = 1
+
+[node name="CurrentDiamond" type="Label" parent="MapBand/MapNodes/Node_Alg10_AreneSouveraine" unique_id=622503391]
+visible = false
+layout_mode = 0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 5.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "◆"
+horizontal_alignment = 1
+
+[node name="@ColorRect@12" type="ColorRect" parent="MapBand" unique_id=749191810]
 layout_mode = 0
 offset_left = 842.0
+offset_top = 14.0
+offset_right = 843.0
+offset_bottom = 180.0
+color = Color(0.9, 0.78, 0.48, 0.25)
+
+[node name="@Label@13" type="Label" parent="MapBand" unique_id=2023969139]
+layout_mode = 0
+offset_left = 862.0
 offset_top = 12.0
-offset_right = 1162.0
+offset_right = 1166.0
 offset_bottom = 35.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
+theme_override_fonts/font = ExtResource("2_4vrmk")
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.62)
 text = "4 SCEAUX DU CŒUR D'ORIGINE"
 
-[node name="SealsRow" type="Control" parent="MapBand" unique_id=348121724]
+[node name="SealsRow" type="Control" parent="MapBand" unique_id=1882604692]
 anchors_preset = 0
-offset_left = 842.0
+offset_left = 862.0
 offset_top = 38.0
 offset_right = 1172.0
-offset_bottom = 102.0
+offset_bottom = 110.0
 
-[node name="SealAlg" type="Label" parent="MapBand/SealsRow" unique_id=1794725427]
+[node name="SealAlg" type="Label" parent="MapBand/SealsRow" unique_id=232160131]
 layout_mode = 0
-offset_right = 158.0
+offset_right = 150.0
 offset_bottom = 24.0
-theme_override_fonts/font = ExtResource("3_tovng")
+theme_override_fonts/font = ExtResource("3_au7nq")
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "◇ = Algèbre"
 
-[node name="SealGeo" type="Label" parent="MapBand/SealsRow" unique_id=746770452]
+[node name="SealGeo" type="Label" parent="MapBand/SealsRow" unique_id=638317406]
 layout_mode = 0
-offset_left = 162.0
-offset_right = 320.0
+offset_left = 154.0
+offset_right = 304.0
 offset_bottom = 24.0
-theme_override_fonts/font = ExtResource("3_tovng")
+theme_override_fonts/font = ExtResource("3_au7nq")
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.43, 0.78, 0.9, 0.42)
 text = "◇ Δ Géométrie"
 
-[node name="SealSeq" type="Label" parent="MapBand/SealsRow" unique_id=1131720497]
+[node name="SealSeq" type="Label" parent="MapBand/SealsRow" unique_id=837972013]
 layout_mode = 0
-offset_top = 28.0
-offset_right = 158.0
-offset_bottom = 52.0
-theme_override_fonts/font = ExtResource("3_tovng")
+offset_top = 30.0
+offset_right = 150.0
+offset_bottom = 54.0
+theme_override_fonts/font = ExtResource("3_au7nq")
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.88, 0.52, 0.42, 0.42)
 text = "◇ Σ Suites"
 
-[node name="SealAna" type="Label" parent="MapBand/SealsRow" unique_id=1752593828]
+[node name="SealAna" type="Label" parent="MapBand/SealsRow" unique_id=1297485715]
 layout_mode = 0
-offset_left = 162.0
-offset_top = 28.0
-offset_right = 320.0
-offset_bottom = 52.0
-theme_override_fonts/font = ExtResource("3_tovng")
+offset_left = 154.0
+offset_top = 30.0
+offset_right = 304.0
+offset_bottom = 54.0
+theme_override_fonts/font = ExtResource("3_au7nq")
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.43, 0.84, 0.66, 0.42)
 text = "◇ ∫ Analyse"
 
-[node name="CardsContainer" type="Control" parent="." unique_id=419552505]
+[node name="@ColorRect@14" type="ColorRect" parent="MapBand" unique_id=692691726]
+layout_mode = 0
+offset_left = 862.0
+offset_top = 114.0
+offset_right = 1160.0
+offset_bottom = 115.0
+color = Color(0.9, 0.78, 0.48, 0.22)
+
+[node name="@Label@15" type="Label" parent="MapBand" unique_id=798815297]
+layout_mode = 0
+offset_left = 862.0
+offset_top = 124.0
+offset_right = 1166.0
+offset_bottom = 180.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.82, 0.87, 0.95, 0.68)
+text = "◆ Position   ·   0 Sanctuaire
+± Mini-Boss  ·   = Raccourci / Boss
+★ Alcôve Secrète (si découverte)"
+
+[node name="PageBar" type="Control" parent="." unique_id=863298473]
 anchors_preset = 0
 offset_left = 48.0
-offset_top = 208.0
+offset_top = 264.0
 offset_right = 1232.0
-offset_bottom = 678.0
+offset_bottom = 294.0
 
-[node name="Card_alg_balance_pair" type="Panel" parent="CardsContainer" unique_id=976176965]
+[node name="@Label@16" type="Label" parent="PageBar" unique_id=1646697415]
 layout_mode = 0
-offset_right = 282.0
-offset_bottom = 216.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
+offset_top = 4.0
+offset_right = 600.0
+offset_bottom = 27.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.68)
+text = "LOIS ALGÉBRIQUES OBSERVÉES  (12 AXIOMES · FLÈCHES G/D POUR FEUILLETER)"
+
+[node name="BtnPrevPage" type="Button" parent="PageBar" unique_id=168750943]
+layout_mode = 0
+offset_left = 878.0
+offset_top = 1.0
+offset_right = 970.0
+offset_bottom = 29.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_0n8iv")
+theme_override_styles/hover = SubResource("StyleBoxFlat_0n8iv")
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
+text = "‹  Préc."
+
+[node name="PageLabel" type="Label" parent="PageBar" unique_id=1896161067]
+layout_mode = 0
+offset_left = 976.0
+offset_top = 4.0
+offset_right = 1084.0
+offset_bottom = 27.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "PAGE  1 / 2"
+horizontal_alignment = 1
+
+[node name="BtnNextPage" type="Button" parent="PageBar" unique_id=1578430993]
+layout_mode = 0
+offset_left = 1092.0
+offset_top = 1.0
+offset_right = 1184.0
+offset_bottom = 29.0
+theme_override_styles/normal = SubResource("StyleBoxFlat_0n8iv")
+theme_override_styles/hover = SubResource("StyleBoxFlat_0n8iv")
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
+text = "Suiv.  ›"
+
+[node name="CardsContainer" type="Control" parent="." unique_id=2134111797]
+anchors_preset = 0
+offset_left = 48.0
+offset_top = 300.0
+offset_right = 1232.0
+offset_bottom = 672.0
+
+[node name="Card_alg_balance_pair" type="Panel" parent="CardsContainer" unique_id=508130377]
+layout_mode = 0
+offset_right = 382.0
+offset_bottom = 178.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
 metadata/diagram_kind = "balance"
 
-[node name="@ColorRect@5" type="ColorRect" parent="CardsContainer/Card_alg_balance_pair" unique_id=688203696]
+[node name="@ColorRect@17" type="ColorRect" parent="CardsContainer/Card_alg_balance_pair" unique_id=373154402]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 12.0
-offset_right = 270.0
-offset_bottom = 86.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_alg_balance_pair" unique_id=1820644906]
-position = Vector2(117, 49)
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_alg_balance_pair" unique_id=507505607]
+position = Vector2(159, 41)
 
-[node name="@Sprite2D@6" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=2138937995]
-scale = Vector2(0.11, 0.11)
-texture = ExtResource("4_hde1t")
+[node name="@Sprite2D@18" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=1021589817]
+scale = Vector2(0.1, 0.1)
+texture = ExtResource("4_4neir")
 
-[node name="PlatA" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=156592119]
+[node name="PlatA" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=436767451]
 position = Vector2(-48, 4)
-scale = Vector2(0.14, 0.14)
-texture = ExtResource("5_xwhl5")
+scale = Vector2(0.13, 0.13)
+texture = ExtResource("5_hhld4")
 
-[node name="PlatB" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=1064281731]
+[node name="PlatB" type="Sprite2D" parent="CardsContainer/Card_alg_balance_pair/DiagramRoot" unique_id=150247217]
 position = Vector2(48, 4)
-scale = Vector2(0.14, 0.14)
-texture = ExtResource("5_xwhl5")
+scale = Vector2(0.13, 0.13)
+texture = ExtResource("5_hhld4")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=146693380]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=1211633039]
 layout_mode = 0
-offset_left = 196.0
-offset_top = 18.0
-offset_right = 268.0
-offset_bottom = 50.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 20
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "="
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=187030241]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=531263174]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 94.0
-offset_right = 268.0
-offset_bottom = 120.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 16
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
-text = "Balance d'Égalité"
+text = "Balance à Contrepoids"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=379227002]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=357714943]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 122.0
-offset_right = 268.0
-offset_bottom = 172.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Agir sur un plateau déplace aussitôt son jumeau lié."
+text = "Charger A l'enfonce et élève B : transférer son élan franchit l'obstacle."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=431174521]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_alg_balance_pair" unique_id=198286428]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 180.0
-offset_right = 268.0
-offset_bottom = 204.0
-theme_override_fonts/font = ExtResource("6_4vrmk")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
-text = "a = b  ⇒  a + Δ = b + Δ"
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
+text = "a + b = k  ⇒  Δb = −Δa"
 
-[node name="Card_prop_invert" type="Panel" parent="CardsContainer" unique_id=970879930]
+[node name="Card_prop_invert" type="Panel" parent="CardsContainer" unique_id=1838887177]
 layout_mode = 0
-offset_left = 300.0
-offset_right = 582.0
-offset_bottom = 216.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
+offset_left = 401.0
+offset_right = 783.0
+offset_bottom = 178.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
 metadata/diagram_kind = "invert"
 
-[node name="@ColorRect@7" type="ColorRect" parent="CardsContainer/Card_prop_invert" unique_id=1220129822]
+[node name="@ColorRect@19" type="ColorRect" parent="CardsContainer/Card_prop_invert" unique_id=2116145497]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 12.0
-offset_right = 270.0
-offset_bottom = 86.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_prop_invert" unique_id=1664731418]
-position = Vector2(117, 49)
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_prop_invert" unique_id=876025216]
+position = Vector2(159, 41)
 
-[node name="@Line2D@8" type="Line2D" parent="CardsContainer/Card_prop_invert/DiagramRoot" unique_id=945552770]
+[node name="@Line2D@20" type="Line2D" parent="CardsContainer/Card_prop_invert/DiagramRoot" unique_id=1421390942]
 points = PackedVector2Array(-48, 0, 48, 0)
 width = 2.0
 default_color = Color(0.9, 0.78, 0.5, 0.45)
 
-[node name="Orb" type="Sprite2D" parent="CardsContainer/Card_prop_invert/DiagramRoot" unique_id=221947704]
-scale = Vector2(0.12, 0.12)
-texture = ExtResource("7_au7nq")
+[node name="Orb" type="Sprite2D" parent="CardsContainer/Card_prop_invert/DiagramRoot" unique_id=600250478]
+scale = Vector2(0.11, 0.11)
+texture = ExtResource("7_r8myu")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=180439782]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=807395854]
 layout_mode = 0
-offset_left = 196.0
-offset_top = 18.0
-offset_right = 268.0
-offset_bottom = 50.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 20
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "−"
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=1748688367]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=1847714573]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 94.0
-offset_right = 268.0
-offset_bottom = 120.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 16
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Inversion 3C"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=913165768]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=1629223601]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 122.0
-offset_right = 268.0
-offset_bottom = 172.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Renverse la vitesse d'un ennemi ou annule un signe + (= 0)."
+text = "Parer un tir − l'absorbe ; l'Impulsion 3C renverse vitesse et signe."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=2118025220]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_prop_invert" unique_id=140976834]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 180.0
-offset_right = 268.0
-offset_bottom = 204.0
-theme_override_fonts/font = ExtResource("6_4vrmk")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
-text = "−(−v) = +v  ·  x + (−x) = 0"
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
+text = "−(+v) = −v  ·  Parade ⇒ +1 charge"
 
-[node name="Card_prop_balance" type="Panel" parent="CardsContainer" unique_id=961153485]
+[node name="Card_armor_cancel_zero" type="Panel" parent="CardsContainer" unique_id=684104490]
 layout_mode = 0
-offset_left = 600.0
-offset_right = 882.0
-offset_bottom = 216.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
-metadata/diagram_kind = "equals"
+offset_left = 802.0
+offset_right = 1184.0
+offset_bottom = 178.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
+metadata/diagram_kind = "cancel_zero"
 
-[node name="@ColorRect@9" type="ColorRect" parent="CardsContainer/Card_prop_balance" unique_id=1979656658]
+[node name="@ColorRect@21" type="ColorRect" parent="CardsContainer/Card_armor_cancel_zero" unique_id=666693198]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 12.0
-offset_right = 270.0
-offset_bottom = 86.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_prop_balance" unique_id=2018667055]
-position = Vector2(117, 49)
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_armor_cancel_zero" unique_id=1845159959]
+position = Vector2(159, 41)
 
-[node name="Ring" type="Sprite2D" parent="CardsContainer/Card_prop_balance/DiagramRoot" unique_id=1662317105]
-scale = Vector2(0.18, 0.18)
-texture = ExtResource("8_4neir")
-
-[node name="@Sprite2D@10" type="Sprite2D" parent="CardsContainer/Card_prop_balance/DiagramRoot" unique_id=1096464704]
+[node name="GlyphP" type="Sprite2D" parent="CardsContainer/Card_armor_cancel_zero/DiagramRoot" unique_id=1985475347]
+position = Vector2(-34, 0)
 scale = Vector2(0.1, 0.1)
-texture = ExtResource("9_hhld4")
+texture = ExtResource("8_ngfep")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=157797435]
+[node name="GlyphM" type="Sprite2D" parent="CardsContainer/Card_armor_cancel_zero/DiagramRoot" unique_id=1486303669]
+position = Vector2(34, 0)
+scale = Vector2(0.1, 0.1)
+texture = ExtResource("7_r8myu")
+
+[node name="BurstRing" type="Sprite2D" parent="CardsContainer/Card_armor_cancel_zero/DiagramRoot" unique_id=1751737977]
+scale = Vector2(0.12, 0.12)
+texture = ExtResource("9_qwns5")
+
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_armor_cancel_zero" unique_id=2144073996]
 layout_mode = 0
-offset_left = 196.0
-offset_top = 18.0
-offset_right = 268.0
-offset_bottom = 50.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 20
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
-text = "="
+text = "+−=0"
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=223840107]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_armor_cancel_zero" unique_id=1259037792]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 94.0
-offset_right = 268.0
-offset_bottom = 120.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 16
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
-text = "Équilibre 3C"
+text = "Annulation = 0"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=578170769]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_armor_cancel_zero" unique_id=1920201431]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 122.0
-offset_right = 268.0
-offset_bottom = 172.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Stabilise un déséquilibre ou propage un choc lié."
+text = "La mêlée frontale ricoche (40 %) sur + ; un impact − brise son armure (−65 % PV)."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_prop_balance" unique_id=1852101091]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_armor_cancel_zero" unique_id=1017132152]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 180.0
-offset_right = 268.0
-offset_bottom = 204.0
-theme_override_fonts/font = ExtResource("6_4vrmk")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
-text = "f(a) = f(b)"
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
+text = "(+x) + (−x) = 0  (onde étourdissante)"
 
-[node name="Card_construct_equality" type="Panel" parent="CardsContainer" unique_id=1213744538]
+[node name="Card_polarity_double_neg" type="Panel" parent="CardsContainer" unique_id=1930004536]
 layout_mode = 0
-offset_left = 900.0
-offset_right = 1182.0
-offset_bottom = 216.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
-metadata/diagram_kind = "construct"
+offset_top = 192.0
+offset_right = 382.0
+offset_bottom = 370.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
+metadata/diagram_kind = "double_neg"
 
-[node name="@ColorRect@11" type="ColorRect" parent="CardsContainer/Card_construct_equality" unique_id=331726898]
+[node name="@ColorRect@22" type="ColorRect" parent="CardsContainer/Card_polarity_double_neg" unique_id=392908600]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 12.0
-offset_right = 270.0
-offset_bottom = 86.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_construct_equality" unique_id=1571503262]
-position = Vector2(117, 49)
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_polarity_double_neg" unique_id=498791073]
+position = Vector2(159, 41)
 
-[node name="Bar" type="Sprite2D" parent="CardsContainer/Card_construct_equality/DiagramRoot" unique_id=298297478]
-position = Vector2(0, 10)
-scale = Vector2(0.2, 0.22)
-texture = ExtResource("10_6pg6d")
+[node name="FlipGlyph" type="Sprite2D" parent="CardsContainer/Card_polarity_double_neg/DiagramRoot" unique_id=1497809082]
+scale = Vector2(0.12, 0.12)
+texture = ExtResource("8_ngfep")
 
-[node name="BounceDot" type="Sprite2D" parent="CardsContainer/Card_construct_equality/DiagramRoot" unique_id=61465113]
-position = Vector2(0, -14)
-scale = Vector2(0.048, 0.048)
-texture = ExtResource("11_r8myu")
-
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=62837503]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_polarity_double_neg" unique_id=464783099]
 layout_mode = 0
-offset_left = 196.0
-offset_top = 18.0
-offset_right = 268.0
-offset_bottom = 50.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 20
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "−(−)"
+horizontal_alignment = 2
+
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_polarity_double_neg" unique_id=887611236]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "Double Négation"
+
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_polarity_double_neg" unique_id=1096241577]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Frapper − par Impulsion − l'inverse en +, coupe sa lévitation et le plaque au sol."
+autowrap_mode = 3
+
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_polarity_double_neg" unique_id=1610409153]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
+text = "−(−x) = +x  (vulnérable à = 0)"
+
+[node name="Card_construct_equality" type="Panel" parent="CardsContainer" unique_id=900923388]
+layout_mode = 0
+offset_left = 401.0
+offset_top = 192.0
+offset_right = 783.0
+offset_bottom = 370.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
+metadata/diagram_kind = "construct"
+
+[node name="@ColorRect@23" type="ColorRect" parent="CardsContainer/Card_construct_equality" unique_id=1601764688]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
+color = Color(0.022, 0.029, 0.05, 0.95)
+
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_construct_equality" unique_id=624625625]
+position = Vector2(159, 41)
+
+[node name="Bar" type="Sprite2D" parent="CardsContainer/Card_construct_equality/DiagramRoot" unique_id=43775779]
+position = Vector2(0, 8)
+scale = Vector2(0.18, 0.2)
+texture = ExtResource("10_wx71s")
+
+[node name="BounceDot" type="Sprite2D" parent="CardsContainer/Card_construct_equality/DiagramRoot" unique_id=873266891]
+position = Vector2(0, -12)
+scale = Vector2(0.045, 0.045)
+texture = ExtResource("11_3kdid")
+
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=845796699]
+layout_mode = 0
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "≡"
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=1219458230]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=1916984783]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 94.0
-offset_right = 268.0
-offset_bottom = 120.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 16
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Construction ="
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=869741200]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=660601104]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 122.0
-offset_right = 268.0
-offset_bottom = 172.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Pose une barre solide pogo qui renvoie les tirs et lie deux cibles."
+text = "Pose une barre solide pogo qui renvoie les tirs et relie deux cibles."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=2147451793]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_construct_equality" unique_id=2143861979]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 180.0
-offset_right = 268.0
-offset_bottom = 204.0
-theme_override_fonts/font = ExtResource("6_4vrmk")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
 text = "A ≡ B  (dégâts partagés)"
 
-[node name="Card_systemic_invert_bridge" type="Panel" parent="CardsContainer" unique_id=46079224]
+[node name="Card_multiplier_link_2x" type="Panel" parent="CardsContainer" unique_id=1632976623]
 layout_mode = 0
-offset_left = 150.0
-offset_top = 234.0
-offset_right = 432.0
-offset_bottom = 450.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
-metadata/diagram_kind = "bridge"
+offset_left = 802.0
+offset_top = 192.0
+offset_right = 1184.0
+offset_bottom = 370.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
+metadata/diagram_kind = "multiplier_2x"
 
-[node name="@ColorRect@12" type="ColorRect" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1735068605]
+[node name="@ColorRect@24" type="ColorRect" parent="CardsContainer/Card_multiplier_link_2x" unique_id=446949860]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 12.0
-offset_right = 270.0
-offset_bottom = 86.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1585216948]
-position = Vector2(117, 49)
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_multiplier_link_2x" unique_id=490738428]
+position = Vector2(159, 41)
 
-[node name="@Sprite2D@13" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=1578591316]
-scale = Vector2(0.11, 0.11)
-texture = ExtResource("4_hde1t")
+[node name="@Line2D@25" type="Line2D" parent="CardsContainer/Card_multiplier_link_2x/DiagramRoot" unique_id=1562613714]
+points = PackedVector2Array(-42, 0, 42, 0)
+width = 2.2
+default_color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="PlatA" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=287693668]
-position = Vector2(-46, 0)
-scale = Vector2(0.14, 0.14)
-texture = ExtResource("5_xwhl5")
+[node name="CloneA" type="Sprite2D" parent="CardsContainer/Card_multiplier_link_2x/DiagramRoot" unique_id=732260457]
+position = Vector2(-28, 0)
+scale = Vector2(0.13, 0.13)
+texture = ExtResource("12_mn2le")
 
-[node name="PlatB" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=198257226]
-position = Vector2(46, 0)
-scale = Vector2(0.14, 0.14)
-texture = ExtResource("5_xwhl5")
+[node name="CloneB" type="Sprite2D" parent="CardsContainer/Card_multiplier_link_2x/DiagramRoot" unique_id=803141580]
+position = Vector2(28, 0)
+scale = Vector2(0.13, 0.13)
+texture = ExtResource("12_mn2le")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1926960328]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_multiplier_link_2x" unique_id=216502288]
 layout_mode = 0
-offset_left = 196.0
-offset_top = 18.0
-offset_right = 268.0
-offset_bottom = 50.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 20
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "2x"
+horizontal_alignment = 2
+
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_multiplier_link_2x" unique_id=300745630]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "Factorisation 2x"
+
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_multiplier_link_2x" unique_id=1331408575]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Sous 60 % PV, 2x se scinde en x + x ; Construction = partage les dégâts ×1,5."
+autowrap_mode = 3
+
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_multiplier_link_2x" unique_id=610404941]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
+text = "2x = x + x  ⇒  Δ(x₁) = 1,5·Δ(x₂)"
+
+[node name="Card_systemic_invert_bridge" type="Panel" parent="CardsContainer" unique_id=1607316591]
+visible = false
+layout_mode = 0
+offset_right = 382.0
+offset_bottom = 178.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
+metadata/diagram_kind = "bridge"
+
+[node name="@ColorRect@26" type="ColorRect" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1851149670]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
+color = Color(0.022, 0.029, 0.05, 0.95)
+
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=548421103]
+position = Vector2(159, 41)
+
+[node name="@Sprite2D@27" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=464100415]
+scale = Vector2(0.1, 0.1)
+texture = ExtResource("4_4neir")
+
+[node name="PlatA" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=1110229801]
+position = Vector2(-46, 0)
+scale = Vector2(0.13, 0.13)
+texture = ExtResource("5_hhld4")
+
+[node name="PlatB" type="Sprite2D" parent="CardsContainer/Card_systemic_invert_bridge/DiagramRoot" unique_id=903213660]
+position = Vector2(46, 0)
+scale = Vector2(0.13, 0.13)
+texture = ExtResource("5_hhld4")
+
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=296811781]
+layout_mode = 0
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "−→="
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1125758920]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1256300604]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 94.0
-offset_right = 268.0
-offset_bottom = 120.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 16
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
-text = "Pont Inversé"
+text = "Pont Inversé 5C"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1967806370]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=606975335]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 122.0
-offset_right = 268.0
-offset_bottom = 172.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Une Impulsion − sur une balance inversée aligne les deux rives."
+text = "Inverser le flux − puis le fulcre a = −b aligne les deux rives en pont."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=896668542]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_systemic_invert_bridge" unique_id=1245576531]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 180.0
-offset_right = 268.0
-offset_bottom = 204.0
-theme_override_fonts/font = ExtResource("6_4vrmk")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
-text = "−(a = −b)  ⇒  a = b"
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
+text = "−(a = −b)  ⇒  a = +b"
 
-[node name="Card_boss_sovereign_equation" type="Panel" parent="CardsContainer" unique_id=90589791]
+[node name="Card_miniboss_binomial" type="Panel" parent="CardsContainer" unique_id=1277679462]
+visible = false
 layout_mode = 0
-offset_left = 450.0
-offset_top = 234.0
-offset_right = 732.0
-offset_bottom = 450.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
-metadata/diagram_kind = "boss"
+offset_left = 401.0
+offset_right = 783.0
+offset_bottom = 178.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
+metadata/diagram_kind = "binomial"
 
-[node name="@ColorRect@14" type="ColorRect" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=522441402]
+[node name="@ColorRect@28" type="ColorRect" parent="CardsContainer/Card_miniboss_binomial" unique_id=1496525462]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 12.0
-offset_right = 270.0
-offset_bottom = 86.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=1609369455]
-position = Vector2(117, 49)
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_miniboss_binomial" unique_id=1406417620]
+position = Vector2(159, 41)
 
-[node name="Astro" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=36160954]
-scale = Vector2(0.14, 0.14)
-texture = ExtResource("12_ngfep")
+[node name="@Line2D@29" type="Line2D" parent="CardsContainer/Card_miniboss_binomial/DiagramRoot" unique_id=705916679]
+points = PackedVector2Array(-38, 0, 38, 0)
+width = 2.0
+default_color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="TermL" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=326705312]
-position = Vector2(-42, 0)
-scale = Vector2(0.1, 0.1)
-texture = ExtResource("13_qwns5")
+[node name="BinX" type="Sprite2D" parent="CardsContainer/Card_miniboss_binomial/DiagramRoot" unique_id=1752953027]
+position = Vector2(-38, 0)
+scale = Vector2(0.12, 0.12)
+texture = ExtResource("13_bb7wb")
 
-[node name="TermR" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=548096862]
-position = Vector2(42, 0)
-scale = Vector2(0.1, 0.1)
-texture = ExtResource("7_au7nq")
+[node name="BinB" type="Sprite2D" parent="CardsContainer/Card_miniboss_binomial/DiagramRoot" unique_id=928718498]
+position = Vector2(38, 0)
+scale = Vector2(0.12, 0.12)
+texture = ExtResource("14_4nak5")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=1132387053]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_miniboss_binomial" unique_id=1673537065]
 layout_mode = 0
-offset_left = 196.0
-offset_top = 18.0
-offset_right = 268.0
-offset_bottom = 50.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 20
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "+x−b"
+horizontal_alignment = 2
+
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_miniboss_binomial" unique_id=1252871842]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "Le Binôme"
+
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_miniboss_binomial" unique_id=220657943]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Un écart > 25 % entre +x et −b transfère leur énergie ; la collision = 0 les brise."
+autowrap_mode = 3
+
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_miniboss_binomial" unique_id=802495363]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
+text = "|hp(x) − hp(b)| ≤ 25 %  ·  +x − b = 0"
+
+[node name="Card_secret_theorem_charges" type="Panel" parent="CardsContainer" unique_id=1978766834]
+visible = false
+layout_mode = 0
+offset_left = 802.0
+offset_right = 1184.0
+offset_bottom = 178.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
+metadata/diagram_kind = "theorem_secret"
+
+[node name="@ColorRect@30" type="ColorRect" parent="CardsContainer/Card_secret_theorem_charges" unique_id=1911269691]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
+color = Color(0.022, 0.029, 0.05, 0.95)
+
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_secret_theorem_charges" unique_id=870932286]
+position = Vector2(159, 41)
+
+[node name="Stele" type="Sprite2D" parent="CardsContainer/Card_secret_theorem_charges/DiagramRoot" unique_id=289841254]
+scale = Vector2(0.1, 0.1)
+texture = ExtResource("15_k5hph")
+
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_secret_theorem_charges" unique_id=1511604591]
+layout_mode = 0
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "◆◆◆"
+horizontal_alignment = 2
+
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_secret_theorem_charges" unique_id=1257557176]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "Théorème d'Équilibre"
+
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_secret_theorem_charges" unique_id=558563742]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "La stèle secrète d'Alg06 élève définitivement les charges d'Impulsion à 3."
+autowrap_mode = 3
+
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_secret_theorem_charges" unique_id=262676450]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
+text = "max_charges : 2  →  3  (permanent)"
+
+[node name="Card_resonance_heal_choice" type="Panel" parent="CardsContainer" unique_id=1447657741]
+visible = false
+layout_mode = 0
+offset_top = 192.0
+offset_right = 382.0
+offset_bottom = 370.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
+metadata/diagram_kind = "resonance_heal"
+
+[node name="@ColorRect@31" type="ColorRect" parent="CardsContainer/Card_resonance_heal_choice" unique_id=812391271]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
+color = Color(0.022, 0.029, 0.05, 0.95)
+
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_resonance_heal_choice" unique_id=1575755191]
+position = Vector2(159, 41)
+
+[node name="Halo" type="Sprite2D" parent="CardsContainer/Card_resonance_heal_choice/DiagramRoot" unique_id=753226720]
+modulate = Color(0.90196, 0.77647, 0.47843, 1)
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("9_qwns5")
+
+[node name="@Sprite2D@32" type="Sprite2D" parent="CardsContainer/Card_resonance_heal_choice/DiagramRoot" unique_id=703460942]
+scale = Vector2(0.1, 0.1)
+texture = ExtResource("16_6dwc2")
+
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_resonance_heal_choice" unique_id=1037057785]
+layout_mode = 0
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "0+2"
+horizontal_alignment = 2
+
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_resonance_heal_choice" unique_id=67616329]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
+text = "Soin de Résonance"
+
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_resonance_heal_choice" unique_id=789682154]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
+text = "Maintenir Focus à 100 % Résonance restaure +2 PV — au prix de Construction =."
+autowrap_mode = 3
+
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_resonance_heal_choice" unique_id=1390017656]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
+text = "R = 100 %  ⇒  +2 PV  ou  Construction ="
+
+[node name="Card_boss_sovereign_equation" type="Panel" parent="CardsContainer" unique_id=127758079]
+visible = false
+layout_mode = 0
+offset_left = 401.0
+offset_top = 192.0
+offset_right = 783.0
+offset_bottom = 370.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
+metadata/diagram_kind = "boss"
+
+[node name="@ColorRect@33" type="ColorRect" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=1299782690]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
+color = Color(0.022, 0.029, 0.05, 0.95)
+
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=1337622648]
+position = Vector2(159, 41)
+
+[node name="Astro" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=1247763923]
+scale = Vector2(0.13, 0.13)
+texture = ExtResource("17_b42d4")
+
+[node name="TermL" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=1116833212]
+position = Vector2(-42, 0)
+scale = Vector2(0.09, 0.09)
+texture = ExtResource("8_ngfep")
+
+[node name="TermR" type="Sprite2D" parent="CardsContainer/Card_boss_sovereign_equation/DiagramRoot" unique_id=172546861]
+position = Vector2(42, 0)
+scale = Vector2(0.09, 0.09)
+texture = ExtResource("7_r8myu")
+
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=220612309]
+layout_mode = 0
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "+x=−a"
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=751957255]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=38316951]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 94.0
-offset_right = 268.0
-offset_bottom = 120.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 16
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Équation Souveraine"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=2007904029]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=1933673029]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 122.0
-offset_right = 268.0
-offset_bottom = 172.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Briser son équilibre ou parer sa charge l'effondre au sol."
+text = "Équilibrer P1, lire les signes P2 (− sur + brise, − sur − surcharge), isoler = en P3."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=823943224]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_boss_sovereign_equation" unique_id=624875221]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 180.0
-offset_right = 268.0
-offset_bottom = 204.0
-theme_override_fonts/font = ExtResource("6_4vrmk")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
-text = "+x = −a  ⇔  x + a = 0"
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
+text = "+x = −a  ⇔  −x = +a  ⇒  x = −a"
 
-[node name="Card_axiom_wave_algebra" type="Panel" parent="CardsContainer" unique_id=316840259]
+[node name="Card_axiom_wave_algebra" type="Panel" parent="CardsContainer" unique_id=1447883834]
+visible = false
 layout_mode = 0
-offset_left = 750.0
-offset_top = 234.0
-offset_right = 1032.0
-offset_bottom = 450.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_bb7wb")
+offset_left = 802.0
+offset_top = 192.0
+offset_right = 1184.0
+offset_bottom = 370.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_17ib0")
 metadata/diagram_kind = "axiom"
 
-[node name="@ColorRect@15" type="ColorRect" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=619760797]
+[node name="@ColorRect@34" type="ColorRect" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=592474977]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 12.0
-offset_right = 270.0
-offset_bottom = 86.0
+offset_top = 10.0
+offset_right = 370.0
+offset_bottom = 72.0
 color = Color(0.022, 0.029, 0.05, 0.95)
 
-[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1400364007]
-position = Vector2(117, 49)
+[node name="DiagramRoot" type="Node2D" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1565689870]
+position = Vector2(159, 41)
 
-[node name="Seal" type="Sprite2D" parent="CardsContainer/Card_axiom_wave_algebra/DiagramRoot" unique_id=337832868]
-scale = Vector2(0.16, 0.16)
-texture = ExtResource("14_wx71s")
+[node name="Seal" type="Sprite2D" parent="CardsContainer/Card_axiom_wave_algebra/DiagramRoot" unique_id=840897588]
+scale = Vector2(0.15, 0.15)
+texture = ExtResource("18_45yae")
 
-[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1202534663]
+[node name="SymbolBadge" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=136813866]
 layout_mode = 0
-offset_left = 196.0
-offset_top = 18.0
-offset_right = 268.0
-offset_bottom = 50.0
-theme_override_fonts/font = ExtResource("3_tovng")
-theme_override_font_sizes/font_size = 20
+offset_left = 288.0
+offset_top = 16.0
+offset_right = 366.0
+offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("3_au7nq")
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "◇"
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=941851270]
+[node name="TitleLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=2133707095]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 94.0
-offset_right = 268.0
-offset_bottom = 120.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 16
+offset_top = 78.0
+offset_right = 368.0
+offset_bottom = 102.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "Onde d'Axiome"
 
-[node name="RuleLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1798302566]
+[node name="RuleLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1065661304]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 122.0
-offset_right = 268.0
-offset_bottom = 172.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
-theme_override_font_sizes/font_size = 13
+offset_top = 102.0
+offset_right = 368.0
+offset_bottom = 146.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
+theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
-text = "Éveille le 1er Sceau et solidifie les Nœuds dormants de L'Origine."
+text = "Éveille le 1er Sceau, active la balise 0 et solidifie le Belvédère de L'Origine."
 autowrap_mode = 3
 
-[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1740388349]
+[node name="MathNoteLabel" type="Label" parent="CardsContainer/Card_axiom_wave_algebra" unique_id=1708538156]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 180.0
-offset_right = 268.0
-offset_bottom = 204.0
-theme_override_fonts/font = ExtResource("6_4vrmk")
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.72)
+offset_top = 150.0
+offset_right = 368.0
+offset_bottom = 173.0
+theme_override_fonts/font = ExtResource("6_6pg6d")
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 0.74)
 text = "Domaine Algèbre ∈ Axiomes"
 
-[node name="@Label@16" type="Label" parent="." unique_id=1955584840]
+[node name="@Label@35" type="Label" parent="." unique_id=1473241295]
 layout_mode = 0
 offset_left = 48.0
-offset_top = 682.0
+offset_top = 684.0
 offset_right = 1232.0
-offset_bottom = 706.0
-theme_override_fonts/font = ExtResource("2_k6h8r")
+offset_bottom = 707.0
+theme_override_fonts/font = ExtResource("2_4vrmk")
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.45)
-text = "VOIE LIBRE  ·  L'ALGÈBRE S'OBSERVE PAR L'ACTION   ·   [Tab / M / Échap] REPRENDRE"
+text = "VOIE LIBRE  ·  L'ALGÈBRE S'OBSERVE PAR L'ACTION   ·   [← / →] PAGES   ·   [Tab / M / Échap] REPRENDRE"
 horizontal_alignment = 1

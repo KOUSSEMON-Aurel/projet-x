@@ -286,11 +286,11 @@ build_sfx("secret_shard.ogg", [
     ("oga_100_cc0/bell_03.ogg", 1.25, 0.68, 0.09),
 ], max_dur=1.1, lp_hz=6400.0)
 
-# V1.3a Combat Tactical & Boss 3-Phase SFX
+# V1.3a/b Combat Tactical & Boss 3-Phase SFX (armor_ricochet adouci en haut-médiums à 3.8 kHz)
 build_sfx("armor_ricochet.ogg", [
-    ("oga_100_cc0/metal_02.ogg", 1.12, 0.92, 0.0),
-    ("kenney_rpg/OGG/metalClick.ogg", 1.05, 0.72, 0.01),
-], max_dur=0.42, lp_hz=6200.0)
+    ("oga_100_cc0/metal_02.ogg", 0.92, 0.88, 0.0),
+    ("kenney_rpg/OGG/metalClick.ogg", 0.88, 0.65, 0.01),
+], max_dur=0.40, lp_hz=3800.0)
 
 build_sfx("polarity_flip.ogg", [
     ("oga_rpg_pack/RPG Sound Pack/battle/magic1.wav", 1.06, 0.88, 0.0),

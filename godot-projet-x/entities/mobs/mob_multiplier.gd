@@ -8,6 +8,7 @@ extends CharacterBody2D
 
 signal died(mob: Node)
 signal split_occurred(clone_a: MobMultiplier, clone_b: MobMultiplier)
+signal law_observed(entry_id: String)
 
 const CLONE_SCENE_PATH: String = "res://entities/mobs/Mob1xClone.tscn"
 const TEX_2X: Texture2D = preload("res://assets/sprites/mobs/mob_2x_body.png")
@@ -189,6 +190,7 @@ func take_hero_hit(damage: int, hit_dir: Vector2, _hero_node: Node) -> void:
 
 
 func take_shared_equality_damage(damage: int) -> void:
+	law_observed.emit("multiplier_link_2x")
 	_apply_damage(damage, Vector2(0.0, -90.0))
 	if juice:
 		juice.flash_node(body_pivot, DomainRegistry.COLOR_GOLD, 0.09)
@@ -254,6 +256,7 @@ func _split_into_two_clones() -> void:
 			juice.audio.play_split_2x()
 
 	if clones.size() == 2:
+		law_observed.emit("multiplier_link_2x")
 		split_occurred.emit(clones[0], clones[1])
 	died.emit(self)
 	queue_free()

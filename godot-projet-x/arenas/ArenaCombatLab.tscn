@@ -128,67 +128,67 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[node name="ArenaCombatLab" type="Node2D" unique_id=1294415937]
+[node name="ArenaCombatLab" type="Node2D" unique_id=1165870721]
 script = ExtResource("1_cjnr0")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2143755072]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1348086788]
 environment = SubResource("Environment_tijbs")
 
-[node name="ArenaJuice" type="Node" parent="." unique_id=1868440988]
+[node name="ArenaJuice" type="Node" parent="." unique_id=206445770]
 script = ExtResource("2_kcsul")
 
-[node name="MathAudioEngine" type="Node" parent="." unique_id=1000990850]
+[node name="MathAudioEngine" type="Node" parent="." unique_id=2122113455]
 script = ExtResource("3_xn05b")
 
-[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=1798036387]
+[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=2011162555]
 layer = -10
 
-[node name="BgVoidRect" type="ColorRect" parent="BackgroundLayer" unique_id=1836269734]
+[node name="BgVoidRect" type="ColorRect" parent="BackgroundLayer" unique_id=24157031]
 material = SubResource("ShaderMaterial_bho53")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=101364848]
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=106236065]
 z_index = -6
 scroll_scale = Vector2(0.16, 0.08)
 
-[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=2072387808]
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=188472230]
 modulate = Color(0.98, 0.99, 1.02, 0.94)
 position = Vector2(-80, -60)
 texture = ExtResource("5_e1xmk")
 centered = false
 
-[node name="ArenaTileMap" type="TileMapLayer" parent="." unique_id=1022212664]
+[node name="ArenaTileMap" type="TileMapLayer" parent="." unique_id=1271896741]
 z_index = 2
 scale = Vector2(0.5, 0.5)
 tile_map_data = PackedByteArray("AAABAAoAAAAAAAAAAAABAAsAAAABAAEAAAACAAoAAAAAAAAAAAACAAsAAAABAAEAAAADAAoAAAABAAAAAAADAAsAAAABAAEAAAAEAAoAAAAAAAAAAAAEAAsAAAABAAEAAAAFAAoAAAACAAAAAAAFAAsAAAABAAEAAAAGAAoAAAAAAAAAAAAGAAsAAAABAAEAAAAHAAoAAAABAAAAAAAHAAsAAAABAAEAAAAIAAoAAAAAAAAAAAAIAAsAAAABAAEAAAAJAAoAAAAAAAAAAAAJAAsAAAABAAEAAAAKAAoAAAADAAAAAAAKAAsAAAABAAEAAAALAAoAAAAAAAAAAAALAAsAAAABAAEAAAAMAAoAAAABAAAAAAAMAAsAAAABAAEAAAANAAoAAAAAAAAAAAANAAsAAAABAAEAAAAOAAoAAAACAAAAAAAOAAsAAAABAAEAAAAPAAoAAAAAAAAAAAAPAAsAAAABAAEAAAAQAAoAAAAAAAAAAAAQAAsAAAABAAEAAAARAAoAAAABAAAAAAARAAsAAAABAAEAAAASAAoAAAAAAAAAAAASAAsAAAABAAEAAAATAAoAAAADAAAAAAATAAsAAAABAAEAAAAUAAoAAAAAAAAAAAAUAAsAAAABAAEAAAAVAAoAAAAAAAAAAAAVAAsAAAABAAEAAAAWAAoAAAABAAAAAAAWAAsAAAABAAEAAAAXAAoAAAAAAAAAAAAXAAsAAAABAAEAAAAAAAAAAAACAAEAAAAYAAAAAAAAAAEAAAAAAAEAAAACAAEAAAAYAAEAAAAAAAEAAAAAAAIAAAACAAEAAAAYAAIAAAAAAAEAAAAAAAMAAAACAAEAAAAYAAMAAAAAAAEAAAAAAAQAAAACAAEAAAAYAAQAAAAAAAEAAAAAAAUAAAADAAEAAAAYAAUAAAABAAMAAAAAAAYAAAADAAEAAAAYAAYAAAABAAMAAAAAAAcAAAADAAEAAAAYAAcAAAABAAMAAAAAAAgAAAADAAEAAAAYAAgAAAABAAMAAAAAAAkAAAACAAEAAAAYAAkAAAAAAAEAAAAAAAoAAAACAAEAAAAYAAoAAAAAAAEAAAAAAAsAAAACAAEAAAAYAAsAAAAAAAEAAAAEAAgAAAAAAAMAAAAEAAkAAAAAAAMAAAAUAAgAAAAAAAMAAAAUAAkAAAAAAAMAAAADAAcAAAAAAAIAAAAEAAcAAAABAAIAAAAFAAcAAAADAAIAAAAGAAcAAAACAAIAAAASAAcAAAAAAAIAAAATAAcAAAADAAIAAAAUAAcAAAABAAIAAAAVAAcAAAACAAIAAAABAAQAAAAAAAIAAAACAAQAAAACAAIAAAAWAAQAAAAAAAIAAAAXAAQAAAACAAIAAAA=")
 tile_set = SubResource("TileSet_y55r4")
 
-[node name="SurfableCurve" type="Node2D" parent="." unique_id=1307903233]
+[node name="SurfableCurve" type="Node2D" parent="." unique_id=1995391148]
 z_index = 4
 
-[node name="ParabolaPath" type="Path2D" parent="SurfableCurve" unique_id=1211645189]
+[node name="ParabolaPath" type="Path2D" parent="SurfableCurve" unique_id=1839221753]
 curve = SubResource("Curve2D_cqnib")
 
-[node name="CurveBody" type="StaticBody2D" parent="SurfableCurve" unique_id=1025646667 groups=["surfable_curve"]]
+[node name="CurveBody" type="StaticBody2D" parent="SurfableCurve" unique_id=1833695243 groups=["surfable_curve"]]
 collision_mask = 0
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableCurve/CurveBody" unique_id=488687295]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableCurve/CurveBody" unique_id=434436577]
 polygon = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640, 1088, 650, 512, 650)
 
-[node name="CurveFill" type="Polygon2D" parent="SurfableCurve" unique_id=1611588741]
+[node name="CurveFill" type="Polygon2D" parent="SurfableCurve" unique_id=259179259]
 color = Color(0.032, 0.042, 0.072, 0.94)
 polygon = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640, 1088, 650, 512, 650)
 
-[node name="CurveGoldUnder" type="Line2D" parent="SurfableCurve" unique_id=2126268819]
+[node name="CurveGoldUnder" type="Line2D" parent="SurfableCurve" unique_id=1025120816]
 position = Vector2(0, 3)
 points = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640)
 width = 6.5
 default_color = Color(0.86, 0.74, 0.49, 0.34)
 joint_mode = 2
 
-[node name="CurveChalkLine" type="Line2D" parent="SurfableCurve" unique_id=2083367586]
+[node name="CurveChalkLine" type="Line2D" parent="SurfableCurve" unique_id=1195697572]
 points = PackedVector2Array(512, 640, 530, 630.7969, 548, 622.1875, 566, 614.1719, 584, 606.75, 602, 599.9219, 620, 593.6875, 638, 588.0469, 656, 583, 674, 578.5469, 692, 574.6875, 710, 571.4219, 728, 568.75, 746, 566.6719, 764, 565.1875, 782, 564.2969, 800, 564, 818, 564.2969, 836, 565.1875, 854, 566.6719, 872, 568.75, 890, 571.4219, 908, 574.6875, 926, 578.5469, 944, 583, 962, 588.0469, 980, 593.6875, 998, 599.9219, 1016, 606.75, 1034, 614.1719, 1052, 622.1875, 1070, 630.7969, 1088, 640)
 width = 4.2
 width_curve = SubResource("Curve_0kuc4")
@@ -196,9 +196,9 @@ default_color = Color(1.12, 1.15, 1.2, 1)
 joint_mode = 2
 antialiased = true
 
-[node name="Entities" type="Node2D" parent="." unique_id=608757258]
+[node name="Entities" type="Node2D" parent="." unique_id=1631179553]
 
-[node name="Hero" type="CharacterBody2D" parent="Entities" unique_id=1668918782 instance=ExtResource("7_drbuh")]
+[node name="Hero" type="CharacterBody2D" parent="Entities" unique_id=906612057 instance=ExtResource("7_drbuh")]
 z_index = 14
 position = Vector2(360, 610)
 collision_layer = 2
@@ -208,10 +208,10 @@ floor_snap_length = 18.0
 script = ExtResource("8_ymbs0")
 frames_2b_pure = ExtResource("9_qqsbk")
 
-[node name="PostFXLayer" type="CanvasLayer" parent="." unique_id=1588825014]
+[node name="PostFXLayer" type="CanvasLayer" parent="." unique_id=1319665917]
 layer = 10
 
-[node name="ShockwaveRect" type="ColorRect" parent="PostFXLayer" unique_id=1908894789]
+[node name="ShockwaveRect" type="ColorRect" parent="PostFXLayer" unique_id=1835675270]
 visible = false
 material = SubResource("ShaderMaterial_ukglp")
 anchors_preset = 15
@@ -219,10 +219,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="HudLayer" type="CanvasLayer" parent="." unique_id=1370260861]
+[node name="HudLayer" type="CanvasLayer" parent="." unique_id=900319363]
 layer = 20
 
-[node name="TopLeft" type="Control" parent="HudLayer" unique_id=1901163387]
+[node name="TopLeft" type="Control" parent="HudLayer" unique_id=2023249740]
 layout_mode = 3
 anchors_preset = 0
 offset_left = 26.0
@@ -230,14 +230,14 @@ offset_top = 20.0
 offset_right = 26.0
 offset_bottom = 20.0
 
-[node name="HpPips" type="Label" parent="HudLayer/TopLeft" unique_id=1364950815]
+[node name="HpPips" type="Label" parent="HudLayer/TopLeft" unique_id=1138979868]
 layout_mode = 0
 theme_override_fonts/font = ExtResource("11_iexj4")
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◆ ◆ ◆ ◆ ◆ ◆"
 
-[node name="PropBadge" type="Label" parent="HudLayer/TopLeft" unique_id=865072182]
+[node name="PropBadge" type="Label" parent="HudLayer/TopLeft" unique_id=1273170996]
 layout_mode = 0
 offset_top = 26.0
 offset_bottom = 26.0
@@ -246,19 +246,19 @@ theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "◇  NOYAU VIERGE"
 
-[node name="ResonanceBg" type="ColorRect" parent="HudLayer/TopLeft" unique_id=924876561]
+[node name="ResonanceBg" type="ColorRect" parent="HudLayer/TopLeft" unique_id=1411550790]
 layout_mode = 0
 offset_top = 49.0
 offset_right = 186.0
 offset_bottom = 54.0
 color = Color(0.14, 0.17, 0.24, 0.78)
 
-[node name="ResonanceFill" type="ColorRect" parent="HudLayer/TopLeft/ResonanceBg" unique_id=2111616409]
+[node name="ResonanceFill" type="ColorRect" parent="HudLayer/TopLeft/ResonanceBg" unique_id=1135176651]
 layout_mode = 0
 offset_bottom = 5.0
 color = Color(0.94902, 0.96078, 0.98039, 1)
 
-[node name="BossHud" type="Control" parent="HudLayer" unique_id=1131429600]
+[node name="BossHud" type="Control" parent="HudLayer" unique_id=362393859]
 visible = false
 layout_mode = 3
 anchors_preset = 0
@@ -267,7 +267,7 @@ offset_top = 18.0
 offset_right = 470.0
 offset_bottom = 18.0
 
-[node name="BossTitle" type="Label" parent="HudLayer/BossHud" unique_id=532562599]
+[node name="BossTitle" type="Label" parent="HudLayer/BossHud" unique_id=1161458064]
 layout_mode = 0
 offset_right = 340.0
 offset_bottom = 23.0
@@ -277,27 +277,27 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "L'ÉQUATION SOUVERAINE"
 horizontal_alignment = 1
 
-[node name="HpBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=744158535]
+[node name="HpBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=1057548852]
 layout_mode = 0
 offset_top = 24.0
 offset_right = 340.0
 offset_bottom = 30.0
 color = Color(0.12, 0.15, 0.22, 0.86)
 
-[node name="HpFill" type="ColorRect" parent="HudLayer/BossHud/HpBg" unique_id=73957983]
+[node name="HpFill" type="ColorRect" parent="HudLayer/BossHud/HpBg" unique_id=621252857]
 layout_mode = 0
 offset_right = 340.0
 offset_bottom = 6.0
 color = Color(0.94902, 0.96078, 0.98039, 1)
 
-[node name="EqBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=1467810763]
+[node name="EqBg" type="ColorRect" parent="HudLayer/BossHud" unique_id=414386077]
 layout_mode = 0
 offset_top = 35.0
 offset_right = 340.0
 offset_bottom = 39.0
 color = Color(0.22, 0.26, 0.36, 0.72)
 
-[node name="EqNeedle" type="ColorRect" parent="HudLayer/BossHud/EqBg" unique_id=11588042]
+[node name="EqNeedle" type="ColorRect" parent="HudLayer/BossHud/EqBg" unique_id=838300393]
 layout_mode = 0
 offset_left = 166.0
 offset_top = -3.0
@@ -305,7 +305,7 @@ offset_right = 174.0
 offset_bottom = 7.0
 color = Color(0.90196, 0.77647, 0.47843, 1)
 
-[node name="StatusBanner" type="Label" parent="HudLayer" unique_id=947039848]
+[node name="StatusBanner" type="Label" parent="HudLayer" unique_id=807164171]
 visible = false
 offset_left = 340.0
 offset_top = 62.0
@@ -316,7 +316,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 horizontal_alignment = 1
 
-[node name="ControlsHint" type="Label" parent="HudLayer" unique_id=83474007]
+[node name="ControlsHint" type="Label" parent="HudLayer" unique_id=823298465]
 visible = false
 offset_left = 24.0
 offset_top = 688.0
@@ -328,7 +328,7 @@ theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.72)
 text = "ZQSD/Flèches Déplacer  ·  Espace Saut/Pogo  ·  Shift Dash  ·  ClicG/J Attaque  ·  ClicD/K Parade 3A  ·  E Impulsion 3C  ·  F/A Construction =  ·  [F1] Mobs  [F2] Boss  [R] Reset  [Échap] Menu"
 horizontal_alignment = 1
 
-[node name="CornerMenuHint" type="Label" parent="HudLayer" unique_id=227789119]
+[node name="CornerMenuHint" type="Label" parent="HudLayer" unique_id=1533981299]
 offset_left = 1010.0
 offset_top = 18.0
 offset_right = 1256.0
@@ -339,7 +339,7 @@ theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.36)
 text = "[Échap] Menu   ·   [H] Touches"
 horizontal_alignment = 2
 
-[node name="PauseMenu" type="Control" parent="HudLayer" unique_id=1370641715]
+[node name="PauseMenu" type="Control" parent="HudLayer" unique_id=508577775]
 process_mode = 3
 visible = false
 layout_mode = 3
@@ -347,13 +347,13 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Veil" type="ColorRect" parent="HudLayer/PauseMenu" unique_id=624975981]
+[node name="Veil" type="ColorRect" parent="HudLayer/PauseMenu" unique_id=65542984]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.024, 0.031, 0.052, 0.88)
 
-[node name="Card" type="Panel" parent="HudLayer/PauseMenu" unique_id=1643482979]
+[node name="Card" type="Panel" parent="HudLayer/PauseMenu" unique_id=1661718485]
 layout_mode = 0
 offset_left = 220.0
 offset_top = 110.0
@@ -361,7 +361,7 @@ offset_right = 1060.0
 offset_bottom = 610.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_jgj36")
 
-[node name="MenuTitle" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=88225635]
+[node name="MenuTitle" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1178929795]
 layout_mode = 0
 offset_top = 22.0
 offset_right = 840.0
@@ -372,7 +372,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "PROJET X  —  L'ARÈNE PURE"
 horizontal_alignment = 1
 
-[node name="MenuSub" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1276048967]
+[node name="MenuSub" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1768475521]
 layout_mode = 0
 offset_top = 54.0
 offset_right = 840.0
@@ -383,7 +383,7 @@ theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "DOMAINE ALGÈBRE  ·  SPRINT 1.5"
 horizontal_alignment = 1
 
-[node name="Buttons" type="VBoxContainer" parent="HudLayer/PauseMenu/Card" unique_id=2004054242]
+[node name="Buttons" type="VBoxContainer" parent="HudLayer/PauseMenu/Card" unique_id=299601948]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 108.0
@@ -391,7 +391,7 @@ offset_right = 300.0
 offset_bottom = 448.0
 theme_override_constants/separation = 14
 
-[node name="BtnResume" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=1994138066]
+[node name="BtnResume" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=730885921]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_ulyvx")
@@ -404,7 +404,7 @@ theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 15
 text = "Reprendre  [Échap]"
 
-[node name="BtnMobs" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=1008115801]
+[node name="BtnMobs" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=1378465484]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_ulyvx")
@@ -417,7 +417,7 @@ theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 15
 text = "Vague Mobs (+ / −)  [F1]"
 
-[node name="BtnBoss" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=690920721]
+[node name="BtnBoss" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=409365164]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_ulyvx")
@@ -430,7 +430,7 @@ theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 15
 text = "Boss Souverain  [F2]"
 
-[node name="BtnReset" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=1411525589]
+[node name="BtnReset" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=1518493052]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_ulyvx")
@@ -443,7 +443,7 @@ theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 15
 text = "Réinitialiser Arène  [R]"
 
-[node name="BtnQuit" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=2096471061]
+[node name="BtnQuit" type="Button" parent="HudLayer/PauseMenu/Card/Buttons" unique_id=692443150]
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_ulyvx")
@@ -456,7 +456,7 @@ theme_override_fonts/font = ExtResource("12_s6ywt")
 theme_override_font_sizes/font_size = 15
 text = "Quitter le jeu"
 
-[node name="ControlsGuide" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=1078681812]
+[node name="ControlsGuide" type="Label" parent="HudLayer/PauseMenu/Card" unique_id=811588539]
 layout_mode = 0
 offset_left = 336.0
 offset_top = 108.0

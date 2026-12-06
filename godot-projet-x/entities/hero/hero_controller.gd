@@ -14,6 +14,7 @@ signal hp_changed(current: int, maximum: int)
 signal hero_died()
 signal property_absorbed(prop: PropertySystem.PropertyType)
 signal equality_constructed()
+signal resonance_healed()
 signal hero_form_changed(form: HeroForm)
 
 enum HeroForm {
@@ -787,6 +788,7 @@ func _process_risky_heal_channel(delta: float) -> void:
 				heal_halo.visible = false
 			if property_system.spend_heal():
 				heal(PropertySystem.HEAL_AMOUNT)
+				resonance_healed.emit()
 				if juice:
 					juice.trigger_shockwave(global_position + Vector2(0.0, -44.0), 0.34, 0.042, 0.30, DomainRegistry.COLOR_GOLD)
 					juice.spawn_particles(get_parent(), global_position + Vector2(0.0, -40.0), "gold", Vector2.UP, 16)

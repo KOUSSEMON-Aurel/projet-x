@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/clip_v1_3b_algebre_complete.gd" id="1"]
+
+[node name="ClipV13bAlgebreComplete" type="Node"]
+script = ExtResource("1")
