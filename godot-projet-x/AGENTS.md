@@ -42,3 +42,7 @@ Toute modification du dépôt `godot-projet-x/` doit respecter sans exception le
 
 ## Loi 5 — Priorité au Plaisir de Jeu
 - Ne jamais démarrer le **Jalon 2 (Domaine Géométrie)** sans validation humaine explicite d'Aurel après écoute audio et test manette/clavier.
+
+## Loi 6 — Livraison GitHub Unique (Zéro Drive, Zéro Accumulation Médias)
+- **Plus de synchronisation Google Drive** : toute la livraison (code, revue Markdown, captures PNG et vidéo playthrough `.mp4`) se fait directement sur GitHub (`https://github.com/KOUSSEMON-Aurel/projet-x`, branche `godot/projet-x`).
+- **Zéro accumulation** : à chaque nouvelle passe, **supprimer impérativement** les anciennes captures et vidéos de la passe précédente (`git rm -rf` de l'ancien dossier `captures-godot-*`) afin de ne conserver dans le dépôt GitHub que les médias de la toute dernière version validée.
