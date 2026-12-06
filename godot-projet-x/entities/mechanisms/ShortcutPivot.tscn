@@ -10,21 +10,21 @@ radius = 52.0
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_rg00l"]
 blend_mode = 1
 
-[node name="ShortcutPivot" type="Area2D" unique_id=787638838]
+[node name="ShortcutPivot" type="Area2D" unique_id=2102197151]
 z_index = 8
 collision_layer = 16
 collision_mask = 0
 script = ExtResource("1_c4gp5")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=305585741]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1040777900]
 shape = SubResource("CircleShape2D_ubo56")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=229169917]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1137152071]
 modulate = Color(0.9, 0.78, 0.5, 0.34)
 material = SubResource("CanvasItemMaterial_rg00l")
 scale = Vector2(0.82, 0.82)
 texture = ExtResource("2_qp1hc")
 
-[node name="PivotSprite" type="Sprite2D" parent="." unique_id=1204815701]
+[node name="PivotSprite" type="Sprite2D" parent="." unique_id=1735351841]
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("3_36xvc")

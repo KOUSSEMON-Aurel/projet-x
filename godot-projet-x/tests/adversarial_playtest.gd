@@ -58,6 +58,7 @@ func _run_all() -> void:
 	await _test_13_boss_3_phases_and_7_of_10_advantage()
 	await _test_14_alg04_two_step_5c_puzzle()
 	await _test_15_v1_3b_persistence_and_secret_3_charges()
+	await _test_16_v1_3c_spawns_grace_and_boss_bounds()
 	_test_7_audio_and_visual_guards()
 
 	# Nettoyage complet anti-fuite ObjectDB/RID
@@ -802,10 +803,10 @@ func _test_13_boss_3_phases_and_7_of_10_advantage() -> void:
 		"Pure Melee bot wins cleanly via 3 phases with Phase 1 arm shield sanction (t=%.2fs)" % melee_t)
 	_check(bool(tact_res["defeated"]) and bool(tact_res["did_overload"]) and bool(tact_res["did_cancel"]) and int(tact_res["max_phase"]) == 3,
 		"Tactical 7/10 bot hits all 3 phases, P2 overload -(-)=+, and P2 Cancel =0 (t=%.2fs)" % tact_t)
-	_check(speedup >= 2.0 and tact_t >= 22.0 and tact_t <= 28.5,
-		"V1.3b Polish: Tactical 7/10 Boss duel calibrated in 22-28s target band (%.2fx: tact=%.2fs vs melee=%.2fs)" % [speedup, tact_t, melee_t])
-	_check(float(tact_res["max_p3_orbit_dx"]) >= 170.0,
-		"V1.3b Polish: Phase 3 Isolation arm orbit cleanly separated >=170px from center '=' (dx=%.1fpx)" % float(tact_res["max_p3_orbit_dx"]))
+	_check(speedup >= 2.15 and speedup <= 2.90 and tact_t >= 22.0 and tact_t <= 28.5,
+		"V1.3c Calibration: Tactical 7/10 Boss duel in 22-28s band (%.2fx: tact=%.2fs vs melee=%.2fs)" % [speedup, tact_t, melee_t])
+	_check(float(tact_res["max_p3_orbit_dx"]) >= 170.0 and float(tact_res["max_p3_orbit_dy"]) >= 112.0,
+		"V1.3c Orbit: Phase 3 Isolation arm orbit cleanly clears '=' (dx=%.1fpx, dy=%.1fpx)" % [float(tact_res["max_p3_orbit_dx"]), float(tact_res["max_p3_orbit_dy"])])
 
 
 func _run_boss_bot(tactical: bool) -> Dictionary:
@@ -825,6 +826,7 @@ func _run_boss_bot(tactical: bool) -> Dictionary:
 	var did_overload := false
 	var did_cancel := false
 	var max_p3_orbit_dx := 0.0
+	var max_p3_orbit_dy := 0.0
 	var elapsed := 0.0
 	var tested_overload := false
 	boss.boss_defeated.connect(func() -> void: bot_state["defeated"] = true)
@@ -838,6 +840,7 @@ func _run_boss_bot(tactical: bool) -> Dictionary:
 		max_phase = maxi(max_phase, boss.phase)
 		if boss.phase == 3 and boss.state == BossSovereignEquation.BossState.HOVER:
 			max_p3_orbit_dx = maxf(max_p3_orbit_dx, absf(boss.term_left.position.x - boss.eq_center.position.x))
+			max_p3_orbit_dy = maxf(max_p3_orbit_dy, absf(boss.term_left.position.y - boss.eq_center.position.y))
 		did_shield = did_shield or boss.did_phase1_shield
 		did_overload = did_overload or boss.did_phase2_overload
 		did_cancel = did_cancel or boss.did_phase2_cancel_zero
@@ -900,6 +903,7 @@ func _run_boss_bot(tactical: bool) -> Dictionary:
 		"did_overload": did_overload,
 		"did_cancel": did_cancel,
 		"max_p3_orbit_dx": max_p3_orbit_dx,
+		"max_p3_orbit_dy": max_p3_orbit_dy,
 	}
 
 
@@ -913,6 +917,29 @@ func _test_14_alg04_two_step_5c_puzzle() -> void:
 	_world.load_room_immediate("Alg04_GalerieDesSignes", Vector2(1380.0, 566.0), -1)
 	await _tick_physics(10)
 	var hero: HeroController = _world.hero
+	# V1.3c Anti-contournement bas : impossible de passer sous FluxInverter5C depuis le couloir bas Est !
+	hero.place_in_room(Vector2(1500.0, 694.0), -1)
+	await _tick_physics(4)
+	Input.action_press("move_left")
+	await _tick_physics(60)
+	Input.action_release("move_left")
+	_check(hero.global_position.x >= 1330.0, "V1.3c Alg04: lower masonry pier blocks East->West bypass under FluxInverter (x=%.1f >= 1330)" % hero.global_position.x)
+
+	# V1.3c Anti-softlock Ouest : depuis la fosse Ouest (x=1040, y=694), un simple saut remonte sur row 9 (y<=584) !
+	hero.place_in_room(Vector2(1040.0, 694.0), 1)
+	await _tick_physics(4)
+	Input.action_press("move_right")
+	_inject_action_to_hero(hero, "jump")
+	Input.action_press("jump")
+	await _tick_physics(22)
+	Input.action_release("jump")
+	await _tick_physics(16)
+	Input.action_release("move_right")
+	_check(hero.global_position.y <= 584.0, "V1.3c Alg04: West pit preserves easy jump return to gallery y<=584 (y=%.1f)" % hero.global_position.y)
+
+	_world.load_room_immediate("Alg04_GalerieDesSignes", Vector2(1380.0, 566.0), -1)
+	await _wait_if_needed()
+	await _tick_physics(6)
 	var flux: FluxInverter = _world.current_room.get_node_or_null("FluxInverter5C") as FluxInverter
 	var bridge: EqualityBalancePair = _world.current_room.get_node_or_null("InvertedBridge5C") as EqualityBalancePair
 	_check(flux != null and flux.is_repelling and bridge != null and bridge.inverted_mode,
@@ -987,6 +1014,104 @@ func _test_15_v1_3b_persistence_and_secret_3_charges() -> void:
 	_check(sec_map_node != null and sec_map_node.visible and sc_solid != null and sc_solid.visible and not _world.hud_layer.visible,
 		"Carnet v2 restores secret room, solid champagne shortcut on 2D map, and masks HUD cleanly")
 	_world.set_carnet_open(false)
+
+
+func _wait_if_needed() -> void:
+	await process_frame
+
+
+func _test_16_v1_3c_spawns_grace_and_boss_bounds() -> void:
+	print("[16] V1.3c Spawn Floor Safety (11 Rooms) + Miniboss 0.8s Grace + Boss 1800px Symmetry & 0.45s Impulse CD")
+	_release_all_inputs()
+	_world.save_mgr.reset_new_game()
+
+	# 1. Vérifier que CHAQUE SpawnPoint des 11 salles a du sol solide dessous et ne tombe dans aucune TransitionZone
+	var bad_spawns: Array[String] = []
+	var checked_spawns: int = 0
+	for rid in NotebookCatalog.ALL_ROOM_IDS:
+		var rm: ContinuumRoom = _world.load_room_immediate(rid, Vector2(400.0, 400.0), 1)
+		await _tick_physics(3)
+		var sp_root: Node = rm.get_node_or_null("SpawnPoints")
+		var zones: Array[RoomTransitionZone] = rm.get_transition_zones()
+		var space := rm.get_world_2d().direct_space_state
+		if sp_root:
+			for ch in sp_root.get_children():
+				if ch is Node2D:
+					checked_spawns += 1
+					var spos: Vector2 = (ch as Node2D).position
+					var ray_q := PhysicsRayQueryParameters2D.create(spos - Vector2(0.0, 12.0), Vector2(spos.x, rm.room_size.y + 40.0), 1)
+					var hit: Dictionary = space.intersect_ray(ray_q)
+					if hit.is_empty():
+						bad_spawns.append("%s.%s (no floor below %s)" % [rid, ch.name, str(spos)])
+						continue
+					var hit_y: float = (hit["position"] as Vector2).y
+					if ch.name != "from_north" and (hit_y - spos.y) > 48.0:
+						bad_spawns.append("%s.%s (drop %.1fpx > 48px to floor %.1f)" % [rid, ch.name, hit_y - spos.y, hit_y])
+					for z in zones:
+						var z_cs: CollisionShape2D = z.get_node_or_null("CollisionShape2D") as CollisionShape2D
+						if z_cs and z_cs.shape is RectangleShape2D:
+							var half: Vector2 = (z_cs.shape as RectangleShape2D).size * 0.5
+							var z_rect := Rect2(z.position - half, half * 2.0)
+							if absf(spos.x - z.position.x) < half.x + 8.0 and spos.y <= z.position.y + half.y and hit_y >= z.position.y - half.y:
+								bad_spawns.append("%s.%s overlaps Exit zone %s" % [rid, ch.name, z.name])
+	_check(checked_spawns >= 28 and bad_spawns.is_empty(),
+		"All %d room SpawnPoints across 11 rooms sit over solid floor with zero Exit overlap (bad=%s)" % [checked_spawns, str(bad_spawns)])
+
+	# 2. Vérifier la grâce de 0.80s sur Le Binôme (0 dégât à l'entrée même proche)
+	_world.save_mgr.reset_new_game()
+	var r8: ContinuumRoom = _world.load_room_immediate("Alg08_TribunalDuPivot", Vector2(1640.0, 694.0), -1)
+	var mb: MinibossBinomial = r8.get_node_or_null("Entities/MinibossBinomial") as MinibossBinomial
+	var hero: HeroController = _world.hero
+	hero.hp = hero.max_hp
+	if mb and mb.duelist_x:
+		hero.global_position = mb.duelist_x.global_position + Vector2(12.0, 0.0)
+	await _tick_physics(32) # ~0.53s < 0.80s grace
+	_check(hero.hp == hero.max_hp and mb != null and mb.duelist_x._engage_timer > 0.0,
+		"Alg08 Miniboss 0.8s grace prevents instant contact damage on spawn (hp=%d/%d)" % [hero.hp, hero.max_hp])
+	await _tick_physics(25) # passe au-delà de 0.80s
+	_check(mb.duelist_x._engage_timer <= 0.0, "Miniboss DuelistX engages cleanly once 0.8s grace elapses")
+
+	# 3. Vérifier Alg10 1800px symétrie Est (>=1650px), arc TRANSPOSE <=120px & 3 Impulsions à 0.50s sans perte
+	_world.load_room_immediate("Alg10_AreneSouveraine", Vector2(1590.0, 630.0), -1)
+	await _tick_physics(85) # Laisse ENTRY (1.25s) se terminer proprement
+	var boss: BossSovereignEquation = _world.current_room._active_boss
+	_check(boss != null and boss.arena_half_width >= 790.0 and is_equal_approx(boss.arena_center.x, 900.0),
+		"Alg10 Boss configured symmetrically (center.x=%.1f, half_width=%.1f)" % [boss.arena_center.x if boss else 0.0, boss.arena_half_width if boss else 0.0])
+
+	boss.state = BossSovereignEquation.BossState.HOVER
+	boss._timer = 2.0
+	boss._start_equals_sweep()
+	var max_bot_x := 0.0
+	for _f in range(135):
+		await physics_frame
+		max_bot_x = maxf(max_bot_x, boss.eq_bar_bot.global_position.x)
+	_check(max_bot_x >= 1650.0, "Boss SWEEP_ACTIVE reaches symmetric East arena barrier x=%.1f >= 1650" % max_bot_x)
+
+	# Arc TRANSPOSE sous le HUD Boss (arc vertical <= 125px)
+	boss.phase = 2
+	boss.call("_start_phase2_transposition")
+	var min_arc_y := 9999.0
+	for _f in range(60):
+		await physics_frame
+		min_arc_y = minf(min_arc_y, boss.term_left.position.y)
+	_check(min_arc_y >= boss.arena_center.y - 125.0,
+		"TRANSPOSE top arc stays safely below Boss HUD (min_y=%.1f >= %.1f)" % [min_arc_y, boss.arena_center.y - 125.0])
+
+	# 3 Impulsions consécutives espacées de 0.50s (avec _impulse_hurt_cd == 0.45 -> zéro impulsion avalée !)
+	boss._phase2_invuln_timer = 0.0
+	boss._impulse_hurt_cd = 0.0
+	boss.state = BossSovereignEquation.BossState.HOVER
+	boss._timer = 4.0
+	hero.property_system.set_max_impulse_charges(3)
+	hero.property_system.refill_impulse_charges()
+	var hp_start: int = boss.hp
+	for k in range(3):
+		var pos_arm: Area2D = boss.term_left if boss.left_sign > 0 else boss.term_right
+		var pos_side: int = -1 if pos_arm == boss.term_left else 1
+		boss.handle_part_impulse(pos_arm, pos_side, PropertySystem.PropertyType.NEGATE, hero)
+		await _tick_physics(32)
+	_check(hp_start - boss.hp >= 27,
+		"All 3 Impulsions spaced cleanly register against Boss (_impulse_hurt_cd=0.45, dmg=%d)" % (hp_start - boss.hp))
 
 
 func _scan_gd_for_draw(dir_path: String, bad_hits: Array[String]) -> void:

@@ -640,7 +640,7 @@ func _build_room_alg03_puits_des_balances() -> void:
 	_paint_slab_platform(tm, 16, 20, 19) # y = 1216
 	_paint_slab_platform(tm, 8, 12, 17)  # y = 1088
 	_paint_slab_platform(tm, 15, 19, 15) # y = 960
-	_paint_slab_platform(tm, 5, 8, 14)   # y = 896 (pont vers couloir raccourci / parvis)
+	_paint_slab_platform(tm, 5, 11, 14)   # y = 896 (élargi +3 col vers l'Est pour escalade fluide sans dash)
 
 	# Cascade Milieu -> Haut (row 12 y=768 -> row 4 y=256)
 	_paint_slab_platform(tm, 4, 7, 10)   # y = 640
@@ -715,17 +715,16 @@ func _build_room_alg04_galerie_des_signes() -> void:
 	root.add_child(_make_ambient_motes(Vector2(1920.0, 820.0), Color(0.92, 0.80, 0.52, 0.34), 30))
 
 	var tm := _make_tilemap()
-	# Plancher sûr anti-softlock (row 11 = y=704) sur toute la moitié Est + filet bas vers retour Est
+	# Plancher sûr anti-softlock (row 11 = y=704) + fin plafond continu (row 0 = y=0..64, zéro bloc massif pendant)
 	_paint_floor_span(tm, 0, 29, 11, 2)
-	# Voûte supérieure monumentale reliée jusqu'au sommet de la salle (y=0..384) -> ZERO bloc flottant !
-	for cy in range(0, 6):
-		_paint_ceiling_span(tm, 16, 22, cy)
-	_paint_wall_column(tm, 16, 0, 5, false)
-	_paint_wall_column(tm, 22, 0, 5, true)
+	_paint_ceiling_span(tm, 0, 29, 0)
 
 	# Escaliers confortables côté Est vers la galerie de l'Inverseur (row 9 = y=576)
 	_paint_slab_platform(tm, 24, 27, 9) # y=576
-	_paint_slab_platform(tm, 17, 23, 9) # Plancher du goulot de l'Inverseur (x=1088..1536, y=576)
+	# Goulot de l'Inverseur : bord Ouest ouvert dessous (anti-softlock), pilier-mur plein col 19..20 (bloque tout passage bas Est->Ouest)
+	_paint_slab_platform(tm, 17, 18, 9)
+	_paint_floor_span(tm, 19, 20, 9, 2) # x=1216..1344, y=576..704 -> zéro contournement par le bas !
+	_paint_slab_platform(tm, 21, 23, 9)
 	# Plateforme de l'Émetteur calme '−' (permet d'absorber '−' sur place si le héros arrive avec NONE)
 	_paint_slab_platform(tm, 25, 28, 7) # y=448
 
@@ -741,17 +740,19 @@ func _build_room_alg04_galerie_des_signes() -> void:
 	_add_transition_arch(root, "left", 1920.0, 448.0, 40.0, "ArchWestUpper")
 	_add_pillar_25d(root, "GalerieFulcrumPillar", 770.0, 560.0, 704.0, 0.38, 1)
 	_add_pillar_25d(root, "GalerieInverterPillar", 1160.0, 576.0, 704.0, 0.36, 1)
-	_add_cornice_25d(root, "GalerieArchSoffit", 1248.0, 368.0, 448.0, 3)
+	_add_pillar_25d(root, "GalerieArchPillarWest", 1100.0, 64.0, 576.0, 0.34, -1)
+	_add_pillar_25d(root, "GalerieArchPillarEast", 1510.0, 64.0, 576.0, 0.34, -1)
+	_add_cornice_25d(root, "GalerieArchSoffit", 1304.0, 144.0, 448.0, 3)
 	_add_cornice_25d(root, "GalerieWestCornice", 192.0, 448.0, 384.0, 3)
 
-	# TEMPS 1 (5C) : Inverseur de Flux '−' (souffle puissant vers l'Est dans le couloir x=1160..1460)
+	# TEMPS 1 (5C) : Inverseur de Flux '−' (rideau complet jusqu'au plafond dans le couloir x=1160..1460)
 	var flux: Node2D = (load("res://entities/mechanisms/FluxInverter.tscn") as PackedScene).instantiate() as Node2D
 	flux.name = "FluxInverter5C"
 	flux.position = Vector2(1152.0, 520.0)
 	flux.set("push_dir_x", 1.0)
 	flux.set("push_force", 1120.0)
 	flux.set("field_length", 310.0)
-	flux.set("field_height", 210.0)
+	flux.set("field_height", 540.0)
 	root.add_child(flux)
 
 	# Émetteur calme '−' pour garantir l'absorption de '−' (ZÉRO softlock !)
@@ -913,7 +914,7 @@ func _build_room_alg07_viaduc_des_termes() -> void:
 	_add_spawn(root, "default", Vector2(2240.0, 374.0))
 	_add_spawn(root, "from_east_top", Vector2(2240.0, 374.0))
 	_add_spawn(root, "from_east_mid", Vector2(2040.0, 758.0))
-	_add_spawn(root, "from_south", Vector2(256.0, 758.0))
+	_add_spawn(root, "from_south", Vector2(512.0, 758.0))
 
 	_add_transition_zone(root, "ExitEastTop", Vector2(2380.0, 296.0), Vector2(40.0, 176.0), "Alg04_GalerieDesSignes", "from_west", "east")
 	_add_transition_zone(root, "ExitEastMid", Vector2(2380.0, 680.0), Vector2(40.0, 176.0), "Alg03_PuitsDesBalances", "from_west_mid", "east", "shortcut_alg07_alg03")
@@ -1007,7 +1008,7 @@ func _build_room_alg08_tribunal_du_pivot() -> void:
 	_add_spawn(root, "from_north", Vector2(256.0, 140.0))
 	_add_spawn(root, "from_west", Vector2(180.0, 694.0))
 
-	_add_transition_zone(root, "ExitNorth", Vector2(256.0, 18.0), Vector2(240.0, 36.0), "Alg07_ViaducDesTermes", "from_south", "north")
+	_add_transition_zone(root, "ExitNorth", Vector2(256.0, 28.0), Vector2(240.0, 56.0), "Alg07_ViaducDesTermes", "from_south", "north")
 	_add_transition_zone(root, "ExitEast", Vector2(1780.0, 616.0), Vector2(40.0, 176.0), "Alg05_FosseDesFacteurs", "from_west", "east")
 	_add_transition_zone(root, "ExitWest", Vector2(20.0, 616.0), Vector2(40.0, 176.0), "Alg09_Antichambre", "from_east", "west", "", "binomial")
 
@@ -1016,12 +1017,11 @@ func _build_room_alg08_tribunal_du_pivot() -> void:
 
 	var tm := _make_tilemap()
 	_paint_floor_span(tm, 0, 28, 11, 2) # floor y = 704
-	# Remontée Nord-Ouest vers Alg07 (colonne x=256 dégagée à l'arrivée, marches confortables <= 128 px)
-	_paint_slab_platform(tm, 2, 4, 9)   # y = 576
-	_paint_slab_platform(tm, 5, 7, 7)   # y = 448
-	_paint_slab_platform(tm, 2, 4, 5)   # y = 320
-	_paint_slab_platform(tm, 5, 7, 3)   # y = 192
-	_paint_slab_platform(tm, 5, 7, 2)   # y = 128 -> saut direct dans ExitNorth (256, 18) !
+	# Remontée Nord-Ouest plaquée à gauche (laisse le haut-gauche HUD 100% sombre en arène centrale !)
+	_paint_slab_platform(tm, 1, 3, 9)   # y = 576
+	_paint_slab_platform(tm, 4, 5, 7)   # y = 448 (réception sûre sous from_north x=256)
+	_paint_slab_platform(tm, 1, 3, 5)   # y = 320
+	_paint_slab_platform(tm, 1, 2, 3)   # y = 192 -> saut direct dans ExitNorth (256, 28) !
 	# Deux perchoirs de duel autour du Tribunal central
 	_paint_slab_platform(tm, 9, 11, 8)  # y = 512
 	_paint_slab_platform(tm, 17, 19, 8) # y = 512

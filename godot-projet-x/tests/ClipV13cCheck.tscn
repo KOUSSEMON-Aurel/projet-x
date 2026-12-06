@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/clip_v1_3c_check.gd" id="1"]
+
+[node name="ClipV13cCheck" type="Node"]
+script = ExtResource("1")

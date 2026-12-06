@@ -18,45 +18,45 @@ radius = 34.0
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_hyfb6"]
 blend_mode = 1
 
-[node name="MinibossBinomial" type="Node2D" unique_id=37390909]
+[node name="MinibossBinomial" type="Node2D" unique_id=2047219743]
 z_index = 14
 script = ExtResource("1_vh52x")
 
-[node name="BalanceLinkLine" type="Line2D" parent="." unique_id=532779877]
+[node name="BalanceLinkLine" type="Line2D" parent="." unique_id=129025170]
 z_index = 1
 width = 3.2
 default_color = Color(0.9, 0.94, 1, 0.65)
 joint_mode = 2
 antialiased = true
 
-[node name="DuelistX" type="CharacterBody2D" parent="." unique_id=1505899195]
+[node name="DuelistX" type="CharacterBody2D" parent="." unique_id=1792894921]
 z_index = 2
 position = Vector2(-220, 0)
 collision_layer = 4
 collision_mask = 17
 script = ExtResource("2_xpq7e")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DuelistX" unique_id=195790823]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DuelistX" unique_id=1254827286]
 shape = SubResource("CircleShape2D_nyogx")
 
-[node name="SoftGlow" type="Sprite2D" parent="DuelistX" unique_id=919259376]
+[node name="SoftGlow" type="Sprite2D" parent="DuelistX" unique_id=1215329529]
 modulate = Color(0.88, 0.93, 1, 0.32)
 material = SubResource("CanvasItemMaterial_2ww8h")
 scale = Vector2(0.76, 0.76)
 texture = ExtResource("3_d07we")
 
-[node name="BodyPivot" type="Node2D" parent="DuelistX" unique_id=1962199414]
+[node name="BodyPivot" type="Node2D" parent="DuelistX" unique_id=118662781]
 position = Vector2(0, -12)
 
-[node name="BodySprite" type="Sprite2D" parent="DuelistX/BodyPivot" unique_id=1466409196]
+[node name="BodySprite" type="Sprite2D" parent="DuelistX/BodyPivot" unique_id=1665520657]
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("4_msd7k")
 
-[node name="TelegraphLine" type="Line2D" parent="DuelistX" unique_id=101511449]
+[node name="TelegraphLine" type="Line2D" parent="DuelistX" unique_id=657504199]
 visible = false
 width = 2.4
 
-[node name="DuelistB" type="CharacterBody2D" parent="." unique_id=378047997]
+[node name="DuelistB" type="CharacterBody2D" parent="." unique_id=16815540]
 z_index = 2
 position = Vector2(220, 0)
 collision_layer = 4
@@ -65,22 +65,22 @@ script = ExtResource("2_xpq7e")
 term_id = "b"
 sign_value = -1
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DuelistB" unique_id=2085979708]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DuelistB" unique_id=395465819]
 shape = SubResource("CircleShape2D_6ruri")
 
-[node name="SoftGlow" type="Sprite2D" parent="DuelistB" unique_id=373542328]
+[node name="SoftGlow" type="Sprite2D" parent="DuelistB" unique_id=1111844807]
 modulate = Color(0.88, 0.76, 0.5, 0.34)
 material = SubResource("CanvasItemMaterial_hyfb6")
 scale = Vector2(0.76, 0.76)
 texture = ExtResource("3_d07we")
 
-[node name="BodyPivot" type="Node2D" parent="DuelistB" unique_id=1423000589]
+[node name="BodyPivot" type="Node2D" parent="DuelistB" unique_id=1770408692]
 position = Vector2(0, -12)
 
-[node name="BodySprite" type="Sprite2D" parent="DuelistB/BodyPivot" unique_id=1189834486]
+[node name="BodySprite" type="Sprite2D" parent="DuelistB/BodyPivot" unique_id=992387846]
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("5_8bya1")
 
-[node name="TelegraphLine" type="Line2D" parent="DuelistB" unique_id=527636835]
+[node name="TelegraphLine" type="Line2D" parent="DuelistB" unique_id=1348557004]
 visible = false
 width = 2.4

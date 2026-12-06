@@ -49,9 +49,11 @@ func setup(target_hero: HeroController, arena_juice: ArenaJuice) -> void:
 	if duelist_x:
 		duelist_x.hero = target_hero
 		duelist_x.juice = arena_juice
+		duelist_x.reset_engage_grace()
 	if duelist_b:
 		duelist_b.hero = target_hero
 		duelist_b.juice = arena_juice
+		duelist_b.reset_engage_grace()
 
 
 func _physics_process(delta: float) -> void:

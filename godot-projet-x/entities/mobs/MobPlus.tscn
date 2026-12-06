@@ -64,48 +64,48 @@ _data = {
 &"telegraph": SubResource("Animation_5cwvg")
 }
 
-[node name="MobPlus" type="CharacterBody2D" unique_id=817003923]
+[node name="MobPlus" type="CharacterBody2D" unique_id=1888946380]
 z_index = 13
 collision_layer = 4
 collision_mask = 17
 script = ExtResource("1_wksx8")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=687332851]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1792822283]
 shape = SubResource("CircleShape2D_jl0ai")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1818072853]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=40686569]
 material = SubResource("CanvasItemMaterial_eq3ux")
 scale = Vector2(0.58, 0.58)
 texture = ExtResource("2_4cy2p")
 
-[node name="BodyPivot" type="Node2D" parent="." unique_id=522615033]
+[node name="BodyPivot" type="Node2D" parent="." unique_id=504802629]
 position = Vector2(0, -10)
 
-[node name="WingLeft" type="Sprite2D" parent="BodyPivot" unique_id=1965521117]
+[node name="WingLeft" type="Sprite2D" parent="BodyPivot" unique_id=1593858757]
 position = Vector2(-4, 0)
 scale = Vector2(-0.24, 0.24)
 texture = ExtResource("3_4o8hs")
 
-[node name="WingRight" type="Sprite2D" parent="BodyPivot" unique_id=1651444468]
+[node name="WingRight" type="Sprite2D" parent="BodyPivot" unique_id=287724263]
 position = Vector2(4, 0)
 scale = Vector2(0.24, 0.24)
 texture = ExtResource("3_4o8hs")
 
-[node name="GlyphSprite" type="Sprite2D" parent="BodyPivot" unique_id=531155962]
+[node name="GlyphSprite" type="Sprite2D" parent="BodyPivot" unique_id=1711717370]
 z_index = 2
 scale = Vector2(0.25, 0.25)
 texture = ExtResource("4_awqcy")
 
-[node name="ArmorPlate" type="Sprite2D" parent="BodyPivot" unique_id=775685251]
+[node name="ArmorPlate" type="Sprite2D" parent="BodyPivot" unique_id=219490487]
 z_index = 4
 position = Vector2(-22, -2)
 scale = Vector2(-0.28, 0.28)
 texture = ExtResource("5_3gykt")
 
-[node name="TelegraphLine" type="Line2D" parent="." unique_id=383040934]
+[node name="TelegraphLine" type="Line2D" parent="." unique_id=1115359802]
 visible = false
 width = 2.2
 default_color = Color(0.92, 0.95, 1, 0.68)
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=269785174]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1445861147]
 libraries/ = SubResource("AnimationLibrary_gecqh")

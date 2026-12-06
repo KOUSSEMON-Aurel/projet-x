@@ -10,24 +10,24 @@ radius = 54.0
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_kg07s"]
 blend_mode = 1
 
-[node name="OriginReturnBeacon" type="Area2D" unique_id=1207499627]
+[node name="OriginReturnBeacon" type="Area2D" unique_id=1603982444]
 z_index = 8
 collision_layer = 16
 collision_mask = 2
 script = ExtResource("1_iex5l")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=706738171]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1058225400]
 position = Vector2(0, -54)
 shape = SubResource("CircleShape2D_o6gdq")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1491478127]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1838009763]
 modulate = Color(0.92, 0.96, 1, 0.48)
 material = SubResource("CanvasItemMaterial_kg07s")
 position = Vector2(0, -60)
 scale = Vector2(1.05, 1.15)
 texture = ExtResource("2_flg6o")
 
-[node name="BeaconSprite" type="Sprite2D" parent="." unique_id=1545758908]
+[node name="BeaconSprite" type="Sprite2D" parent="." unique_id=1403452455]
 position = Vector2(0, -58)
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("3_rxvr7")

@@ -38,14 +38,16 @@ func _ready() -> void:
 func _configure_field_geometry() -> void:
 	var dir: float = signf(push_dir_x) if absf(push_dir_x) > 0.1 else 1.0
 	if field_area:
-		field_area.position = Vector2(dir * field_length * 0.5, -24.0)
+		var center_y: float = 56.0 - field_height * 0.5
+		field_area.position = Vector2(dir * field_length * 0.5, center_y)
 		var cs: CollisionShape2D = field_area.get_node_or_null("CollisionShape2D") as CollisionShape2D
 		if cs and cs.shape is RectangleShape2D:
 			var r: RectangleShape2D = (cs.shape as RectangleShape2D).duplicate() as RectangleShape2D
 			r.size = Vector2(field_length, field_height)
 			cs.shape = r
 	var xs: Array[float] = [dir * 18.0, dir * (field_length * 0.5), dir * field_length]
-	for pair in [[field_line_top, -82.0], [field_line_mid, -24.0], [field_line_bot, 34.0]]:
+	var ys: Array = [-220.0, -115.0, -18.0] if field_height >= 360.0 else [-82.0, -24.0, 34.0]
+	for pair in [[field_line_top, ys[0]], [field_line_mid, ys[1]], [field_line_bot, ys[2]]]:
 		var l: Line2D = pair[0]
 		var ly: float = pair[1]
 		if l:

@@ -10,7 +10,7 @@ radius = 26.0
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_1n5kp"]
 blend_mode = 1
 
-[node name="Mob1xClone" type="CharacterBody2D" unique_id=1020079716]
+[node name="Mob1xClone" type="CharacterBody2D" unique_id=565367542]
 z_index = 13
 collision_layer = 4
 collision_mask = 17
@@ -18,23 +18,23 @@ script = ExtResource("1_6utoh")
 is_clone = true
 max_hp = 52
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=777545983]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=177837105]
 shape = SubResource("CircleShape2D_i7w8u")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=493229079]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1003635143]
 modulate = Color(0.9, 0.94, 1, 0.28)
 material = SubResource("CanvasItemMaterial_1n5kp")
 scale = Vector2(0.46, 0.46)
 texture = ExtResource("2_jevct")
 
-[node name="BodyPivot" type="Node2D" parent="." unique_id=117852375]
+[node name="BodyPivot" type="Node2D" parent="." unique_id=137849675]
 position = Vector2(0, -10)
 
-[node name="BodySprite" type="Sprite2D" parent="BodyPivot" unique_id=1375567516]
+[node name="BodySprite" type="Sprite2D" parent="BodyPivot" unique_id=375691949]
 scale = Vector2(0.24, 0.24)
 texture = ExtResource("3_femi6")
 
-[node name="TelegraphLine" type="Line2D" parent="." unique_id=2080633517]
+[node name="TelegraphLine" type="Line2D" parent="." unique_id=1925282541]
 visible = false
 width = 2.2
 default_color = Color(0.92, 0.95, 1, 0.72)

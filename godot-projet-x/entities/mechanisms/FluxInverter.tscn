@@ -13,46 +13,46 @@ blend_mode = 1
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2ki05"]
 size = Vector2(280, 220)
 
-[node name="FluxInverter" type="Area2D" unique_id=186088342]
+[node name="FluxInverter" type="Area2D" unique_id=71268157]
 z_index = 8
 collision_layer = 16
 collision_mask = 0
 script = ExtResource("1_i4286")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2052387235]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=869927175]
 shape = SubResource("CircleShape2D_w6fcj")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1872475839]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1291962324]
 modulate = Color(0.94, 0.78, 0.46, 0.48)
 material = SubResource("CanvasItemMaterial_bxjai")
 scale = Vector2(0.86, 0.86)
 texture = ExtResource("2_xhy6v")
 
-[node name="PylonSprite" type="Sprite2D" parent="." unique_id=216265439]
+[node name="PylonSprite" type="Sprite2D" parent="." unique_id=724319471]
 scale = Vector2(0.34, 0.34)
 texture = ExtResource("3_aam5v")
 
-[node name="FluxFieldArea" type="Area2D" parent="." unique_id=855092353]
+[node name="FluxFieldArea" type="Area2D" parent="." unique_id=969869469]
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FluxFieldArea" unique_id=708511372]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FluxFieldArea" unique_id=58249028]
 shape = SubResource("RectangleShape2D_2ki05")
 
-[node name="FluxLineTop" type="Line2D" parent="." unique_id=1442316131]
+[node name="FluxLineTop" type="Line2D" parent="." unique_id=1518270535]
 width = 3.2
 default_color = Color(0.94, 0.8, 0.48, 0.72)
 joint_mode = 2
 antialiased = true
 
-[node name="FluxLineMid" type="Line2D" parent="." unique_id=1677998280]
+[node name="FluxLineMid" type="Line2D" parent="." unique_id=360661726]
 width = 3.2
 default_color = Color(0.94, 0.8, 0.48, 0.72)
 joint_mode = 2
 antialiased = true
 
-[node name="FluxLineBot" type="Line2D" parent="." unique_id=189608574]
+[node name="FluxLineBot" type="Line2D" parent="." unique_id=442730108]
 width = 3.2
 default_color = Color(0.94, 0.8, 0.48, 0.72)
 joint_mode = 2

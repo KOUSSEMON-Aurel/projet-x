@@ -15,6 +15,7 @@ const MINUS_ORB_SCENE_PATH: String = "res://entities/vfx/MinusOrbProjectile.tscn
 @export var sign_value: int = 1
 @export var max_hp: int = 120
 @export var move_speed: float = 165.0
+@export var engage_grace_time: float = 0.80
 
 enum State { IDLE, CHASE, TELEGRAPH, ACTION, STUNNED, LAUNCHED, DEFEATED }
 
@@ -28,6 +29,7 @@ var enraged_timer: float = 0.0
 var _state_timer: float = 0.6
 var _action_dir_x: float = -1.0
 var _contact_cd: float = 0.0
+var _engage_timer: float = 0.80
 var _collision_emitted: bool = false
 
 @onready var body_pivot: Node2D = $BodyPivot
@@ -41,8 +43,13 @@ func _ready() -> void:
 	add_to_group("pogo_targets")
 	add_to_group("binomial_duelists")
 	hp = max_hp
+	_engage_timer = engage_grace_time
 	if telegraph_line:
 		telegraph_line.visible = false
+
+
+func reset_engage_grace(duration: float = -1.0) -> void:
+	_engage_timer = engage_grace_time if duration < 0.0 else duration
 
 
 func is_alive() -> bool:
@@ -68,6 +75,14 @@ func _physics_process(delta: float) -> void:
 		return
 	_contact_cd = maxf(0.0, _contact_cd - delta)
 	_state_timer = maxf(0.0, _state_timer - delta)
+	if _engage_timer > 0.0:
+		_engage_timer = maxf(0.0, _engage_timer - delta)
+		if not is_on_floor():
+			velocity.y = minf(velocity.y + 1380.0 * delta, 940.0)
+		velocity.x = lerp(velocity.x, 0.0, delta * 8.0)
+		body_pivot.rotation = lerpf(body_pivot.rotation, sin(Time.get_ticks_msec() * 0.004) * 0.04, delta * 6.0)
+		move_and_slide()
+		return
 	if enraged_timer > 0.0:
 		enraged_timer = maxf(0.0, enraged_timer - delta)
 		if enraged_timer <= 0.0 and glow_sprite:

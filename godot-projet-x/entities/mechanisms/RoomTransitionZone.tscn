@@ -5,11 +5,11 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ebb53"]
 size = Vector2(40, 176)
 
-[node name="RoomTransitionZone" type="Area2D" unique_id=2077463395]
+[node name="RoomTransitionZone" type="Area2D" unique_id=1072574835]
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("1_w05dy")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1994087774]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1994107530]
 shape = SubResource("RectangleShape2D_ebb53")

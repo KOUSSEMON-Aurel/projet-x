@@ -7,13 +7,13 @@
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_1ptyv"]
 blend_mode = 1
 
-[node name="AnnihilationZero" type="Node2D" unique_id=25872271]
+[node name="AnnihilationZero" type="Node2D" unique_id=230706401]
 z_index = 22
 script = ExtResource("1_sm1hb")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=344468335]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1688896664]
 material = SubResource("CanvasItemMaterial_1ptyv")
 texture = ExtResource("2_b23hm")
 
-[node name="GlyphZero" type="Sprite2D" parent="." unique_id=22252307]
+[node name="GlyphZero" type="Sprite2D" parent="." unique_id=480228887]
 texture = ExtResource("3_usett")

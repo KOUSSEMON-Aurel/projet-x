@@ -791,8 +791,8 @@ func _make_controls_card(parent: Node, panel_name: String) -> Control:
 
 	var card := Panel.new()
 	card.name = "Card"
-	card.position = Vector2(120.0, 86.0)
-	card.size = Vector2(1040.0, 548.0)
+	card.position = Vector2(120.0, 78.0)
+	card.size = Vector2(1040.0, 564.0)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.036, 0.046, 0.076, 0.98)
 	sb.border_color = DomainRegistry.COLOR_GOLD
@@ -826,6 +826,7 @@ func _make_controls_card(parent: Node, panel_name: String) -> Control:
 			+ "Dash (i-frames)     :  Shift\n\n"
 			+ "Attaque & Pogo     :  Clic Gauche\n"
 			+ "Parade / Absorb 3A :  Clic Droit\n"
+			+ "Soin / Focus (+2 PV) :  H / G / Maint. Clic D\n"
 			+ "Impulsion 3C        :  E  /  Pouce Souris\n"
 			+ "Construction = 3B  :  F  /  A\n\n"
 			+ "Carnet & Carte      :  Tab  /  M\n"
@@ -838,6 +839,7 @@ func _make_controls_card(parent: Node, panel_name: String) -> Control:
 			+ "Dash (i-frames)     :  L  /  Shift\n\n"
 			+ "Attaque & Pogo     :  J  /  X\n"
 			+ "Parade / Absorb 3A :  K  /  C\n"
+			+ "Soin / Focus (+2 PV) :  H / G / Maint. C\n"
 			+ "Impulsion 3C        :  U  /  V  /  E\n"
 			+ "Construction = 3B  :  I  /  F\n\n"
 			+ "Carnet & Carte      :  Tab  /  M\n"
@@ -850,6 +852,7 @@ func _make_controls_card(parent: Node, panel_name: String) -> Control:
 			+ "Dash (i-frames)     :  B / RB\n\n"
 			+ "Attaque & Pogo     :  X / Carré\n"
 			+ "Parade / Absorb 3A :  LB / L1\n"
+			+ "Soin / Focus (+2 PV) :  L3 / Maint. LB\n"
 			+ "Impulsion 3C        :  Y / Triangle\n"
 			+ "Construction = 3B  :  RT / R2\n\n"
 			+ "Carnet & Carte      :  Select / View\n"
@@ -870,7 +873,7 @@ func _make_controls_card(parent: Node, panel_name: String) -> Control:
 
 		var body := Label.new()
 		body.position = Vector2(cx, 134.0)
-		body.size = Vector2(304.0, 320.0)
+		body.size = Vector2(304.0, 342.0)
 		body.text = str(cols[i][1])
 		body.add_theme_font_override("font", font_text)
 		body.add_theme_font_size_override("font_size", 13)
@@ -879,7 +882,7 @@ func _make_controls_card(parent: Node, panel_name: String) -> Control:
 
 	var btn_close := Button.new()
 	btn_close.name = "BtnCloseControls"
-	btn_close.position = Vector2(410.0, 476.0)
+	btn_close.position = Vector2(410.0, 492.0)
 	btn_close.size = Vector2(220.0, 44.0)
 	btn_close.text = "[  Fermer  ·  Échap  ]"
 	btn_close.add_theme_font_override("font", font_text)
@@ -1728,8 +1731,8 @@ func _build_world_root_scene() -> void:
 	root.add_child(hud)
 
 	var hud_plate_sb := StyleBoxFlat.new()
-	hud_plate_sb.bg_color = Color(0.027, 0.035, 0.059, 0.72)
-	hud_plate_sb.border_color = Color(0.90, 0.78, 0.48, 0.18)
+	hud_plate_sb.bg_color = Color(0.027, 0.035, 0.059, 0.88)
+	hud_plate_sb.border_color = Color(0.90, 0.78, 0.48, 0.28)
 	hud_plate_sb.set_border_width_all(1)
 	hud_plate_sb.set_corner_radius_all(4)
 

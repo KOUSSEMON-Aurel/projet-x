@@ -30,7 +30,7 @@ Toute modification du dépôt `godot-projet-x/` doit respecter sans exception le
 - **Anti-spam** :
   - Maximum **1 seule** `ConstructionEquality` active simultanément dans toute la scène (poser une nouvelle dissout l'ancienne).
   - Impulsion `3C` : la propriété reste persistante dans le noyau, mais en combat actif elle consomme 1 charge sur 2 (`impulse_charges = 2`, rechargées par 2 coups mêlée ou 1 parade ; infini hors combat pour les énigmes 5C).
-- **Boss *L'Équation Souveraine*** : `arena_center = Vector2(800.0, 435.0)`, `floor_y = 640.0`, `max_hp = 380`, jamais d'effondrement gratuit sur Impulsion, immunité de `8.0 s` après relevage, Phase 2 garantie (Transposition avec brève invulnérabilité + Fauchage du `=`).
+- **Boss *L'Équation Souveraine*** : `arena_center = Vector2(900.0, 435.0)` (symétrique sur arène `1800 px`, `arena_half_width = 806.0`), `floor_y = 640.0`, `max_hp = 495`, `_impulse_hurt_cd = 0.45`, jamais d'effondrement gratuit sur Impulsion, immunité de `8.0 s` après relevage, Phase 2 garantie (Transposition avec brève invulnérabilité + Fauchage du `=`).
 - **Level Design propre** : zéro moignon de mur flottant coupé dans les coins supérieurs (vraies arches 2.5D complètes) ; `Alg01_Seuil` (`5A`) physiquement non-contournable sans activer `EqualityBalance5A`.
 
 ## Loi 4 — Interdiction de Conclure sans Playtest Adversarial + Vidéo

@@ -81,7 +81,7 @@ point_count = 33
 _data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.55), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[node name="Alg01_Seuil" type="Node2D" unique_id=15410462]
+[node name="Alg01_Seuil" type="Node2D" unique_id=1189989212]
 script = ExtResource("1_2p327")
 room_id = "Alg01_Seuil"
 room_title = "SEUIL D'ALGÈBRE"
@@ -90,20 +90,20 @@ domain_id = 1
 has_west_wall = false
 has_east_wall = false
 
-[node name="SpawnPoints" type="Node2D" parent="." unique_id=316384668]
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1431266126]
 
-[node name="default" type="Marker2D" parent="SpawnPoints" unique_id=124339514]
+[node name="default" type="Marker2D" parent="SpawnPoints" unique_id=222217590]
 position = Vector2(1640, 694)
 
-[node name="from_east" type="Marker2D" parent="SpawnPoints" unique_id=79862676]
+[node name="from_east" type="Marker2D" parent="SpawnPoints" unique_id=1698461887]
 position = Vector2(1640, 694)
 
-[node name="from_west" type="Marker2D" parent="SpawnPoints" unique_id=305359292]
+[node name="from_west" type="Marker2D" parent="SpawnPoints" unique_id=1792844604]
 position = Vector2(140, 694)
 
-[node name="Transitions" type="Node2D" parent="." unique_id=253088339]
+[node name="Transitions" type="Node2D" parent="." unique_id=1689037182]
 
-[node name="ExitEast" type="Area2D" parent="Transitions" unique_id=2077463395 instance=ExtResource("2_xdskp")]
+[node name="ExitEast" type="Area2D" parent="Transitions" unique_id=1072574835 instance=ExtResource("2_xdskp")]
 position = Vector2(1780, 616)
 collision_layer = 0
 collision_mask = 2
@@ -114,7 +114,7 @@ target_room_id = "OriginCore"
 target_spawn_id = "from_west"
 direction = "east"
 
-[node name="ExitWest" type="Area2D" parent="Transitions" unique_id=1503792859 instance=ExtResource("2_xdskp")]
+[node name="ExitWest" type="Area2D" parent="Transitions" unique_id=1208325837 instance=ExtResource("2_xdskp")]
 position = Vector2(20, 616)
 collision_layer = 0
 collision_mask = 2
@@ -124,17 +124,17 @@ exit_id = "ExitWest"
 target_room_id = "Alg02_ParvisDesSignes"
 target_spawn_id = "from_east"
 
-[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1626988610]
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=791395591]
 z_index = -6
 scroll_scale = Vector2(0.16, 0.08)
 
-[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=672147274]
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=1282396928]
 modulate = Color(1, 1, 1, 0.96)
 position = Vector2(-80, -60)
 texture = ExtResource("4_nmond")
 centered = false
 
-[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=5089534]
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=935625846]
 z_index = -1
 position = Vector2(900, 390)
 amount = 28
@@ -143,90 +143,90 @@ lifetime = 6.5
 preprocess = 3.5
 process_material = SubResource("ParticleProcessMaterial_w4cyi")
 
-[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=2120174031]
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=1343601748]
 z_index = 2
 scale = Vector2(0.5, 0.5)
 tile_map_data = PackedByteArray("AAAAAAsAAAAAAAAAAAAAAAwAAAABAAEAAAAAAA0AAAABAAEAAAABAAsAAAAAAAAAAAABAAwAAAABAAEAAAABAA0AAAABAAEAAAACAAsAAAABAAAAAAACAAwAAAABAAEAAAACAA0AAAABAAEAAAADAAsAAAAAAAAAAAADAAwAAAABAAEAAAADAA0AAAABAAEAAAAEAAsAAAACAAAAAAAEAAwAAAABAAEAAAAEAA0AAAABAAEAAAAFAAsAAAAAAAAAAAAFAAwAAAABAAEAAAAFAA0AAAABAAEAAAAGAAsAAAABAAAAAAAGAAwAAAABAAEAAAAGAA0AAAABAAEAAAAHAAsAAAAAAAAAAAAHAAwAAAABAAEAAAAHAA0AAAABAAEAAAAIAAsAAAAAAAAAAAAIAAwAAAABAAEAAAAIAA0AAAABAAEAAAAJAAsAAAADAAAAAAAJAAwAAAABAAEAAAAJAA0AAAABAAEAAAAKAAsAAAAAAAAAAAAKAAwAAAABAAEAAAAKAA0AAAABAAEAAAALAAsAAAABAAAAAAALAAwAAAABAAEAAAALAA0AAAABAAEAAAAMAAsAAAAAAAAAAAAMAAwAAAABAAEAAAAMAA0AAAABAAEAAAANAAsAAAACAAAAAAANAAwAAAABAAEAAAANAA0AAAABAAEAAAAOAAsAAAAAAAAAAAAOAAwAAAABAAEAAAAOAA0AAAABAAEAAAAPAAsAAAAAAAAAAAAPAAwAAAABAAEAAAAPAA0AAAABAAEAAAAQAAsAAAAAAAAAAAAQAAwAAAABAAEAAAAQAA0AAAABAAEAAAARAAsAAAABAAAAAAARAAwAAAABAAEAAAARAA0AAAABAAEAAAASAAsAAAAAAAAAAAASAAwAAAABAAEAAAASAA0AAAABAAEAAAATAAsAAAACAAAAAAATAAwAAAABAAEAAAATAA0AAAABAAEAAAAUAAsAAAAAAAAAAAAUAAwAAAABAAEAAAAUAA0AAAABAAEAAAAVAAsAAAABAAAAAAAVAAwAAAABAAEAAAAVAA0AAAABAAEAAAAWAAsAAAAAAAAAAAAWAAwAAAABAAEAAAAWAA0AAAABAAEAAAAXAAsAAAAAAAAAAAAXAAwAAAABAAEAAAAXAA0AAAABAAEAAAAYAAsAAAADAAAAAAAYAAwAAAABAAEAAAAYAA0AAAABAAEAAAAZAAsAAAAAAAAAAAAZAAwAAAABAAEAAAAZAA0AAAABAAEAAAAaAAsAAAABAAAAAAAaAAwAAAABAAEAAAAaAA0AAAABAAEAAAAbAAsAAAAAAAAAAAAbAAwAAAABAAEAAAAbAA0AAAABAAEAAAAcAAsAAAACAAAAAAAcAAwAAAABAAEAAAAcAA0AAAABAAEAAAADAAkAAAAAAAIAAAAEAAkAAAACAAIAAAABAAcAAAAAAAIAAAACAAcAAAACAAIAAAAVAAYAAAAAAAIAAAAWAAYAAAABAAIAAAAXAAYAAAADAAIAAAAYAAYAAAACAAIAAAA=")
 tile_set = SubResource("TileSet_0uh2s")
 
-[node name="TransitionArchLeft" type="Sprite2D" parent="." unique_id=907268724]
+[node name="TransitionArchLeft" type="Sprite2D" parent="." unique_id=60490659]
 z_index = 5
 position = Vector2(0, -6)
 scale = Vector2(0.62, 0.75208336)
 texture = ExtResource("7_xss7p")
 centered = false
 
-[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=1310372698]
+[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=2011246702]
 z_index = 5
 position = Vector2(1561.92, -6)
 scale = Vector2(0.62, 0.75208336)
 texture = ExtResource("8_tfy4q")
 centered = false
 
-[node name="FulcrumPedestal25D" type="Sprite2D" parent="." unique_id=377082735]
+[node name="FulcrumPedestal25D" type="Sprite2D" parent="." unique_id=791100200]
 z_index = 1
 position = Vector2(790, 656)
 scale = Vector2(0.34, 0.19631901)
 texture = ExtResource("9_7mmq2")
 
-[node name="WestReturnPillar" type="Sprite2D" parent="." unique_id=555106961]
+[node name="WestReturnPillar" type="Sprite2D" parent="." unique_id=2118377576]
 z_index = 1
 position = Vector2(256, 644)
 scale = Vector2(0.3, 0.24539877)
 texture = ExtResource("9_7mmq2")
 
-[node name="EastCornice25D" type="Sprite2D" parent="." unique_id=364642149]
+[node name="EastCornice25D" type="Sprite2D" parent="." unique_id=575610650]
 z_index = 3
 position = Vector2(1472, 400)
 scale = Vector2(0.70460707, 0.42)
 texture = ExtResource("10_c2h0e")
 
-[node name="MonolithWallAlg01" type="StaticBody2D" parent="." unique_id=846267517 groups=["monolith_wall", "no_wall_jump"]]
+[node name="MonolithWallAlg01" type="StaticBody2D" parent="." unique_id=1517813891 groups=["monolith_wall", "no_wall_jump"]]
 z_index = 5
 position = Vector2(400, 560)
 collision_mask = 0
 
-[node name="MainWallShape" type="CollisionShape2D" parent="MonolithWallAlg01" unique_id=82637816]
+[node name="MainWallShape" type="CollisionShape2D" parent="MonolithWallAlg01" unique_id=1615074107]
 shape = SubResource("RectangleShape2D_6sape")
 
-[node name="OverhangAntiWallJump" type="CollisionShape2D" parent="MonolithWallAlg01" unique_id=664008884]
+[node name="OverhangAntiWallJump" type="CollisionShape2D" parent="MonolithWallAlg01" unique_id=720056171]
 position = Vector2(88, -128)
 shape = SubResource("RectangleShape2D_tqpgl")
 
-[node name="MonolithSprite" type="Sprite2D" parent="MonolithWallAlg01" unique_id=930087128]
+[node name="MonolithSprite" type="Sprite2D" parent="MonolithWallAlg01" unique_id=1431747158]
 position = Vector2(0, -4)
 scale = Vector2(0.7407407, 0.8299712)
 texture = ExtResource("11_qe48o")
 
-[node name="OverhangCornice" type="Sprite2D" parent="MonolithWallAlg01" unique_id=865627360]
+[node name="OverhangCornice" type="Sprite2D" parent="MonolithWallAlg01" unique_id=469100108]
 position = Vector2(20, -130)
 scale = Vector2(0.51, 0.42)
 texture = ExtResource("10_c2h0e")
 
-[node name="SurfableParabola5A" type="Node2D" parent="." unique_id=1490045420]
+[node name="SurfableParabola5A" type="Node2D" parent="." unique_id=1386774981]
 z_index = 4
 
-[node name="CurvePath" type="Path2D" parent="SurfableParabola5A" unique_id=1380388113]
+[node name="CurvePath" type="Path2D" parent="SurfableParabola5A" unique_id=1422597927]
 curve = SubResource("Curve2D_usxfo")
 
-[node name="CurveBody" type="StaticBody2D" parent="SurfableParabola5A" unique_id=582922076 groups=["surfable_curve"]]
+[node name="CurveBody" type="StaticBody2D" parent="SurfableParabola5A" unique_id=425098156 groups=["surfable_curve"]]
 collision_mask = 0
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableParabola5A/CurveBody" unique_id=1164960581]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="SurfableParabola5A/CurveBody" unique_id=78551468]
 polygon = PackedVector2Array(1140, 704, 1151.875, 696.0078, 1163.75, 688.53125, 1175.625, 681.5703, 1187.5, 675.125, 1199.375, 669.1953, 1211.25, 663.78125, 1223.125, 658.8828, 1235, 654.5, 1246.875, 650.6328, 1258.75, 647.28125, 1270.625, 644.4453, 1282.5, 642.125, 1294.375, 640.3203, 1306.25, 639.03125, 1318.125, 638.2578, 1330, 638, 1341.875, 638.2578, 1353.75, 639.03125, 1365.625, 640.3203, 1377.5, 642.125, 1389.375, 644.4453, 1401.25, 647.28125, 1413.125, 650.6328, 1425, 654.5, 1436.875, 658.8828, 1448.75, 663.78125, 1460.625, 669.1953, 1472.5, 675.125, 1484.375, 681.5703, 1496.25, 688.53125, 1508.125, 696.0078, 1520, 704, 1520, 716, 1140, 716)
 
-[node name="CurveFill" type="Polygon2D" parent="SurfableParabola5A" unique_id=474930383]
+[node name="CurveFill" type="Polygon2D" parent="SurfableParabola5A" unique_id=1050415187]
 color = Color(0.032, 0.042, 0.072, 0.94)
 polygon = PackedVector2Array(1140, 704, 1151.875, 696.0078, 1163.75, 688.53125, 1175.625, 681.5703, 1187.5, 675.125, 1199.375, 669.1953, 1211.25, 663.78125, 1223.125, 658.8828, 1235, 654.5, 1246.875, 650.6328, 1258.75, 647.28125, 1270.625, 644.4453, 1282.5, 642.125, 1294.375, 640.3203, 1306.25, 639.03125, 1318.125, 638.2578, 1330, 638, 1341.875, 638.2578, 1353.75, 639.03125, 1365.625, 640.3203, 1377.5, 642.125, 1389.375, 644.4453, 1401.25, 647.28125, 1413.125, 650.6328, 1425, 654.5, 1436.875, 658.8828, 1448.75, 663.78125, 1460.625, 669.1953, 1472.5, 675.125, 1484.375, 681.5703, 1496.25, 688.53125, 1508.125, 696.0078, 1520, 704, 1520, 716, 1140, 716)
 
-[node name="CurveGoldUnder" type="Line2D" parent="SurfableParabola5A" unique_id=323066466]
+[node name="CurveGoldUnder" type="Line2D" parent="SurfableParabola5A" unique_id=1794610669]
 position = Vector2(0, 3)
 points = PackedVector2Array(1140, 704, 1151.875, 696.0078, 1163.75, 688.53125, 1175.625, 681.5703, 1187.5, 675.125, 1199.375, 669.1953, 1211.25, 663.78125, 1223.125, 658.8828, 1235, 654.5, 1246.875, 650.6328, 1258.75, 647.28125, 1270.625, 644.4453, 1282.5, 642.125, 1294.375, 640.3203, 1306.25, 639.03125, 1318.125, 638.2578, 1330, 638, 1341.875, 638.2578, 1353.75, 639.03125, 1365.625, 640.3203, 1377.5, 642.125, 1389.375, 644.4453, 1401.25, 647.28125, 1413.125, 650.6328, 1425, 654.5, 1436.875, 658.8828, 1448.75, 663.78125, 1460.625, 669.1953, 1472.5, 675.125, 1484.375, 681.5703, 1496.25, 688.53125, 1508.125, 696.0078, 1520, 704)
 width = 6.2
 default_color = Color(0.86, 0.74, 0.49, 0.34)
 joint_mode = 2
 
-[node name="CurveChalkLine" type="Line2D" parent="SurfableParabola5A" unique_id=1922310889]
+[node name="CurveChalkLine" type="Line2D" parent="SurfableParabola5A" unique_id=90065028]
 points = PackedVector2Array(1140, 704, 1151.875, 696.0078, 1163.75, 688.53125, 1175.625, 681.5703, 1187.5, 675.125, 1199.375, 669.1953, 1211.25, 663.78125, 1223.125, 658.8828, 1235, 654.5, 1246.875, 650.6328, 1258.75, 647.28125, 1270.625, 644.4453, 1282.5, 642.125, 1294.375, 640.3203, 1306.25, 639.03125, 1318.125, 638.2578, 1330, 638, 1341.875, 638.2578, 1353.75, 639.03125, 1365.625, 640.3203, 1377.5, 642.125, 1389.375, 644.4453, 1401.25, 647.28125, 1413.125, 650.6328, 1425, 654.5, 1436.875, 658.8828, 1448.75, 663.78125, 1460.625, 669.1953, 1472.5, 675.125, 1484.375, 681.5703, 1496.25, 688.53125, 1508.125, 696.0078, 1520, 704)
 width = 4.0
 width_curve = SubResource("Curve_a0h5c")
@@ -234,7 +234,7 @@ default_color = Color(1.1, 1.14, 1.2, 1)
 joint_mode = 2
 antialiased = true
 
-[node name="EqualityBalance5A" type="Node2D" parent="." unique_id=1790619937 instance=ExtResource("12_njl1u")]
+[node name="EqualityBalance5A" type="Node2D" parent="." unique_id=1848769334 instance=ExtResource("12_njl1u")]
 z_index = 6
 position = Vector2(790, 588)
 script = ExtResource("13_p1vhq")
@@ -243,4 +243,4 @@ platform_a_base = Vector2(142, 0)
 platform_b_base = Vector2(-142, 0)
 fulcrum_base = Vector2(0, 34)
 
-[node name="Entities" type="Node2D" parent="." unique_id=1135868398]
+[node name="Entities" type="Node2D" parent="." unique_id=260857425]

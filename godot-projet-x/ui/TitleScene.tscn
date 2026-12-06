@@ -75,20 +75,20 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[node name="TitleScene" type="Control" unique_id=1158454030]
+[node name="TitleScene" type="Control" unique_id=88001842]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_panph")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1600270200]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1572930469]
 environment = SubResource("Environment_b4ik1")
 
-[node name="MathAudioEngine" type="Node" parent="." unique_id=1272822268]
+[node name="MathAudioEngine" type="Node" parent="." unique_id=1070827413]
 script = ExtResource("2_hbeev")
 
-[node name="TitleBackdrop" type="TextureRect" parent="." unique_id=1729832976]
+[node name="TitleBackdrop" type="TextureRect" parent="." unique_id=891283074]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -96,9 +96,9 @@ texture = ExtResource("3_xhku5")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="HeroStage" type="Node2D" parent="." unique_id=1746074688]
+[node name="HeroStage" type="Node2D" parent="." unique_id=623310591]
 
-[node name="AmbientMotes" type="GPUParticles2D" parent="HeroStage" unique_id=758238324]
+[node name="AmbientMotes" type="GPUParticles2D" parent="HeroStage" unique_id=1805632215]
 z_index = -1
 position = Vector2(340, 380)
 amount = 34
@@ -107,7 +107,7 @@ lifetime = 6.5
 preprocess = 3.5
 process_material = SubResource("ParticleProcessMaterial_a5xjk")
 
-[node name="RisingInkMotes" type="GPUParticles2D" parent="HeroStage" unique_id=1163063523]
+[node name="RisingInkMotes" type="GPUParticles2D" parent="HeroStage" unique_id=1926439770]
 position = Vector2(360, 560)
 amount = 18
 texture = ExtResource("5_o3luy")
@@ -115,7 +115,7 @@ lifetime = 4.6
 preprocess = 2.0
 process_material = SubResource("ParticleProcessMaterial_o4ik7")
 
-[node name="HeroPreview" type="CharacterBody2D" parent="HeroStage" unique_id=906612057 instance=ExtResource("6_4s6rb")]
+[node name="HeroPreview" type="CharacterBody2D" parent="HeroStage" unique_id=848371533 instance=ExtResource("6_4s6rb")]
 z_index = 14
 position = Vector2(358, 547)
 scale = Vector2(1.52, 1.52)
@@ -126,14 +126,14 @@ floor_snap_length = 18.0
 script = ExtResource("7_04eaj")
 frames_2b_pure = ExtResource("8_dqcfe")
 
-[node name="RightColumn" type="Control" parent="." unique_id=689308247]
+[node name="RightColumn" type="Control" parent="." unique_id=763138345]
 anchors_preset = 0
 offset_left = 710.0
 offset_top = 148.0
 offset_right = 1200.0
 offset_bottom = 608.0
 
-[node name="MainTitle" type="Label" parent="RightColumn" unique_id=1466737143]
+[node name="MainTitle" type="Label" parent="RightColumn" unique_id=449469969]
 layout_mode = 0
 offset_right = 490.0
 offset_bottom = 82.0
@@ -142,7 +142,7 @@ theme_override_font_sizes/font_size = 68
 theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "PROJET X"
 
-[node name="SubTitle" type="Label" parent="RightColumn" unique_id=409466297]
+[node name="SubTitle" type="Label" parent="RightColumn" unique_id=464744046]
 layout_mode = 0
 offset_left = 4.0
 offset_top = 84.0
@@ -153,7 +153,7 @@ theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "É  V  E  I  L    ·    A  L  G  È  B  R  E"
 
-[node name="Divider" type="ColorRect" parent="RightColumn" unique_id=1481732027]
+[node name="Divider" type="ColorRect" parent="RightColumn" unique_id=1218162825]
 layout_mode = 0
 offset_left = 4.0
 offset_top = 130.0
@@ -161,14 +161,14 @@ offset_right = 324.0
 offset_bottom = 131.0
 color = Color(0.9, 0.78, 0.48, 0.46)
 
-[node name="MenuButtons" type="VBoxContainer" parent="RightColumn" unique_id=1186203571]
+[node name="MenuButtons" type="VBoxContainer" parent="RightColumn" unique_id=1734747856]
 layout_mode = 0
 offset_top = 162.0
 offset_right = 380.0
 offset_bottom = 412.0
 theme_override_constants/separation = 12
 
-[node name="BtnContinue" type="Button" parent="RightColumn/MenuButtons" unique_id=691995674]
+[node name="BtnContinue" type="Button" parent="RightColumn/MenuButtons" unique_id=615121641]
 custom_minimum_size = Vector2(360, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxEmpty_y0oiw")
@@ -184,7 +184,7 @@ theme_override_font_sizes/font_size = 21
 text = "   Continuer   "
 alignment = 0
 
-[node name="BtnNewGame" type="Button" parent="RightColumn/MenuButtons" unique_id=518272844]
+[node name="BtnNewGame" type="Button" parent="RightColumn/MenuButtons" unique_id=1249126362]
 custom_minimum_size = Vector2(360, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxEmpty_y0oiw")
@@ -200,7 +200,7 @@ theme_override_font_sizes/font_size = 21
 text = "[  Nouvelle Équation  ]"
 alignment = 0
 
-[node name="BtnControls" type="Button" parent="RightColumn/MenuButtons" unique_id=1540283970]
+[node name="BtnControls" type="Button" parent="RightColumn/MenuButtons" unique_id=2143219330]
 custom_minimum_size = Vector2(360, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxEmpty_y0oiw")
@@ -216,7 +216,7 @@ theme_override_font_sizes/font_size = 21
 text = "   Commandes   "
 alignment = 0
 
-[node name="BtnQuit" type="Button" parent="RightColumn/MenuButtons" unique_id=280945097]
+[node name="BtnQuit" type="Button" parent="RightColumn/MenuButtons" unique_id=538141400]
 custom_minimum_size = Vector2(360, 44)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxEmpty_y0oiw")
@@ -232,7 +232,7 @@ theme_override_font_sizes/font_size = 21
 text = "   Quitter   "
 alignment = 0
 
-[node name="VersionWhisper" type="Label" parent="." unique_id=51023909]
+[node name="VersionWhisper" type="Label" parent="." unique_id=2066717114]
 layout_mode = 0
 offset_left = 714.0
 offset_top = 668.0
@@ -244,28 +244,28 @@ theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.36)
 text = "V1.3b · GRAND DOMAINE ALGÈBRE   ·   VOIE A   ·   [F1] LABORATOIRE D'ARÈNE"
 horizontal_alignment = 2
 
-[node name="ControlsModal" type="Control" parent="." unique_id=554062218]
+[node name="ControlsModal" type="Control" parent="." unique_id=535154257]
 process_mode = 3
 visible = false
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Veil" type="ColorRect" parent="ControlsModal" unique_id=323935674]
+[node name="Veil" type="ColorRect" parent="ControlsModal" unique_id=1332696001]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.02, 0.026, 0.044, 0.92)
 
-[node name="Card" type="Panel" parent="ControlsModal" unique_id=2021190762]
+[node name="Card" type="Panel" parent="ControlsModal" unique_id=2133636251]
 layout_mode = 0
 offset_left = 120.0
-offset_top = 86.0
+offset_top = 78.0
 offset_right = 1160.0
-offset_bottom = 634.0
+offset_bottom = 642.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_5qsoj")
 
-[node name="Title" type="Label" parent="ControlsModal/Card" unique_id=1976794038]
+[node name="Title" type="Label" parent="ControlsModal/Card" unique_id=1644017299]
 layout_mode = 0
 offset_top = 26.0
 offset_right = 1040.0
@@ -276,7 +276,7 @@ theme_override_colors/font_color = Color(0.94902, 0.96078, 0.98039, 1)
 text = "COMMANDES  ·  4 VERBES  (0 ms DE LATENCE)"
 horizontal_alignment = 1
 
-[node name="@ColorRect@36" type="ColorRect" parent="ControlsModal/Card" unique_id=1306936959]
+[node name="@ColorRect@36" type="ColorRect" parent="ControlsModal/Card" unique_id=1233846675]
 layout_mode = 0
 offset_left = 60.0
 offset_top = 72.0
@@ -284,7 +284,7 @@ offset_right = 980.0
 offset_bottom = 73.0
 color = Color(0.9, 0.78, 0.48, 0.35)
 
-[node name="@Label@37" type="Label" parent="ControlsModal/Card" unique_id=1856175797]
+[node name="@Label@37" type="Label" parent="ControlsModal/Card" unique_id=802728119]
 layout_mode = 0
 offset_left = 48.0
 offset_top = 96.0
@@ -295,12 +295,12 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "PC · CLAVIER + SOURIS"
 
-[node name="@Label@38" type="Label" parent="ControlsModal/Card" unique_id=1006489449]
+[node name="@Label@38" type="Label" parent="ControlsModal/Card" unique_id=270387020]
 layout_mode = 0
 offset_left = 48.0
 offset_top = 134.0
 offset_right = 352.0
-offset_bottom = 454.0
+offset_bottom = 476.0
 theme_override_fonts/font = ExtResource("9_s3dlv")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 0.92)
@@ -310,13 +310,14 @@ Dash (i-frames)     :  Shift
 
 Attaque & Pogo     :  Clic Gauche
 Parade / Absorb 3A :  Clic Droit
+Soin / Focus (+2 PV) :  H / G / Maint. Clic D
 Impulsion 3C        :  E  /  Pouce Souris
 Construction = 3B  :  F  /  A
 
 Carnet & Carte      :  Tab  /  M
 Pause               :  Échap"
 
-[node name="@Label@39" type="Label" parent="ControlsModal/Card" unique_id=822020895]
+[node name="@Label@39" type="Label" parent="ControlsModal/Card" unique_id=231405882]
 layout_mode = 0
 offset_left = 372.0
 offset_top = 96.0
@@ -327,12 +328,12 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "PC · 100 % CLAVIER"
 
-[node name="@Label@40" type="Label" parent="ControlsModal/Card" unique_id=258150556]
+[node name="@Label@40" type="Label" parent="ControlsModal/Card" unique_id=1582817532]
 layout_mode = 0
 offset_left = 372.0
 offset_top = 134.0
 offset_right = 676.0
-offset_bottom = 454.0
+offset_bottom = 476.0
 theme_override_fonts/font = ExtResource("9_s3dlv")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 0.92)
@@ -342,13 +343,14 @@ Dash (i-frames)     :  L  /  Shift
 
 Attaque & Pogo     :  J  /  X
 Parade / Absorb 3A :  K  /  C
+Soin / Focus (+2 PV) :  H / G / Maint. C
 Impulsion 3C        :  U  /  V  /  E
 Construction = 3B  :  I  /  F
 
 Carnet & Carte      :  Tab  /  M
 Pause               :  Échap"
 
-[node name="@Label@41" type="Label" parent="ControlsModal/Card" unique_id=1637082802]
+[node name="@Label@41" type="Label" parent="ControlsModal/Card" unique_id=1526888408]
 layout_mode = 0
 offset_left = 696.0
 offset_top = 96.0
@@ -359,12 +361,12 @@ theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.90196, 0.77647, 0.47843, 1)
 text = "MANETTE"
 
-[node name="@Label@42" type="Label" parent="ControlsModal/Card" unique_id=924365728]
+[node name="@Label@42" type="Label" parent="ControlsModal/Card" unique_id=708559556]
 layout_mode = 0
 offset_left = 696.0
 offset_top = 134.0
 offset_right = 1000.0
-offset_bottom = 454.0
+offset_bottom = 476.0
 theme_override_fonts/font = ExtResource("9_s3dlv")
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 0.92)
@@ -374,18 +376,19 @@ Dash (i-frames)     :  B / RB
 
 Attaque & Pogo     :  X / Carré
 Parade / Absorb 3A :  LB / L1
+Soin / Focus (+2 PV) :  L3 / Maint. LB
 Impulsion 3C        :  Y / Triangle
 Construction = 3B  :  RT / R2
 
 Carnet & Carte      :  Select / View
 Pause               :  Start / Menu"
 
-[node name="BtnCloseControls" type="Button" parent="ControlsModal/Card" unique_id=1613003776]
+[node name="BtnCloseControls" type="Button" parent="ControlsModal/Card" unique_id=1067466611]
 layout_mode = 0
 offset_left = 410.0
-offset_top = 476.0
+offset_top = 492.0
 offset_right = 630.0
-offset_bottom = 520.0
+offset_bottom = 536.0
 theme_override_styles/normal = SubResource("StyleBoxFlat_lxk0w")
 theme_override_styles/hover = SubResource("StyleBoxFlat_lxk0w")
 theme_override_styles/focus = SubResource("StyleBoxFlat_lxk0w")
@@ -394,7 +397,7 @@ theme_override_fonts/font = ExtResource("9_s3dlv")
 theme_override_font_sizes/font_size = 15
 text = "[  Fermer  ·  Échap  ]"
 
-[node name="FadeRect" type="ColorRect" parent="." unique_id=997557513]
+[node name="FadeRect" type="ColorRect" parent="." unique_id=1448664208]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0

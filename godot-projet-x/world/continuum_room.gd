@@ -248,6 +248,7 @@ func _start_boss_encounter() -> void:
 	_boss_started = true
 	var boss: BossSovereignEquation = BOSS_SCENE.instantiate() as BossSovereignEquation
 	boss.arena_center = Vector2(room_size.x * 0.5, 435.0)
+	boss.arena_half_width = maxf(680.0, room_size.x * 0.5 - 94.0)
 	boss.floor_y = 640.0
 	var holder: Node = get_node_or_null("Entities")
 	if holder == null:

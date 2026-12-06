@@ -210,10 +210,11 @@ build_sfx("parry_clang.ogg", [
 ], max_dur=0.75, lp_hz=6400.0)
 
 build_sfx("impulse_cast.ogg", [
-    ("oga_rpg_pack/RPG Sound Pack/battle/spell.wav", 0.84, 0.85, 0.0),
-    ("kenney_rpg/OGG/metalClick.ogg", 0.88, 0.55, 0.0),
-    ("oga_100_cc0/slam_01.ogg", 0.95, 0.45, 0.0),
-], max_dur=0.42, lp_hz=5600.0)
+    ("oga_100_cc0/metal_05.ogg", 0.96, 0.82, 0.0),
+    ("kenney_rpg/OGG/metalClick.ogg", 0.90, 0.62, 0.0),
+    ("oga_100_cc0/bell_02.ogg", 0.94, 0.58, 0.02),
+    ("oga_100_cc0/slam_01.ogg", 0.92, 0.45, 0.0),
+], max_dur=0.44, lp_hz=5600.0)
 
 build_sfx("wall_slam.ogg", [
     ("oga_100_cc0/slam_05.ogg", 0.78, 1.0, 0.0),
@@ -248,9 +249,10 @@ build_sfx("boss_sweep.ogg", [
 ], max_dur=0.52, lp_hz=6000.0)
 
 build_sfx("boss_transpose.ogg", [
-    ("oga_rpg_pack/RPG Sound Pack/battle/magic1.wav", 0.90, 0.85, 0.0),
-    ("oga_100_cc0/bell_02.ogg", 1.04, 0.70, 0.02),
-], max_dur=0.72, lp_hz=6000.0)
+    ("oga_100_cc0/gong_02.ogg", 0.72, 0.88, 0.0),
+    ("oga_100_cc0/bell_01.ogg", 0.88, 0.78, 0.02),
+    ("oga_100_cc0/glass_04.ogg", 0.92, 0.48, 0.05),
+], max_dur=0.95, lp_hz=5600.0)
 
 build_sfx("boss_collapse.ogg", [
     ("oga_100_cc0/door_close_03.ogg", 0.72, 1.0, 0.0),
@@ -293,10 +295,10 @@ build_sfx("armor_ricochet.ogg", [
 ], max_dur=0.40, lp_hz=3800.0)
 
 build_sfx("polarity_flip.ogg", [
-    ("oga_rpg_pack/RPG Sound Pack/battle/magic1.wav", 1.06, 0.88, 0.0),
-    ("oga_100_cc0/bell_02.ogg", 1.16, 0.76, 0.01),
-    ("oga_100_cc0/glass_01.ogg", 0.95, 0.55, 0.02),
-], max_dur=0.68, lp_hz=6400.0)
+    ("oga_100_cc0/metal_05.ogg", 1.12, 0.82, 0.0),
+    ("oga_100_cc0/bell_02.ogg", 1.16, 0.80, 0.01),
+    ("oga_100_cc0/glass_04.ogg", 1.08, 0.56, 0.03),
+], max_dur=0.68, lp_hz=6000.0)
 
 build_sfx("split_2x.ogg", [
     ("oga_100_cc0/glass_02.ogg", 0.92, 0.85, 0.0),
@@ -346,14 +348,14 @@ Tous les bruitages (`sfx/*.ogg`) et ambiances musicales (`ambience/*.ogg`) de `r
 - `sfx/pogo.ogg` : 100 CC0 SFX (`metal_05`, `bell_03`)
 - `sfx/dash.ogg` : RPG Sound Pack (`cloth-heavy`) + Kenney RPG (`cloth3`)
 - `sfx/parry_clang.ogg` : RPG Sound Pack (`metal-ringing`, `sword-unsheathe2`) + 100 CC0 SFX (`bell_01`)
-- `sfx/impulse_cast.ogg` : RPG Sound Pack (`spell`) + Kenney RPG (`metalClick`) + 100 CC0 SFX (`slam_01`)
+- `sfx/impulse_cast.ogg` : 100 CC0 SFX (`metal_05`, `bell_02`, `slam_01`) + Kenney RPG (`metalClick`)
 - `sfx/wall_slam.ogg` : 100 CC0 SFX (`slam_05`, `explosion`)
 - `sfx/annihilation_zero.ogg` : 100 CC0 SFX (`slam_03`, `gong_01`)
 - `sfx/construct_eq.ogg` : Kenney RPG (`metalLatch`) + Kenney UI (`switch14`) + 100 CC0 SFX (`bell_02`)
-- `sfx/boss_entry.ogg`, `boss_slam.ogg`, `boss_sweep.ogg`, `boss_transpose.ogg`, `boss_collapse.ogg` : 100 CC0 SFX (`gong_02`, `slam_04/06/07`, `door_close_03`, `metal_09`) + Kenney RPG (`doorClose_4`) + RPG Sound Pack (`sword-unsheathe5`, `swing3`, `magic1`)
+- `sfx/boss_entry.ogg`, `boss_slam.ogg`, `boss_sweep.ogg`, `boss_transpose.ogg`, `boss_collapse.ogg` : 100 CC0 SFX (`gong_02`, `bell_01`, `glass_04`, `slam_04/06/07`, `door_close_03`, `metal_09`) + Kenney RPG (`doorClose_4`) + RPG Sound Pack (`sword-unsheathe5`, `swing3`)
 - `sfx/victory_chord.ogg` : Emerald Tower (cadence acoustique) + 100 CC0 SFX (`bell_01`)
 - `sfx/mechanism_shift.ogg`, `sanctuary_heal.ogg`, `secret_shard.ogg` : Kenney RPG (`metalLatch`, `doorOpen_1`) + 100 CC0 SFX (`bell_01`, `bell_02`, `bell_03`)
-- `sfx/armor_ricochet.ogg`, `polarity_flip.ogg`, `split_2x.ogg`, `heal_resonance.ogg`, `boss_overload_neg.ogg` (V1.3a) : 100 CC0 SFX (`metal_02/07`, `bell_01/02/03`, `glass_01/02`, `slam_02`, `explosion`, `gong_01`) + Kenney RPG (`metalClick`) + RPG Sound Pack (`magic1`, `sword-unsheathe2`)
+- `sfx/armor_ricochet.ogg`, `polarity_flip.ogg`, `split_2x.ogg`, `heal_resonance.ogg`, `boss_overload_neg.ogg` (V1.3c) : 100 CC0 SFX (`metal_02/05/07`, `bell_01/02/03`, `glass_02/04`, `slam_02`, `explosion`, `gong_01`) + Kenney RPG (`metalClick`) + RPG Sound Pack (`sword-unsheathe2`)
 - `ambience/origin_pad.ogg`, `algebra_pad.ogg`, `boss_phase3_layer.ogg` : Emerald Tower & Mysterious Ambience song21 (boucles crossfade 0.55 s, -18 LUFS)
 """
 with open(os.path.join(OUT_ROOT, "LICENSES.md"), "w", encoding="utf-8") as f:

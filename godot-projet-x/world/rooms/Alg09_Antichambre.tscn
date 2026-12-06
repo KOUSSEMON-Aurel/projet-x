@@ -63,7 +63,7 @@ physics_layer_0/collision_layer = 1
 physics_layer_0/collision_mask = 0
 sources/0 = SubResource("TileSetAtlasSource_nk74k")
 
-[node name="Alg09_Antichambre" type="Node2D" unique_id=957413303]
+[node name="Alg09_Antichambre" type="Node2D" unique_id=1820594841]
 script = ExtResource("1_fj5ve")
 room_id = "Alg09_Antichambre"
 room_title = "ANTICHAMBRE DU PIVOT"
@@ -72,20 +72,20 @@ domain_id = 1
 has_west_wall = false
 has_east_wall = false
 
-[node name="SpawnPoints" type="Node2D" parent="." unique_id=856745625]
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=152842929]
 
-[node name="default" type="Marker2D" parent="SpawnPoints" unique_id=250490394]
+[node name="default" type="Marker2D" parent="SpawnPoints" unique_id=1652020344]
 position = Vector2(1240, 630)
 
-[node name="from_east" type="Marker2D" parent="SpawnPoints" unique_id=980923872]
+[node name="from_east" type="Marker2D" parent="SpawnPoints" unique_id=683855325]
 position = Vector2(1240, 630)
 
-[node name="from_west" type="Marker2D" parent="SpawnPoints" unique_id=1036010599]
+[node name="from_west" type="Marker2D" parent="SpawnPoints" unique_id=2074209554]
 position = Vector2(150, 630)
 
-[node name="Transitions" type="Node2D" parent="." unique_id=1939299521]
+[node name="Transitions" type="Node2D" parent="." unique_id=1926987389]
 
-[node name="ExitEast" type="Area2D" parent="Transitions" unique_id=2077463395 instance=ExtResource("2_ycl43")]
+[node name="ExitEast" type="Area2D" parent="Transitions" unique_id=1072574835 instance=ExtResource("2_ycl43")]
 position = Vector2(1380, 552)
 collision_layer = 0
 collision_mask = 2
@@ -96,7 +96,7 @@ target_room_id = "Alg08_TribunalDuPivot"
 target_spawn_id = "from_west"
 direction = "east"
 
-[node name="ExitWest" type="Area2D" parent="Transitions" unique_id=684844166 instance=ExtResource("2_ycl43")]
+[node name="ExitWest" type="Area2D" parent="Transitions" unique_id=2046762781 instance=ExtResource("2_ycl43")]
 position = Vector2(20, 552)
 collision_layer = 0
 collision_mask = 2
@@ -106,17 +106,17 @@ exit_id = "ExitWest"
 target_room_id = "Alg10_AreneSouveraine"
 target_spawn_id = "from_east"
 
-[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=620418686]
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=2050638776]
 z_index = -6
 scroll_scale = Vector2(0.16, 0.08)
 
-[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=517876947]
+[node name="AlgebraFar" type="Sprite2D" parent="ParallaxFar" unique_id=619432143]
 modulate = Color(1, 1, 1, 0.96)
 position = Vector2(-220, -100)
 texture = ExtResource("4_1m5n7")
 centered = false
 
-[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=1164607778]
+[node name="AmbientMotes" type="GPUParticles2D" parent="." unique_id=511581443]
 z_index = -1
 position = Vector2(700, 370)
 amount = 28
@@ -125,43 +125,43 @@ lifetime = 6.5
 preprocess = 3.5
 process_material = SubResource("ParticleProcessMaterial_amqd3")
 
-[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=544402218]
+[node name="RoomTileMap" type="TileMapLayer" parent="." unique_id=1794856110]
 z_index = 2
 scale = Vector2(0.5, 0.5)
 tile_map_data = PackedByteArray("AAAAAAoAAAAAAAAAAAAAAAsAAAABAAEAAAAAAAwAAAABAAEAAAABAAoAAAAAAAAAAAABAAsAAAABAAEAAAABAAwAAAABAAEAAAACAAoAAAABAAAAAAACAAsAAAABAAEAAAACAAwAAAABAAEAAAADAAoAAAAAAAAAAAADAAsAAAABAAEAAAADAAwAAAABAAEAAAAEAAoAAAACAAAAAAAEAAsAAAABAAEAAAAEAAwAAAABAAEAAAAFAAoAAAAAAAAAAAAFAAsAAAABAAEAAAAFAAwAAAABAAEAAAAGAAoAAAABAAAAAAAGAAsAAAABAAEAAAAGAAwAAAABAAEAAAAHAAoAAAAAAAAAAAAHAAsAAAABAAEAAAAHAAwAAAABAAEAAAAIAAoAAAAAAAAAAAAIAAsAAAABAAEAAAAIAAwAAAABAAEAAAAJAAoAAAADAAAAAAAJAAsAAAABAAEAAAAJAAwAAAABAAEAAAAKAAoAAAAAAAAAAAAKAAsAAAABAAEAAAAKAAwAAAABAAEAAAALAAoAAAABAAAAAAALAAsAAAABAAEAAAALAAwAAAABAAEAAAAMAAoAAAAAAAAAAAAMAAsAAAABAAEAAAAMAAwAAAABAAEAAAANAAoAAAACAAAAAAANAAsAAAABAAEAAAANAAwAAAABAAEAAAAOAAoAAAAAAAAAAAAOAAsAAAABAAEAAAAOAAwAAAABAAEAAAAPAAoAAAAAAAAAAAAPAAsAAAABAAEAAAAPAAwAAAABAAEAAAAQAAoAAAAAAAAAAAAQAAsAAAABAAEAAAAQAAwAAAABAAEAAAARAAoAAAABAAAAAAARAAsAAAABAAEAAAARAAwAAAABAAEAAAASAAoAAAAAAAAAAAASAAsAAAABAAEAAAASAAwAAAABAAEAAAATAAoAAAACAAAAAAATAAsAAAABAAEAAAATAAwAAAABAAEAAAAUAAoAAAAAAAAAAAAUAAsAAAABAAEAAAAUAAwAAAABAAEAAAAVAAoAAAABAAAAAAAVAAsAAAABAAEAAAAVAAwAAAABAAEAAAAWAAoAAAAAAAAAAAAWAAsAAAABAAEAAAAWAAwAAAABAAEAAAA=")
 tile_set = SubResource("TileSet_0uh2s")
 
-[node name="TransitionArchLeft" type="Sprite2D" parent="." unique_id=1596581828]
+[node name="TransitionArchLeft" type="Sprite2D" parent="." unique_id=104269967]
 z_index = 5
 position = Vector2(0, -6)
 scale = Vector2(0.62, 0.68541664)
 texture = ExtResource("7_adk43")
 centered = false
 
-[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=504662201]
+[node name="TransitionArchRight" type="Sprite2D" parent="." unique_id=1180588734]
 z_index = 5
 position = Vector2(1161.92, -6)
 scale = Vector2(0.62, 0.68541664)
 texture = ExtResource("8_807eb")
 centered = false
 
-[node name="SanctuaryPillarLeft" type="Sprite2D" parent="." unique_id=617170679]
+[node name="SanctuaryPillarLeft" type="Sprite2D" parent="." unique_id=284800574]
 z_index = -1
 position = Vector2(420, 350)
 scale = Vector2(0.44, 1.186094)
 texture = ExtResource("9_2y8bi")
 
-[node name="SanctuaryPillarRight" type="Sprite2D" parent="." unique_id=1651269955]
+[node name="SanctuaryPillarRight" type="Sprite2D" parent="." unique_id=1126090840]
 z_index = -1
 position = Vector2(980, 350)
 scale = Vector2(0.44, 1.186094)
 texture = ExtResource("9_2y8bi")
 
-[node name="SanctuaryZeroFinal" type="Area2D" parent="." unique_id=263762665 instance=ExtResource("10_toj2l")]
+[node name="SanctuaryZeroFinal" type="Area2D" parent="." unique_id=1345568414 instance=ExtResource("10_toj2l")]
 z_index = 6
 position = Vector2(700, 590)
 collision_layer = 16
 collision_mask = 2
 script = ExtResource("11_wfh67")
 
-[node name="Entities" type="Node2D" parent="." unique_id=646948437]
+[node name="Entities" type="Node2D" parent="." unique_id=673163330]

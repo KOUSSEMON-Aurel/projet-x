@@ -10,29 +10,29 @@ radius = 34.0
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_yb4vd"]
 blend_mode = 1
 
-[node name="MobMultiplier2x" type="CharacterBody2D" unique_id=23403902]
+[node name="MobMultiplier2x" type="CharacterBody2D" unique_id=1630636234]
 z_index = 13
 collision_layer = 4
 collision_mask = 17
 script = ExtResource("1_gsx4e")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1933727295]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=851067965]
 shape = SubResource("CircleShape2D_jtalf")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=485968121]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=266651542]
 modulate = Color(0.88, 0.76, 0.5, 0.32)
 material = SubResource("CanvasItemMaterial_yb4vd")
 scale = Vector2(0.72, 0.72)
 texture = ExtResource("2_xq5as")
 
-[node name="BodyPivot" type="Node2D" parent="." unique_id=1198420367]
+[node name="BodyPivot" type="Node2D" parent="." unique_id=1331415079]
 position = Vector2(0, -10)
 
-[node name="BodySprite" type="Sprite2D" parent="BodyPivot" unique_id=1897763191]
+[node name="BodySprite" type="Sprite2D" parent="BodyPivot" unique_id=1635515660]
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("3_3m0hg")
 
-[node name="TelegraphLine" type="Line2D" parent="." unique_id=96969894]
+[node name="TelegraphLine" type="Line2D" parent="." unique_id=1779107252]
 visible = false
 width = 2.4
 default_color = Color(0.9, 0.78, 0.5, 0.75)

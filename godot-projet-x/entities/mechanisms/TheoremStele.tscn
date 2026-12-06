@@ -10,24 +10,24 @@ size = Vector2(88, 148)
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_ny0id"]
 blend_mode = 1
 
-[node name="TheoremStele" type="Area2D" unique_id=923306757]
+[node name="TheoremStele" type="Area2D" unique_id=1677219139]
 z_index = 8
 collision_layer = 16
 collision_mask = 2
 script = ExtResource("1_ffcdd")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1176632165]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=514098001]
 position = Vector2(0, -64)
 shape = SubResource("RectangleShape2D_xl0xj")
 
-[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1271281327]
+[node name="SoftGlow" type="Sprite2D" parent="." unique_id=1414176640]
 modulate = Color(0.96, 0.84, 0.54, 0.5)
 material = SubResource("CanvasItemMaterial_ny0id")
 position = Vector2(0, -76)
 scale = Vector2(1.18, 1.32)
 texture = ExtResource("2_b8wlw")
 
-[node name="SteleSprite" type="Sprite2D" parent="." unique_id=136495874]
+[node name="SteleSprite" type="Sprite2D" parent="." unique_id=1228590824]
 position = Vector2(0, -68)
 scale = Vector2(0.32, 0.32)
 texture = ExtResource("3_vmamn")
