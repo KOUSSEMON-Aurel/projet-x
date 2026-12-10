@@ -1,15 +1,19 @@
-# AGENTS.md — Projet X (Godot 4.7 · Voie A · V3)
+# AGENTS.md — Mode Labo de Validation (Projet X)
 
-Instructions canoniques pour tout agent IA travaillant sur ce dépôt.
+## Objectif
+On ne code **pas** encore le jeu final. On construit une série de **mini-labos jetables et isolés** sur la branche `labo-validation` pour valider chaque sensation manette/clavier en main avant de bâtir la vraie architecture.
 
-## 1. Vision et référence produit
-- Lire d'abord `docs/DIRECTIVES_ANTIGRAVITY_GODOT4_V3.md` et `docs/projet_x_document_de_conception_v2_bible_compl_te.md`.
-- **Projet Godot actif** : `godot-projet-x/` (ancien prototype Phaser archivé sur `proto/v2-eveil-algebre` et `archive/v1-cathedral` — ne plus y toucher).
-- **Direction artistique (Voie A + 1C)** : Zéro dessin de héros/mobs/boss/plateformes via `_draw()`. Assets HD générés via Blender 5.3.0 headless + STIX Two Math + post-traitement Python strict (`#07090F`, `#F2F5FA`, `#E6C67A`).
-- **Glyphes nus** : Aucune boîte, cadre ou octogone autour des symboles mathématiques.
+## 5 Règles Strictes (non négociables)
+1. **Zéro héritage V1 :** interdiction d'importer ou réutiliser les anciens scripts de salles, de boss, de Carnet, de `SaveManager`, de décors gothiques ou d'anciens bots. Tout le travail vit dans un dossier propre `res://labo/`.
+2. **1 Labo = 1 scène + 3 scripts max :** interdiction totale d'ajouter des menus, un inventaire, une carte, des dialogues, plusieurs salles ou des systèmes non demandés.
+3. **0 Lag / 0 Stutter obligatoire :**
+   - Renderer léger `gl_compatibility` (aucun `WorldEnvironment` HDR Glow coûteux plein écran).
+   - `CPUParticles2D` uniquement (zéro `GPUParticles2D` en jeu = zéro micro-freeze de shader).
+   - `physics/common/physics_interpolation = true` (toute la physique dans `_physics_process`).
+   - Interdiction stricte de modifier `Engine.time_scale` globalement pour un hitstop.
+4. **Tests techniques uniquement (zéro bot de fun) :** les vérifications automatiques ne testent QUE la stabilité et les performances réelles (non-headless) : `P99 <= 16,6 ms`, aucun spike post-warmup `> 33 ms`, `0` erreur console, `0` fuite `ObjectDB`. Jamais de bots pour « juger » ou équilibrer le gameplay.
+5. **Pause humaine obligatoire :** dès que le Labo tourne proprement, donne la commande pour lancer la scène, pousse sur GitHub (branche `labo-validation`, aucune synchro Drive) et **arrête-toi complètement** en attendant le verdict humain.
 
-## 2. Stack technique verrouillée
-- **Moteur** : **Godot 4.7.2-stable** (`Forward Plus` + `viewport/hdr_2d=true`, `1280x720`).
-- **Assets** : **Blender 5.3.0 headless Python** (`godot-projet-x/tools/generate_assets_blender.py`) + **Python Pillow/NumPy** (`postprocess_assets.py`).
-- **Pilotage éditeur** : **Godot MCP Toolkit (`v1.1.2`)** dans `godot-projet-x/addons/godot_mcp_toolkit/`.
+## Stack active (Branche `labo-validation`)
+- **Moteur** : **Godot 4.7.2-stable** (`gl_compatibility`, `viewport/hdr_2d = false`, `physics_interpolation = true`, `1280×720`).
 - **Binaire local** : `/home/aurel/.local/bin/godot`.

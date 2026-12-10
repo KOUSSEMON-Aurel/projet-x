@@ -10,13 +10,9 @@ config_version=5
 
 [application]
 
-config/name="Projet X — Éveil · Algèbre"
-run/main_scene="res://ui/TitleScene.tscn"
-config/features=PackedStringArray("4.7", "Forward Plus")
-
-[audio]
-
-buses/default_bus_layout="res://default_bus_layout.tres"
+config/name="Projet X — Labo de Validation"
+run/main_scene="res://labo/Labo1_VideEtCamera.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
@@ -160,6 +156,12 @@ interact={
 , Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":3,"pressure":0.0,"pressed":false,"script":null)
 ]
 }
+labo_zoom={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":90,"physical_keycode":0,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+, Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":9,"pressure":0.0,"pressed":false,"script":null)
+]
+}
 
 [layer_names]
 
@@ -169,8 +171,13 @@ interact={
 2d_physics/layer_4="projectiles"
 2d_physics/layer_5="constructs"
 
+[physics]
+
+common/physics_interpolation=true
+
 [rendering]
 
-viewport/hdr_2d=true
 textures/canvas_textures/default_texture_filter=2
-environment/defaults/default_clear_color=Color(0.027451, 0.0352941, 0.0588235, 1)
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.0156863, 0.0196078, 0.0352941, 1)
