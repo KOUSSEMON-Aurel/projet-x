@@ -1,15 +1,15 @@
-# AGENTS.md — Mode Labo de Validation (Projet X)
+# AGENTS.md — Mode Labo Slice 01 (Projet X)
 
 ## Objectif
-On ne code **pas** encore le jeu final. On construit une série de **mini-labos jetables et isolés** sur la branche `labo-validation` pour valider chaque sensation manette/clavier en main avant de bâtir la vraie architecture.
+On construit une **tranche jouable isolée de qualité visuelle commerciale** sur la branche `labo-validation` (`res://labo/Labo_Slice01.tscn`) pour valider en conditions réelles manette/clavier le rendu blueprint HD, le game feel 4 actions, l'audio réactif et le duel Pièce calme vs Mob actif.
 
-## 5 Règles Strictes (non négociables)
-1. **Zéro héritage V1 :** interdiction d'importer ou réutiliser les anciens scripts de salles, de boss, de Carnet, de `SaveManager`, de décors gothiques ou d'anciens bots. Tout le travail vit dans un dossier propre `res://labo/`.
-2. **1 Labo = 1 scène + 3 scripts max :** interdiction totale d'ajouter des menus, un inventaire, une carte, des dialogues, plusieurs salles ou des systèmes non demandés.
+## Règles Strictes (non négociables)
+1. **Zéro héritage systèmes V1 :** interdiction d'importer les anciens scripts de salles, boss, Carnet, `SaveManager`, décors gothiques ou bots V1. Le travail vit dans `res://labo/` (architecture modulaire propre autorisée, sans limite artificielle à 3 scripts). Réutilisation autorisée uniquement pour les samples CC0 propres (`res://assets/audio/`) et les strips 2D Piste B comme matière source du héros blueprint.
+2. **Qualité visuelle 2D commerciale obligatoire :** vraies spritesheets 2D HD (fidèles à `ref_hero_blueprint.jpg`), brume atmosphérique douce, vignettage, halos pré-rendus, dalles d'obsidienne texturées. Zéro marionnette en polygones/capsules codés, zéro barre plate de 2 px.
 3. **0 Lag / 0 Stutter obligatoire :**
-   - Renderer léger `gl_compatibility` (aucun `WorldEnvironment` HDR Glow coûteux plein écran).
-   - `CPUParticles2D` uniquement (zéro `GPUParticles2D` en jeu = zéro micro-freeze de shader).
-   - `physics/common/physics_interpolation = true` (toute la physique dans `_physics_process`).
-   - Interdiction stricte de modifier `Engine.time_scale` globalement pour un hitstop.
-4. **Tests techniques uniquement (zéro bot de fun) :** les vérifications automatiques ne testent QUE la stabilité et les performances réelles (non-headless) : `P99 <= 16,6 ms`, aucun spike post-warmup `> 33 ms`, `0` erreur console, `0` fuite `ObjectDB`. Jamais de bots pour « juger » ou équilibrer le gameplay.
-5. **Pause humaine obligatoire :** dès que le Labo tourne proprement, donne la commande pour lancer la scène, pousse sur GitHub (branche `labo-validation`, aucune synchro Drive) et **arrête-toi complètement** en attendant le verdict humain.
+   - Renderer léger `gl_compatibility`, `viewport/hdr_2d = false` (aucun `WorldEnvironment` HDR Glow coûteux plein écran).
+   - `CPUParticles2D` uniquement (zéro `GPUParticles2D`).
+   - `physics/common/physics_interpolation = true`.
+   - Hitstop et ralenti tactique **strictement locaux** sur les entités concernées (interdiction absolue de modifier `Engine.time_scale` globalement).
+4. **Tests techniques uniquement (zéro bot de fun) :** vérifications non-headless réelles (`DISPLAY=:0`) mesurant uniquement `P99 <= 16,6 ms` (brut), aucun spike post-warmup `> 33 ms`, `0` erreur console, `0` fuite `ObjectDB`.
+5. **Pause humaine obligatoire :** dès que la tranche tourne proprement, donne la commande de lancement, pousse sur GitHub (branche `labo-validation`, zéro synchro Drive, zéro accumulation média) et **arrête-toi complètement** en attendant le verdict humain.
