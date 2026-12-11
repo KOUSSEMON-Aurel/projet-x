@@ -1,0 +1,92 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://labo/hero/astrolabe_hero_rig.gd" id="1_rig"]
+
+[node name="AstrolabeHeroRig" type="Node2D"]
+script = ExtResource("1_rig")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[node name="Skeleton2D" type="Skeleton2D" parent="."]
+
+[node name="Hip" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(0, -72)
+rest = Transform2D(1, 0, 0, 1, 0, -72)
+
+[node name="SpineLower" type="Bone2D" parent="Skeleton2D/Hip"]
+rest = Transform2D(1, 0, 0, 1, 0, 0)
+
+[node name="SpineUpper" type="Bone2D" parent="Skeleton2D/Hip/SpineLower"]
+position = Vector2(0, -20)
+rest = Transform2D(1, 0, 0, 1, 0, -20)
+
+[node name="Clavicle" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper"]
+position = Vector2(0, -20)
+rest = Transform2D(1, 0, 0, 1, 0, -20)
+
+[node name="AstrolabeHead" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle"]
+position = Vector2(0, -27)
+rest = Transform2D(1, 0, 0, 1, 0, -27)
+auto_calculate_length_and_angle = false
+length = 18.0
+bone_angle = -90.0
+
+[node name="ShoulderF" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle"]
+position = Vector2(8, 2)
+rest = Transform2D(1, 0, 0, 1, 8, 2)
+
+[node name="ElbowF" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle/ShoulderF"]
+position = Vector2(0, 28)
+rest = Transform2D(1, 0, 0, 1, 0, 28)
+
+[node name="HandTipF" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle/ShoulderF/ElbowF"]
+position = Vector2(0, 28)
+rest = Transform2D(1, 0, 0, 1, 0, 28)
+auto_calculate_length_and_angle = false
+length = 8.0
+bone_angle = 90.0
+
+[node name="ShoulderB" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle"]
+position = Vector2(-8, 2)
+rest = Transform2D(1, 0, 0, 1, -8, 2)
+
+[node name="ElbowB" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle/ShoulderB"]
+position = Vector2(0, 27)
+rest = Transform2D(1, 0, 0, 1, 0, 27)
+
+[node name="HandTipB" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle/ShoulderB/ElbowB"]
+position = Vector2(0, 27)
+rest = Transform2D(1, 0, 0, 1, 0, 27)
+auto_calculate_length_and_angle = false
+length = 8.0
+bone_angle = 90.0
+
+[node name="ThighF" type="Bone2D" parent="Skeleton2D/Hip"]
+position = Vector2(3, 0)
+rest = Transform2D(1, 0, 0, 1, 3, 0)
+
+[node name="KneeF" type="Bone2D" parent="Skeleton2D/Hip/ThighF"]
+position = Vector2(0, 36)
+rest = Transform2D(1, 0, 0, 1, 0, 36)
+
+[node name="FootTipF" type="Bone2D" parent="Skeleton2D/Hip/ThighF/KneeF"]
+position = Vector2(0, 36)
+rest = Transform2D(1, 0, 0, 1, 0, 36)
+auto_calculate_length_and_angle = false
+length = 8.0
+bone_angle = 90.0
+
+[node name="ThighB" type="Bone2D" parent="Skeleton2D/Hip"]
+position = Vector2(-3, 0)
+rest = Transform2D(1, 0, 0, 1, -3, 0)
+
+[node name="KneeB" type="Bone2D" parent="Skeleton2D/Hip/ThighB"]
+position = Vector2(0, 35)
+rest = Transform2D(1, 0, 0, 1, 0, 35)
+
+[node name="FootTipB" type="Bone2D" parent="Skeleton2D/Hip/ThighB/KneeB"]
+position = Vector2(0, 35)
+rest = Transform2D(1, 0, 0, 1, 0, 35)
+auto_calculate_length_and_angle = false
+length = 8.0
+bone_angle = 90.0

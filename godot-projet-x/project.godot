@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Projet X — Labo de Validation"
-run/main_scene="res://labo/Labo_Slice01.tscn"
+run/main_scene="res://labo/Labo_Slice02.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
@@ -187,4 +187,5 @@ common/physics_interpolation=true
 textures/canvas_textures/default_texture_filter=2
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+viewport/hdr_2d=false
 environment/defaults/default_clear_color=Color(0.0156863, 0.0196078, 0.0352941, 1)
