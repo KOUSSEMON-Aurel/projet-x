@@ -10,83 +10,83 @@ script = ExtResource("1_rig")
 [node name="Skeleton2D" type="Skeleton2D" parent="."]
 
 [node name="Hip" type="Bone2D" parent="Skeleton2D"]
-position = Vector2(0, -72)
-rest = Transform2D(1, 0, 0, 1, 0, -72)
+position = Vector2(0, -45)
+rest = Transform2D(1, 0, 0, 1, 0, -45)
 
 [node name="SpineLower" type="Bone2D" parent="Skeleton2D/Hip"]
 rest = Transform2D(1, 0, 0, 1, 0, 0)
 
 [node name="SpineUpper" type="Bone2D" parent="Skeleton2D/Hip/SpineLower"]
-position = Vector2(0, -20)
-rest = Transform2D(1, 0, 0, 1, 0, -20)
+position = Vector2(0, -11.5)
+rest = Transform2D(1, 0, 0, 1, 0, -11.5)
 
 [node name="Clavicle" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper"]
-position = Vector2(0, -20)
-rest = Transform2D(1, 0, 0, 1, 0, -20)
+position = Vector2(0, -11.5)
+rest = Transform2D(1, 0, 0, 1, 0, -11.5)
 
 [node name="AstrolabeHead" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle"]
-position = Vector2(0, -27)
-rest = Transform2D(1, 0, 0, 1, 0, -27)
+position = Vector2(0, -11.5)
+rest = Transform2D(1, 0, 0, 1, 0, -11.5)
 auto_calculate_length_and_angle = false
-length = 18.0
+length = 10.0
 bone_angle = -90.0
 
 [node name="ShoulderF" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle"]
-position = Vector2(8, 2)
-rest = Transform2D(1, 0, 0, 1, 8, 2)
+position = Vector2(5.5, 1.5)
+rest = Transform2D(1, 0, 0, 1, 5.5, 1.5)
 
 [node name="ElbowF" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle/ShoulderF"]
-position = Vector2(0, 28)
-rest = Transform2D(1, 0, 0, 1, 0, 28)
+position = Vector2(0, 18.5)
+rest = Transform2D(1, 0, 0, 1, 0, 18.5)
 
 [node name="HandTipF" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle/ShoulderF/ElbowF"]
-position = Vector2(0, 28)
-rest = Transform2D(1, 0, 0, 1, 0, 28)
+position = Vector2(0, 18.5)
+rest = Transform2D(1, 0, 0, 1, 0, 18.5)
 auto_calculate_length_and_angle = false
-length = 8.0
+length = 6.0
 bone_angle = 90.0
 
 [node name="ShoulderB" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle"]
-position = Vector2(-8, 2)
-rest = Transform2D(1, 0, 0, 1, -8, 2)
+position = Vector2(-5.5, 1.5)
+rest = Transform2D(1, 0, 0, 1, -5.5, 1.5)
 
 [node name="ElbowB" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle/ShoulderB"]
-position = Vector2(0, 27)
-rest = Transform2D(1, 0, 0, 1, 0, 27)
+position = Vector2(0, 17.5)
+rest = Transform2D(1, 0, 0, 1, 0, 17.5)
 
 [node name="HandTipB" type="Bone2D" parent="Skeleton2D/Hip/SpineLower/SpineUpper/Clavicle/ShoulderB/ElbowB"]
-position = Vector2(0, 27)
-rest = Transform2D(1, 0, 0, 1, 0, 27)
+position = Vector2(0, 17.5)
+rest = Transform2D(1, 0, 0, 1, 0, 17.5)
 auto_calculate_length_and_angle = false
-length = 8.0
+length = 6.0
 bone_angle = 90.0
 
 [node name="ThighF" type="Bone2D" parent="Skeleton2D/Hip"]
-position = Vector2(3, 0)
-rest = Transform2D(1, 0, 0, 1, 3, 0)
+position = Vector2(2.2, 0)
+rest = Transform2D(1, 0, 0, 1, 2.2, 0)
 
 [node name="KneeF" type="Bone2D" parent="Skeleton2D/Hip/ThighF"]
-position = Vector2(0, 36)
-rest = Transform2D(1, 0, 0, 1, 0, 36)
+position = Vector2(0, 23)
+rest = Transform2D(1, 0, 0, 1, 0, 23)
 
 [node name="FootTipF" type="Bone2D" parent="Skeleton2D/Hip/ThighF/KneeF"]
-position = Vector2(0, 36)
-rest = Transform2D(1, 0, 0, 1, 0, 36)
+position = Vector2(0, 23)
+rest = Transform2D(1, 0, 0, 1, 0, 23)
 auto_calculate_length_and_angle = false
-length = 8.0
+length = 6.0
 bone_angle = 90.0
 
 [node name="ThighB" type="Bone2D" parent="Skeleton2D/Hip"]
-position = Vector2(-3, 0)
-rest = Transform2D(1, 0, 0, 1, -3, 0)
+position = Vector2(-2.2, 0)
+rest = Transform2D(1, 0, 0, 1, -2.2, 0)
 
 [node name="KneeB" type="Bone2D" parent="Skeleton2D/Hip/ThighB"]
-position = Vector2(0, 35)
-rest = Transform2D(1, 0, 0, 1, 0, 35)
+position = Vector2(0, 22.5)
+rest = Transform2D(1, 0, 0, 1, 0, 22.5)
 
 [node name="FootTipB" type="Bone2D" parent="Skeleton2D/Hip/ThighB/KneeB"]
-position = Vector2(0, 35)
-rest = Transform2D(1, 0, 0, 1, 0, 35)
+position = Vector2(0, 22.5)
+rest = Transform2D(1, 0, 0, 1, 0, 22.5)
 auto_calculate_length_and_angle = false
-length = 8.0
+length = 6.0
 bone_angle = 90.0

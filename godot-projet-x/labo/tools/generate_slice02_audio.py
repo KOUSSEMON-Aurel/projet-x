@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
 """
-Générateur hors-ligne (pré-rendu une seule fois -> 0 % CPU en jeu) de la bande-son
-mathématique sèche et des bruitages optiques de Labo_Slice02 (.ogg 48 kHz stéréo).
-
-Identité sonore :
-- Zéro piano mou, zéro synthé sinus brut, zéro grognement guttural.
-- Intonation juste autour de Ré (D2=73.416 Hz, D3=146.832 Hz, D4=293.665 Hz, D5=587.330 Hz)
-  avec rapports purs 2:1 (octave), 3:2 (quinte juste) et 10:12:15 (triade mineure juste D-F-A).
-- Impulsions sèches façon horlogerie optique, résonateurs verre/céramique amortis et
-  chambre sombre courte (boucles parfaitement sans couture).
+Refonte Audio Labo_Slice02 — Habillage sombre, tendu, sec et cinématographique (.ogg 48 kHz).
+- ZÉRO blip/bloop rétro, ZÉRO xylophone/bulle, ZÉRO bip sinusoïdal répétitif, ZÉRO piano mou V1.
+- S'appuie sur les textures organiques/acoustiques CC0 propres du dépôt + filtrage passe-bas/passe-bande
+  chirurgical, nappes sub-graves respirantes et percussions mates sèches pré-rendues une seule fois.
 """
 import math
 import os
@@ -18,27 +13,36 @@ import wave
 import numpy as np
 
 SR = 48000
+CC0_DIR = "/home/aurel/GAME/godot-projet-x/assets/audio"
 OUT_DIR = "/home/aurel/GAME/godot-projet-x/labo/assets/audio"
 os.makedirs(OUT_DIR, exist_ok=True)
 
-D2 = 73.41619
-D3 = D2 * 2.0        # 146.832 Hz (2:1)
-F3 = D3 * (12.0 / 10.0)  # 176.199 Hz (12:10)
-A3 = D3 * (15.0 / 10.0)  # 220.249 Hz (3:2 / 15:10)
-D4 = D3 * 2.0        # 293.665 Hz
-F4 = D4 * (12.0 / 10.0)  # 352.398 Hz
-A4 = D4 * (15.0 / 10.0)  # 440.497 Hz
-D5 = D4 * 2.0        # 587.330 Hz
-F5 = D5 * (12.0 / 10.0)  # 704.795 Hz
-A5 = D5 * (15.0 / 10.0)  # 880.994 Hz
-D6 = D5 * 2.0        # 1174.660 Hz
+
+def load_ogg(rel_path: str) -> np.ndarray:
+    """Décode un fichier .ogg CC0 du dépôt en float64 stéréo 48 kHz."""
+    full_path = os.path.join(CC0_DIR, rel_path)
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        wav_path = tmp.name
+    try:
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", full_path, "-ar", str(SR), "-ac", "2", "-f", "wav", wav_path],
+            check=True,
+        )
+        with wave.open(wav_path, "rb") as wf:
+            raw = wf.readframes(wf.getnframes())
+        data = np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0
+        return data.reshape(-1, 2)
+    finally:
+        if os.path.exists(wav_path):
+            os.remove(wav_path)
 
 
-def save_ogg(stereo: np.ndarray, filename: str, peak_db: float = -2.0) -> None:
-    """Normalise proprement et encode en Vorbis .ogg 48 kHz stéréo."""
+def save_ogg(stereo: np.ndarray, filename: str, peak_db: float = -2.5) -> None:
     arr = np.asarray(stereo, dtype=np.float64)
     if arr.ndim == 1:
         arr = np.stack([arr, arr], axis=1)
+    # Anti-DC + normalisation douce
+    arr = arr - np.mean(arr, axis=0, keepdims=True)
     max_abs = float(np.max(np.abs(arr))) + 1e-12
     target_peak = 10.0 ** (peak_db / 20.0)
     arr = arr * (target_peak / max_abs)
@@ -62,323 +66,255 @@ def save_ogg(stereo: np.ndarray, filename: str, peak_db: float = -2.0) -> None:
             os.remove(wav_path)
 
 
-def add_wrapped(buf: np.ndarray, sig: np.ndarray, start_idx: int, pan: float = 0.0, gain: float = 1.0, wrap: bool = True) -> None:
-    """Mixe un son mono/stéréo dans un buffer stéréo, avec rebouclage propre pour loops."""
+def fft_filter(stereo: np.ndarray, low_cut: float = 20.0, high_cut: float = 18000.0, order: float = 3.0) -> np.ndarray:
+    """Filtre passe-bande/passe-bas doux à pente propre dans le domaine fréquentiel."""
+    n = stereo.shape[0]
+    freqs = np.fft.rfftfreq(n, 1.0 / SR)
+    mask = np.ones_like(freqs)
+    if low_cut > 1.0:
+        mask *= 1.0 / np.sqrt(1.0 + (low_cut / np.maximum(freqs, 1e-3)) ** (2.0 * order))
+    if high_cut < SR * 0.49:
+        mask *= 1.0 / np.sqrt(1.0 + (freqs / high_cut) ** (2.0 * order))
+    out = np.empty_like(stereo)
+    for ch in range(stereo.shape[1]):
+        spec = np.fft.rfft(stereo[:, ch])
+        out[:, ch] = np.fft.irfft(spec * mask, n=n)
+    return out
+
+
+def resample_pitch(stereo: np.ndarray, rate_mult: float) -> np.ndarray:
+    n_in = stereo.shape[0]
+    n_out = max(8, int(round(n_in / rate_mult)))
+    x_old = np.linspace(0.0, 1.0, n_in, endpoint=False)
+    x_new = np.linspace(0.0, 1.0, n_out, endpoint=False)
+    out = np.zeros((n_out, 2), dtype=np.float64)
+    out[:, 0] = np.interp(x_new, x_old, stereo[:, 0])
+    out[:, 1] = np.interp(x_new, x_old, stereo[:, 1])
+    return out
+
+
+def trim_and_fade(stereo: np.ndarray, max_dur: float, fade_in_s: float = 0.003, fade_out_s: float = 0.025) -> np.ndarray:
+    n = min(stereo.shape[0], int(SR * max_dur))
+    out = stereo[:n].copy()
+    fi = min(n, max(1, int(SR * fade_in_s)))
+    fo = min(n, max(1, int(SR * fade_out_s)))
+    out[:fi] *= np.linspace(0.0, 1.0, fi)[:, None]
+    out[-fo:] *= np.linspace(1.0, 0.0, fo)[:, None]
+    return out
+
+
+def seamless_bed_from_cc0(src: np.ndarray, target_dur: float) -> np.ndarray:
+    """Crée un lit atmosphérique 100 % sans couture de target_dur secondes par fondu croisé."""
+    n = int(SR * target_dur)
+    # Répète la source si nécessaire
+    reps = int(math.ceil((n + SR * 2) / float(src.shape[0]))) + 1
+    tiled = np.tile(src, (reps, 1))
+    xf = int(SR * 1.8)
+    main = tiled[:n].copy()
+    tail = tiled[n : n + xf].copy()
+    w = np.linspace(0.0, 1.0, xf)[:, None]
+    main[:xf] = main[:xf] * w + tail * (1.0 - w)
+    return main
+
+
+def add_wrapped(buf: np.ndarray, sig: np.ndarray, start_idx: int, pan: float = 0.0, gain: float = 1.0) -> None:
     n_buf = buf.shape[0]
     n_sig = sig.shape[0]
-    if sig.ndim == 1:
-        g_l = gain * math.cos((pan + 1.0) * math.pi * 0.25)
-        g_r = gain * math.sin((pan + 1.0) * math.pi * 0.25)
-        st = np.stack([sig * g_l, sig * g_r], axis=1)
-    else:
-        st = sig * gain
-
-    if wrap:
-        idx = (np.arange(n_sig) + start_idx) % n_buf
-        np.add.at(buf, idx, st)
-    else:
-        s0 = max(0, start_idx)
-        e0 = min(n_buf, start_idx + n_sig)
-        if e0 > s0:
-            buf[s0:e0] += st[(s0 - start_idx):(e0 - start_idx)]
+    g_l = gain * math.cos((pan + 1.0) * math.pi * 0.25)
+    g_r = gain * math.sin((pan + 1.0) * math.pi * 0.25)
+    st = np.stack([sig[:, 0] * g_l, sig[:, 1] * g_r], axis=1)
+    idx = (np.arange(n_sig) + start_idx) % n_buf
+    np.add.at(buf, idx, st)
 
 
-def optical_pluck(freq: float, dur: float, decay: float, brightness: float = 0.65, seed: int = 1) -> np.ndarray:
-    """Résonateur mathématique sec (impulsion filtrée + partiels harmoniques amortis rapidement)."""
+def muted_sub_thud(freq: float = 52.0, dur: float = 0.24) -> np.ndarray:
+    """Frappe sub-grave sourde et tendue (aucun timbre aigu ni synthé)."""
     n = int(SR * dur)
     t = np.arange(n, dtype=np.float64) / SR
-    rng = np.random.default_rng(seed)
-
-    # Attaque sèche micro-transitoire (4 ms)
-    click_env = np.exp(-t / 0.0022)
-    click = rng.normal(0.0, 1.0, n) * click_env * 0.22 * brightness
-    # Lissage léger du transitoire
-    click = np.convolve(click, np.array([0.2, 0.3, 0.3, 0.2]), mode="same")
-
-    # Partiels purs amortis (fondamentale + 2:1 + 3:1 + léger 4.02 optique)
-    sig = (
-        1.00 * np.sin(2.0 * math.pi * freq * t) * np.exp(-t / decay)
-        + 0.36 * brightness * np.sin(2.0 * math.pi * freq * 2.0 * t + 0.3) * np.exp(-t / (decay * 0.48))
-        + 0.16 * brightness * np.sin(2.0 * math.pi * freq * 3.0 * t + 0.7) * np.exp(-t / (decay * 0.25))
-        + 0.08 * brightness * np.sin(2.0 * math.pi * freq * 4.015 * t) * np.exp(-t / (decay * 0.14))
-    )
-    attack = np.clip(t / 0.0025, 0.0, 1.0)
-    fade_out = np.clip((dur - t) / 0.015, 0.0, 1.0)
-    return (sig * attack + click) * fade_out
-
-
-def optical_tick(freq: float = 2400.0, dur: float = 0.055, seed: int = 7) -> np.ndarray:
-    """Tic d'astrolabe sec (céramique / métal optique précis)."""
-    n = int(SR * dur)
-    t = np.arange(n, dtype=np.float64) / SR
-    rng = np.random.default_rng(seed)
-    noise = rng.normal(0.0, 1.0, n) * np.exp(-t / 0.0018) * 0.35
-    body = (
-        0.85 * np.sin(2.0 * math.pi * freq * t) * np.exp(-t / 0.007)
-        + 0.45 * np.sin(2.0 * math.pi * freq * 1.5 * t) * np.exp(-t / 0.0045)
-        + 0.25 * np.sin(2.0 * math.pi * freq * 2.74 * t) * np.exp(-t / 0.003)
-    )
-    return (body + noise) * np.clip(t / 0.0006, 0.0, 1.0)
-
-
-def sub_pulse(freq: float = D2, dur: float = 0.24) -> np.ndarray:
-    """Impulsion grave sèche à chute rapide (punch mathématique sans bave)."""
-    n = int(SR * dur)
-    t = np.arange(n, dtype=np.float64) / SR
-    # Pitch drop subtil 1.85x -> 1.0x en 18 ms
-    inst_f = freq * (1.0 + 0.85 * np.exp(-t / 0.014))
+    inst_f = freq * (1.0 + 1.15 * np.exp(-t / 0.016))
     phase = 2.0 * math.pi * np.cumsum(inst_f) / SR
-    env = np.exp(-t / 0.068) * np.clip(t / 0.002, 0.0, 1.0)
-    sub = np.sin(phase) * env + 0.18 * np.sin(phase * 2.0) * np.exp(-t / 0.025)
-    return sub * np.clip((dur - t) / 0.012, 0.0, 1.0)
-
-
-def dark_chamber_reverb(stereo: np.ndarray, wrap: bool = False, wet: float = 0.24) -> np.ndarray:
-    """Courte réverbération de chambre obsidienne stéréo multi-taps, zéro boue."""
-    out = stereo.copy()
-    taps = [
-        (0.041, 0.24, 0.16),
-        (0.079, 0.15, 0.21),
-        (0.137, 0.14, 0.11),
-        (0.211, 0.09, 0.12),
-        (0.313, 0.06, 0.05),
-    ]
-    n = stereo.shape[0]
-    wet_buf = np.zeros_like(stereo)
-    for delay_s, gl, gr in taps:
-        d = int(delay_s * SR)
-        if wrap:
-            wet_buf[:, 0] += np.roll(stereo[:, 0], d) * gl
-            wet_buf[:, 1] += np.roll(stereo[:, 1], d) * gr
-        elif d < n:
-            wet_buf[d:, 0] += stereo[:-d, 0] * gl
-            wet_buf[d:, 1] += stereo[:-d, 1] * gr
-    # Passe-bas doux sur la queue de chambre pour garder l'aigu sec et propre
-    kernel = np.array([0.12, 0.24, 0.28, 0.24, 0.12])
-    wet_buf[:, 0] = np.convolve(wet_buf[:, 0], kernel, mode="same")
-    wet_buf[:, 1] = np.convolve(wet_buf[:, 1], kernel, mode="same")
-    return out * (1.0 - wet * 0.25) + wet_buf * wet
+    env = np.exp(-t / 0.068) * np.clip(t / 0.003, 0.0, 1.0) * np.clip((dur - t) / 0.015, 0.0, 1.0)
+    mono = np.tanh(np.sin(phase) * 1.45) * env
+    st = np.stack([mono, mono], axis=1)
+    return fft_filter(st, low_cut=24.0, high_cut=210.0, order=2.5)
 
 
 def build_explore_ambience() -> None:
-    """12.0 s boucle d'exploration sombre et minimaliste (grave discret + pulsations 2:1 & 3:2)."""
-    dur = 12.0
+    """16.0 s : bourdonnement sub-grave profond respirant + rares résonances organiques lointaines (zéro bip)."""
+    dur = 16.0
     n = int(SR * dur)
     t = np.arange(n, dtype=np.float64) / SR
-    buf = np.zeros((n, 2), dtype=np.float64)
 
-    # Drone grave profond parfaitement périodique sur 12.0 s (zéro clic de boucle)
-    # On arrondit les fréquences au multiple exact de 1/12 Hz pour continuité de phase parfaite !
-    def snap(f: float) -> float:
-        return round(f * dur) / dur
+    # Base organique CC0 ultra-sombre filtrée passe-bas (< 320 Hz)
+    origin_src = load_ogg("ambience/origin_pad.ogg")
+    bed = seamless_bed_from_cc0(origin_src, dur)
+    bed = fft_filter(bed, low_cut=28.0, high_cut=310.0, order=2.5)
 
-    lfo_l = 0.72 + 0.28 * np.sin(2.0 * math.pi * (1.0 / dur) * t)
-    lfo_r = 0.72 + 0.28 * np.sin(2.0 * math.pi * (1.0 / dur) * t + math.pi * 0.45)
+    # Respiration lente sur 16 s + sub-grave organique chaud (A1 ~ 55 Hz calé sur période exacte)
+    f_sub = round(55.0 * dur) / dur
+    f_fifth = round(82.5 * dur) / dur
+    breath_l = 0.65 + 0.35 * np.sin(2.0 * math.pi * (1.0 / dur) * t)
+    breath_r = 0.65 + 0.35 * np.sin(2.0 * math.pi * (1.0 / dur) * t + 0.9)
+    sub = np.zeros((n, 2), dtype=np.float64)
+    sub[:, 0] = (0.55 * np.sin(2.0 * math.pi * f_sub * t) + 0.16 * np.sin(2.0 * math.pi * f_fifth * t)) * breath_l
+    sub[:, 1] = (0.55 * np.sin(2.0 * math.pi * f_sub * t + 0.12) + 0.16 * np.sin(2.0 * math.pi * f_fifth * t + 0.3)) * breath_r
 
-    f_d1 = snap(D2 * 0.5)
-    f_d2 = snap(D2)
-    f_a2 = snap(D2 * 1.5)
-    f_d3 = snap(D3)
+    # 2 rares résonances caverneuses lointaines issues d'impacts CC0 très amortis
+    slam_raw = load_ogg("sfx/boss_slam.ogg")
+    distant_res = fft_filter(resample_pitch(slam_raw, 0.55), low_cut=45.0, high_cut=240.0, order=2.0)
+    distant_res = trim_and_fade(distant_res, 2.2, 0.08, 0.9)
 
-    drone_l = (
-        0.34 * np.sin(2.0 * math.pi * f_d1 * t)
-        + 0.28 * np.sin(2.0 * math.pi * f_d2 * t) * lfo_l
-        + 0.11 * np.sin(2.0 * math.pi * f_a2 * t + 0.4) * lfo_r
-        + 0.04 * np.sin(2.0 * math.pi * f_d3 * t + 0.9) * lfo_l
-    )
-    drone_r = (
-        0.34 * np.sin(2.0 * math.pi * f_d1 * t + 0.08)
-        + 0.28 * np.sin(2.0 * math.pi * f_d2 * t + 0.15) * lfo_r
-        + 0.11 * np.sin(2.0 * math.pi * f_a2 * t + 0.65) * lfo_l
-        + 0.04 * np.sin(2.0 * math.pi * f_d3 * t + 1.2) * lfo_r
-    )
-    buf[:, 0] += drone_l * 0.48
-    buf[:, 1] += drone_r * 0.48
+    buf = bed * 0.72 + sub * 0.36
+    add_wrapped(buf, distant_res, int(3.0 * SR), pan=-0.35, gain=0.18)
+    add_wrapped(buf, distant_res, int(11.0 * SR), pan=0.35, gain=0.14)
 
-    # Pulsations espacées en rapport 3:2 (toutes les 2.0 s et 3.0 s dans 12.0 s)
-    notes_2s = [D4, A4, F4, D5, A4, F4]
-    for i, f in enumerate(notes_2s):
-        p = optical_pluck(f, dur=1.4, decay=0.45, brightness=0.38, seed=10 + i)
-        add_wrapped(buf, p, int(i * 2.0 * SR), pan=-0.35 if i % 2 == 0 else 0.35, gain=0.22, wrap=True)
-
-    for j in range(4):
-        tk = optical_tick(freq=1760.0 if j % 2 == 0 else 2349.3, dur=0.06, seed=30 + j)
-        add_wrapped(buf, tk, int((j * 3.0 + 0.5) * SR), pan=0.28 if j % 2 == 0 else -0.28, gain=0.14, wrap=True)
-
-    buf = dark_chamber_reverb(buf, wrap=True, wet=0.34)
-    save_ogg(buf, "explore_void_ambience.ogg", peak_db=-6.5)
+    save_ogg(buf, "explore_void_ambience.ogg", peak_db=-6.0)
 
 
 def build_duel_math_loop() -> None:
-    """12.0 s boucle de duel tendue à 120 BPM (rapports rythmiques 2:1, 3:2, 10:12:15)."""
+    """12.0 s à 120 BPM : tension sombre et sèche (percussion mate + basse sourde 2:1 / 3:2, zéro blip)."""
     dur = 12.0  # 24 temps exacts à 120 BPM (0.5 s / temps)
     n = int(SR * dur)
-    buf = np.zeros((n, 2), dtype=np.float64)
+    t = np.arange(n, dtype=np.float64) / SR
 
-    # 1. Socle 2:1 (impulsion grave tous les 0.5 s + contre-impulsion sèche à 0.25 s)
-    sp_strong = sub_pulse(D2, dur=0.22)
-    sp_soft = sub_pulse(D2 * 1.5, dur=0.15)
-    tk_half = optical_tick(freq=2936.6, dur=0.045, seed=101)
+    # 1. Nappe sombre tendue issue de boss_phase3_layer.ogg très filtrée (< 380 Hz)
+    p3_src = load_ogg("ambience/boss_phase3_layer.ogg")
+    dark_bed = seamless_bed_from_cc0(p3_src, dur)
+    dark_bed = fft_filter(dark_bed, low_cut=35.0, high_cut=360.0, order=2.5)
+    buf = dark_bed * 0.42
+
+    # 2. Percussions mates acoustiques extraites des CC0 (zéro son de bulle/xylophone)
+    wall_raw = load_ogg("sfx/wall_slam.ogg")
+    mech_raw = load_ogg("sfx/mechanism_shift.ogg")
+    hit_l_raw = load_ogg("sfx/hit_light.ogg")
+
+    matte_kick = fft_filter(trim_and_fade(wall_raw, 0.16, 0.002, 0.05), low_cut=30.0, high_cut=260.0, order=2.5)
+    sub_thud_hi = muted_sub_thud(55.0, 0.22)
+    sub_thud_lo = muted_sub_thud(49.0, 0.22)
+    # Clic mécanique mat sec (band-pass 450..1650 Hz, très court 45 ms)
+    dry_click_a = fft_filter(trim_and_fade(mech_raw, 0.055, 0.001, 0.025), low_cut=420.0, high_cut=1650.0, order=2.5)
+    dry_click_b = fft_filter(trim_and_fade(hit_l_raw, 0.045, 0.001, 0.020), low_cut=520.0, high_cut=1900.0, order=2.5)
+
+    # 3. Pulsation 2:1 (temps forts sourds tous les 0.5 s + contre-temps sec à 0.25 s)
     for beat in range(24):
         t0 = beat * 0.5
-        accent = 0.62 if (beat % 4 == 0) else (0.48 if (beat % 2 == 0) else 0.34)
-        add_wrapped(buf, sp_strong if beat % 2 == 0 else sp_soft, int(t0 * SR), pan=0.0, gain=accent, wrap=True)
-        # Subdivision 2:1
-        add_wrapped(buf, tk_half, int((t0 + 0.25) * SR), pan=-0.22 if beat % 2 == 0 else 0.22, gain=0.19, wrap=True)
+        bar = beat // 4
+        is_down = (beat % 4 == 0)
+        is_alt = (beat % 2 == 0)
+        thud = sub_thud_lo if (bar == 2 or bar == 5) else sub_thud_hi
+        add_wrapped(buf, thud, int(t0 * SR), pan=0.0, gain=0.72 if is_down else (0.50 if is_alt else 0.32))
+        if is_alt:
+            add_wrapped(buf, matte_kick, int(t0 * SR), pan=0.0, gain=0.42 if is_down else 0.26)
+        # Contre-temps mat sec 2:1
+        add_wrapped(buf, dry_click_b, int((t0 + 0.25) * SR), pan=-0.20 if is_alt else 0.20, gain=0.22)
 
-    # 2. Polyrythmie 3:2 (3 impulsions optiques sèches pour 2 temps = toutes les 1/3 s)
-    tk_tri_a = optical_tick(freq=2202.5, dur=0.04, seed=201)
-    tk_tri_b = optical_tick(freq=3303.7, dur=0.035, seed=202)
+    # 4. Tension rythmique 3:2 sèche (clics mécaniques mats sans hauteur mélodique rétro)
     for k in range(36):
         t_tri = k * (1.0 / 3.0)
-        is_accent = (k % 3 == 0)
-        # Entre en intensité sur la seconde moitié pour créer la montée de tension
-        dyn = 0.24 if k >= 18 else 0.16
-        add_wrapped(
-            buf,
-            tk_tri_a if is_accent else tk_tri_b,
-            int(round(t_tri * SR)),
-            pan=0.42 if (k % 2 == 0) else -0.42,
-            gain=dyn * (1.2 if is_accent else 0.72),
-            wrap=True,
-        )
+        dyn = 0.24 if k >= 18 else 0.14
+        if k % 3 == 0:
+            add_wrapped(buf, dry_click_a, int(round(t_tri * SR)), pan=0.32 if (k % 2 == 0) else -0.32, gain=dyn * 1.15)
+        elif k >= 12:
+            add_wrapped(buf, dry_click_b, int(round(t_tri * SR)), pan=-0.28 if (k % 2 == 0) else 0.28, gain=dyn * 0.65)
 
-    # 3. Motif harmonique sec 10:12:15 (D - F - A en intonation juste)
-    motif_a = [D3, F3, A3, D4, A3, F3, D4, F4]
-    motif_b = [D3, A3, F4, D5, A4, F4, D4, A3]
-    for step in range(48):  # croches (0.25 s)
+    # 5. Basse grave pulsée sombre (55 Hz -> 65.4 Hz -> 55 Hz -> 49 Hz, passe-bas strict 185 Hz)
+    bass_freqs = [55.0, 55.0, 65.41, 55.0, 49.0, 55.0]
+    bass = np.zeros((n, 2), dtype=np.float64)
+    for step in range(48):  # croches 0.25 s
+        if step % 4 == 3:
+            continue
         t_st = step * 0.25
         bar = step // 8
-        seq = motif_b if bar >= 3 else motif_a
-        freq = seq[step % len(seq)]
-        # Laisse respirer certains pas pour garder une pulsation chirurgicale
-        if step % 8 in (3, 7) and bar < 3:
-            continue
-        pl = optical_pluck(freq, dur=0.22, decay=0.085, brightness=0.72 if bar >= 3 else 0.56, seed=300 + step)
-        g = 0.34 if (step % 4 == 0) else 0.23
-        add_wrapped(buf, pl, int(t_st * SR), pan=-0.28 if (step % 2 == 0) else 0.28, gain=g, wrap=True)
+        bf = bass_freqs[bar % len(bass_freqs)]
+        ns = int(SR * 0.22)
+        ts = np.arange(ns) / SR
+        env = np.exp(-ts / 0.085) * np.clip(ts / 0.004, 0.0, 1.0) * np.clip((0.22 - ts) / 0.015, 0.0, 1.0)
+        wave_b = (0.78 * np.sin(2.0 * math.pi * bf * ts) + 0.28 * np.sin(2.0 * math.pi * bf * 2.0 * ts)) * env
+        st_b = np.stack([wave_b, wave_b], axis=1)
+        add_wrapped(bass, st_b, int(t_st * SR), pan=0.0, gain=0.45 if (step % 4 == 0) else 0.28)
+    bass = fft_filter(bass, low_cut=28.0, high_cut=185.0, order=3.0)
+    buf += bass * 0.65
 
-    # 4. Accords 10:12:15 courts sur les temps forts des mesures 3 et 6
-    for hit_t, oct_mult in [(4.0, 1.0), (10.0, 1.0), (11.5, 2.0)]:
-        for idx, f in enumerate([D4 * oct_mult, F4 * oct_mult, A4 * oct_mult]):
-            ch = optical_pluck(f, dur=0.55, decay=0.19, brightness=0.68, seed=500 + idx)
-            add_wrapped(buf, ch, int(hit_t * SR), pan=(idx - 1) * 0.35, gain=0.18, wrap=True)
-
-    buf = dark_chamber_reverb(buf, wrap=True, wet=0.18)
-    save_ogg(buf, "duel_math_loop.ogg", peak_db=-3.5)
+    save_ogg(buf, "duel_math_loop.ogg", peak_db=-3.0)
 
 
 def build_sfx_bank() -> None:
-    # 1. Pas / contact point doré
-    s_foot = optical_tick(freq=1950.0, dur=0.05, seed=11) * 0.75 + sub_pulse(D3, dur=0.05) * 0.35
-    save_ogg(s_foot, "sfx_foot_point.ogg", peak_db=-5.0)
+    hit_l = load_ogg("sfx/hit_light.ogg")
+    hit_h = load_ogg("sfx/hit_heavy.ogg")
+    dash = load_ogg("sfx/dash.ogg")
+    slash1 = load_ogg("sfx/slash_1.ogg")
+    slash2 = load_ogg("sfx/slash_2.ogg")
+    parry = load_ogg("sfx/parry_clang.ogg")
+    mech = load_ogg("sfx/mechanism_shift.ogg")
+    imp = load_ogg("sfx/impulse_cast.ogg")
+    pol = load_ogg("sfx/polarity_flip.ogg")
+    wall = load_ogg("sfx/wall_slam.ogg")
+    slam = load_ogg("sfx/boss_slam.ogg")
+    annih = load_ogg("sfx/annihilation_zero.ogg")
 
-    # 2. Saut (impulsion 2:1 montante rapide)
-    n = int(SR * 0.13)
-    t = np.arange(n) / SR
-    f_sw = D4 * (1.0 + 1.0 * (1.0 - np.exp(-t / 0.032)))
-    s_jump = np.sin(2.0 * math.pi * np.cumsum(f_sw) / SR) * np.exp(-t / 0.042) * np.clip(t / 0.002, 0.0, 1.0)
-    s_jump += optical_tick(freq=2640.0, dur=0.13, seed=12) * 0.35
-    save_ogg(s_jump, "sfx_jump_launch.ogg", peak_db=-3.0)
+    # 1. Pas sec discret (pierre/obsidienne mate)
+    s_foot = fft_filter(trim_and_fade(hit_l, 0.055, 0.001, 0.025), low_cut=260.0, high_cut=1800.0, order=2.5)
+    save_ogg(s_foot, "sfx_foot_point.ogg", peak_db=-7.5)
 
-    # 3. Atterrissage double onde concentrique
-    s_land = np.zeros(int(SR * 0.22))
-    s_land[: int(SR * 0.20)] += sub_pulse(D2 * 1.2, dur=0.20) * 0.85
-    s_land[: int(SR * 0.22)] += optical_pluck(A4, dur=0.22, decay=0.06, brightness=0.55, seed=13) * 0.32
-    save_ogg(s_land, "sfx_land_wave.ogg", peak_db=-2.5)
+    # 2. Saut soufflé discret
+    s_jump = fft_filter(trim_and_fade(resample_pitch(dash, 1.25), 0.11, 0.002, 0.04), low_cut=160.0, high_cut=3200.0, order=2.0)
+    save_ogg(s_jump, "sfx_jump_launch.ogg", peak_db=-4.5)
 
-    # 4. Esquive sèche (lame d'air filtrée + harmonique courte)
-    n = int(SR * 0.16)
-    t = np.arange(n) / SR
-    rng = np.random.default_rng(14)
-    wh = rng.normal(0.0, 1.0, n)
-    # Passe-bande doux par différence de moyennes mobiles
-    k1 = np.ones(5) / 5.0
-    k2 = np.ones(23) / 23.0
-    air = (np.convolve(wh, k1, mode="same") - np.convolve(wh, k2, mode="same")) * np.sin(math.pi * t / 0.16) ** 1.4
-    edge = np.sin(2.0 * math.pi * np.cumsum(A4 * (1.6 - 0.7 * t / 0.16)) / SR) * np.exp(-t / 0.045) * 0.28
-    save_ogg(air * 0.9 + edge, "sfx_dodge_whoosh.ogg", peak_db=-3.0)
+    # 3. Atterrissage mat sourd
+    s_land = fft_filter(trim_and_fade(wall, 0.16, 0.002, 0.06), low_cut=35.0, high_cut=680.0, order=2.2)
+    save_ogg(s_land, "sfx_land_wave.ogg", peak_db=-3.5)
 
-    # 5. Frappe sèche géométrique
-    n = int(SR * 0.15)
-    t = np.arange(n) / SR
-    s_str = (
-        optical_tick(freq=3150.0, dur=0.15, seed=15) * 0.75
-        + optical_pluck(D4, dur=0.15, decay=0.038, brightness=0.85, seed=16) * 0.72
-        + sub_pulse(D2 * 1.5, dur=0.15) * 0.42
-    )
-    save_ogg(s_str, "sfx_strike_dry.ogg", peak_db=-2.0)
+    # 4. Esquive soufflée mate (sans sifflement aigu)
+    s_dodge = fft_filter(trim_and_fade(dash, 0.16, 0.002, 0.05), low_cut=120.0, high_cut=2600.0, order=2.2)
+    save_ogg(s_dodge, "sfx_dodge_whoosh.ogg", peak_db=-3.0)
 
-    # 6. Parade cristalline en quinte juste (3:2 = D5 + A5 + D6)
-    n = int(SR * 0.42)
-    buf = np.zeros((n, 2))
-    add_wrapped(buf, optical_tick(freq=4200.0, dur=0.06, seed=17), 0, pan=0.0, gain=0.65, wrap=False)
-    add_wrapped(buf, optical_pluck(D5, dur=0.40, decay=0.15, brightness=0.90, seed=18), 0, pan=-0.22, gain=0.72, wrap=False)
-    add_wrapped(buf, optical_pluck(A5, dur=0.40, decay=0.17, brightness=0.92, seed=19), int(0.012 * SR), pan=0.22, gain=0.68, wrap=False)
-    add_wrapped(buf, optical_pluck(D6, dur=0.35, decay=0.11, brightness=0.75, seed=20), int(0.022 * SR), pan=0.0, gain=0.36, wrap=False)
-    buf = dark_chamber_reverb(buf, wrap=False, wet=0.22)
-    save_ogg(buf, "sfx_parry_fifth.ogg", peak_db=-1.5)
+    # 5. Frappe sèche tendue
+    s_str = fft_filter(trim_and_fade(slash1, 0.16, 0.001, 0.045), low_cut=110.0, high_cut=4800.0, order=2.0)
+    save_ogg(s_str, "sfx_strike_dry.ogg", peak_db=-2.2)
 
-    # 7. Saisie pièce '−' (verrouillage optique 3:2)
-    n = int(SR * 0.16)
-    buf = np.zeros((n, 2))
-    add_wrapped(buf, optical_pluck(D5, dur=0.10, decay=0.032, brightness=0.75, seed=21), 0, pan=-0.15, gain=0.7, wrap=False)
-    add_wrapped(buf, optical_pluck(A5, dur=0.12, decay=0.045, brightness=0.80, seed=22), int(0.035 * SR), pan=0.15, gain=0.65, wrap=False)
-    save_ogg(buf, "sfx_piece_grab.ogg", peak_db=-3.0)
+    # 6. Parade cristalline brève, propre, NON agressive (parry_clang adouci sur les aigus durs)
+    s_parry = fft_filter(trim_and_fade(parry, 0.30, 0.001, 0.12), low_cut=220.0, high_cut=4200.0, order=2.5)
+    save_ogg(s_parry, "sfx_parry_fifth.ogg", peak_db=-2.0)
+
+    # 7. Saisie pièce '−' (verrouillage mécanique sec)
+    s_grab = fft_filter(trim_and_fade(mech, 0.13, 0.001, 0.04), low_cut=180.0, high_cut=3200.0, order=2.0)
+    save_ogg(s_grab, "sfx_piece_grab.ogg", peak_db=-3.2)
 
     # 8. Lancer pièce '−'
-    n = int(SR * 0.20)
-    t = np.arange(n) / SR
-    f_l = A4 * (0.85 + 1.35 * (1.0 - np.exp(-t / 0.04)))
-    s_th = np.sin(2.0 * math.pi * np.cumsum(f_l) / SR) * np.exp(-t / 0.065) * 0.55
-    s_th += optical_pluck(D5, dur=0.20, decay=0.06, brightness=0.85, seed=23) * 0.65
-    save_ogg(s_th, "sfx_piece_throw.ogg", peak_db=-2.5)
+    s_throw = fft_filter(trim_and_fade(imp, 0.18, 0.002, 0.05), low_cut=140.0, high_cut=4200.0, order=2.0)
+    save_ogg(s_throw, "sfx_piece_throw.ogg", peak_db=-2.5)
 
-    # 9. Inversion '−' (court-circuit mathématique spectaculaire)
-    n = int(SR * 0.48)
-    buf = np.zeros((n, 2))
-    add_wrapped(buf, sub_pulse(D2, dur=0.26), 0, pan=0.0, gain=0.85, wrap=False)
-    for i, f in enumerate([A5, F5, D5, A4, D5]):
-        add_wrapped(buf, optical_pluck(f, dur=0.32, decay=0.12, brightness=0.92, seed=30 + i), int(i * 0.032 * SR), pan=(i - 2) * 0.25, gain=0.48, wrap=False)
-    buf = dark_chamber_reverb(buf, wrap=False, wet=0.25)
-    save_ogg(buf, "sfx_minus_invert.ogg", peak_db=-1.5)
+    # 9. Inversion '−' (bascule grave + résonance sombre)
+    p_cut = fft_filter(trim_and_fade(pol, 0.42, 0.002, 0.14), low_cut=60.0, high_cut=3400.0, order=2.2)
+    sl_cut = fft_filter(trim_and_fade(slam, 0.30, 0.002, 0.10), low_cut=30.0, high_cut=260.0, order=2.5)
+    n_inv = max(p_cut.shape[0], sl_cut.shape[0])
+    s_inv = np.zeros((n_inv, 2), dtype=np.float64)
+    s_inv[: p_cut.shape[0]] += p_cut * 0.85
+    s_inv[: sl_cut.shape[0]] += sl_cut * 0.65
+    save_ogg(s_inv, "sfx_minus_invert.ogg", peak_db=-1.8)
 
-    # 10. Télégraphe Cercle-Faucheur (3 micro-tics optiques montants en verrouillage)
-    n = int(SR * 0.28)
-    buf = np.zeros((n, 2))
-    for i, (ts, fq) in enumerate([(0.0, A4 * 2.0), (0.085, D5 * 2.0), (0.155, F5 * 2.0)]):
-        add_wrapped(buf, optical_tick(freq=fq, dur=0.06, seed=40 + i), int(ts * SR), pan=0.0, gain=0.5 + i * 0.2, wrap=False)
-    save_ogg(buf, "sfx_reaper_telegraph.ogg", peak_db=-3.5)
+    # 10. Télégraphe Cercle-Faucheur (verrouillage optique sourd/sec, zéro bip d'alarme)
+    s_tel = fft_filter(trim_and_fade(resample_pitch(mech, 1.32), 0.18, 0.002, 0.06), low_cut=320.0, high_cut=2600.0, order=2.2)
+    save_ogg(s_tel, "sfx_reaper_telegraph.ogg", peak_db=-4.2)
 
-    # 11. Tir tangent Cercle-Faucheur
-    n = int(SR * 0.18)
-    t = np.arange(n) / SR
-    f_rf = D5 * (1.8 * np.exp(-t / 0.025) + 0.55)
-    s_rf = np.sin(2.0 * math.pi * np.cumsum(f_rf) / SR) * np.exp(-t / 0.055) * 0.62
-    s_rf += optical_tick(freq=3600.0, dur=0.18, seed=45) * 0.58
-    save_ogg(s_rf, "sfx_reaper_fire.ogg", peak_db=-2.5)
+    # 11. Tir tangent sec
+    s_fire = fft_filter(trim_and_fade(slash2, 0.18, 0.001, 0.055), low_cut=180.0, high_cut=4400.0, order=2.0)
+    save_ogg(s_fire, "sfx_reaper_fire.ogg", peak_db=-2.6)
 
-    # 12. Fracture / destruction Cercle-Faucheur (cristallin, zéro râle vocal)
-    n = int(SR * 0.62)
-    buf = np.zeros((n, 2))
-    add_wrapped(buf, sub_pulse(D2 * 0.85, dur=0.32), 0, pan=0.0, gain=0.82, wrap=False)
-    for i, f in enumerate([D5, A5, F5, D6, A4, F4]):
-        add_wrapped(buf, optical_pluck(f, dur=0.45, decay=0.16, brightness=0.88, seed=60 + i), int(i * 0.028 * SR), pan=((i % 2) * 2 - 1) * 0.45, gain=0.38, wrap=False)
-    buf = dark_chamber_reverb(buf, wrap=False, wet=0.30)
-    save_ogg(buf, "sfx_reaper_shatter.ogg", peak_db=-1.8)
+    # 12. Fracture finale Cercle-Faucheur (lourd, sombre, cristallin)
+    s_shat = fft_filter(trim_and_fade(annih, 0.54, 0.002, 0.18), low_cut=35.0, high_cut=3800.0, order=2.2)
+    save_ogg(s_shat, "sfx_reaper_shatter.ogg", peak_db=-1.8)
 
-    # 13. Impact reçu par le héros
-    n = int(SR * 0.22)
-    s_hu = sub_pulse(D2 * 0.92, dur=0.20) * 0.85
-    s_hu += optical_pluck(F3 * 1.06, dur=0.20, decay=0.06, brightness=0.75, seed=70) * 0.45
-    save_ogg(s_hu, "sfx_hero_hurt.ogg", peak_db=-2.5)
+    # 13. Impact lourd reçu
+    s_hurt = fft_filter(trim_and_fade(hit_h, 0.22, 0.001, 0.07), low_cut=40.0, high_cut=1600.0, order=2.5)
+    save_ogg(s_hurt, "sfx_hero_hurt.ogg", peak_db=-2.2)
 
 
 def main() -> None:
     build_explore_ambience()
     build_duel_math_loop()
     build_sfx_bank()
-    print("Generated all 15 mathematical audio files cleanly in", OUT_DIR)
+    print("Regenerated dark cinematic organic-acoustic audio bank cleanly in", OUT_DIR)
 
 
 if __name__ == "__main__":

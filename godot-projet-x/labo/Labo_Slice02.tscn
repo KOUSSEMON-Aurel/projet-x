@@ -18,11 +18,11 @@ position = Vector2(-340, 0)
 script = ExtResource("3_hero")
 
 [node name="CircleReaper" type="CharacterBody2D" parent="."]
-position = Vector2(520, -148)
+position = Vector2(520, -118)
 script = ExtResource("4_reaper")
 
 [node name="WhitePiece" type="Area2D" parent="."]
-position = Vector2(95, -34)
+position = Vector2(95, -28)
 script = ExtResource("5_piece")
 
 [node name="CameraRig" type="Camera2D" parent="."]
