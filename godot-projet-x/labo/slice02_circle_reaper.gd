@@ -20,6 +20,7 @@ enum ReaperState {
 	DEFEATED,
 }
 
+const VEC_BATCH_SCRIPT := preload("res://labo/slice02_vector_batch.gd")
 const TEX_AMBER_HALO: Texture2D = preload("res://labo/assets/amber_halo.png")
 const TEX_GOLD_HALO: Texture2D = preload("res://labo/assets/gold_halo.png")
 const TEX_GOLD_DOT: Texture2D = preload("res://labo/assets/gold_dot.png")
@@ -68,7 +69,10 @@ var _shard_particles: CPUParticles2D
 var _lances_layer: Node2D
 var _lances: Array[Dictionary] = []
 
-# Buffers pré-alloués (0 allocation heap par frame)
+# Buffers pré-alloués (0 allocation heap par frame, 1 seul objet CanvasCull)
+var _reaper_redraw_dirty: bool = false
+var _vbatch_body = VEC_BATCH_SCRIPT.new()
+var _vbatch_lances = VEC_BATCH_SCRIPT.new()
 var _pts_thin := PackedVector2Array()
 var _col_thin := PackedColorArray()
 var _pts_mid := PackedVector2Array()
@@ -274,7 +278,13 @@ func step_simulation(sim_delta: float) -> void:
 	_orb_halo.position = orb_local
 	_orb_dot.position = orb_local
 	_core_halo.modulate = Color(0.95, 0.92, 0.72, 0.42) if _reversal_tint_timer > 0.0 else Color(1.0, 0.44, 0.22, 0.28)
-	queue_redraw()
+	_reaper_redraw_dirty = true
+
+
+func flush_deferred_redraw(immediate: bool) -> void:
+	if _reaper_redraw_dirty or immediate:
+		_reaper_redraw_dirty = false
+		queue_redraw()
 
 
 func _begin_telegraph() -> void:
@@ -460,23 +470,23 @@ func _draw() -> void:
 		var a_start: float = _outer_rot + float(seg) * (TAU * 0.25) + 0.14
 		var a_end: float = _outer_rot + float(seg + 1) * (TAU * 0.25) - 0.14
 		if seg < lit_arcs:
-			_append_arc(_pts_thin, _col_thin, echo_off, OUTER_RADIUS, a_start + 0.06, a_end - 0.04, 8, col_echo)
+			_append_arc(_pts_thin, _col_thin, echo_off, OUTER_RADIUS, a_start + 0.06, a_end - 0.04, 6, col_echo)
 			var split_a: float = lerpf(a_start, a_end, 0.68)
-			_append_arc(_pts_thick, _col_thick, Vector2.ZERO, OUTER_RADIUS, a_start, split_a, 8, col_primary)
-			_append_arc(_pts_mid, _col_mid, Vector2.ZERO, OUTER_RADIUS, split_a + 0.09, a_end, 5, col_hot)
+			_append_arc(_pts_thick, _col_thick, Vector2.ZERO, OUTER_RADIUS, a_start, split_a, 5, col_primary)
+			_append_arc(_pts_mid, _col_mid, Vector2.ZERO, OUTER_RADIUS, split_a + 0.09, a_end, 4, col_hot)
 			for t_u in [0.18, 0.52, 0.86]:
 				var ang: float = lerpf(a_start, a_end, t_u)
 				var d := Vector2(cos(ang), sin(ang))
 				var ext: float = 7.5 if t_u == 0.52 else 4.5
 				_push(_pts_thin, _col_thin, d * (OUTER_RADIUS - 3.0), d * (OUTER_RADIUS + ext), col_hot)
 		else:
-			_append_arc(_pts_thin, _col_thin, Vector2.ZERO, OUTER_RADIUS, a_start + 0.16, a_end - 0.16, 6, COL_DEAD_SCAR)
+			_append_arc(_pts_thin, _col_thin, Vector2.ZERO, OUTER_RADIUS, a_start + 0.16, a_end - 0.16, 4, COL_DEAD_SCAR)
 
 	for k in range(3):
 		var b0: float = _inner_rot + float(k) * (TAU / 3.0) + 0.18
 		var b1: float = b0 + 1.22
-		_append_arc(_pts_thin, _col_thin, echo_off * 0.7, INNER_RADIUS, b0, b1, 7, col_echo)
-		_append_arc(_pts_mid, _col_mid, Vector2.ZERO, INNER_RADIUS, b0, b1 - 0.12, 7, col_hot)
+		_append_arc(_pts_thin, _col_thin, echo_off * 0.7, INNER_RADIUS, b0, b1, 5, col_echo)
+		_append_arc(_pts_mid, _col_mid, Vector2.ZERO, INNER_RADIUS, b0, b1 - 0.12, 5, col_hot)
 
 	var core_rot: float = sin(_patrol_phase * 3.1) * 0.28 + _inner_rot * 0.45
 	var cr: float = 12.5 + (2.0 if state == ReaperState.TELEGRAPH else 0.0)
@@ -515,11 +525,11 @@ func _draw() -> void:
 			_append_arc(_pts_thin, _col_thin, ray_end, 7.0, PI, TAU, 8, Color(ray_col.r, ray_col.g, ray_col.b, alpha_t * 0.80))
 
 	if _pts_thin.size() >= 2:
-		draw_multiline_colors(_pts_thin, _col_thin, 1.25, true)
-	if _pts_mid.size() >= 2:
-		draw_multiline_colors(_pts_mid, _col_mid, 1.90, true)
-	if _pts_thick.size() >= 2:
-		draw_multiline_colors(_pts_thick, _col_thick, 2.75, true)
+		draw_multiline_colors(_pts_thin, _col_thin, 1.0, false)
+	_vbatch_body.begin()
+	_vbatch_body.add_lines(_pts_mid, _col_mid, 1.90)
+	_vbatch_body.add_lines(_pts_thick, _col_thick, 2.75)
+	_vbatch_body.end_and_draw(self)
 
 
 func _draw_lances_world() -> void:
@@ -548,7 +558,7 @@ func _draw_lances_world() -> void:
 		_push(_l_pts_thick, _l_col_thick, tail, head, col_main)
 		_push(_l_pts_thin, _l_col_thin, pos - dir * 10.0, head, COL_WHITE)
 
-	if _l_pts_thick.size() >= 2:
-		_lances_layer.draw_multiline_colors(_l_pts_thick, _l_col_thick, 2.5, true)
-	if _l_pts_thin.size() >= 2:
-		_lances_layer.draw_multiline_colors(_l_pts_thin, _l_col_thin, 1.35, true)
+	_vbatch_lances.begin()
+	_vbatch_lances.add_lines(_l_pts_thick, _l_col_thick, 2.50)
+	_vbatch_lances.add_lines(_l_pts_thin, _l_col_thin, 1.35)
+	_vbatch_lances.end_and_draw(_lances_layer)

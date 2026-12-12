@@ -1,28 +1,37 @@
 extends Node2D
 
-## Scène principale Labo_Slice02 — Salle Monumentale Minimaliste (Hollow Knight × Control × Portal)
-## et L'Entité Astrolabe (~88 px, >= 202 px libres sous les corniches suspendues = 2.30× la hauteur du héros).
-## - 4 plans de parallaxe architecturaux pré-rendus (rosace astrolabe, colonnes colossales, fils à plomb, brume basse + poussières).
-## - Zéro reconstruction de Line2D par frame (réactivité par modulate.a + pool d'ondes additives -> 300+ FPS, P99 <= 8 ms).
-## - Modes CLI déterministes : --slice02-bench, --slice02-captures, --slice02-video.
+## Scène principale Labo_Slice02 — Vide Mathématique Pur #030408 (esprit Animation vs. Math)
+## et L'Entité Astrolabe (~88 px, animation procédurale élastique IK 2-os + ressorts amortis).
+## - Sol = pure droite numérique blanche infinie simulée comme une corde élastique vibrante + graduations locales radiales.
+## - Plateformes = 3 purs segments mathématiques flottants [a, b] sans boîte ni câble (>= 218 px libres au-dessus du sol).
+## - Profondeur 0.44× = espace de coordonnées infini ultra-fin (axe vertical d'origine + grands arcs de construction).
+## - Batching draw_multiline_colors zéro-allocation (>= 350 FPS sans VSync, P99 <= 8.0 ms).
 
-const RIG_SCENE: PackedScene = preload("res://labo/hero/AstrolabeHeroRig.tscn")
-const TEX_MIST_FAR: Texture2D = preload("res://labo/assets/void_mist_far.png")
-const TEX_MIST_NEAR: Texture2D = preload("res://labo/assets/void_mist_near.png")
-const TEX_GROUND_MIST: Texture2D = preload("res://labo/assets/ground_mist_strip.png")
-const TEX_ROSETTE: Texture2D = preload("res://labo/assets/void_rosette_bg.png")
-const TEX_COLS_FAR: Texture2D = preload("res://labo/assets/void_columns_far.png")
-const TEX_COLS_MID: Texture2D = preload("res://labo/assets/void_columns_mid.png")
-const TEX_VIGNETTE: Texture2D = preload("res://labo/assets/void_vignette.png")
+const VEC_BATCH_SCRIPT := preload("res://labo/slice02_vector_batch.gd")
 const TEX_HALO: Texture2D = preload("res://labo/assets/soft_halo.png")
 const TEX_GOLD_HALO: Texture2D = preload("res://labo/assets/gold_halo.png")
+const TEX_GOLD_DOT: Texture2D = preload("res://labo/assets/gold_dot.png")
 const TEX_WAVE: Texture2D = preload("res://labo/assets/wave_glow_band.png")
-const TEX_MONOLITH_GRAIN: Texture2D = preload("res://labo/assets/monolith_obsidian_grain.png")
 
-const HERO_START_POS := Vector2(-340.0, 0.0)
+const COL_VOID_BG := Color(0.0118, 0.0157, 0.0314, 1.0) # #030408
+const COL_AXIS_WHITE := Color(0.955, 0.975, 1.00, 0.96)
+const COL_SLATE_ECHO := Color(0.361, 0.451, 0.580, 0.72) # #5C7394
+const COL_GOLD := Color(0.949, 0.824, 0.608, 0.96)       # #F2D29B
+
+const HERO_START_POS := Vector2(-300.0, 0.0)
 const PIECE_START_POS := Vector2(95.0, -28.0)
 const REAPER_START_POS := Vector2(520.0, -118.0)
 const CAPTURE_DIR := "/home/aurel/GAME/captures-labo-slice02"
+
+# Discrétisation CFL-stable en 1 passe de la corde élastique (x = -2880..+3840, dx = 32 px -> 211 nœuds)
+const AXIS_MIN_X := -2880.0
+const AXIS_MAX_X := 3840.0
+const AXIS_DX := 32.0
+const AXIS_COUNT := 211
+const GRAD_RADIUS_PX := 400.0
+
+const COORD_RADII := [360.0, 720.0, 1180.0, 1760.0]
+const POLAR_ANGLES_DEG := [-150.0, -120.0, -60.0, -30.0, 30.0, 60.0, 120.0, 150.0]
 
 @onready var _audio: Slice02Audio = $Audio
 @onready var _hero: Slice02Hero = $Hero
@@ -30,14 +39,44 @@ const CAPTURE_DIR := "/home/aurel/GAME/captures-labo-slice02"
 @onready var _piece: Slice02WhitePiece = $WhitePiece
 @onready var _camera: Slice02Camera = $CameraRig
 
-var _reactive_layer: Node2D = null
-var _rosette_spr: Sprite2D = null
+var _coord_canvas: Node2D = null
+var _coord_rings_cw: Node2D = null
+var _coord_rings_ccw: Node2D = null
+var _axis_canvas: Node2D = null
+var _piece_axis_glow: Sprite2D = null
+var _piece_axis_pin: Sprite2D = null
+var _origin_glow: Sprite2D = null
+
+# État physique de la corde tendue du sol (0 allocation par frame)
+var _axis_y := PackedFloat32Array()
+var _axis_vy := PackedFloat32Array()
+
+# 3 purs segments mathématiques flottants (zéro boîte, zéro câble, >= 218 px libres au-dessus du sol)
+var _segments: Array[Dictionary] = []
+
+# Pool pré-alloué de glyphes vectoriels '^' du Double-Saut dans l'espace monde
+var _vec_jump_pool: Array[Dictionary] = []
+var _vec_jump_cursor: int = 0
+
+# Pool pré-alloué d'ondes lumineuses additives rasantes
 var _wave_pool: Array[Dictionary] = []
 var _wave_cursor: int = 0
+
+# Buffers pré-alloués pour ImmediateMesh (zéro allocation heap en jeu, 1 objet CanvasCull par couche)
+var _vb_coord_axes = VEC_BATCH_SCRIPT.new()
+var _vb_coord_cw = VEC_BATCH_SCRIPT.new()
+var _vb_coord_ccw = VEC_BATCH_SCRIPT.new()
+var _vb_axis = VEC_BATCH_SCRIPT.new()
+var _a_thin_pts := PackedVector2Array()
+var _a_thin_col := PackedColorArray()
+var _a_mid_pts := PackedVector2Array()
+var _a_mid_col := PackedColorArray()
+var _a_fg_pts := PackedVector2Array()
+var _a_fg_col := PackedColorArray()
+
 var _slowmo_tint: ColorRect = null
 var _tactical_active: bool = false
 var _void_energy: float = 0.0
-var _pedestal_glow: Sprite2D = null
 
 var _hud_layer: CanvasLayer = null
 var _hp_pips: Array[Polygon2D] = []
@@ -47,17 +86,16 @@ var _perf_panel: PanelContainer = null
 var _perf_label: Label = null
 var _perf_visible: bool = false
 
-var _pose_sheet_root: Node2D = null
-var _clearance_ghost: AstrolabeHeroRig = null
-var _world_geometry: Node2D = null
-var _aim_cap_img: Image = null
-
 var _cli_mode: String = "" # "", "bench", "captures", "video"
 var _elapsed: float = 0.0
+var _phys_time: float = 0.0
+var _prev_phys_time: float = 0.0
 var _capture_step: int = 0
 var _video_phase: int = 0
 var _video_parry_fired: bool = false
 var _video_shot2_fired: bool = false
+var _phys_ticked_this_frame: bool = false
+var _axis_redraw_dirty: bool = false
 var _exiting: bool = false
 
 # Télémétrie technique (F3 & --slice02-bench)
@@ -70,8 +108,9 @@ var _warmup_dropped: int = 0
 
 func _ready() -> void:
 	_parse_cli_flags()
-	_build_monumental_4plane_backdrop()
-	_build_monolithic_architecture()
+	_init_taut_string_buffers()
+	_build_pure_void_backdrop()
+	_build_mathematical_axes_and_segments()
 	_build_reactive_wave_pool()
 	_build_overlays_and_hud()
 	_wire_actors_and_signals()
@@ -102,393 +141,167 @@ func _parse_cli_flags() -> void:
 			_cli_mode = "video"
 
 
-func _build_monumental_4plane_backdrop() -> void:
-	# 0. Dégradé de fond plein écran (#04060B -> #0D1628) sans shader HDR
-	var bg_layer := CanvasLayer.new()
-	bg_layer.name = "VoidGradientLayer"
-	bg_layer.layer = -10
-	add_child(bg_layer)
+func _init_taut_string_buffers() -> void:
+	_axis_y.resize(AXIS_COUNT)
+	_axis_vy.resize(AXIS_COUNT)
+	_axis_y.fill(0.0)
+	_axis_vy.fill(0.0)
 
-	var grad := Gradient.new()
-	grad.colors = PackedColorArray([
-		Color(0.014, 0.020, 0.036, 1.0),
-		Color(0.028, 0.044, 0.082, 1.0),
-		Color(0.044, 0.072, 0.128, 1.0),
-	])
-	grad.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
-	var gtex := GradientTexture2D.new()
-	gtex.gradient = grad
-	gtex.width = 16
-	gtex.height = 512
-	gtex.fill_from = Vector2(0.5, 0.0)
-	gtex.fill_to = Vector2(0.5, 1.0)
-
-	var bg_rect := TextureRect.new()
-	bg_rect.texture = gtex
-	bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg_layer.add_child(bg_rect)
-
-	# PLAN 1 : Grande rosace astrolabe monumentale très effacée + brume lointaine (scroll 0.08)
-	var px1 := Parallax2D.new()
-	px1.name = "Plane1_MonumentalRosette"
-	px1.scroll_scale = Vector2(0.08, 0.05)
-	px1.z_index = -40
-	add_child(px1)
-
-	_rosette_spr = Sprite2D.new()
-	_rosette_spr.texture = TEX_ROSETTE
-	_rosette_spr.position = Vector2(180.0, -340.0)
-	_rosette_spr.scale = Vector2(1.45, 1.45)
-	_rosette_spr.modulate = Color(0.92, 0.96, 1.0, 0.85)
-	px1.add_child(_rosette_spr)
-
-	var mist_far_px := Parallax2D.new()
-	mist_far_px.name = "Plane1_MistFar"
-	mist_far_px.scroll_scale = Vector2(0.10, 0.06)
-	mist_far_px.repeat_size = Vector2(1536.0, 0.0)
-	mist_far_px.repeat_times = 2
-	mist_far_px.autoscroll = Vector2(6.0, 0.0)
-	mist_far_px.z_index = -35
-	add_child(mist_far_px)
-
-	var mist_far := Sprite2D.new()
-	mist_far.texture = TEX_MIST_FAR
-	mist_far.centered = false
-	mist_far.position = Vector2(0.0, -980.0)
-	mist_far.scale = Vector2(1.5, 3.0)
-	mist_far.modulate = Color(0.84, 0.90, 1.0, 0.65)
-	mist_far_px.add_child(mist_far)
-
-	# PLAN 2 : Colonnes/monolithes verticaux massifs disparaissant dans la brume haut/bas (scroll 0.18)
-	var px2 := Parallax2D.new()
-	px2.name = "Plane2_ColossalColumns"
-	px2.scroll_scale = Vector2(0.18, 0.10)
-	px2.repeat_size = Vector2(1536.0, 0.0)
-	px2.repeat_times = 2
-	px2.z_index = -30
-	add_child(px2)
-
-	var cols_far := Sprite2D.new()
-	cols_far.texture = TEX_COLS_FAR
-	cols_far.centered = false
-	cols_far.position = Vector2(-240.0, -1060.0)
-	cols_far.scale = Vector2(1.0, 1.48)
-	px2.add_child(cols_far)
-
-	# PLAN 3 : Contreforts sombres, fils à plomb architecturaux & grands arcs réactifs (scroll 0.34)
-	var px3 := Parallax2D.new()
-	px3.name = "Plane3_PlumbLinesAndMidPiers"
-	px3.scroll_scale = Vector2(0.34, 0.16)
-	px3.repeat_size = Vector2(1536.0, 0.0)
-	px3.repeat_times = 2
-	px3.z_index = -20
-	add_child(px3)
-
-	var cols_mid := Sprite2D.new()
-	cols_mid.texture = TEX_COLS_MID
-	cols_mid.centered = false
-	cols_mid.position = Vector2(-120.0, -980.0)
-	cols_mid.scale = Vector2(1.0, 1.38)
-	px3.add_child(cols_mid)
-
-	# Grands arcs architecturaux statiques dans le monde (réactifs UNIQUEMENT via modulate.a -> 0 rebuild GPU !)
-	_reactive_layer = Node2D.new()
-	_reactive_layer.name = "ReactiveConstructionArcs"
-	_reactive_layer.z_index = -12
-	_reactive_layer.modulate = Color(1.0, 1.0, 1.0, 0.72)
-	add_child(_reactive_layer)
-
-	var arc_grad := Gradient.new()
-	arc_grad.colors = PackedColorArray([
-		Color(0.80, 0.88, 1.0, 0.0),
-		Color(0.86, 0.92, 1.0, 0.18),
-		Color(0.95, 0.82, 0.61, 0.14),
-		Color(0.80, 0.88, 1.0, 0.0),
-	])
-	arc_grad.offsets = PackedFloat32Array([0.0, 0.28, 0.72, 1.0])
-
-	for r_spec in [
-		[Vector2(180.0, -220.0), 420.0, -155.0, -25.0, 1.15],
-		[Vector2(180.0, -220.0), 760.0, -168.0, -12.0, 1.05],
-		[Vector2(180.0, -220.0), 1180.0, -174.0, -6.0, 0.95],
-	]:
-		var arc := Line2D.new()
-		arc.width = float(r_spec[4])
-		arc.gradient = arc_grad
-		var c: Vector2 = r_spec[0]
-		var rad: float = float(r_spec[1])
-		var a0: float = deg_to_rad(float(r_spec[2]))
-		var a1: float = deg_to_rad(float(r_spec[3]))
-		var pts := PackedVector2Array()
-		for k in range(33):
-			var ang := lerpf(a0, a1, float(k) / 32.0)
-			pts.append(c + Vector2(cos(ang), sin(ang)) * rad)
-		arc.points = pts
-		_reactive_layer.add_child(arc)
-
-	# PLAN 4 : Brume basse douce au ras du sol + fines poussières lumineuses lentes (CPUParticles2D)
-	var px4 := Parallax2D.new()
-	px4.name = "Plane4_GroundMist"
-	px4.scroll_scale = Vector2(0.55, 0.22)
-	px4.repeat_size = Vector2(1024.0, 0.0)
-	px4.repeat_times = 2
-	px4.autoscroll = Vector2(15.0, 0.0)
-	px4.z_index = -6
-	add_child(px4)
-
-	var gm := Sprite2D.new()
-	gm.texture = TEX_GROUND_MIST
-	gm.centered = false
-	gm.position = Vector2(0.0, -152.0)
-	gm.modulate = Color(0.86, 0.92, 1.0, 0.72)
-	px4.add_child(gm)
-
-	var dust := CPUParticles2D.new()
-	dust.name = "AmbientHallMotes"
-	dust.position = Vector2(180.0, -240.0)
-	dust.z_index = -4
-	dust.amount = 28
-	dust.lifetime = 8.0
-	dust.preprocess = 4.0
-	dust.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	dust.emission_rect_extents = Vector2(1100.0, 260.0)
-	dust.direction = Vector2(0.3, -1.0)
-	dust.spread = 35.0
-	dust.gravity = Vector2.ZERO
-	dust.initial_velocity_min = 6.0
-	dust.initial_velocity_max = 18.0
-	dust.scale_amount_min = 1.2
-	dust.scale_amount_max = 2.6
-	dust.color = Color(0.95, 0.88, 0.72, 0.36)
-	add_child(dust)
+	for _i in range(4):
+		_vec_jump_pool.append({
+			"active": false,
+			"pos": Vector2.ZERO,
+			"dir": Vector2.UP,
+			"age": 0.0,
+			"dur": 0.36,
+		})
 
 
-func _build_monolithic_architecture() -> void:
-	_world_geometry = Node2D.new()
-	_world_geometry.name = "WorldGeometry"
-	add_child(_world_geometry)
+func _build_pure_void_backdrop() -> void:
+	# Noir pur & infini (#030408 via default_clear_color = zéro quad plein écran redondant, zéro colonne, zéro brume PNG)
+	_coord_canvas = Node2D.new()
+	_coord_canvas.name = "InfiniteCoordinateSpace"
+	_coord_canvas.z_index = -12
+	_coord_canvas.modulate = Color(1.0, 1.0, 1.0, 0.04)
+	_build_static_coord_meshes()
+	_coord_canvas.draw.connect(func() -> void: _vb_coord_axes.end_and_draw_cached(_coord_canvas))
+	add_child(_coord_canvas)
 
-	# A. Sol monolithique principal (y = 0, x = -2200..+3000)
-	var floor_mass := Polygon2D.new()
-	floor_mass.color = Color(0.0235, 0.0314, 0.0549, 1.0)
-	floor_mass.polygon = PackedVector2Array([
-		Vector2(-2200.0, 0.0), Vector2(3000.0, 0.0), Vector2(3000.0, 1800.0), Vector2(-2200.0, 1800.0),
-	])
-	_world_geometry.add_child(floor_mass)
+	_coord_rings_cw = Node2D.new()
+	_coord_rings_cw.name = "CoordRingsCW"
+	_coord_rings_cw.draw.connect(func() -> void: _vb_coord_cw.end_and_draw_cached(_coord_rings_cw))
+	_coord_canvas.add_child(_coord_rings_cw)
 
-	var floor_grain := Sprite2D.new()
-	floor_grain.texture = TEX_MONOLITH_GRAIN
-	floor_grain.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	floor_grain.region_enabled = true
-	floor_grain.region_rect = Rect2(0.0, 0.0, 5200.0, 256.0)
-	floor_grain.position = Vector2(400.0, 128.0)
-	floor_grain.modulate = Color(1.0, 1.0, 1.0, 0.85)
-	_world_geometry.add_child(floor_grain)
+	_coord_rings_ccw = Node2D.new()
+	_coord_rings_ccw.name = "CoordRingsCCW"
+	_coord_rings_ccw.draw.connect(func() -> void: _vb_coord_ccw.end_and_draw_cached(_coord_rings_ccw))
+	_coord_canvas.add_child(_coord_rings_ccw)
 
-	var floor_edge := Line2D.new()
-	floor_edge.width = 2.0
-	floor_edge.default_color = Color(0.94, 0.96, 1.0, 0.94)
-	floor_edge.points = PackedVector2Array([Vector2(-2200.0, 0.0), Vector2(3000.0, 0.0)])
-	_world_geometry.add_child(floor_edge)
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_origin_glow = Sprite2D.new()
+	_origin_glow.texture = TEX_HALO
+	_origin_glow.material = add_mat
+	_origin_glow.position = Vector2.ZERO
+	_origin_glow.scale = Vector2(0.85, 0.85)
+	_origin_glow.modulate = Color(0.55, 0.70, 0.95, 0.45)
+	_coord_canvas.add_child(_origin_glow)
 
-	var floor_sub := Line2D.new()
-	floor_sub.width = 7.0
-	floor_sub.default_color = Color(0.42, 0.56, 0.78, 0.12)
-	floor_sub.points = PackedVector2Array([Vector2(-2200.0, 4.0), Vector2(3000.0, 4.0)])
-	_world_geometry.add_child(floor_sub)
 
+func _build_mathematical_axes_and_segments() -> void:
+	var phys_root := Node2D.new()
+	phys_root.name = "MathVoidCollisions"
+	add_child(phys_root)
+
+	# 1. Collision solide de la droite numérique principale y = 0 + bornes lointaines invisibles (zéro mur visible)
 	var floor_body := StaticBody2D.new()
+	floor_body.name = "NumberLineBody"
 	floor_body.collision_layer = 1
 	floor_body.collision_mask = 0
-	_world_geometry.add_child(floor_body)
+	phys_root.add_child(floor_body)
 
 	var floor_shape := CollisionShape2D.new()
 	var fbox := RectangleShape2D.new()
-	fbox.size = Vector2(5200.0, 220.0)
+	fbox.size = Vector2(7200.0, 220.0)
 	floor_shape.shape = fbox
 	floor_shape.position = Vector2(400.0, 110.0)
 	floor_body.add_child(floor_shape)
 
-	for bound_x in [-1800.0, 2600.0]:
+	for bound_x_v in [-2500.0, 3300.0]:
+		var bound_x: float = float(bound_x_v)
 		var b_cs := CollisionShape2D.new()
 		var b_sh := RectangleShape2D.new()
-		b_sh.size = Vector2(40.0, 1800.0)
+		b_sh.size = Vector2(40.0, 2200.0)
 		b_cs.shape = b_sh
-		b_cs.position = Vector2(bound_x, -800.0)
+		b_cs.position = Vector2(bound_x, -900.0)
 		floor_body.add_child(b_cs)
 
-	# B. Socle discret de la pièce '−'
+	# 2. Canvas batché unique pour l'axe vibrant, les graduations locales, les 3 segments flottants et les vecteurs '^'
+	_axis_canvas = Node2D.new()
+	_axis_canvas.name = "TautAxisAndSegmentsCanvas"
+	_axis_canvas.z_index = 2
+	_axis_canvas.draw.connect(_draw_axis_and_segments)
+	add_child(_axis_canvas)
+
 	var add_mat := CanvasItemMaterial.new()
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_pedestal_glow = Sprite2D.new()
-	_pedestal_glow.texture = TEX_HALO
-	_pedestal_glow.material = add_mat
-	_pedestal_glow.position = Vector2(PIECE_START_POS.x, -2.0)
-	_pedestal_glow.scale = Vector2(1.1, 0.30)
-	_pedestal_glow.modulate = Color(0.86, 0.92, 1.0, 0.24)
-	_world_geometry.add_child(_pedestal_glow)
 
-	var notch := Line2D.new()
-	notch.width = 1.5
-	notch.default_color = Color(0.95, 0.82, 0.61, 0.72)
-	notch.points = PackedVector2Array([
-		Vector2(PIECE_START_POS.x - 20.0, 0.0),
-		Vector2(PIECE_START_POS.x - 14.0, -3.5),
-		Vector2(PIECE_START_POS.x + 14.0, -3.5),
-		Vector2(PIECE_START_POS.x + 20.0, 0.0),
-	])
-	_world_geometry.add_child(notch)
+	# Repère doré discret d'ancrage de la pièce [ − ] directement sur la droite numérique
+	_piece_axis_glow = Sprite2D.new()
+	_piece_axis_glow.texture = TEX_HALO
+	_piece_axis_glow.material = add_mat
+	_piece_axis_glow.position = Vector2(PIECE_START_POS.x, 0.0)
+	_piece_axis_glow.scale = Vector2(0.82, 0.18)
+	_piece_axis_glow.modulate = Color(0.88, 0.94, 1.0, 0.22)
+	_axis_canvas.add_child(_piece_axis_glow)
 
-	# C. 3 Corniches monolithiques suspendues à dégage >= 202 px (= 2.30× la taille ~88 px du héros !)
-	# Corniche Ouest & Centre : dessus à y = -226, épaisseur 24 px -> face inférieure à y = -202 px !
-	# Corniche Est (palier supérieur) : dessus à y = -362, face inférieure à y = -338 px !
-	_create_architectural_cornice(_world_geometry, "Cornice_West", Vector2(-355.0, -226.0), 260.0, 24.0, true)
-	_create_architectural_cornice(_world_geometry, "Cornice_Mid", Vector2(195.0, -226.0), 280.0, 24.0, true)
-	_create_architectural_cornice(_world_geometry, "Cornice_East", Vector2(735.0, -362.0), 260.0, 24.0, false)
+	_piece_axis_pin = Sprite2D.new()
+	_piece_axis_pin.texture = TEX_GOLD_DOT
+	_piece_axis_pin.position = Vector2(PIECE_START_POS.x, 0.0)
+	_piece_axis_pin.scale = Vector2(0.16, 0.16)
+	_piece_axis_pin.modulate = Color(1.0, 0.92, 0.74, 0.88)
+	_axis_canvas.add_child(_piece_axis_pin)
 
-	# D. Pilier monolithique Ouest (Wall-Slide / Wall-Jump vers les corniches)
-	_create_architectural_pillar(_world_geometry, "MonolithWallPillar", Vector2(-760.0, -270.0), 100.0, 540.0)
+	# 3. Trois purs segments mathématiques flottants (zéro boîte, zéro câble, >= 218 px libres au-dessus du sol !)
+	_create_floating_math_segment(phys_root, add_mat, "Segment_West", Vector2(-325.0, -218.0), 252.0)
+	_create_floating_math_segment(phys_root, add_mat, "Segment_Mid", Vector2(195.0, -218.0), 272.0)
+	_create_floating_math_segment(phys_root, add_mat, "Segment_East", Vector2(680.0, -352.0), 252.0)
 
 
-func _create_architectural_cornice(parent: Node2D, node_name: String, top_center: Vector2, width_px: float, height_px: float, has_pendant: bool) -> void:
-	## Vraie corniche monolithique suspendue (biseau trapézoïdal, câble de suspension, reflet diffus, zéro boîte brute).
-	var slab := StaticBody2D.new()
-	slab.name = node_name
-	slab.position = top_center
-	slab.collision_layer = 1
-	slab.collision_mask = 0
-	parent.add_child(slab)
-
-	var hw: float = width_px * 0.5
-	var bevel: float = 18.0
-
-	# Fins câbles d'ancrage montant discrètement dans la brume haute
-	for cx in [-hw + 32.0, hw - 32.0]:
-		var cable := Line2D.new()
-		cable.width = 1.0
-		cable.default_color = Color(0.54, 0.64, 0.80, 0.16)
-		cable.points = PackedVector2Array([Vector2(cx, 0.0), Vector2(cx, -520.0)])
-		cable.z_index = -2
-		slab.add_child(cable)
-
-	# Sous-structure trapézoïdale obsidienne sombre (vrai profil architectural, face inférieure exacte à height_px)
-	var body_poly := Polygon2D.new()
-	body_poly.color = Color(0.022, 0.029, 0.052, 0.98)
-	body_poly.polygon = PackedVector2Array([
-		Vector2(-hw, 0.0),
-		Vector2(hw, 0.0),
-		Vector2(hw, 10.0),
-		Vector2(hw - bevel, height_px),
-		Vector2(-hw + bevel, height_px),
-		Vector2(-hw, 10.0),
-	])
-	slab.add_child(body_poly)
-
-	# Nervure géométrique sombre encastrée
-	var rib := Polygon2D.new()
-	rib.color = Color(0.036, 0.050, 0.088, 0.90)
-	rib.polygon = PackedVector2Array([
-		Vector2(-hw + 14.0, 5.0),
-		Vector2(hw - 14.0, 5.0),
-		Vector2(hw - bevel - 8.0, height_px - 5.0),
-		Vector2(-hw + bevel + 8.0, height_px - 5.0),
-	])
-	slab.add_child(rib)
-
-	# Léger reflet diffus sous la corniche (pré-rendu soft_halo étiré = coût quasi nul)
-	var add_mat := CanvasItemMaterial.new()
-	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	var under_glow := Sprite2D.new()
-	under_glow.texture = TEX_HALO
-	under_glow.material = add_mat
-	under_glow.position = Vector2(0.0, height_px + 6.0)
-	under_glow.scale = Vector2(width_px / 90.0, 0.28)
-	under_glow.modulate = Color(0.35, 0.50, 0.78, 0.12)
-	under_glow.z_index = -1
-	slab.add_child(under_glow)
-
-	# Arête supérieure blanc craie vive + fin contour architectural
-	var top_edge := Line2D.new()
-	top_edge.width = 2.1
-	top_edge.default_color = Color(0.95, 0.97, 1.0, 0.96)
-	top_edge.points = PackedVector2Array([Vector2(-hw, 0.0), Vector2(hw, 0.0)])
-	slab.add_child(top_edge)
-
-	var rim := Line2D.new()
-	rim.width = 1.1
-	rim.default_color = Color(0.40, 0.50, 0.66, 0.42)
-	rim.points = PackedVector2Array([
-		Vector2(-hw, 1.0), Vector2(-hw, 10.0), Vector2(-hw + bevel, height_px),
-		Vector2(hw - bevel, height_px), Vector2(hw, 10.0), Vector2(hw, 1.0),
-	])
-	slab.add_child(rim)
-
-	# Micro-repère or pâle discret à l'extrémité
-	if has_pendant:
-		var pd := Line2D.new()
-		pd.width = 1.1
-		pd.default_color = Color(0.95, 0.82, 0.61, 0.54)
-		pd.points = PackedVector2Array([Vector2(-hw + bevel + 12.0, height_px - 3.0), Vector2(-hw + bevel + 44.0, height_px - 3.0)])
-		slab.add_child(pd)
+func _create_floating_math_segment(phys_parent: Node2D, add_mat: CanvasItemMaterial, seg_name: String, center_pos: Vector2, length_px: float) -> void:
+	var body := StaticBody2D.new()
+	body.name = seg_name
+	body.position = center_pos
+	body.collision_layer = 1
+	body.collision_mask = 0
+	phys_parent.add_child(body)
 
 	var cs := CollisionShape2D.new()
 	var sh := RectangleShape2D.new()
-	sh.size = Vector2(width_px, height_px)
+	sh.size = Vector2(length_px, 10.0)
 	cs.shape = sh
-	cs.position = Vector2(0.0, height_px * 0.5)
-	slab.add_child(cs)
+	cs.position = Vector2(0.0, 5.0)
+	cs.one_way_collision = true
+	cs.one_way_collision_margin = 12.0
+	body.add_child(cs)
 
+	var hw: float = length_px * 0.5
+	var pins: Array[Sprite2D] = []
+	for side_v in [-1.0, 1.0]:
+		var side: float = float(side_v)
+		var p_pos := center_pos + Vector2(side * hw, 0.0)
 
-func _create_architectural_pillar(parent: Node2D, node_name: String, center_pos: Vector2, width_px: float, height_px: float) -> void:
-	var wall := StaticBody2D.new()
-	wall.name = node_name
-	wall.position = center_pos
-	wall.collision_layer = 1
-	wall.collision_mask = 0
-	parent.add_child(wall)
+		var h_spr := Sprite2D.new()
+		h_spr.texture = TEX_GOLD_HALO
+		h_spr.material = add_mat
+		h_spr.position = p_pos
+		h_spr.scale = Vector2(0.15, 0.15)
+		h_spr.modulate = Color(1.0, 0.90, 0.68, 0.48)
+		_axis_canvas.add_child(h_spr)
 
-	var hw: float = width_px * 0.5
-	var hh: float = height_px * 0.5
-	var body := Polygon2D.new()
-	body.color = Color(0.022, 0.029, 0.052, 0.99)
-	body.polygon = PackedVector2Array([
-		Vector2(-hw, -hh), Vector2(hw, -hh), Vector2(hw, hh), Vector2(-hw, hh),
-	])
-	wall.add_child(body)
+		var d_spr := Sprite2D.new()
+		d_spr.texture = TEX_GOLD_DOT
+		d_spr.position = p_pos
+		d_spr.scale = Vector2(0.17, 0.17)
+		d_spr.modulate = Color(1.0, 0.95, 0.84, 0.95)
+		_axis_canvas.add_child(d_spr)
+		pins.append(d_spr)
 
-	var inner := Polygon2D.new()
-	inner.color = Color(0.032, 0.044, 0.076, 0.85)
-	inner.polygon = PackedVector2Array([
-		Vector2(-hw + 12.0, -hh + 14.0), Vector2(hw - 12.0, -hh + 14.0), Vector2(hw - 12.0, hh), Vector2(-hw + 12.0, hh),
-	])
-	wall.add_child(inner)
-
-	for x_side in [-hw, hw]:
-		var v_edge := Line2D.new()
-		v_edge.width = 1.85
-		v_edge.default_color = Color(0.92, 0.95, 1.0, 0.88)
-		v_edge.points = PackedVector2Array([Vector2(x_side, -hh), Vector2(x_side, hh)])
-		wall.add_child(v_edge)
-
-	var cap := Line2D.new()
-	cap.width = 2.0
-	cap.default_color = Color(0.95, 0.97, 1.0, 0.94)
-	cap.points = PackedVector2Array([Vector2(-hw, -hh), Vector2(hw, -hh)])
-	wall.add_child(cap)
-
-	var cs := CollisionShape2D.new()
-	var sh := RectangleShape2D.new()
-	sh.size = Vector2(width_px, height_px)
-	cs.shape = sh
-	wall.add_child(cs)
+	_segments.append({
+		"center": center_pos,
+		"hw": hw,
+		"flex_y": 0.0,
+		"flex_vy": 0.0,
+		"contact_u": 0.0,
+		"glow": 0.0,
+		"pins": pins,
+	})
 
 
 func _build_reactive_wave_pool() -> void:
 	var pool_root := Node2D.new()
 	pool_root.name = "ReactiveWavePool"
-	pool_root.z_index = 2
+	pool_root.z_index = 3
 	add_child(pool_root)
 
 	var add_mat := CanvasItemMaterial.new()
@@ -512,13 +325,13 @@ func _build_reactive_wave_pool() -> void:
 			"ring": ring,
 			"active": false,
 			"age": 0.0,
-			"dur": 0.45,
-			"max_scale_x": 2.0,
+			"dur": 0.42,
+			"max_scale_x": 1.8,
 			"color": Color.WHITE,
 		})
 
 
-func _trigger_wave(world_pos: Vector2, color_val: Color, max_scale_x: float = 2.2, dur: float = 0.45, on_surface: bool = true) -> void:
+func _trigger_wave(world_pos: Vector2, color_val: Color, max_scale_x: float = 2.0, dur: float = 0.40, on_surface: bool = true) -> void:
 	if _exiting or _wave_pool.is_empty():
 		return
 	var slot: Dictionary = _wave_pool[_wave_cursor]
@@ -529,20 +342,139 @@ func _trigger_wave(world_pos: Vector2, color_val: Color, max_scale_x: float = 2.
 	slot["max_scale_x"] = max_scale_x
 	slot["color"] = color_val
 
+	var surf_y: float = world_pos.y + (sample_surface_deflection(world_pos.x, world_pos.y) if on_surface else 0.0)
 	var band: Sprite2D = slot["band"] as Sprite2D
 	band.visible = true
-	# S'allume exactement sur la surface d'appui réelle (sol y=0 OU dessus de corniche suspendue !)
-	band.position = world_pos
-	band.scale = Vector2(0.24, 0.30 if on_surface else 0.48)
+	band.position = Vector2(world_pos.x, surf_y)
+	band.scale = Vector2(0.22, 0.16 if on_surface else 0.34)
 	band.modulate = color_val
 
 	var ring: Sprite2D = slot["ring"] as Sprite2D
 	ring.visible = true
-	ring.position = world_pos + Vector2(0.0, -24.0 if on_surface else 0.0)
-	ring.scale = Vector2(0.35, 0.35)
-	ring.modulate = Color(color_val.r, color_val.g, color_val.b, 0.45)
+	ring.position = Vector2(world_pos.x, surf_y + (-16.0 if on_surface else 0.0))
+	ring.scale = Vector2(0.28, 0.28)
+	ring.modulate = Color(color_val.r, color_val.g, color_val.b, 0.40)
 
-	_void_energy = minf(1.2, _void_energy + clampf(max_scale_x * 0.20, 0.20, 0.90))
+	_void_energy = minf(1.2, _void_energy + clampf(max_scale_x * 0.22, 0.18, 0.90))
+
+
+func _spawn_vector_double_jump_glyph(world_pos: Vector2, launch_vel: Vector2) -> void:
+	if _vec_jump_pool.is_empty():
+		return
+	var slot: Dictionary = _vec_jump_pool[_vec_jump_cursor]
+	_vec_jump_cursor = (_vec_jump_cursor + 1) % _vec_jump_pool.size()
+	slot["active"] = true
+	slot["pos"] = world_pos + Vector2(0.0, -4.0)
+	var up_dir := Vector2(clampf(launch_vel.x * 0.00055, -0.34, 0.34), -1.0).normalized()
+	slot["dir"] = up_dir
+	slot["age"] = 0.0
+	slot["dur"] = 0.38
+
+
+func pluck_floor_string(world_x: float, impulse_vy: float, spread_px: float = 46.0) -> void:
+	## Injecte une impulsion transversale gaussienne sur la corde tendue de l'axe numérique y = 0.
+	var center_f: float = (world_x - AXIS_MIN_X) / AXIS_DX
+	var rad_idx: int = maxi(2, int(ceil(spread_px * 2.3 / AXIS_DX)))
+	var i0: int = maxi(1, int(floor(center_f)) - rad_idx)
+	var i1: int = mini(AXIS_COUNT - 2, int(ceil(center_f)) + rad_idx)
+	var inv_s2: float = 1.0 / maxf(spread_px * spread_px, 36.0)
+	for i in range(i0, i1 + 1):
+		var nx: float = AXIS_MIN_X + float(i) * AXIS_DX
+		var dx: float = nx - world_x
+		var w: float = exp(-(dx * dx) * inv_s2)
+		_axis_vy[i] = clampf(_axis_vy[i] + impulse_vy * w, -520.0, 520.0)
+
+
+func _pluck_surface_at(world_pos: Vector2, impulse_vy: float, spread_px: float = 44.0) -> void:
+	if absf(world_pos.y) <= 26.0:
+		pluck_floor_string(world_pos.x, impulse_vy, spread_px)
+		return
+	for seg in _segments:
+		var c: Vector2 = seg["center"]
+		var hw: float = float(seg["hw"])
+		if absf(world_pos.y - c.y) <= 28.0 and absf(world_pos.x - c.x) <= hw + 22.0:
+			seg["contact_u"] = clampf((world_pos.x - c.x) / maxf(hw, 1.0), -0.82, 0.82)
+			seg["flex_vy"] = clampf(float(seg["flex_vy"]) + impulse_vy * 0.62, -320.0, 320.0)
+			seg["glow"] = minf(1.0, float(seg["glow"]) + clampf(absf(impulse_vy) / 180.0, 0.25, 1.0))
+			return
+
+
+func sample_axis_y(world_x: float) -> float:
+	var f: float = clampf((world_x - AXIS_MIN_X) / AXIS_DX, 0.0, float(AXIS_COUNT - 1))
+	var i0: int = mini(int(floor(f)), AXIS_COUNT - 2)
+	var frac: float = f - float(i0)
+	return lerpf(_axis_y[i0], _axis_y[i0 + 1], frac)
+
+
+func _eval_segment_dy(seg: Dictionary, world_x: float) -> float:
+	var c: Vector2 = seg["center"]
+	var hw: float = float(seg["hw"])
+	var u: float = clampf((world_x - c.x) / maxf(hw, 1.0), -1.0, 1.0)
+	var cu: float = float(seg["contact_u"])
+	var env: float = (1.0 - u * u) * (1.0 + 0.36 * cu * u)
+	return float(seg["flex_y"]) * env
+
+
+func sample_surface_deflection(world_x: float, hero_y: float) -> float:
+	if absf(hero_y) <= 24.0:
+		return sample_axis_y(world_x)
+	for seg in _segments:
+		var c: Vector2 = seg["center"]
+		var hw: float = float(seg["hw"])
+		if absf(hero_y - c.y) <= 24.0 and absf(world_x - c.x) <= hw + 18.0:
+			return _eval_segment_dy(seg, world_x)
+	return 0.0
+
+
+func _step_taut_string_and_segments(delta: float) -> void:
+	# 1. Corde élastique de l'axe y = 0 en 1 seule passe symplectique CFL-stable (211 nœuds, 0 allocation)
+	var dt: float = minf(delta, 0.025)
+	var hero_on_axis: bool = _hero.is_on_floor() and absf(_hero.global_position.y) <= 20.0
+	var hx: float = _hero.global_position.x
+	if hero_on_axis:
+		var h_idx: int = clampi(int(round((hx - AXIS_MIN_X) / AXIS_DX)), 2, AXIS_COUNT - 3)
+		var w_acc: float = (460.0 + absf(_hero.velocity.x) * 0.45) * dt
+		_axis_vy[h_idx - 1] += w_acc * 0.52
+		_axis_vy[h_idx] += w_acc
+		_axis_vy[h_idx + 1] += w_acc * 0.52
+
+	for i in range(1, AXIS_COUNT - 1):
+		var y_cur: float = _axis_y[i]
+		var lap: float = _axis_y[i - 1] + _axis_y[i + 1] - 2.0 * y_cur
+		_axis_vy[i] += (2100.0 * lap - 34.0 * y_cur - 4.3 * _axis_vy[i]) * dt
+
+	for i in range(1, AXIS_COUNT - 1):
+		_axis_y[i] = clampf(_axis_y[i] + _axis_vy[i] * dt, -18.0, 20.0)
+
+	_axis_y[0] = 0.0
+	_axis_vy[0] = 0.0
+	_axis_y[AXIS_COUNT - 1] = 0.0
+	_axis_vy[AXIS_COUNT - 1] = 0.0
+
+	# 2. Flexion élastique amortie des 3 segments mathématiques flottants
+	for seg in _segments:
+		var c: Vector2 = seg["center"]
+		var hw: float = float(seg["hw"])
+		var hero_on_seg: bool = (
+			_hero.is_on_floor()
+			and absf(_hero.global_position.y - c.y) <= 20.0
+			and absf(hx - c.x) <= hw + 14.0
+		)
+		var target_rest: float = 0.0
+		if hero_on_seg:
+			seg["contact_u"] = lerpf(float(seg["contact_u"]), clampf((hx - c.x) / maxf(hw, 1.0), -0.82, 0.82), 1.0 - exp(-18.0 * delta))
+			target_rest = 2.6
+			seg["glow"] = minf(1.0, float(seg["glow"]) + delta * 3.0)
+		else:
+			seg["glow"] = maxf(0.0, float(seg["glow"]) - delta * 2.2)
+
+		var fy: float = float(seg["flex_y"])
+		var fvy: float = float(seg["flex_vy"])
+		var facc: float = 520.0 * (target_rest - fy) - 17.5 * fvy
+		fvy += facc * delta
+		fy = clampf(fy + fvy * delta, -10.0, 12.5)
+		seg["flex_y"] = fy
+		seg["flex_vy"] = fvy
 
 
 func _build_overlays_and_hud() -> void:
@@ -553,16 +485,10 @@ func _build_overlays_and_hud() -> void:
 
 	_slowmo_tint = ColorRect.new()
 	_slowmo_tint.color = Color(0.04, 0.11, 0.24, 0.0)
+	_slowmo_tint.visible = false
 	_slowmo_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_slowmo_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vig_layer.add_child(_slowmo_tint)
-
-	var vig := TextureRect.new()
-	vig.texture = TEX_VIGNETTE
-	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vig_layer.add_child(vig)
 
 	_hud_layer = CanvasLayer.new()
 	_hud_layer.name = "HudLayer"
@@ -590,7 +516,7 @@ func _build_overlays_and_hud() -> void:
 
 	_piece_badge = PanelContainer.new()
 	var badge_style := StyleBoxFlat.new()
-	badge_style.bg_color = Color(0.06, 0.09, 0.16, 0.84)
+	badge_style.bg_color = Color(0.05, 0.08, 0.14, 0.88)
 	badge_style.border_color = Color(0.95, 0.85, 0.64, 0.85)
 	badge_style.set_border_width_all(1)
 	badge_style.set_corner_radius_all(4)
@@ -614,20 +540,20 @@ func _build_overlays_and_hud() -> void:
 	top_bar.add_child(_zoom_label)
 
 	var ctrl_hint := Label.new()
-	ctrl_hint.text = "Q/D ou ←/→ Courir · Espace/A Saut/Wall-Jump · Shift/B Esquive · Clic G/X Frappe/Parade · Clic D/E/LT Saisir & Ralenti [ ] · Z/LB Zoom · R Reset · F3 Perf"
+	ctrl_hint.text = "Q/D ou ←/→ Courir · Espace/A Saut & Double-Saut ^ · Shift/B Esquive · Clic G/X Frappe/Parade · Clic D/E/LT Saisir & Ralenti [ ] · Z/LB Zoom · R Reset · F3 Perf"
 	ctrl_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	ctrl_hint.offset_top = -30.0
 	ctrl_hint.offset_bottom = -10.0
 	ctrl_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ctrl_hint.add_theme_font_size_override("font_size", 12)
-	ctrl_hint.add_theme_color_override("font_color", Color(0.76, 0.83, 0.94, 0.56))
+	ctrl_hint.add_theme_color_override("font_color", Color(0.76, 0.83, 0.94, 0.54))
 	_hud_layer.add_child(ctrl_hint)
 
 	_perf_panel = PanelContainer.new()
 	_perf_panel.position = Vector2(1010.0, 18.0)
 	_perf_panel.custom_minimum_size = Vector2(246.0, 0.0)
 	var pstyle := StyleBoxFlat.new()
-	pstyle.bg_color = Color(0.03, 0.04, 0.08, 0.84)
+	pstyle.bg_color = Color(0.02, 0.03, 0.06, 0.88)
 	pstyle.border_color = Color(0.45, 0.58, 0.82, 0.55)
 	pstyle.set_border_width_all(1)
 	pstyle.set_corner_radius_all(5)
@@ -649,36 +575,54 @@ func _wire_actors_and_signals() -> void:
 	_hero.audio_ref = _audio
 	_hero.reaper_ref = _reaper
 	_hero.piece_ref = _piece
+	_hero.stage_ref = self
 
 	_reaper.hero_ref = _hero
 	_reaper.audio_ref = _audio
 
 	_piece.audio_ref = _audio
+	_piece.collision_mask = 4 # Traverse librement les fins segments 1D pour percuter l'anomalie Reaper
 	_camera.target_path = _camera.get_path_to(_hero)
 
 	_audio.audio_pulse.connect(_on_audio_pulse)
 
 	_hero.hero_stepped.connect(func(p: Vector2) -> void:
-		_trigger_wave(p, Color(0.84, 0.92, 1.0, 0.22), 0.72, 0.26, true)
+		_pluck_surface_at(p, 34.0, 26.0)
+		_trigger_wave(p, Color(0.84, 0.92, 1.0, 0.18), 0.65, 0.24, true)
 	)
-	_hero.hero_jumped.connect(func(p: Vector2) -> void:
-		_trigger_wave(p, Color(0.95, 0.85, 0.64, 0.42), 1.40, 0.36, true)
+	_hero.hero_skidded.connect(func(p: Vector2, _slide_dir: float) -> void:
+		_pluck_surface_at(p, 138.0, 34.0)
+		_trigger_wave(p, Color(0.96, 0.85, 0.60, 0.48), 1.35, 0.34, true)
+	)
+	_hero.hero_jumped.connect(func(p: Vector2, is_double: bool, launch_vel: Vector2) -> void:
+		if is_double:
+			_spawn_vector_double_jump_glyph(p, launch_vel)
+			_trigger_wave(p, Color(0.96, 0.88, 0.66, 0.55), 1.45, 0.32, false)
+			if absf(p.y) < 195.0:
+				pluck_floor_string(p.x, 105.0 * (1.0 - absf(p.y) / 210.0), 54.0)
+		else:
+			_pluck_surface_at(p, 132.0, 38.0)
+			_trigger_wave(p, Color(0.95, 0.85, 0.64, 0.40), 1.30, 0.34, true)
 	)
 	_hero.hero_landed.connect(func(p: Vector2, speed: float) -> void:
-		var scale_w: float = clampf(speed / 440.0, 1.05, 2.2)
-		_trigger_wave(p, Color(0.95, 0.88, 0.72, 0.52), scale_w, 0.40, true)
-		_camera.add_punch(Vector2(0.0, clampf(speed * 0.007, 1.5, 4.5)))
+		var scale_w: float = clampf(speed / 440.0, 1.0, 2.2)
+		_pluck_surface_at(p, clampf(speed * 0.44, 105.0, 340.0), 46.0)
+		_trigger_wave(p, Color(0.95, 0.88, 0.72, 0.52), scale_w, 0.38, true)
+		_camera.add_punch(Vector2(0.0, clampf(speed * 0.0065, 1.4, 4.2)))
 	)
 	_hero.hero_dashed.connect(func(p: Vector2) -> void:
-		_trigger_wave(p + Vector2(0.0, -34.0), Color(0.84, 0.94, 1.0, 0.38), 1.40, 0.28, false)
+		if absf(p.y) < 48.0:
+			pluck_floor_string(p.x, 88.0, 40.0)
+		_trigger_wave(p + Vector2(0.0, -34.0), Color(0.84, 0.94, 1.0, 0.36), 1.35, 0.26, false)
 	)
 	_hero.hero_parried.connect(func(p: Vector2) -> void:
-		_trigger_wave(p, Color(0.96, 0.85, 0.58, 0.84), 2.7, 0.48, false)
-		_trigger_wave(Vector2(p.x, 0.0), Color(0.96, 0.85, 0.58, 0.52), 2.4, 0.48, true)
+		pluck_floor_string(p.x, 225.0, 62.0)
+		_trigger_wave(p, Color(0.96, 0.85, 0.58, 0.84), 2.6, 0.46, false)
+		_trigger_wave(Vector2(p.x, 0.0), Color(0.96, 0.85, 0.58, 0.50), 2.3, 0.46, true)
 		_camera.add_punch(Vector2(float(-_hero.facing) * 7.0, -2.0))
 	)
 	_hero.hero_hit_enemy.connect(func(p: Vector2, _dmg: int) -> void:
-		_trigger_wave(p, Color(0.95, 0.97, 1.0, 0.60), 1.75, 0.32, false)
+		_trigger_wave(p, Color(0.95, 0.97, 1.0, 0.58), 1.70, 0.30, false)
 		_camera.add_punch(Vector2(float(_hero.facing) * 4.5, 0.0))
 	)
 	_hero.hero_hp_changed.connect(_on_hero_hp_changed)
@@ -693,17 +637,19 @@ func _wire_actors_and_signals() -> void:
 	)
 
 	_reaper.reaper_telegraph_started.connect(func(p: Vector2) -> void:
-		_trigger_wave(p, Color(1.0, 0.44, 0.22, 0.40), 1.30, 0.32, false)
+		_trigger_wave(p, Color(1.0, 0.44, 0.22, 0.38), 1.25, 0.30, false)
 	)
 	_reaper.reaper_reversed.connect(func(p: Vector2) -> void:
-		_trigger_wave(p, Color(0.96, 0.97, 1.0, 0.90), 3.2, 0.55, false)
-		_trigger_wave(Vector2(p.x, 0.0), Color(0.95, 0.84, 0.58, 0.62), 3.0, 0.55, true)
-		_camera.add_punch(Vector2(0.0, 7.5))
+		pluck_floor_string(p.x, 275.0, 68.0)
+		_trigger_wave(p, Color(0.96, 0.97, 1.0, 0.88), 3.1, 0.52, false)
+		_trigger_wave(Vector2(p.x, 0.0), Color(0.95, 0.84, 0.58, 0.58), 2.8, 0.52, true)
+		_camera.add_punch(Vector2(0.0, 7.2))
 	)
 	_reaper.reaper_defeated.connect(func(p: Vector2) -> void:
-		_trigger_wave(p, Color(0.96, 0.98, 1.0, 0.92), 3.8, 0.68, false)
-		_trigger_wave(Vector2(p.x, 0.0), Color(0.95, 0.85, 0.60, 0.74), 3.6, 0.68, true)
-		_camera.add_punch(Vector2(0.0, 8.5))
+		pluck_floor_string(p.x, 320.0, 76.0)
+		_trigger_wave(p, Color(0.96, 0.98, 1.0, 0.92), 3.6, 0.65, false)
+		_trigger_wave(Vector2(p.x, 0.0), Color(0.95, 0.85, 0.60, 0.70), 3.4, 0.65, true)
+		_camera.add_punch(Vector2(0.0, 8.2))
 		_piece.drop_calmly(p, 0.0)
 		_hero.hero_holding_piece_changed.emit(false)
 		_audio.set_duel_active(false)
@@ -734,6 +680,14 @@ func _on_hero_hp_changed(cur_hp: int, _max_hp: int) -> void:
 
 
 func _reset_arena() -> void:
+	_axis_y.fill(0.0)
+	_axis_vy.fill(0.0)
+	for seg in _segments:
+		seg["flex_y"] = 0.0
+		seg["flex_vy"] = 0.0
+		seg["glow"] = 0.0
+	for vj in _vec_jump_pool:
+		vj["active"] = false
 	_hero.reset_hero(HERO_START_POS)
 	_piece.reset_to_anchor(PIECE_START_POS)
 	_reaper.reset_reaper(REAPER_START_POS)
@@ -755,7 +709,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_perf_panel.visible = _perf_visible
 		elif kev.keycode == KEY_R:
 			_reset_arena()
-			_trigger_wave(HERO_START_POS, Color(0.95, 0.86, 0.64, 0.45), 1.6, 0.35, true)
+			pluck_floor_string(HERO_START_POS.x, 145.0, 48.0)
+			_trigger_wave(HERO_START_POS, Color(0.95, 0.86, 0.64, 0.45), 1.5, 0.34, true)
 	if event.is_action_pressed("labo_zoom"):
 		_camera.cycle_zoom()
 
@@ -771,10 +726,23 @@ func _process(delta: float) -> void:
 	_record_perf_sample(frame_ms)
 	_update_visual_reactions(delta)
 
+	# Lisse la reconstruction des maillages entre le tick physique (Héros) et la frame suivante (Axe + Faucheur) à haut FPS
+	var low_fps_sync: bool = (frame_ms > 11.0) or (_cli_mode == "captures") or (_cli_mode == "video")
+	if low_fps_sync or not _phys_ticked_this_frame:
+		if _axis_redraw_dirty and _axis_canvas:
+			_axis_redraw_dirty = false
+			_axis_canvas.queue_redraw()
+		if _reaper:
+			_reaper.flush_deferred_redraw(false)
+	_phys_ticked_this_frame = false
+
 
 func _physics_process(delta: float) -> void:
 	if _exiting:
 		return
+
+	_prev_phys_time = _phys_time
+	_phys_time += delta
 
 	if _cli_mode == "bench":
 		_step_bench_choreography(delta)
@@ -782,6 +750,10 @@ func _physics_process(delta: float) -> void:
 		_step_captures_choreography(delta)
 	elif _cli_mode == "video":
 		_step_video_choreography(delta)
+
+	_step_taut_string_and_segments(delta)
+	_phys_ticked_this_frame = true
+	_axis_redraw_dirty = true
 
 	_camera.set_target_facing(_hero.facing)
 	var sim_scale: float = 0.18 if _tactical_active else 1.0
@@ -816,22 +788,38 @@ func _record_perf_sample(frame_ms: float) -> void:
 
 
 func _update_visual_reactions(delta: float) -> void:
-	_void_energy = maxf(0.0, _void_energy - delta * 2.4)
-
-	# Réactivité ZERO-ALLOCATION via modulate.a uniquement (0 rebuild de Line2D !)
-	if _reactive_layer:
-		_reactive_layer.modulate.a = 0.62 + clampf(_void_energy, 0.0, 1.0) * 0.38
-	if _rosette_spr:
-		_rosette_spr.rotation += delta * 0.012
-		_rosette_spr.modulate.a = 0.78 + clampf(_void_energy, 0.0, 1.0) * 0.16
+	_void_energy = maxf(0.0, _void_energy - delta * 2.3)
 
 	if _slowmo_tint:
-		var target_a: float = 0.17 if _tactical_active else 0.0
+		var target_a: float = 0.16 if _tactical_active else 0.0
 		_slowmo_tint.color.a = lerpf(_slowmo_tint.color.a, target_a, 1.0 - exp(-14.0 * delta))
+		_slowmo_tint.visible = _slowmo_tint.color.a > 0.004
 
-	if _pedestal_glow:
+	var anchor_dy: float = sample_axis_y(_piece.anchor_pos.x)
+	if _piece_axis_glow and _piece_axis_pin:
 		var seated: bool = _piece.piece_state == Slice02WhitePiece.PieceState.GROUNDED
-		_pedestal_glow.modulate.a = (0.24 + 0.07 * sin(_elapsed * 3.0)) if seated else 0.06
+		_piece_axis_glow.position = Vector2(_piece.anchor_pos.x, anchor_dy)
+		_piece_axis_pin.position = Vector2(_piece.anchor_pos.x, anchor_dy)
+		_piece_axis_glow.modulate.a = (0.22 + 0.06 * sin(_elapsed * 3.0)) if seated else 0.05
+		_piece_axis_pin.modulate.a = 0.88 if seated else 0.30
+
+	if _coord_canvas:
+		var z_val: float = _camera.zoom.x if is_instance_valid(_camera) else 1.0
+		var wide_u: float = clampf((1.08 - z_val) / 0.64, 0.0, 1.0)
+		var pulse_u: float = clampf(_void_energy, 0.0, 1.0)
+		_coord_canvas.modulate.a = 0.026 + wide_u * 0.148 + pulse_u * 0.085
+	if _coord_rings_cw:
+		_coord_rings_cw.rotation += delta * 0.009
+	if _coord_rings_ccw:
+		_coord_rings_ccw.rotation -= delta * 0.008
+	if _origin_glow:
+		_origin_glow.position = Vector2(0.0, sample_axis_y(0.0))
+
+	for vj in _vec_jump_pool:
+		if bool(vj["active"]):
+			vj["age"] = float(vj["age"]) + delta
+			if float(vj["age"]) >= float(vj["dur"]):
+				vj["active"] = false
 
 	for slot in _wave_pool:
 		if not bool(slot["active"]):
@@ -850,127 +838,300 @@ func _update_visual_reactions(delta: float) -> void:
 		var ease_out: float = 1.0 - pow(1.0 - u, 2.4)
 		var max_sx: float = float(slot["max_scale_x"])
 		var col: Color = slot["color"]
-		band.scale = Vector2(lerpf(0.24, max_sx, ease_out), lerpf(0.34, 0.10, u))
+		band.scale = Vector2(lerpf(0.22, max_sx, ease_out), lerpf(0.22, 0.08, u))
 		band.modulate = Color(col.r, col.g, col.b, col.a * (1.0 - u))
-		ring.scale = Vector2.ONE * lerpf(0.35, max_sx * 0.78, ease_out)
-		ring.modulate = Color(col.r, col.g, col.b, col.a * 0.46 * (1.0 - u))
+		ring.scale = Vector2.ONE * lerpf(0.28, max_sx * 0.68, ease_out)
+		ring.modulate = Color(col.r, col.g, col.b, col.a * 0.42 * (1.0 - u))
 
 
 # ------------------------------------------------------------------------------
-# PLANCHE DE POSES RAPPROCHÉE (01_hero_astrolabe_poses.png)
+# RENDU BATCHÉ DU VIDE MATHÉMATIQUE (0 ALLOCATION HEAP PAR FRAME)
 # ------------------------------------------------------------------------------
-func _show_pose_comparison_sheet() -> void:
-	_world_geometry.visible = false
-	_hero.visible = false
-	_reaper.visible = false
-	_piece.visible = false
-	_hud_layer.visible = false
-	_hero.set_physics_process(false)
-
-	_pose_sheet_root = Node2D.new()
-	_pose_sheet_root.name = "PoseComparisonSheet"
-	_pose_sheet_root.z_index = 20
-	add_child(_pose_sheet_root)
-
-	var base_y: float = 54.0
-	var gline := Line2D.new()
-	gline.width = 1.0
-	gline.default_color = Color(0.84, 0.90, 1.0, 0.22)
-	gline.points = PackedVector2Array([Vector2(-320.0, base_y), Vector2(320.0, base_y)])
-	_pose_sheet_root.add_child(gline)
-
-	var specs := [
-		["IDLE", &"Idle", 0.35, Vector2(-215.0, base_y), false, false, false],
-		["RUN", &"Run", 0.0, Vector2(-78.0, base_y), false, false, false],
-		["JUMP / PARRY", &"Jump_Parry", 0.0, Vector2(62.0, base_y - 18.0), true, true, false],
-		["AIM HOLD  [ − ]", &"Aim_Hold", 0.1, Vector2(195.0, base_y), false, false, true],
-	]
-
-	for sp in specs:
-		var rig := RIG_SCENE.instantiate() as AstrolabeHeroRig
-		rig.position = sp[3]
-		_pose_sheet_root.add_child(rig)
-		if bool(sp[4]):
-			rig.set_showcase_parabola(true)
-		if bool(sp[5]):
-			rig.trigger_strike_fx(true, 3)
-			rig._strike_fx_timer = 0.14
-		var aim_d := Vector2(0.94, -0.34).normalized()
-		if bool(sp[6]):
-			rig.set_aim_context(true, aim_d, 0.28)
-		rig.set_pose_snapshot(sp[1], float(sp[2]))
-
-		if bool(sp[6]):
-			var tip_pos: Vector2 = rig.position + rig.to_local(rig.get_front_tip_global_position())
-			var p_demo := Slice02WhitePiece.new()
-			p_demo.monitoring = false
-			p_demo.anchor_pos = tip_pos + aim_d * 22.0
-			_pose_sheet_root.add_child(p_demo)
-			p_demo.lock_for_showcase(tip_pos + aim_d * 22.0, aim_d)
-
-		var lbl := Label.new()
-		lbl.text = str(sp[0])
-		lbl.position = Vector2((sp[3] as Vector2).x - 65.0, base_y + 14.0)
-		lbl.custom_minimum_size = Vector2(130.0, 22.0)
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 9)
-		lbl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.66, 0.86))
-		_pose_sheet_root.add_child(lbl)
-
-	_camera.target_path = NodePath("")
-	_camera._target = null
-	_camera.global_position = Vector2(8.0, 2.0)
-	_camera._cur_zoom = 1.92
-	_camera.zoom = Vector2(1.92, 1.92)
-	_camera.reset_physics_interpolation()
+func _push_seg(pts: PackedVector2Array, cols: PackedColorArray, a: Vector2, b: Vector2, c: Color) -> void:
+	pts.append(a)
+	pts.append(b)
+	cols.append(c)
 
 
-func _hide_pose_comparison_sheet() -> void:
-	if is_instance_valid(_pose_sheet_root):
-		_pose_sheet_root.queue_free()
-		_pose_sheet_root = null
-	_world_geometry.visible = true
-	_hero.visible = true
-	_reaper.visible = true
-	_piece.visible = true
-	_hud_layer.visible = true
-	_hero.set_physics_process(true)
-	_camera.target_path = _camera.get_path_to(_hero)
-	_camera._target = _hero
+func _append_arc(pts: PackedVector2Array, cols: PackedColorArray, center: Vector2, rx: float, ry: float, a0: float, a1: float, steps: int, c: Color) -> void:
+	var prev := center + Vector2(cos(a0) * rx, sin(a0) * ry)
+	for i in range(1, steps + 1):
+		var a: float = lerpf(a0, a1, float(i) / float(steps))
+		var cur := center + Vector2(cos(a) * rx, sin(a) * ry)
+		_push_seg(pts, cols, prev, cur, c)
+		prev = cur
+
+
+func _build_static_coord_meshes() -> void:
+	# Construit UNE SEULE FOIS les 3 ImmediateMesh statiques de l'espace de coordonnées (3 objets au lieu de 7903 !)
+	var pts_t := PackedVector2Array()
+	var col_t := PackedColorArray()
+	var pts_g := PackedVector2Array()
+	var col_g := PackedColorArray()
+
+	var slate_c := Color(COL_SLATE_ECHO.r, COL_SLATE_ECHO.g, COL_SLATE_ECHO.b, 1.0)
+	var faint_slate := Color(COL_SLATE_ECHO.r, COL_SLATE_ECHO.g, COL_SLATE_ECHO.b, 0.52)
+	var gold_c := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.92)
+
+	_push_seg(pts_t, col_t, Vector2(0.0, -2100.0), Vector2(0.0, 1600.0), slate_c)
+	var y_tick: int = -1920
+	while y_tick <= 1440:
+		if y_tick != 0:
+			var is_major_y: bool = (y_tick % 640) == 0
+			var hw_t: float = 8.5 if is_major_y else 4.2
+			var tc: Color = gold_c if is_major_y else faint_slate
+			_push_seg(pts_t, col_t, Vector2(-hw_t, float(y_tick)), Vector2(hw_t, float(y_tick)), tc)
+		y_tick += 160
+
+	_append_arc(pts_g, col_g, Vector2.ZERO, 11.0, 11.0, 0.20, PI - 0.20, 8, gold_c)
+	_append_arc(pts_g, col_g, Vector2.ZERO, 11.0, 11.0, PI + 0.20, TAU - 0.20, 8, gold_c)
+
+	for ang_deg_v in POLAR_ANGLES_DEG:
+		var ang: float = deg_to_rad(float(ang_deg_v))
+		var dir := Vector2(cos(ang), sin(ang))
+		_push_seg(pts_t, col_t, dir * 220.0, dir * 680.0, faint_slate)
+		_push_seg(pts_t, col_t, dir * 760.0, dir * 1680.0, Color(faint_slate.r, faint_slate.g, faint_slate.b, 0.36))
+
+	_vb_coord_axes.begin()
+	_vb_coord_axes.add_lines(pts_t, col_t, 1.25, 1.35)
+	_vb_coord_axes.add_lines(pts_g, col_g, 1.35, 1.35)
+	_vb_coord_axes.finalize_only()
+
+	_populate_static_ring_batch(_vb_coord_cw, [0, 2])
+	_populate_static_ring_batch(_vb_coord_ccw, [1, 3])
+
+
+func _populate_static_ring_batch(vb, ring_indices: Array) -> void:
+	var pts_t := PackedVector2Array()
+	var col_t := PackedColorArray()
+	var pts_g := PackedVector2Array()
+	var col_g := PackedColorArray()
+
+	var slate_c := Color(COL_SLATE_ECHO.r, COL_SLATE_ECHO.g, COL_SLATE_ECHO.b, 1.0)
+	var gold_c := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.78)
+
+	for r_idx_v in ring_indices:
+		var r_idx: int = int(r_idx_v)
+		var rad: float = float(COORD_RADII[r_idx])
+		var rot_off: float = float(r_idx) * 0.42
+		var seg_steps: int = 18 + r_idx * 4
+		for q in range(4):
+			var q0: float = rot_off + float(q) * (PI * 0.5) + 0.11
+			var q1: float = rot_off + float(q + 1) * (PI * 0.5) - 0.11
+			var is_gold_arc: bool = ((r_idx == 1 or r_idx == 2) and (q % 2 == 0))
+			if is_gold_arc:
+				_append_arc(pts_g, col_g, Vector2.ZERO, rad, rad, q0, q1, seg_steps, gold_c)
+			else:
+				_append_arc(pts_t, col_t, Vector2.ZERO, rad, rad, q0, q1, seg_steps, slate_c)
+
+	vb.begin()
+	vb.add_lines(pts_t, col_t, 1.25, 1.35)
+	vb.add_lines(pts_g, col_g, 1.35, 1.35)
+	vb.finalize_only()
+
+
+func _draw_axis_and_segments() -> void:
+	if _exiting or not is_instance_valid(_camera):
+		return
+
+	_a_thin_pts.clear()
+	_a_thin_col.clear()
+	_a_mid_pts.clear()
+	_a_mid_col.clear()
+	_a_fg_pts.clear()
+	_a_fg_col.clear()
+
+	# Fenêtre horizontale visible selon le zoom actif (zéro segment dessiné hors écran)
+	var z_val: float = maxf(_camera.zoom.x, 0.25)
+	var half_view_w: float = (640.0 / z_val) + 120.0
+	var cam_x: float = _camera.global_position.x
+	var vis_min_x: float = maxf(AXIS_MIN_X, cam_x - half_view_w)
+	var vis_max_x: float = minf(AXIS_MAX_X, cam_x + half_view_w)
+
+	var i_start: int = clampi(int(floor((vis_min_x - AXIS_MIN_X) / AXIS_DX)), 0, AXIS_COUNT - 2)
+	var i_end: int = clampi(int(ceil((vis_max_x - AXIS_MIN_X) / AXIS_DX)), i_start + 1, AXIS_COUNT - 1)
+
+	# 1. Droite numérique principale vibrante (fusion automatique des portées plates = ~15× moins de sommets AA !)
+	var flat_echo_col := Color(COL_SLATE_ECHO.r, COL_SLATE_ECHO.g, COL_SLATE_ECHO.b, 0.36)
+	var i_cur: int = i_start
+	while i_cur < i_end:
+		var y0: float = _axis_y[i_cur]
+		var y1: float = _axis_y[i_cur + 1]
+		if absf(y0) < 0.05 and absf(y1) < 0.05:
+			var run_start: int = i_cur
+			i_cur += 1
+			while i_cur < i_end and absf(_axis_y[i_cur + 1]) < 0.05:
+				i_cur += 1
+			var fx0: float = AXIS_MIN_X + float(run_start) * AXIS_DX
+			var fx1: float = AXIS_MIN_X + float(i_cur) * AXIS_DX
+			_push_seg(_a_thin_pts, _a_thin_col, Vector2(fx0, 2.2), Vector2(fx1, 2.2), flat_echo_col)
+			_push_seg(_a_fg_pts, _a_fg_col, Vector2(fx0, 0.0), Vector2(fx1, 0.0), COL_AXIS_WHITE)
+		else:
+			var x0: float = AXIS_MIN_X + float(i_cur) * AXIS_DX
+			var x1: float = x0 + AXIS_DX
+			var xm: float = (x0 + x1) * 0.5
+			# Interpolation Catmull-Rom au point milieu pour une courbe d'onde ultra-lisse
+			var ym1: float = _axis_y[maxi(0, i_cur - 1)]
+			var yp2: float = _axis_y[mini(AXIS_COUNT - 1, i_cur + 2)]
+			var ym: float = 0.5 * (y0 + y1) + 0.0625 * ((y0 + y1) - (ym1 + yp2))
+			var wave_boost: float = clampf((absf(y0) + absf(y1)) * 0.08, 0.0, 0.35)
+			var echo_col := Color(COL_SLATE_ECHO.r, COL_SLATE_ECHO.g, COL_SLATE_ECHO.b, 0.36 + wave_boost)
+			_push_seg(_a_thin_pts, _a_thin_col, Vector2(x0, y0 * 1.18 + 2.2), Vector2(xm, ym * 1.18 + 2.2), echo_col)
+			_push_seg(_a_thin_pts, _a_thin_col, Vector2(xm, ym * 1.18 + 2.2), Vector2(x1, y1 * 1.18 + 2.2), echo_col)
+			_push_seg(_a_fg_pts, _a_fg_col, Vector2(x0, y0), Vector2(xm, ym), COL_AXIS_WHITE)
+			_push_seg(_a_fg_pts, _a_fg_col, Vector2(xm, ym), Vector2(x1, y1), COL_AXIS_WHITE)
+			i_cur += 1
+
+	# 2. Graduations fines illuminées UNIQUEMENT dans un rayon radial autour du héros (fondu doux vers le noir)
+	var hero_focus := Vector2(_hero.global_position.x, clampf(_hero.global_position.y * 0.45, -180.0, 40.0))
+	var tick_min: int = int(floor((hero_focus.x - GRAD_RADIUS_PX) / 32.0)) * 32
+	var tick_max: int = int(ceil((hero_focus.x + GRAD_RADIUS_PX) / 32.0)) * 32
+	var tx_i: int = tick_min
+	while tx_i <= tick_max:
+		var tx: float = float(tx_i)
+		if tx >= vis_min_x and tx <= vis_max_x:
+			var t_idx: int = clampi(int((tx_i - int(AXIS_MIN_X)) / 32), 1, AXIS_COUNT - 2)
+			var ty: float = _axis_y[t_idx]
+			var dist: float = Vector2(tx, ty).distance_to(hero_focus)
+			if dist < GRAD_RADIUS_PX:
+				var rad_u: float = 1.0 - (dist / GRAD_RADIUS_PX)
+				var falloff: float = rad_u * rad_u
+				var is_major: bool = (tx_i % 320) == 0
+				var is_med: bool = (tx_i % 160) == 0
+				var h_half: float = 9.5 if is_major else (5.8 if is_med else 3.2)
+
+				# Normale directe O(1) sur le nœud exact de la corde vibrante (0 appel de fonction)
+				var slope: float = (_axis_y[t_idx + 1] - _axis_y[t_idx - 1]) * 0.015625
+				var nrm := Vector2(0.0, 1.0) if absf(slope) < 0.004 else Vector2(-slope, 1.0).normalized()
+				var p_top := Vector2(tx, ty) - nrm * h_half
+				var p_bot := Vector2(tx, ty) + nrm * h_half
+
+				if is_major:
+					var gc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.94 * falloff)
+					_push_seg(_a_mid_pts, _a_mid_col, p_top, p_bot, gc)
+				elif is_med:
+					var mc := Color(0.90, 0.95, 1.0, 0.76 * falloff)
+					_push_seg(_a_thin_pts, _a_thin_col, p_top, p_bot, mc)
+				else:
+					var sc := Color(0.76, 0.86, 0.98, 0.52 * falloff)
+					_push_seg(_a_thin_pts, _a_thin_col, p_top, p_bot, sc)
+		tx_i += 32
+
+	# 3. Les 3 purs segments mathématiques flottants [a, b] (1 seul segment au repos, courbe 10 subdivisions en flexion)
+	for seg in _segments:
+		var c: Vector2 = seg["center"]
+		var hw: float = float(seg["hw"])
+		var glow_b: float = float(seg["glow"])
+		var echo_seg_c := Color(COL_SLATE_ECHO.r, COL_SLATE_ECHO.g, COL_SLATE_ECHO.b, 0.48 + glow_b * 0.24)
+		if absf(float(seg["flex_y"])) < 0.05:
+			var p_l := Vector2(c.x - hw, c.y)
+			var p_r := Vector2(c.x + hw, c.y)
+			_push_seg(_a_thin_pts, _a_thin_col, p_l + Vector2(0.0, 2.2), p_r + Vector2(0.0, 2.2), echo_seg_c)
+			_push_seg(_a_fg_pts, _a_fg_col, p_l, p_r, COL_AXIS_WHITE)
+		else:
+			var sub_n: int = 10
+			var prev_p := Vector2(c.x - hw, c.y)
+			for s in range(1, sub_n + 1):
+				var u: float = lerpf(-1.0, 1.0, float(s) / float(sub_n))
+				var sx: float = c.x + u * hw
+				var sy: float = c.y + _eval_segment_dy(seg, sx)
+				var cur_p := Vector2(sx, sy)
+				_push_seg(_a_thin_pts, _a_thin_col, prev_p + Vector2(0.0, 2.2), cur_p + Vector2(0.0, 2.2), echo_seg_c)
+				_push_seg(_a_fg_pts, _a_fg_col, prev_p, cur_p, COL_AXIS_WHITE)
+				prev_p = cur_p
+
+		# Fines bornes d'intervalle mathématique [ ] aux extrémités + graduations discrètes au centre
+		var b_col := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.86 + glow_b * 0.14)
+		for side_v in [-1.0, 1.0]:
+			var side: float = float(side_v)
+			var ex: float = c.x + side * hw
+			var inward: float = -side * 4.5
+			_push_seg(_a_mid_pts, _a_mid_col, Vector2(ex + inward, c.y - 4.8), Vector2(ex, c.y - 4.8), b_col)
+			_push_seg(_a_mid_pts, _a_mid_col, Vector2(ex, c.y - 4.8), Vector2(ex, c.y + 4.8), b_col)
+			_push_seg(_a_mid_pts, _a_mid_col, Vector2(ex, c.y + 4.8), Vector2(ex + inward, c.y + 4.8), b_col)
+
+		var mid_dy: float = _eval_segment_dy(seg, c.x)
+		_push_seg(_a_thin_pts, _a_thin_col, Vector2(c.x, c.y + mid_dy - 3.2), Vector2(c.x, c.y + mid_dy + 3.2), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.55))
+
+	# 4. Glyphes vectoriels '^' du Double-Saut suspendus brièvement dans le vide noir
+	for vj in _vec_jump_pool:
+		if not bool(vj["active"]):
+			continue
+		var vu: float = clampf(float(vj["age"]) / float(vj["dur"]), 0.0, 1.0)
+		var vfade: float = (1.0 - vu) * (1.0 - vu)
+		var vp: Vector2 = vj["pos"]
+		var vdir: Vector2 = vj["dir"]
+		var vperp := Vector2(-vdir.y, vdir.x)
+		var spread_w: float = lerpf(16.0, 26.0, vu)
+		var apex: Vector2 = vp + vdir * lerpf(6.0, 12.0, vu)
+		var left_pt: Vector2 = apex - vdir * 14.0 - vperp * spread_w
+		var right_pt: Vector2 = apex - vdir * 14.0 + vperp * spread_w
+
+		var wc := Color(COL_AXIS_WHITE.r, COL_AXIS_WHITE.g, COL_AXIS_WHITE.b, vfade * 0.95)
+		var gc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, vfade * 0.85)
+		var ec := Color(COL_SLATE_ECHO.r, COL_SLATE_ECHO.g, COL_SLATE_ECHO.b, vfade * 0.65)
+
+		_push_seg(_a_thin_pts, _a_thin_col, left_pt + Vector2(0.0, 2.2), apex + Vector2(0.0, 2.2), ec)
+		_push_seg(_a_thin_pts, _a_thin_col, apex + Vector2(0.0, 2.2), right_pt + Vector2(0.0, 2.2), ec)
+		_push_seg(_a_fg_pts, _a_fg_col, left_pt, apex, wc)
+		_push_seg(_a_fg_pts, _a_fg_col, apex, right_pt, wc)
+		_push_seg(_a_mid_pts, _a_mid_col, apex - vdir * 19.0, apex - vdir * 4.0, gc)
+		_append_arc(_a_thin_pts, _a_thin_col, vp - vdir * 10.0, spread_w * 1.15, 5.5, PI + 0.22, TAU - 0.22, 10, gc)
+
+	var feather_w: float = clampf(0.92 / z_val, 0.75, 1.85)
+	_vb_axis.begin()
+	_vb_axis.add_lines(_a_thin_pts, _a_thin_col, 1.20, feather_w)
+	_vb_axis.add_lines(_a_mid_pts, _a_mid_col, 1.55, feather_w)
+	_vb_axis.add_lines(_a_fg_pts, _a_fg_col, 2.25, feather_w)
+	_vb_axis.end_and_draw(_axis_canvas)
 
 
 # ------------------------------------------------------------------------------
-# CHORÉGRAPHIES CLI (BENCH 15 S, 3 CAPTURES OBLIGATOIRES, VIDÉO 20 S)
+# CHORÉGRAPHIES CLI (BENCH 15 S, 2 CAPTURES OBLIGATOIRES, VIDÉO 20 S)
 # ------------------------------------------------------------------------------
+func _crossed(prev_t: float, cur_t: float, mark: float) -> bool:
+	return prev_t < mark and cur_t >= mark
+
+
 func _step_bench_choreography(_delta: float) -> void:
-	var t: float = fmod(_elapsed, 7.5)
-	if t < 1.6:
-		_hero.scripted_dir = -1.0
-		_hero.scripted_jump_held = true
-		if fmod(_elapsed, 1.5) < 0.04:
-			_hero.scripted_jump_queued = true
+	var cyc_prev: float = fmod(_prev_phys_time, 7.5)
+	var t: float = fmod(_phys_time, 7.5)
+	if cyc_prev > t:
+		cyc_prev = 0.0
+
+	if t < 1.1:
+		_hero.scripted_dir = 1.0
+		_hero.scripted_jump_held = false
 		_hero.scripted_grab_held = false
-	elif t < 3.0:
+	elif t < 1.8:
+		# Skid / demi-tour nerveux
+		_hero.scripted_dir = -1.0
+	elif t < 3.2:
+		# Saut + Double-Saut Vectoriel '^' vers un segment flottant
 		_hero.scripted_dir = 1.0
-		if t > 1.9 and t < 1.95:
+		_hero.scripted_jump_held = true
+		if _crossed(cyc_prev, t, 1.95) or _crossed(cyc_prev, t, 2.34):
+			_hero.scripted_jump_queued = true
+		if _crossed(cyc_prev, t, 2.85):
 			_hero.scripted_dash_queued = true
-	elif t < 4.5:
+	elif t < 4.7:
+		_hero.scripted_jump_held = false
 		_hero.scripted_dir = 1.0
-		if fmod(t, 0.48) < 0.04:
+		if _crossed(cyc_prev, t, 3.45) or _crossed(cyc_prev, t, 3.92) or _crossed(cyc_prev, t, 4.38):
 			_hero.scripted_attack_queued = true
-	elif t < 6.0:
+	elif t < 6.2:
 		_hero.scripted_dir = 0.0
 		_hero.scripted_aim_vec = (_reaper.global_position - (_hero.global_position + Vector2(0.0, -58.0))).normalized()
 		if _piece.is_pickupable() and _hero.global_position.distance_to(_piece.global_position) > 95.0:
 			_hero.scripted_dir = signf(_piece.global_position.x - _hero.global_position.x)
-		elif t < 5.75:
+		elif t < 5.85:
 			_hero.scripted_grab_held = true
 		else:
 			_hero.scripted_grab_held = false
 	else:
 		_hero.scripted_grab_held = false
 		_hero.scripted_dir = 0.0
-		if t > 7.42:
+		if _crossed(cyc_prev, t, 7.42):
 			_camera.cycle_zoom()
 			_reset_arena()
 
@@ -999,75 +1160,56 @@ func _finish_bench() -> void:
 
 
 func _step_captures_choreography(_delta: float) -> void:
-	# 1. 01_hero_astrolabe_poses.png
+	var pt: float = _prev_phys_time
+	var ct: float = _phys_time
+
+	# Capture 1 : 01_void_axis_and_hero.png — Plan rapproché du héros en pleine course après atterrissage
+	# sur l'axe du sol vibrant avec onde transversale réelle + graduations locales radiales (zéro mur, zéro boîte)
 	if _capture_step == 0:
-		_show_pose_comparison_sheet()
-		_capture_step = 1
-	elif _capture_step == 1 and _elapsed > 0.25:
-		_save_viewport_png(CAPTURE_DIR.path_join("01_hero_astrolabe_poses.png"))
-		# 2. 02_slice02_world_and_clearance.png : Héros debout + fantôme en saut sous Corniche_Mid (>= 202 px libres) + décor monumental
-		_hide_pose_comparison_sheet()
 		_reset_arena()
-		_camera.set_zoom_mode(Slice02Camera.ZoomMode.NORMAL)
-		_camera._cur_zoom = 1.00
-		_camera.zoom = Vector2.ONE
-		_hero.global_position = Vector2(165.0, 0.0)
-		_hero.facing = 1
-		_piece.reset_to_anchor(Vector2(65.0, -28.0))
-		_reaper.reset_reaper(Vector2(545.0, -124.0))
-		_reaper.hp = 72
-		_reaper._fire_cd = 0.04
-		# Ajoute une silhouette témoin en saut modéré sous Cornice_Mid pour prouver le dégagement visuel debout + saut
-		_clearance_ghost = RIG_SCENE.instantiate() as AstrolabeHeroRig
-		_clearance_ghost.position = Vector2(252.0, -68.0)
-		_clearance_ghost.modulate = Color(0.85, 0.92, 1.0, 0.62)
-		_clearance_ghost.z_index = 6
-		add_child(_clearance_ghost)
-		_clearance_ghost.set_showcase_parabola(true)
-		_clearance_ghost.set_pose_snapshot(&"Jump_Rise", 0.14)
-		_camera.global_position = Vector2(285.0, -165.0)
-		_camera.reset_physics_interpolation()
-		_capture_step = 2
-	elif _capture_step == 2 and _elapsed > 0.62:
-		_save_viewport_png(CAPTURE_DIR.path_join("02_slice02_world_and_clearance.png"))
-		if is_instance_valid(_clearance_ghost):
-			_clearance_ghost.queue_free()
-			_clearance_ghost = null
-		# 3a. Prépare vue rapprochée Aim_Hold avec [ − ] verrouillé au pixel près sur le point doré avant
-		_reset_arena()
-		_hero.global_position = Vector2(58.0, 0.0)
-		_piece.reset_to_anchor(Vector2(95.0, -28.0))
-		_reaper.reset_reaper(Vector2(510.0, -124.0))
-		_hero.scripted_grab_held = true
-		_hero.scripted_aim_vec = (_reaper.global_position - Vector2(82.0, -58.0)).normalized()
+		_hero.global_position = Vector2(-245.0, 0.0)
+		_hero.reset_physics_interpolation()
+		_reaper.reset_reaper(Vector2(620.0, -124.0))
 		_camera.set_zoom_mode(Slice02Camera.ZoomMode.CLOSE)
-		_camera._cur_zoom = 1.38
-		_camera.zoom = Vector2(1.38, 1.38)
-		_camera.global_position = Vector2(255.0, -96.0)
+		_camera._cur_zoom = 1.42
+		_camera.zoom = Vector2(1.42, 1.42)
+		_camera.global_position = Vector2(-80.0, -92.0)
 		_camera.reset_physics_interpolation()
-		_capture_step = 3
-	elif _capture_step == 3 and _elapsed > 1.05:
-		_aim_cap_img = get_viewport().get_texture().get_image()
-		# 3b. Prépare vue Grand Dézoom 0.44× montrant toute la salle monumentale
-		_hero.scripted_grab_held = false
-		_reset_arena()
-		_hero.global_position = Vector2(120.0, 0.0)
-		_camera.set_zoom_mode(Slice02Camera.ZoomMode.WIDE)
+		_capture_step = 1
+	elif _capture_step == 1:
+		_hero.scripted_dir = 1.0
+		_camera._cur_zoom = 1.42
+		_camera.zoom = Vector2(1.42, 1.42)
+		_camera.global_position = Vector2(-72.0, -92.0)
+		if _crossed(pt, ct, 0.45):
+			# Impulsion franche sur la corde derrière la foulée pour capturer une vraie onde transversale amortie en propagation
+			pluck_floor_string(_hero.global_position.x - 56.0, 320.0, 38.0)
+			pluck_floor_string(_hero.global_position.x + 28.0, -190.0, 32.0)
+		if ct >= 0.59:
+			_save_viewport_png(CAPTURE_DIR.path_join("01_void_axis_and_hero.png"))
+			# Prépare Capture 2 : 02_void_zoomout_scale.png — Grand Dézoom 0.44× dans le vide infini Animation vs. Math
+			_reset_arena()
+			_hero.global_position = Vector2(-65.0, 0.0)
+			_hero.reset_physics_interpolation()
+			_piece.reset_to_anchor(Vector2(95.0, -28.0))
+			_reaper.reset_reaper(Vector2(520.0, -124.0))
+			_reaper._fire_cd = 0.05
+			_camera.set_zoom_mode(Slice02Camera.ZoomMode.WIDE)
+			_camera._cur_zoom = 0.44
+			_camera.zoom = Vector2(0.44, 0.44)
+			_camera.global_position = Vector2(140.0, -220.0)
+			_camera.reset_physics_interpolation()
+			pluck_floor_string(-65.0, 290.0, 56.0)
+			_void_energy = 0.72
+			_capture_step = 2
+	elif _capture_step == 2:
+		_hero.scripted_dir = 1.0 if ct < 0.76 else 0.0
 		_camera._cur_zoom = 0.44
 		_camera.zoom = Vector2(0.44, 0.44)
-		_camera.global_position = Vector2(160.0, -235.0)
-		_camera.reset_physics_interpolation()
-		_capture_step = 4
-	elif _capture_step == 4 and _elapsed > 1.35:
-		var wide_img := get_viewport().get_texture().get_image()
-		if _aim_cap_img and wide_img:
-			# Compose proprement 03_slice02_aim_and_zoomout.png (Haut: Aim_Hold [ − ] collé au point doré ; Bas: Grand Dézoom 0.44×)
-			var out := Image.create(1280, 720, false, Image.FORMAT_RGBA8)
-			out.blit_rect(_aim_cap_img, Rect2i(0, 212, 1280, 358), Vector2i(0, 0))
-			out.fill_rect(Rect2i(0, 358, 1280, 4), Color(0.95, 0.82, 0.61, 0.65))
-			out.blit_rect(wide_img, Rect2i(0, 140, 1280, 358), Vector2i(0, 362))
-			out.save_png(CAPTURE_DIR.path_join("03_slice02_aim_and_zoomout.png"))
-		_clean_quit(0)
+		_camera.global_position = Vector2(140.0, -220.0)
+		if ct >= 0.92:
+			_save_viewport_png(CAPTURE_DIR.path_join("02_void_zoomout_scale.png"))
+			_clean_quit(0)
 
 
 func _save_viewport_png(abs_path: String) -> void:
@@ -1077,32 +1219,41 @@ func _save_viewport_png(abs_path: String) -> void:
 
 
 func _step_video_choreography(_delta: float) -> void:
-	var t := _elapsed
-	if t < 1.55:
-		_hero.scripted_dir = -1.0
-		_hero.scripted_jump_held = true
-		if t > 0.72 and t < 0.78:
-			_hero.scripted_jump_queued = true
-		if t > 0.25 and t < 0.31:
+	var pt: float = _prev_phys_time
+	var t: float = _phys_time
+
+	if t < 0.95:
+		# 1a. Accélération vive & foulée IK 2-os en zoom PROCHE (1.45×)
+		if _crossed(pt, t, 0.05):
 			_camera.set_zoom_mode(Slice02Camera.ZoomMode.CLOSE)
-	elif t < 2.25:
+		_hero.scripted_dir = 1.0
+		_hero.scripted_jump_held = false
+	elif t < 1.80:
+		# 1b. Freinage & demi-tour nerveux (skid #1 vers la gauche : inclinaison arrière + étincelles + onde corde)
 		_hero.scripted_dir = -1.0
-		if t > 1.98 and t < 2.04:
-			_hero.scripted_jump_queued = true
-			_hero.scripted_dir = 1.0
+	elif t < 2.68:
+		# 1c. Demi-tour nerveux (skid #2 vers la droite) + passage en zoom NORMAL (1.00×)
+		_hero.scripted_dir = 1.0
+		if _crossed(pt, t, 2.25):
 			_camera.set_zoom_mode(Slice02Camera.ZoomMode.NORMAL)
-	elif t < 4.5:
-		_hero.scripted_dir = 1.0 if _hero.global_position.x < 175.0 else 0.0
-		if t > 3.05 and t < 3.11:
-			_hero.scripted_dash_queued = true
-	elif t < 10.6:
+	elif t < 5.30:
+		# 2. Saut + Double-Saut Vectoriel '^' vers le segment flottant Segment_Mid (y = -218) + retombée lourde sur la corde
+		_hero.scripted_dir = 1.0 if _hero.global_position.x < 335.0 else 0.0
+		_hero.scripted_jump_held = t < 3.60
+		if _crossed(pt, t, 2.75):
+			_hero.scripted_jump_queued = true
+		if _crossed(pt, t, 3.12):
+			_hero.scripted_jump_queued = true # Double-Saut Vectoriel '^' !
+	elif t < 10.75:
+		# 3. Duel 1 au pur skill Souls-like : esquive, parade cristalline réfléchie + frappes sèches à smear arcs
+		_hero.scripted_jump_held = false
 		var dist_x: float = _reaper.global_position.x - _hero.global_position.x
 		var hero_center: Vector2 = _hero.global_position + Vector2(0.0, -44.0)
 		var lance_near := false
 		for d in _reaper._lances:
 			if not bool(d.get("reflected", false)):
 				var lpos: Vector2 = d.get("pos", Vector2.ZERO)
-				if lpos.distance_to(hero_center) <= 95.0:
+				if lpos.distance_to(hero_center) <= 96.0:
 					lance_near = true
 					break
 		if _reaper.is_alive():
@@ -1110,42 +1261,57 @@ func _step_video_choreography(_delta: float) -> void:
 				_video_parry_fired = true
 				_hero.scripted_dir = 0.0
 				_hero.scripted_attack_queued = true
-			elif absf(dist_x) > 96.0:
+			elif _crossed(pt, t, 5.55):
+				_hero.scripted_dir = 1.0
+				_hero.scripted_dash_queued = true
+			elif absf(dist_x) > 94.0:
 				_hero.scripted_dir = signf(dist_x)
 			else:
 				_hero.scripted_dir = 0.0
-			if fmod(t, 0.34) < 0.04 and absf(dist_x) <= 125.0:
+			if fmod(t, 0.34) < 0.025 and absf(dist_x) <= 124.0:
 				_hero.scripted_attack_queued = true
 		else:
 			_hero.scripted_dir = 0.0
-	elif t < 11.8:
+	elif t < 11.75:
+		# 4. Reset propre pour démontrer l'approche mathématique par inversion [ − ]
 		if _video_phase == 0:
 			_video_phase = 1
 			_reset_arena()
 			_hero.global_position = Vector2(-55.0, 0.0)
+			_hero.reset_physics_interpolation()
 			_piece.reset_to_anchor(Vector2(95.0, -28.0))
 			_reaper.reset_reaper(Vector2(505.0, -118.0))
 			_reaper.hp = 60
 			_reaper._fire_cd = 1.05
 		_hero.scripted_dir = 1.0 if _hero.global_position.x < 30.0 else 0.0
-	elif t < 15.2:
+	elif t < 15.20:
+		# 5. Saisie [ − ] + Ralenti tactique Aim_Hold (0.18× local) + Tir d'inversion mathématique
 		var dx_p: float = _piece.global_position.x - _hero.global_position.x
 		if not _hero.is_holding_piece() and absf(dx_p) > 64.0:
 			_hero.scripted_dir = signf(dx_p)
 		else:
 			_hero.scripted_dir = 0.0
-			if not _video_shot2_fired and t > 12.40:
+			if not _video_shot2_fired and t >= 12.35:
 				_hero.scripted_grab_held = true
 				_hero.scripted_aim_vec = (_reaper.global_position - (_hero.global_position + Vector2(0.0, -58.0))).normalized()
-			if t > 13.70 and not _video_shot2_fired:
+			if _crossed(pt, t, 13.60) and not _video_shot2_fired:
 				_video_shot2_fired = true
 				_hero.scripted_grab_held = false
-	elif t < 17.2:
+	elif t < 16.50:
 		_hero.scripted_dir = 0.0
 		_hero.scripted_grab_held = false
 	else:
-		_hero.scripted_dir = 0.0
-		_camera.set_zoom_mode(Slice02Camera.ZoomMode.WIDE)
+		# 6. Grand Dézoom 0.44× révélant l'espace de coordonnées infini Animation vs. Math + course & double-saut ^
+		if _crossed(pt, t, 16.55):
+			_camera.set_zoom_mode(Slice02Camera.ZoomMode.WIDE)
+		if t < 18.70:
+			_hero.scripted_dir = -1.0 if _hero.global_position.x > -180.0 else 1.0
+			_hero.scripted_jump_held = t > 17.20 and t < 18.00
+			if _crossed(pt, t, 17.25) or _crossed(pt, t, 17.62):
+				_hero.scripted_jump_queued = true
+		else:
+			_hero.scripted_jump_held = false
+			_hero.scripted_dir = 0.0
 
 	if t >= 20.0:
 		_clean_quit(0)
@@ -1164,5 +1330,7 @@ func _clean_quit(exit_code: int) -> void:
 	if _audio:
 		_audio.stop_all_and_release()
 	_wave_pool.clear()
+	_vec_jump_pool.clear()
+	_segments.clear()
 	_hp_pips.clear()
 	get_tree().quit(exit_code)

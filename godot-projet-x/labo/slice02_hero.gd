@@ -1,13 +1,14 @@
 class_name Slice02Hero
 extends CharacterBody2D
 
-## Contrôleur de L'Entité Astrolabe (Labo_Slice02 — échelle ~88 px, z_index = 6).
-## - Saut recalibré pour atteindre naturellement les corniches suspendues (>= 202 px libres sous corniche).
-## - Compression réelle d'atterrissage sur le squelette + zéro scale.x négatif.
-## - Hitstop (0.055 s) & ralenti tactique (0.18×, max 1.50 s) strictement locaux (zéro Engine.time_scale).
+## Contrôleur de L'Entité Astrolabe (Vide Mathématique Animation vs. Math).
+## - Double-Saut Vectoriel '^' dans le vide libre (remplace le Wall-Jump et élimine tout mur artificiel).
+## - Freinage & demi-tour nerveux (skid) avec étincelles dorées sur l'axe et relance vive.
+## - Pilote directement la physique procédurale IK 2-os + ressorts de AstrolabeHeroRig.
 
 signal hero_stepped(world_pos: Vector2)
-signal hero_jumped(world_pos: Vector2)
+signal hero_skidded(world_pos: Vector2, slide_dir: float)
+signal hero_jumped(world_pos: Vector2, is_double_jump: bool, launch_vel: Vector2)
 signal hero_landed(world_pos: Vector2, impact_speed: float)
 signal hero_dashed(world_pos: Vector2)
 signal hero_parried(world_pos: Vector2)
@@ -18,31 +19,30 @@ signal hero_tactical_slowmo_changed(active: bool, aim_ratio: float)
 
 const RIG_SCENE: PackedScene = preload("res://labo/hero/AstrolabeHeroRig.tscn")
 
-const MOVE_SPEED := 425.0
-const GROUND_ACCEL := 3500.0
-const GROUND_DECEL := 4200.0
-const AIR_ACCEL := 2450.0
-const AIR_DECEL := 1600.0
-const JUMP_VELOCITY := -905.0
-const GRAVITY_UP := 2020.0
-const GRAVITY_DOWN := 2680.0
+const MOVE_SPEED := 430.0
+const GROUND_ACCEL := 3200.0
+const GROUND_DECEL := 3800.0
+const SKID_DECEL := 5400.0
+const AIR_ACCEL := 2600.0
+const AIR_DECEL := 1650.0
+const JUMP_VELOCITY := -840.0
+const DOUBLE_JUMP_VELOCITY := -790.0
+const GRAVITY_UP := 1960.0
+const GRAVITY_DOWN := 2580.0
 const APEX_GRAVITY_MULT := 0.64
 const APEX_VEL_THRESH := 105.0
 const MAX_FALL_SPEED := 1120.0
 const COYOTE_TIME := 0.11
 const JUMP_BUFFER_TIME := 0.12
 const CORNER_CORRECTION_PX := 8
-const WALL_SLIDE_SPEED := 145.0
-const WALL_JUMP_VEL := Vector2(445.0, -760.0)
-const WALL_COYOTE_TIME := 0.11
 
-const DODGE_SPEED := 730.0
+const DODGE_SPEED := 740.0
 const DODGE_DURATION := 0.14
 const DODGE_IFRAMES := 0.18
 const DODGE_COOLDOWN := 0.50
 
-const ATTACK_DURATION := 0.18
-const ATTACK_COOLDOWN := 0.27
+const ATTACK_DURATION := 0.17
+const ATTACK_COOLDOWN := 0.26
 const PARRY_WINDOW := 0.16
 const MAX_AIM_HOLD := 1.50
 const MAX_HP := 4
@@ -55,6 +55,7 @@ var aim_direction: Vector2 = Vector2.RIGHT
 var audio_ref: Slice02Audio = null
 var reaper_ref: Slice02CircleReaper = null
 var piece_ref: Slice02WhitePiece = null
+var stage_ref: Node2D = null # Pour échantillonner la corde du sol sous chaque pied
 
 var scripted_active: bool = false
 var scripted_dir: float = 0.0
@@ -67,11 +68,13 @@ var scripted_aim_vec: Vector2 = Vector2.RIGHT
 
 var _coyote_timer: float = 0.0
 var _jump_buf_timer: float = 0.0
-var _wall_coyote_timer: float = 0.0
-var _last_wall_normal_x: float = 0.0
+var _air_jumps_left: int = 1
 var _was_on_floor: bool = true
 var _last_vy: float = 0.0
-var _land_anim_timer: float = 0.0
+var _prev_vx: float = 0.0
+var _prev_pos_x: float = 0.0
+var _is_skidding: bool = false
+var _skid_sfx_cd: float = 0.0
 
 var _dash_timer: float = 0.0
 var _dash_cd_timer: float = 0.0
@@ -89,10 +92,11 @@ var _hit_done_this_swing: bool = false
 var _aim_hold_timer: float = 0.0
 var _was_scripted_grab: bool = false
 var _last_mouse_used_msec: int = -99999
-var _step_timer: float = 0.0
+var _step_dist_accum: float = 0.0
 
 var _rig: AstrolabeHeroRig
 var _cpu_particles: CPUParticles2D
+var _skid_particles: CPUParticles2D
 
 
 func _ready() -> void:
@@ -103,7 +107,7 @@ func _ready() -> void:
 	floor_constant_speed = true
 	_ensure_collision()
 	_build_visuals()
-	reset_hero(Vector2(-320.0, 0.0))
+	reset_hero(Vector2(-260.0, 0.0))
 
 
 func _ensure_collision() -> void:
@@ -131,27 +135,49 @@ func _build_visuals() -> void:
 	_cpu_particles.one_shot = true
 	_cpu_particles.explosiveness = 0.92
 	_cpu_particles.amount = 12
-	_cpu_particles.lifetime = 0.32
+	_cpu_particles.lifetime = 0.30
 	_cpu_particles.direction = Vector2(0.0, -1.0)
 	_cpu_particles.spread = 88.0
-	_cpu_particles.initial_velocity_min = 40.0
-	_cpu_particles.initial_velocity_max = 155.0
+	_cpu_particles.initial_velocity_min = 45.0
+	_cpu_particles.initial_velocity_max = 160.0
 	_cpu_particles.gravity = Vector2(0.0, 260.0)
 	_cpu_particles.scale_amount_min = 1.6
 	_cpu_particles.scale_amount_max = 3.2
-	_cpu_particles.color = Color(0.95, 0.84, 0.62, 0.88)
+	_cpu_particles.color = Color(0.95, 0.84, 0.62, 0.90)
 	add_child(_cpu_particles)
+
+	_skid_particles = CPUParticles2D.new()
+	_skid_particles.name = "SkidAxisSparks"
+	_skid_particles.position = Vector2(18.0, -1.0)
+	_skid_particles.emitting = false
+	_skid_particles.one_shot = true
+	_skid_particles.explosiveness = 0.85
+	_skid_particles.amount = 10
+	_skid_particles.lifetime = 0.24
+	_skid_particles.direction = Vector2(-1.0, -0.65)
+	_skid_particles.spread = 32.0
+	_skid_particles.initial_velocity_min = 65.0
+	_skid_particles.initial_velocity_max = 185.0
+	_skid_particles.gravity = Vector2(0.0, 320.0)
+	_skid_particles.scale_amount_min = 1.5
+	_skid_particles.scale_amount_max = 2.8
+	_skid_particles.color = Color(0.98, 0.86, 0.60, 0.95)
+	add_child(_skid_particles)
 
 
 func reset_hero(pos: Vector2) -> void:
 	global_position = pos
 	velocity = Vector2.ZERO
+	_prev_vx = 0.0
+	_prev_pos_x = pos.x
 	hp = MAX_HP
 	facing = 1
 	_coyote_timer = 0.0
 	_jump_buf_timer = 0.0
-	_wall_coyote_timer = 0.0
-	_land_anim_timer = 0.0
+	_air_jumps_left = 1
+	_is_skidding = false
+	_skid_sfx_cd = 0.0
+	_step_dist_accum = 0.0
 	_dash_timer = 0.0
 	_dash_cd_timer = 0.0
 	_invuln_timer = 0.0
@@ -166,9 +192,9 @@ func reset_hero(pos: Vector2) -> void:
 	is_aiming_hold = false
 	if _rig:
 		_rig.facing_sign = 1.0
+		_rig.reset_procedural_state()
 		_rig.set_aim_context(false, Vector2.RIGHT, 0.0)
-		_rig.play_state(&"Idle", true)
-		_rig.step_visuals(0.001)
+		_rig.step_procedural_physics(0.016, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
 	hero_hp_changed.emit(hp, MAX_HP)
 	hero_holding_piece_changed.emit(false)
 	hero_tactical_slowmo_changed.emit(false, 0.0)
@@ -195,7 +221,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("jump"):
 		_jump_buf_timer = JUMP_BUFFER_TIME
 	elif event.is_action_released("jump") and velocity.y < -140.0:
-		velocity.y *= 0.44
+		velocity.y *= 0.46
 	elif event.is_action_pressed("dash"):
 		_try_dodge()
 	elif event.is_action_pressed("attack"):
@@ -214,8 +240,7 @@ func _on_grab_pressed() -> void:
 				_aim_hold_timer = 0.0
 				_update_aim_direction_now()
 				if _rig:
-					_rig.play_state(&"Aim_Hold", true)
-					_rig.set_motion_context(facing, Vector2.ZERO, not is_on_floor(), Color.WHITE)
+					_rig.facing_sign = float(facing)
 					_rig.set_aim_context(true, Vector2(aim_direction.x * float(facing), aim_direction.y).normalized(), 0.0)
 				piece_ref.grab(self)
 				hero_holding_piece_changed.emit(true)
@@ -252,6 +277,7 @@ func _try_dodge() -> void:
 	_dash_timer = DODGE_DURATION
 	_dash_cd_timer = DODGE_COOLDOWN
 	_invuln_timer = maxf(_invuln_timer, DODGE_IFRAMES)
+	_is_skidding = false
 	var d: float = scripted_dir if scripted_active else Input.get_axis("move_left", "move_right")
 	if absf(d) > 0.15:
 		facing = 1 if d > 0.0 else -1
@@ -259,12 +285,11 @@ func _try_dodge() -> void:
 	if _rig:
 		_rig.facing_sign = float(facing)
 		_rig.trigger_dodge_fx()
-		_rig.play_state(&"Dodge", true)
 	if _cpu_particles:
 		_cpu_particles.restart()
 		_cpu_particles.emitting = true
 	if audio_ref:
-		audio_ref.play_sfx("dodge", -4.0, 0.96, 1.06, 0.28, "white")
+		audio_ref.play_sfx("dodge", -3.5, 0.96, 1.06, 0.25, "white")
 	hero_dashed.emit(global_position)
 
 
@@ -281,9 +306,8 @@ func _try_attack_or_parry() -> void:
 	_combo_reset_timer = 0.65
 	if _rig:
 		_rig.trigger_strike_fx(false, _combo_step)
-		_rig.play_state(&"Strike_Parry", true)
 	if audio_ref:
-		audio_ref.play_sfx("strike", -3.5, 0.94 + float(_combo_step) * 0.04, 1.02 + float(_combo_step) * 0.04, 0.28, "white")
+		audio_ref.play_sfx("strike", -3.0, 0.95 + float(_combo_step) * 0.04, 1.03 + float(_combo_step) * 0.04, 0.25, "white")
 
 
 func try_parry_incoming(proj_pos: Vector2) -> bool:
@@ -299,12 +323,11 @@ func try_parry_incoming(proj_pos: Vector2) -> bool:
 	trigger_local_hitstop(0.055)
 	if _rig:
 		_rig.trigger_strike_fx(true, 3)
-		_rig.play_state(&"Strike_Parry", true)
 	if _cpu_particles:
 		_cpu_particles.restart()
 		_cpu_particles.emitting = true
 	if audio_ref:
-		audio_ref.play_sfx("parry", -2.0, 0.99, 1.02, 0.82, "gold")
+		audio_ref.play_sfx("parry", -1.8, 0.99, 1.02, 0.85, "gold")
 	hero_parried.emit(proj_pos)
 	return true
 
@@ -320,7 +343,7 @@ func receive_enemy_hit(dmg: int, knockback: Vector2, _hit_pos: Vector2) -> bool:
 	velocity = knockback
 	trigger_local_hitstop(0.055)
 	if audio_ref:
-		audio_ref.play_sfx("hurt", -3.0, 0.94, 1.02, 0.60, "amber")
+		audio_ref.play_sfx("hurt", -2.8, 0.94, 1.02, 0.55, "amber")
 	hero_hp_changed.emit(hp, MAX_HP)
 	return true
 
@@ -346,19 +369,21 @@ func _physics_process(delta: float) -> void:
 			_on_grab_released()
 		_was_scripted_grab = scripted_grab_held
 
+	_prev_vx = velocity.x
+	_prev_pos_x = global_position.x
+
 	_tick_timers(delta)
 	_update_aim_hold(delta)
-	_step_movement_and_celeste_feel(delta)
+	_step_locomotion_and_double_jump(delta)
 	_check_melee_hit_reaper()
 	_update_piece_prompt()
-	_update_rig_and_anim(delta)
+	_step_rig_procedural(delta)
 
 
 func _tick_timers(delta: float) -> void:
 	_coyote_timer = maxf(0.0, _coyote_timer - delta)
-	_wall_coyote_timer = maxf(0.0, _wall_coyote_timer - delta)
 	_jump_buf_timer = maxf(0.0, _jump_buf_timer - delta)
-	_land_anim_timer = maxf(0.0, _land_anim_timer - delta)
+	_skid_sfx_cd = maxf(0.0, _skid_sfx_cd - delta)
 	_dash_timer = maxf(0.0, _dash_timer - delta)
 	_dash_cd_timer = maxf(0.0, _dash_cd_timer - delta)
 	_invuln_timer = maxf(0.0, _invuln_timer - delta)
@@ -406,62 +431,86 @@ func _update_aim_hold(delta: float) -> void:
 		_release_aim_and_throw()
 
 
-func _step_movement_and_celeste_feel(delta: float) -> void:
+func _step_locomotion_and_double_jump(delta: float) -> void:
 	var on_floor_now: bool = is_on_floor()
-	if on_floor_now and not _was_on_floor:
-		var impact: float = maxf(160.0, _last_vy)
-		_land_anim_timer = 0.13
-		if _rig:
-			_rig.trigger_landing_wave(0.0, clampf(impact / 780.0, 0.35, 1.0))
-			_rig.play_state(&"Land", true)
-		if _cpu_particles:
-			_cpu_particles.restart()
-			_cpu_particles.emitting = true
-		if audio_ref:
-			audio_ref.play_sfx("land", -4.5, 0.95, 1.05, clampf(impact / 920.0, 0.25, 0.60), "gold")
-		hero_landed.emit(global_position, impact)
+	if on_floor_now:
+		_air_jumps_left = 1
+		_coyote_timer = COYOTE_TIME
+		if not _was_on_floor:
+			var impact: float = maxf(160.0, _last_vy)
+			if _rig:
+				_rig.trigger_landing_compression(impact)
+			if _cpu_particles:
+				_cpu_particles.restart()
+				_cpu_particles.emitting = true
+			if audio_ref:
+				audio_ref.play_sfx("land", -3.0, 0.94, 1.05, clampf(impact / 880.0, 0.28, 0.68), "gold")
+			hero_landed.emit(global_position, impact)
 	_was_on_floor = on_floor_now
 
-	if on_floor_now:
-		_coyote_timer = COYOTE_TIME
-	if is_on_wall_only():
-		_wall_coyote_timer = WALL_COYOTE_TIME
-		_last_wall_normal_x = get_wall_normal().x
-
 	var dir_x: float = scripted_dir if scripted_active else Input.get_axis("move_left", "move_right")
-	if _dash_timer <= 0.0 and _hurt_timer <= 0.0:
-		if absf(dir_x) > 0.10 and not is_aiming_hold:
-			facing = 1 if dir_x > 0.0 else -1
-		var target_vx: float = dir_x * MOVE_SPEED * (0.30 if is_aiming_hold else 1.0)
-		var rate: float = (GROUND_ACCEL if absf(dir_x) > 0.08 else GROUND_DECEL) if on_floor_now else (AIR_ACCEL if absf(dir_x) > 0.08 else AIR_DECEL)
-		velocity.x = move_toward(velocity.x, target_vx, rate * delta)
+	var was_skidding: bool = _is_skidding
+	_is_skidding = false
 
+	if _dash_timer <= 0.0 and _hurt_timer <= 0.0:
+		if on_floor_now and not is_aiming_hold and absf(dir_x) > 0.15 and absf(velocity.x) > 135.0 and (dir_x * velocity.x < -0.1):
+			# Freinage / dérapage actif sur l'axe avant demi-tour !
+			_is_skidding = true
+			facing = 1 if velocity.x > 0.0 else -1
+			velocity.x = move_toward(velocity.x, 0.0, SKID_DECEL * delta)
+			if not was_skidding and _skid_sfx_cd <= 0.0:
+				_skid_sfx_cd = 0.22
+				_skid_particles.position = Vector2(float(facing) * 20.0, -1.0)
+				_skid_particles.direction = Vector2(float(facing), -0.55).normalized()
+				_skid_particles.restart()
+				_skid_particles.emitting = true
+				if audio_ref:
+					audio_ref.play_sfx("skid", -3.5, 0.95, 1.06, 0.20, "gold")
+				hero_skidded.emit(global_position + Vector2(float(facing) * 20.0, 0.0), float(facing))
+			# Relance explosive dès que le dérapage franchit le point mort !
+			if absf(velocity.x) <= 52.0:
+				_is_skidding = false
+				facing = 1 if dir_x > 0.0 else -1
+				velocity.x = float(facing) * 185.0
+		else:
+			if absf(dir_x) > 0.10 and not is_aiming_hold:
+				facing = 1 if dir_x > 0.0 else -1
+			var target_vx: float = dir_x * MOVE_SPEED * (0.30 if is_aiming_hold else 1.0)
+			var rate: float = (GROUND_ACCEL if absf(dir_x) > 0.08 else GROUND_DECEL) if on_floor_now else (AIR_ACCEL if absf(dir_x) > 0.08 else AIR_DECEL)
+			velocity.x = move_toward(velocity.x, target_vx, rate * delta)
+
+	# Saut au sol (Coyote + Buffer) OU Double-Saut Vectoriel '^' dans le vide
 	if _jump_buf_timer > 0.0:
 		if _coyote_timer > 0.0:
 			_jump_buf_timer = 0.0
 			_coyote_timer = 0.0
-			_land_anim_timer = 0.0
+			_is_skidding = false
 			floor_snap_length = 0.0
 			velocity.y = JUMP_VELOCITY
 			if _rig:
-				_rig.trigger_landing_wave(0.0, 0.50)
+				_rig.trigger_jump_impulse(false)
 			if _cpu_particles:
 				_cpu_particles.restart()
 				_cpu_particles.emitting = true
 			if audio_ref:
-				audio_ref.play_sfx("jump", -4.0, 0.96, 1.05, 0.28, "white")
-			hero_jumped.emit(global_position)
-		elif _wall_coyote_timer > 0.0 and not on_floor_now:
+				audio_ref.play_sfx("jump", -3.8, 0.96, 1.05, 0.28, "white")
+			hero_jumped.emit(global_position, false, velocity)
+		elif _air_jumps_left > 0 and not on_floor_now:
 			_jump_buf_timer = 0.0
-			_wall_coyote_timer = 0.0
-			facing = 1 if _last_wall_normal_x > 0.0 else -1
-			velocity = Vector2(_last_wall_normal_x * WALL_JUMP_VEL.x, WALL_JUMP_VEL.y)
+			_air_jumps_left -= 1
+			if absf(dir_x) > 0.12:
+				facing = 1 if dir_x > 0.0 else -1
+				velocity.x = dir_x * MOVE_SPEED * 1.04
+			velocity.y = DOUBLE_JUMP_VELOCITY
+			if _rig:
+				_rig.facing_sign = float(facing)
+				_rig.trigger_jump_impulse(true)
 			if _cpu_particles:
 				_cpu_particles.restart()
 				_cpu_particles.emitting = true
 			if audio_ref:
-				audio_ref.play_sfx("jump", -3.5, 1.04, 1.12, 0.32, "gold")
-			hero_jumped.emit(global_position)
+				audio_ref.play_sfx("double_jump", -2.8, 0.97, 1.04, 0.36, "gold")
+			hero_jumped.emit(global_position, true, velocity)
 	elif on_floor_now:
 		floor_snap_length = 14.0
 
@@ -471,12 +520,8 @@ func _step_movement_and_celeste_feel(delta: float) -> void:
 		if absf(velocity.y) < APEX_VEL_THRESH and hold_jump:
 			g *= APEX_GRAVITY_MULT
 		velocity.y = minf(velocity.y + g * delta, MAX_FALL_SPEED)
-		if is_on_wall_only() and velocity.y > 0.0:
-			var wn_x: float = get_wall_normal().x
-			if dir_x * wn_x < -0.1:
-				velocity.y = minf(velocity.y, WALL_SLIDE_SPEED)
 
-	# Corner Correction (<= 8 px)
+	# Corner Correction (<= 8 px) sous les segments flottants
 	if velocity.y < 0.0 and test_move(global_transform, Vector2(0.0, velocity.y * delta)):
 		for px in range(2, CORNER_CORRECTION_PX + 1, 2):
 			if not test_move(global_transform.translated(Vector2(float(px), 0.0)), Vector2(0.0, velocity.y * delta)):
@@ -489,17 +534,16 @@ func _step_movement_and_celeste_feel(delta: float) -> void:
 	_last_vy = velocity.y
 	move_and_slide()
 
-	if is_on_floor() and absf(velocity.x) > 120.0:
-		_step_timer -= delta
-		if _step_timer <= 0.0:
-			_step_timer = 0.24
-			if _rig:
-				_rig.trigger_landing_wave(float(facing) * 5.0, 0.16)
+	var dx_moved: float = absf(global_position.x - _prev_pos_x)
+	if is_on_floor() and not _is_skidding and dx_moved > 0.2:
+		_step_dist_accum += dx_moved
+		if _step_dist_accum >= 51.0: # Exactement 2 pas par cycle de foulée (~102 px) !
+			_step_dist_accum = fmod(_step_dist_accum, 51.0)
 			if audio_ref:
-				audio_ref.play_sfx("foot", -11.0, 0.94, 1.08, 0.10, "white")
+				audio_ref.play_sfx("foot", -8.5, 0.94, 1.08, 0.08, "white")
 			hero_stepped.emit(global_position)
-	else:
-		_step_timer = 0.08
+	elif not is_on_floor():
+		_step_dist_accum = 32.0
 
 
 func _check_melee_hit_reaper() -> void:
@@ -525,37 +569,33 @@ func _update_piece_prompt() -> void:
 	piece_ref.set_grab_prompt_visible(can_grab)
 
 
-func _update_rig_and_anim(delta: float) -> void:
+func _step_rig_procedural(delta: float) -> void:
+	if not _rig:
+		return
 	var tint := Color.WHITE
 	if _dash_timer > 0.0:
 		tint = Color(0.92, 0.96, 1.12, 0.92)
 	elif _invuln_timer > 0.0 and int(Time.get_ticks_msec() / 60) % 2 == 0:
 		tint = Color(1.0, 0.80, 0.74, 0.80)
 
-	var target_anim: StringName = &"Idle"
-	if is_aiming_hold:
-		target_anim = &"Aim_Hold"
-	elif _dash_timer > 0.0:
-		target_anim = &"Dodge"
-	elif _parry_pose_timer > 0.0 or _attack_timer > 0.0:
-		target_anim = &"Strike_Parry"
-	elif not is_on_floor():
-		if is_on_wall_only() and velocity.y > 0.0:
-			target_anim = &"Wall_Slide"
-		elif velocity.y < -APEX_VEL_THRESH:
-			target_anim = &"Jump_Rise"
-		elif absf(velocity.y) <= APEX_VEL_THRESH:
-			target_anim = &"Jump_Apex"
-		else:
-			target_anim = &"Fall"
-	elif absf(velocity.x) > 42.0:
-		_land_anim_timer = 0.0
-		target_anim = &"Run"
-	elif _land_anim_timer > 0.0:
-		target_anim = &"Land"
+	var ground_dx: float = global_position.x - _prev_pos_x
+	var world_ax: float = (velocity.x - _prev_vx) / maxf(delta, 0.001)
 
-	if _rig:
-		_rig.play_state(target_anim)
-		var local_vel := Vector2(velocity.x * float(facing), velocity.y)
-		_rig.set_motion_context(facing, local_vel, not is_on_floor(), tint)
-		_rig.step_visuals(delta)
+	var dy_f: float = 0.0
+	var dy_b: float = 0.0
+	if is_on_floor() and is_instance_valid(stage_ref) and stage_ref.has_method("sample_surface_deflection"):
+		dy_f = float(stage_ref.call("sample_surface_deflection", global_position.x + float(facing) * 9.0, global_position.y))
+		dy_b = float(stage_ref.call("sample_surface_deflection", global_position.x - float(facing) * 9.0, global_position.y))
+
+	_rig.step_procedural_physics(
+		delta,
+		facing,
+		velocity,
+		world_ax,
+		ground_dx,
+		not is_on_floor(),
+		_is_skidding,
+		dy_f,
+		dy_b,
+		tint
+	)

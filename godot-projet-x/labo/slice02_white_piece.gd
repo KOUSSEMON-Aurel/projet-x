@@ -19,6 +19,7 @@ enum PieceState {
 	RETURNING,
 }
 
+const VEC_BATCH_SCRIPT := preload("res://labo/slice02_vector_batch.gd")
 const TEX_SOFT_HALO: Texture2D = preload("res://labo/assets/soft_halo.png")
 const THROW_SPEED := 1040.0
 
@@ -45,7 +46,8 @@ var _trail: Line2D
 var _particles: CPUParticles2D
 var _trail_pts: PackedVector2Array = PackedVector2Array()
 
-# Buffers pré-alloués pour draw_multiline_colors (0 allocation par frame)
+# Buffers pré-alloués pour ImmediateMesh (0 allocation par frame, 1 seul objet CanvasCull)
+var _vbatch = VEC_BATCH_SCRIPT.new()
 var _pts_thin := PackedVector2Array()
 var _col_thin := PackedColorArray()
 var _pts_fg := PackedVector2Array()
@@ -222,7 +224,12 @@ func step_simulation(sim_delta: float, _carrier_facing: int, real_delta: float =
 	match piece_state:
 		PieceState.GROUNDED:
 			global_position.y = anchor_pos.y + sin(_time * 2.2) * 2.4
-			_spin_angle = lerpf(_spin_angle, 0.0, 1.0 - exp(-10.0 * sim_delta))
+			if absf(_spin_angle) > 0.002:
+				_spin_angle = lerpf(_spin_angle, 0.0, 1.0 - exp(-10.0 * sim_delta))
+				queue_redraw()
+			elif _show_grab_brackets:
+				queue_redraw()
+			return
 		PieceState.HELD_AIMING:
 			_show_grab_brackets = false
 			if is_instance_valid(_carrier) and _carrier.is_aiming_hold:
@@ -347,7 +354,7 @@ func _draw() -> void:
 			_push(_pts_thin, _col_thin, p1, p2, bc)
 			_push(_pts_thin, _col_thin, p2, p3, bc)
 
-	if _pts_fg.size() >= 2:
-		draw_multiline_colors(_pts_fg, _col_fg, 2.2, true)
-	if _pts_thin.size() >= 2:
-		draw_multiline_colors(_pts_thin, _col_thin, 1.45, true)
+	_vbatch.begin()
+	_vbatch.add_lines(_pts_fg, _col_fg, 2.20)
+	_vbatch.add_lines(_pts_thin, _col_thin, 1.45)
+	_vbatch.end_and_draw(self)
