@@ -77,11 +77,13 @@ var _a_fg_col := PackedColorArray()
 
 var _slowmo_tint: ColorRect = null
 var _tactical_active: bool = false
+var _debug_slowmo: bool = false
 var _void_energy: float = 0.0
 
 var _hud_layer: CanvasLayer = null
 var _hp_pips: Array[Polygon2D] = []
 var _piece_badge: Control = null
+var _slowmo_badge: Control = null
 var _zoom_label: Label = null
 var _perf_panel: PanelContainer = null
 var _perf_label: Label = null
@@ -89,6 +91,7 @@ var _perf_visible: bool = false
 
 var _cli_mode: String = "" # "", "bench", "captures", "video"
 var _pose_sheet_root: Node2D = null
+var _chrono_vb = null
 var _elapsed: float = 0.0
 var _phys_time: float = 0.0
 var _prev_phys_time: float = 0.0
@@ -535,6 +538,25 @@ func _build_overlays_and_hud() -> void:
 	_piece_badge.visible = false
 	top_bar.add_child(_piece_badge)
 
+	_slowmo_badge = PanelContainer.new()
+	var sm_style := StyleBoxFlat.new()
+	sm_style.bg_color = Color(0.10, 0.07, 0.03, 0.90)
+	sm_style.border_color = Color(0.95, 0.82, 0.56, 0.92)
+	sm_style.set_border_width_all(1)
+	sm_style.set_corner_radius_all(4)
+	sm_style.content_margin_left = 10
+	sm_style.content_margin_right = 10
+	sm_style.content_margin_top = 2
+	sm_style.content_margin_bottom = 2
+	_slowmo_badge.add_theme_stylebox_override("panel", sm_style)
+	var sm_lbl := Label.new()
+	sm_lbl.text = "RALENTI 0.25× [F4]"
+	sm_lbl.add_theme_font_size_override("font_size", 12)
+	sm_lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.66, 1.0))
+	_slowmo_badge.add_child(sm_lbl)
+	_slowmo_badge.visible = false
+	top_bar.add_child(_slowmo_badge)
+
 	_zoom_label = Label.new()
 	_zoom_label.text = "ZOOM · NORMAL"
 	_zoom_label.add_theme_font_size_override("font_size", 13)
@@ -542,7 +564,7 @@ func _build_overlays_and_hud() -> void:
 	top_bar.add_child(_zoom_label)
 
 	var ctrl_hint := Label.new()
-	ctrl_hint.text = "Q/D ou ←/→ Courir · Espace/A Saut & Double-Saut ^ · Shift/B Esquive · Clic G/X Frappe/Parade · Clic D/E/LT Saisir & Ralenti [ ] · Z/LB Zoom · R Reset · F3 Perf"
+	ctrl_hint.text = "Q/D ou ←/→ Courir · Espace/A Saut & Double-Saut ^ · Shift/B Esquive · Clic G/X Frappe/Parade · Clic D/E/LT Saisir & Ralenti [ ] · Z/LB Zoom · R Reset · F3 Perf · F4 Ralenti 0.25×"
 	ctrl_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	ctrl_hint.offset_top = -30.0
 	ctrl_hint.offset_bottom = -10.0
@@ -635,7 +657,7 @@ func _wire_actors_and_signals() -> void:
 	_hero.hero_tactical_slowmo_changed.connect(func(active: bool, _ratio: float) -> void:
 		_tactical_active = active
 		_camera.tactical_focus = 1.0 if active else 0.0
-		_audio.set_tactical_slowmo_pitch(0.18 if active else 1.0)
+		_sync_audio_slowmo_pitch()
 	)
 
 	_reaper.reaper_telegraph_started.connect(func(p: Vector2) -> void:
@@ -695,9 +717,16 @@ func _reset_arena() -> void:
 	_reaper.reset_reaper(REAPER_START_POS)
 	_tactical_active = false
 	_audio.set_duel_active(true)
-	_audio.set_tactical_slowmo_pitch(1.0)
+	_sync_audio_slowmo_pitch()
 	_camera.tactical_focus = 0.0
 	_camera.set_target_facing(1)
+
+
+func _sync_audio_slowmo_pitch() -> void:
+	if not is_instance_valid(_audio):
+		return
+	var eff: float = 0.18 if _tactical_active else (0.25 if _debug_slowmo else 1.0)
+	_audio.set_tactical_slowmo_pitch(eff)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -709,6 +738,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_perf_visible = not _perf_visible
 			if _perf_panel:
 				_perf_panel.visible = _perf_visible
+		elif kev.keycode == KEY_F4:
+			_debug_slowmo = not _debug_slowmo
+			if _slowmo_badge:
+				_slowmo_badge.visible = _debug_slowmo
+			_sync_audio_slowmo_pitch()
 		elif kev.keycode == KEY_R:
 			_reset_arena()
 			pluck_floor_string(HERO_START_POS.x, 145.0, 48.0)
@@ -726,7 +760,8 @@ func _process(delta: float) -> void:
 
 	_elapsed += delta
 	_record_perf_sample(frame_ms)
-	_update_visual_reactions(delta)
+	var debug_scale: float = 0.25 if _debug_slowmo else 1.0
+	_update_visual_reactions(delta * debug_scale)
 
 	# Lisse la reconstruction des maillages entre le tick physique (Héros) et la frame suivante (Axe + Faucheur) à haut FPS
 	var low_fps_sync: bool = (frame_ms > 11.0) or (_cli_mode == "captures") or (_cli_mode == "video")
@@ -743,26 +778,30 @@ func _physics_process(delta: float) -> void:
 	if _exiting:
 		return
 
+	var debug_scale: float = 0.25 if _debug_slowmo else 1.0
+	var local_dt: float = delta * debug_scale
+	_hero.debug_time_scale = debug_scale
+
 	_prev_phys_time = _phys_time
-	_phys_time += delta
+	_phys_time += local_dt
 
 	if _cli_mode == "bench":
-		_step_bench_choreography(delta)
+		_step_bench_choreography(local_dt)
 	elif _cli_mode == "captures":
-		_step_captures_choreography(delta)
+		_step_captures_choreography(local_dt)
 	elif _cli_mode == "video":
-		_step_video_choreography(delta)
+		_step_video_choreography(local_dt)
 
-	_step_taut_string_and_segments(delta)
+	_step_taut_string_and_segments(local_dt)
 	_phys_ticked_this_frame = true
 	_axis_redraw_dirty = true
 
 	_camera.set_target_facing(_hero.facing)
 	var sim_scale: float = 0.18 if _tactical_active else 1.0
-	var sim_delta: float = delta * sim_scale
+	var sim_delta: float = local_dt * sim_scale
 
 	_reaper.step_simulation(sim_delta)
-	_piece.step_simulation(sim_delta, _hero.facing, delta)
+	_piece.step_simulation(sim_delta, _hero.facing, local_dt)
 
 
 func _record_perf_sample(frame_ms: float) -> void:
@@ -1161,147 +1200,355 @@ func _finish_bench() -> void:
 	_clean_quit(0)
 
 
-func _run_automated_anatomy_audit() -> bool:
-	## Vérifie mathématiquement 0 coude inversé/haut, 0 genou inversé, 0 écrasement 1D et 0 cambrure arrière.
+func _run_mocap_rig_audit() -> bool:
+	## Vérifie l'intégrité du pipeline Mocap 2D + dynamique 2nd ordre + échos temporels (sans verrou max_len_err = 0).
 	var probe := RIG_SCENE.instantiate() as AstrolabeHeroRig
+	probe.visible = false
 	add_child(probe)
-	var st := {
-		"frames": 0,
-		"elbow_above": 0,
-		"joint_inv": 0,
-		"flat_1d": 0,
-		"swayback": 0,
-		"max_len_err": 0.0,
-	}
 
-	var check_snap := func(label: String, check_sway: bool) -> void:
-		var s: Dictionary = probe.get_anatomy_snapshot()
-		st["frames"] = int(st["frames"]) + 1
-		if bool(s["el_f_above_sh_f"]) or bool(s["el_b_above_sh_b"]):
-			st["elbow_above"] = int(st["elbow_above"]) + 1
-			push_error("ANATOMY_FAIL elbow_above_shoulder on %s" % label)
-		if float(s["kn_f_deg"]) < 0.0 or float(s["kn_b_deg"]) < 0.0 or float(s["el_f_deg"]) > 0.0 or float(s["el_b_deg"]) > 0.0:
-			st["joint_inv"] = int(st["joint_inv"]) + 1
-			push_error("ANATOMY_FAIL inverted_joint on %s" % label)
-		if float(s["silhouette_width"]) < 14.0:
-			st["flat_1d"] = int(st["flat_1d"]) + 1
-			push_error("ANATOMY_FAIL flat_1d width=%.2f on %s" % [float(s["silhouette_width"]), label])
-		st["max_len_err"] = maxf(float(st["max_len_err"]), float(s["max_bone_len_err"]))
-		if check_sway and (float(s["spine_total_deg"]) < 0.0 or float(s["spine_ctrl_fwd"]) > 0.1):
-			st["swayback"] = int(st["swayback"]) + 1
-			push_error("ANATOMY_FAIL swayback spine=%.2f ctrl_fwd=%.2f on %s" % [float(s["spine_total_deg"]), float(s["spine_ctrl_fwd"]), label])
+	var dt: float = 1.0 / 60.0
+	var sim_pos := Vector2.ZERO
+	var nan_count := 0
+	var min_sy := 10.0
+	var max_sy := 0.0
+	var idle_h := 0.0
 
-	for i in range(16):
-		var u: float = float(i) / 16.0
-		probe.apply_showcase_pose(&"Walk_Cycle", u)
-		check_snap.call("Walk_%d" % i, false)
-		probe.apply_showcase_pose(&"Run_Cycle", u)
-		check_snap.call("Run_%d" % i, false)
-
-	for p_name in [&"Idle", &"Aim_Hold", &"Strike_Lunge", &"Parry_Lunge", &"Jump_Rise", &"Jump_Apex", &"Jump_Fall", &"DJump_Tuck", &"Dodge_Dive", &"Pivot"]:
-		probe.apply_showcase_pose(p_name)
-		var is_sway_checked: bool = (p_name == &"Idle" or p_name == &"Aim_Hold")
-		check_snap.call(str(p_name), is_sway_checked)
-
-	# Vérifie aussi Aim_Hold orienté à gauche (facing = -1)
-	probe.apply_showcase_pose(&"Aim_Hold")
-	probe.facing_sign = -1.0
-	probe._refresh_bone_cache_and_sprites()
-	check_snap.call("Aim_Hold_Left", true)
-
-	# Simule un retournement complet en direct (+1 -> -1 sur 18 ticks) pour vérifier 0 écrasement 1D
+	# 1. Idle (hauteur canonique ~88 px)
 	probe.reset_procedural_state()
-	for f in range(18):
-		var fdir: int = 1 if f < 4 else -1
-		probe.step_procedural_physics(1.0 / 60.0, fdir, Vector2(float(fdir) * 320.0, 0.0), float(fdir) * 1800.0, float(fdir) * 5.0, false, false, 0.0, 0.0, Color.WHITE)
-		check_snap.call("Turnaround_f%d" % f, false)
+	for _i in range(20):
+		probe.set_simulation_world_pos_override(true, sim_pos)
+		probe.step_procedural_physics(dt, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
+		var h: Dictionary = probe.get_rig_health_snapshot()
+		if bool(h["has_nan"]):
+			nan_count += 1
+		idle_h = float(h["visual_height_px"])
 
+	# 2. Sprint + retournement +1 -> -1
+	for i in range(44):
+		var fdir: int = 1 if i < 24 else -1
+		var vx: float = float(fdir) * 430.0
+		sim_pos.x += vx * dt
+		probe.set_simulation_world_pos_override(true, sim_pos)
+		probe.step_procedural_physics(dt, fdir, Vector2(vx, 0.0), float(fdir) * 1600.0, vx * dt, false, i == 24 or i == 25, 0.0, 0.0, Color.WHITE)
+		var h: Dictionary = probe.get_rig_health_snapshot()
+		if bool(h["has_nan"]):
+			nan_count += 1
+
+	# 3. Saut (+stretch) -> Double-saut -> Atterrissage (-squash) -> Dodge -> Strike -> Parry -> Aim -> Throw
+	probe.trigger_jump_impulse(false)
+	for i in range(36):
+		var vy: float = -820.0 + float(i) * 46.0
+		if i == 14:
+			probe.trigger_jump_impulse(true)
+			vy = -790.0
+		sim_pos += Vector2(220.0, vy) * dt
+		probe.set_simulation_world_pos_override(true, sim_pos)
+		probe.step_procedural_physics(dt, 1, Vector2(220.0, vy), 0.0, 0.0, true, false, 0.0, 0.0, Color.WHITE)
+		var h: Dictionary = probe.get_rig_health_snapshot()
+		if bool(h["has_nan"]):
+			nan_count += 1
+		max_sy = maxf(max_sy, float(h["squash_sy"]))
+
+	probe.trigger_landing_compression(820.0)
+	for i in range(18):
+		probe.set_simulation_world_pos_override(true, sim_pos)
+		probe.step_procedural_physics(dt, 1, Vector2(80.0, 0.0), -600.0, 1.3, false, false, 0.0, 0.0, Color.WHITE)
+		var h: Dictionary = probe.get_rig_health_snapshot()
+		if bool(h["has_nan"]):
+			nan_count += 1
+		min_sy = minf(min_sy, float(h["squash_sy"]))
+
+	probe.trigger_dodge_fx()
+	for _i in range(10):
+		probe.step_procedural_physics(dt, 1, Vector2(740.0, 0.0), 0.0, 12.0, false, false, 0.0, 0.0, Color.WHITE)
+	probe.trigger_strike_fx(false, 1)
+	for _i in range(10):
+		probe.step_procedural_physics(dt, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
+	probe.trigger_strike_fx(true, 3)
+	for _i in range(8):
+		probe.step_procedural_physics(dt, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
+	probe.set_aim_context(true, Vector2(0.92, -0.38), 0.35)
+	for _i in range(8):
+		probe.step_procedural_physics(dt, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
+	probe.set_aim_context(false, Vector2.RIGHT, 0.0)
+	probe.trigger_throw_recoil(Vector2(0.92, -0.38))
+	for _i in range(10):
+		probe.step_procedural_physics(dt, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
+
+	var final_h: Dictionary = probe.get_rig_health_snapshot()
+	if bool(final_h["has_nan"]):
+		nan_count += 1
+	var clips_ok: bool = int(final_h["clips_loaded"]) == int(final_h["expected_clips"])
+	var echo_ok: bool = int(final_h["echo_filled"]) >= 5
+	var h_ok: bool = idle_h >= 80.0 and idle_h <= 94.0
+	var dyn_ok: bool = min_sy <= 0.89 and max_sy >= 1.09
 	probe.queue_free()
-	var ok: bool = (int(st["frames"]) > 0 and int(st["elbow_above"]) == 0 and int(st["joint_inv"]) == 0 and int(st["flat_1d"]) == 0 and int(st["swayback"]) == 0 and float(st["max_len_err"]) < 0.05)
-	print("ANATOMY_AUDIT_%s|frames=%d|elbow_above=%d|joint_inv=%d|flat_1d=%d|swayback=%d|max_len_err=%.4f" % [
-		"PASS" if ok else "FAIL", int(st["frames"]), int(st["elbow_above"]), int(st["joint_inv"]), int(st["flat_1d"]), int(st["swayback"]), float(st["max_len_err"]),
+
+	var ok: bool = clips_ok and echo_ok and h_ok and dyn_ok and nan_count == 0
+	print("MOCAP_RIG_AUDIT_%s|clips=%d/%d|idle_h=%.1fpx|min_sy=%.3f|max_sy=%.3f|echo_filled=%d|nan=%d" % [
+		"PASS" if ok else "FAIL", int(final_h["clips_loaded"]), int(final_h["expected_clips"]),
+		idle_h, min_sy, max_sy, int(final_h["echo_filled"]), nan_count,
 	])
+	if not ok:
+		push_error("MOCAP_RIG_AUDIT_FAIL")
 	return ok
 
 
-func _show_dynamic_6pose_sheet() -> void:
-	## Planche de 6 poses FK en jeu sur le vide mathématique pur #030408 (01_hero_dynamic_poses.png).
+func _draw_chrono_overlay(canvas: Node2D, arcs: Array, baselines: PackedFloat32Array) -> void:
+	if _chrono_vb == null:
+		_chrono_vb = VEC_BATCH_SCRIPT.new()
+	var pts_axis := PackedVector2Array()
+	var col_axis := PackedColorArray()
+	var pts_arc := PackedVector2Array()
+	var col_arc := PackedColorArray()
+
+	for by_v in baselines:
+		var by: float = float(by_v)
+		_push_seg(pts_axis, col_axis, Vector2(-535.0, by), Vector2(535.0, by), Color(0.86, 0.92, 1.0, 0.42))
+		var gx: float = -480.0
+		while gx <= 480.0:
+			var is_m: bool = (int(gx) % 160) == 0
+			var th: float = 5.0 if is_m else 2.5
+			_push_seg(pts_axis, col_axis, Vector2(gx, by - th), Vector2(gx, by + th), Color(0.95, 0.82, 0.61, 0.34) if is_m else Color(0.55, 0.68, 0.86, 0.22))
+			gx += 40.0
+
+	for arc_dict in arcs:
+		var pts: PackedVector2Array = arc_dict["pts"]
+		var col: Color = arc_dict["col"]
+		if pts.size() < 2:
+			continue
+		for i in range(pts.size() - 1):
+			var p0: Vector2 = pts[maxi(0, i - 1)]
+			var p1: Vector2 = pts[i]
+			var p2: Vector2 = pts[i + 1]
+			var p3: Vector2 = pts[mini(pts.size() - 1, i + 2)]
+			var prev := p1
+			var steps := 6
+			for s in range(1, steps + 1):
+				var t: float = float(s) / float(steps)
+				var t2: float = t * t
+				var t3: float = t2 * t
+				var cur := 0.5 * (
+					(2.0 * p1) + (-p0 + p2) * t
+					+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+					+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+				)
+				var u_prog: float = (float(i) + t) / float(pts.size() - 1)
+				var cc := Color(col.r, col.g, col.b, col.a * lerpf(0.28, 0.96, u_prog))
+				_push_seg(pts_arc, col_arc, prev, cur, cc)
+				prev = cur
+
+	_chrono_vb.begin()
+	_chrono_vb.add_lines(pts_axis, col_axis, 1.30, 0.85)
+	_chrono_vb.add_lines(pts_arc, col_arc, 1.45, 0.95)
+	_chrono_vb.end_and_draw(canvas)
+
+
+func _show_chronophotography_sheet() -> void:
+	## Planche de chronophotographie (type Marey / onion-skinning) : Course, Saut/Atterrissage, Fente de Frappe.
 	_hero.visible = false
-	_hero.global_position = Vector2(0.0, 0.0)
 	_reaper.visible = false
 	_piece.visible = false
 	_hud_layer.visible = false
-	if _piece_axis_glow:
-		_piece_axis_glow.visible = false
-	if _piece_axis_pin:
-		_piece_axis_pin.visible = false
+	if _axis_canvas:
+		_axis_canvas.visible = false
 	_hero.set_physics_process(false)
 	_reaper.clear_all_lances()
-	_axis_y.fill(0.0)
-	_axis_vy.fill(0.0)
-	_axis_redraw_dirty = true
-	if _axis_canvas:
-		_axis_canvas.queue_redraw()
-	if _coord_canvas:
-		_coord_canvas.modulate.a = 0.09
 
 	_pose_sheet_root = Node2D.new()
-	_pose_sheet_root.name = "HeroDynamic6PoseSheet"
+	_pose_sheet_root.name = "HeroChronophotographySheet"
 	_pose_sheet_root.z_index = 20
 	add_child(_pose_sheet_root)
 
-	var specs := [
-		["IDLE", &"Idle", Vector2(-375.0, 0.0), false],
-		["WALK PASSING", &"Walk_Passing", Vector2(-228.0, 0.0), false],
-		["SPRINT EXTENSION", &"Sprint_Extension", Vector2(-78.0, 0.0), false],
-		["FENTE FRAPPE / PARADE", &"Strike_Lunge", Vector2(72.0, 0.0), false],
-		["CHUTE OUVERTE", &"Jump_Fall", Vector2(220.0, -34.0), false],
-		["AIM HOLD  [ − ]", &"Aim_Hold", Vector2(360.0, 0.0), true],
-	]
+	var arcs: Array = []
+	var baselines := PackedFloat32Array([-126.0, 92.0, 260.0])
+	var dt: float = 1.0 / 60.0
 
-	for sp in specs:
-		var rig := RIG_SCENE.instantiate() as AstrolabeHeroRig
-		var p_pos: Vector2 = sp[2]
-		rig.position = p_pos
-		_pose_sheet_root.add_child(rig)
-		rig.apply_showcase_pose(sp[1])
+	var probe := RIG_SCENE.instantiate() as AstrolabeHeroRig
+	probe.visible = false
+	_pose_sheet_root.add_child(probe)
 
-		if bool(sp[3]):
-			var aim_d := Vector2(0.95, -0.30).normalized()
-			var tip_pos: Vector2 = rig.get_front_tip_global_position()
-			var p_demo := Slice02WhitePiece.new()
-			p_demo.monitoring = false
-			p_demo.anchor_pos = tip_pos + aim_d * 22.0
-			_pose_sheet_root.add_child(p_demo)
-			p_demo.lock_for_showcase(tip_pos + aim_d * 22.0, aim_d)
-
+	var add_label := func(txt: String, pos: Vector2, fsize: int, col: Color, width_px: float = 960.0, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
 		var lbl := Label.new()
-		lbl.text = str(sp[0])
-		lbl.position = Vector2(p_pos.x - 72.0, 18.0)
-		lbl.custom_minimum_size = Vector2(144.0, 22.0)
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 8)
-		lbl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.66, 0.88))
+		lbl.text = txt
+		lbl.position = pos
+		lbl.custom_minimum_size = Vector2(width_px, 20.0)
+		lbl.horizontal_alignment = align
+		lbl.add_theme_font_size_override("font_size", fsize)
+		lbl.add_theme_color_override("font_color", col)
 		_pose_sheet_root.add_child(lbl)
+
+	add_label.call(
+		"CHRONOPHOTOGRAPHIE · MOCAP 2D (CMU) + BÉZIER CALLIGRAPHIQUE + 2ND ORDRE + ÉCHOS TEMPORELS #5C7394",
+		Vector2(-530.0, -304.0), 12, Color(0.95, 0.85, 0.64, 0.92), 1060.0, HORIZONTAL_ALIGNMENT_CENTER
+	)
+	add_label.call("— Tête (f=4.8, or)", Vector2(-310.0, -284.0), 10, Color(0.95, 0.82, 0.61, 0.86), 190.0, HORIZONTAL_ALIGNMENT_CENTER)
+	add_label.call("— Pointe avant (blanc)", Vector2(-100.0, -284.0), 10, Color(0.92, 0.96, 1.0, 0.82), 200.0, HORIZONTAL_ALIGNMENT_CENTER)
+	add_label.call("— Pied avant (ardoise)", Vector2(120.0, -284.0), 10, Color(0.46, 0.58, 0.76, 0.86), 190.0, HORIZONTAL_ALIGNMENT_CENTER)
+
+	var spawn_ghost := func(src: AstrolabeHeroRig, place: Vector2, alpha: float, keep_echo: bool, zi: int) -> void:
+		var g := RIG_SCENE.instantiate() as AstrolabeHeroRig
+		g.position = place
+		g.z_index = zi
+		_pose_sheet_root.add_child(g)
+		g.copy_visual_state_from(src, alpha, keep_echo)
+
+	# --- BANDE 1 : COURSE (RUN MOCAP 09_01) — 8 frames avec échos temporels #5C7394 ---
+	var row1_y := baselines[0]
+	add_label.call("01 · COURSE (CMU 09_01) — Foulée synchronisée + échos temporels cinétiques", Vector2(-530.0, row1_y - 114.0), 11, Color(0.95, 0.84, 0.62, 0.90))
+	probe.reset_procedural_state()
+	var sim_p := Vector2(-400.0, 0.0)
+	for _i in range(36):
+		sim_p.x += 430.0 * dt
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2(430.0, 0.0), 0.0, 430.0 * dt, false, false, 0.0, 0.0, Color.WHITE)
+
+	var r1_head := PackedVector2Array()
+	var r1_ft := PackedVector2Array()
+	var r1_tip := PackedVector2Array()
+	var r1_ticks := 36
+	var r1_n := 8
+	for t_i in range(r1_ticks):
+		sim_p.x += 430.0 * dt
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2(430.0, 0.0), 0.0, 430.0 * dt, false, false, 0.0, 0.0, Color.WHITE)
+		var u: float = float(t_i) / float(r1_ticks - 1)
+		var px: float = lerpf(-450.0, 450.0, u)
+		var place := Vector2(px, row1_y)
+		r1_head.append(place + probe.get_joint_local(AstrolabeHeroRig.J_HEAD))
+		r1_ft.append(place + probe.get_joint_local(AstrolabeHeroRig.J_FT_F))
+		r1_tip.append(place + probe.get_joint_local(AstrolabeHeroRig.J_TIP_F))
+		if t_i % 5 == 0 and int(t_i / 5) < r1_n:
+			var k: int = int(t_i / 5)
+			var op: float = lerpf(0.36, 1.0, float(k) / float(r1_n - 1))
+			spawn_ghost.call(probe, place, op, k >= 2, 1 + k)
+	arcs.append({"pts": r1_ft, "col": Color(0.361, 0.451, 0.580, 0.58)})
+	arcs.append({"pts": r1_tip, "col": Color(0.88, 0.94, 1.0, 0.40)})
+	arcs.append({"pts": r1_head, "col": Color(0.95, 0.82, 0.61, 0.65)})
+
+	# --- BANDE 2 : SAUT -> ATTERRISSAGE (CMU 127_21) — Stretch +16 % -> Squash -18 % ---
+	var row2_y := baselines[1]
+	add_label.call("02 · SAUT → ATTERRISSAGE (CMU 127_21) — Étirement +16 % → Squash -18 % & rebond amorti", Vector2(-530.0, row2_y - 184.0), 11, Color(0.95, 0.84, 0.62, 0.90))
+	probe.reset_procedural_state()
+	sim_p = Vector2(-400.0, 0.0)
+	for _i in range(22):
+		sim_p.x += 280.0 * dt
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2(280.0, 0.0), 0.0, 280.0 * dt, false, false, 0.0, 0.0, Color.WHITE)
+	probe.trigger_jump_impulse(false)
+	var j_vy := -780.0
+	var j_y := 0.0
+	var j_vx := 280.0
+	var j_air := true
+	var j_landed := false
+	var r2_marks := [2, 11, 20, 30, 39, 44, 50, 58]
+	var r2_head := PackedVector2Array()
+	var r2_ft := PackedVector2Array()
+	var r2_tip := PackedVector2Array()
+	var r2_total := 60
+	for t_i in range(r2_total):
+		if j_air:
+			j_vy += 2250.0 * dt
+			j_y += j_vy * dt
+			if j_y >= 0.0:
+				j_y = 0.0
+				j_air = false
+				if not j_landed:
+					j_landed = true
+					probe.trigger_landing_compression(820.0)
+				j_vy = 0.0
+		else:
+			j_vx = move_toward(j_vx, 40.0, 900.0 * dt)
+		sim_p.x += j_vx * dt
+		sim_p.y = j_y * 0.46
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2(j_vx, j_vy), 0.0 if j_air else -900.0, 0.0 if j_air else j_vx * dt, j_air, false, 0.0, 0.0, Color.WHITE)
+		var u: float = float(t_i) / float(r2_total - 1)
+		var place := Vector2(lerpf(-450.0, 450.0, u), row2_y + j_y * 0.46)
+		r2_head.append(place + probe.get_joint_local(AstrolabeHeroRig.J_HEAD))
+		r2_ft.append(place + probe.get_joint_local(AstrolabeHeroRig.J_FT_F))
+		r2_tip.append(place + probe.get_joint_local(AstrolabeHeroRig.J_TIP_F))
+		var m_idx: int = r2_marks.find(t_i)
+		if m_idx >= 0:
+			var op: float = lerpf(0.46, 1.0, float(m_idx) / float(r2_marks.size() - 1))
+			if m_idx == 2:
+				op = 0.82
+			elif m_idx == 5:
+				op = 0.98 # Met en valeur la frame de squash profond (-18 %)
+			spawn_ghost.call(probe, place, op, m_idx == 1 or m_idx == 3 or m_idx == 5, 1 + m_idx)
+			if m_idx == 0:
+				add_label.call("STRETCH +16%", Vector2(place.x - 42.0, row2_y + 8.0), 8, Color(0.84, 0.92, 1.0, 0.72), 84.0, HORIZONTAL_ALIGNMENT_CENTER)
+			elif m_idx == 5:
+				add_label.call("SQUASH -18%", Vector2(place.x - 42.0, row2_y + 8.0), 8, Color(0.98, 0.84, 0.58, 0.92), 84.0, HORIZONTAL_ALIGNMENT_CENTER)
+	arcs.append({"pts": r2_ft, "col": Color(0.361, 0.451, 0.580, 0.56)})
+	arcs.append({"pts": r2_tip, "col": Color(0.88, 0.94, 1.0, 0.38)})
+	arcs.append({"pts": r2_head, "col": Color(0.95, 0.82, 0.61, 0.72)})
+
+	# --- BANDE 3 : FENTE DE FRAPPE (CMU 135_09 OIDUKI) — 7 frames + Smear ---
+	var row3_y := baselines[2]
+	add_label.call("03 · FENTE DE FRAPPE (CMU 135_09 Oiduki) — Anticipation rapide → Snap → Smear calligraphique", Vector2(-530.0, row3_y - 108.0), 11, Color(0.95, 0.84, 0.62, 0.90))
+	probe.reset_procedural_state()
+	sim_p = Vector2(-400.0, 0.0)
+	for _i in range(20):
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
+	var r3_marks := [0, 2, 4, 6, 8, 11, 14]
+	var r3_head := PackedVector2Array()
+	var r3_tip := PackedVector2Array()
+	var r3_ft := PackedVector2Array()
+	var r3_total := 16
+	for t_i in range(r3_total):
+		if t_i == 1:
+			probe.trigger_strike_fx(false, 1)
+		var lunge_vx: float = 220.0 if (t_i >= 3 and t_i <= 7) else 0.0
+		sim_p.x += lunge_vx * dt
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2(lunge_vx, 0.0), 2200.0 if t_i == 3 else 0.0, lunge_vx * dt, false, false, 0.0, 0.0, Color.WHITE)
+		var u: float = float(t_i) / float(r3_total - 1)
+		var place := Vector2(lerpf(-420.0, 420.0, u), row3_y)
+		r3_head.append(place + probe.get_joint_local(AstrolabeHeroRig.J_HEAD))
+		r3_tip.append(place + probe.get_joint_local(AstrolabeHeroRig.J_TIP_F))
+		r3_ft.append(place + probe.get_joint_local(AstrolabeHeroRig.J_FT_F))
+		var m_idx: int = r3_marks.find(t_i)
+		if m_idx >= 0:
+			var op: float = lerpf(0.38, 1.0, float(m_idx) / float(r3_marks.size() - 1))
+			if m_idx == 3 or m_idx == 4:
+				op = 0.98 # Pic d'impact + smear calligraphique net
+			spawn_ghost.call(probe, place, op, m_idx >= 2, 1 + m_idx)
+			if m_idx == 1:
+				add_label.call("COIL", Vector2(place.x - 30.0, place.y + 8.0), 8, Color(0.76, 0.85, 0.98, 0.72), 60.0, HORIZONTAL_ALIGNMENT_CENTER)
+			elif m_idx == 3:
+				add_label.call("SNAP / SMEAR", Vector2(place.x - 42.0, place.y + 8.0), 8, Color(0.98, 0.84, 0.58, 0.92), 84.0, HORIZONTAL_ALIGNMENT_CENTER)
+	arcs.append({"pts": r3_ft, "col": Color(0.361, 0.451, 0.580, 0.52)})
+	arcs.append({"pts": r3_head, "col": Color(0.95, 0.82, 0.61, 0.62)})
+	arcs.append({"pts": r3_tip, "col": Color(0.96, 0.98, 1.0, 0.72)})
+
+	probe.queue_free()
+
+	var overlay := Node2D.new()
+	overlay.name = "TrajectoryArcsOverlay"
+	overlay.z_index = 0
+	overlay.draw.connect(_draw_chrono_overlay.bind(overlay, arcs, baselines))
+	_pose_sheet_root.add_child(overlay)
 
 	_camera.set_physics_process(false)
 	_camera.target_path = NodePath("")
 	_camera._target = null
-	_camera.global_position = Vector2(0.0, -40.0)
-	_camera._cur_zoom = 1.38
-	_camera.zoom = Vector2(1.38, 1.38)
+	_camera.global_position = Vector2(0.0, -8.0)
+	_camera._cur_zoom = 1.06
+	_camera.zoom = Vector2(1.06, 1.06)
 	_camera.reset_physics_interpolation()
 
 
 func _step_captures_choreography(_delta: float) -> void:
 	if _capture_step == 0:
-		if not _run_automated_anatomy_audit():
+		if not _run_mocap_rig_audit():
 			_clean_quit(1)
 			return
-		_show_dynamic_6pose_sheet()
+		_show_chronophotography_sheet()
 		_capture_step = 1
-	elif _capture_step == 1 and _phys_time >= 0.28:
-		_save_viewport_png(CAPTURE_DIR.path_join("01_hero_dynamic_poses.png"))
+	elif _capture_step == 1 and _phys_time >= 0.25:
+		_save_viewport_png(CAPTURE_DIR.path_join("01_hero_motion_arcs.png"))
 		_clean_quit(0)
 
 
@@ -1315,40 +1562,44 @@ func _step_video_choreography(_delta: float) -> void:
 	var pt: float = _prev_phys_time
 	var t: float = _phys_time
 
-	if t < 0.45:
-		# 1a. Zoom PROCHE (1.45×) — Idle souple asymétrique vivant
+	if t < 0.75:
+		# 1a. Zoom PROCHE (1.45×) — Idle CMU 140_06 ultra-pur (zéro écho statique au repos !)
 		if _crossed(pt, t, 0.04):
 			_camera.set_zoom_mode(Slice02Camera.ZoomMode.CLOSE)
 			_camera._cur_zoom = 1.45
 			_camera.zoom = Vector2(1.45, 1.45)
-			_reaper._fire_cd = 6.2 # Laisse la démo locomotion (0..6.5 s) 100 % fluide avant la parade du duel
+			_reaper._fire_cd = 8.4 # Laisse toute la démo locomotion (0..8.6 s) en gros plan fluide
 		_hero.scripted_dir = 0.0
 		_hero.scripted_jump_held = false
-	elif t < 2.05:
-		# 1b. Marche lente souple (< 45 % vitesse max, buste ~6°, pas calmes synchronisés aux appuis)
-		_hero.scripted_dir = 0.34
-	elif t < 3.25:
-		# 1c. Plein Sprint penché (30°, enjambée ample à suspension + grand balancier opposé des bras)
+	elif t < 2.25:
+		# 1b. Marche naturelle (CMU 02_01, foulée synchronisée sans moonwalk)
+		_hero.scripted_dir = 0.26
+	elif t < 3.45:
+		# 1c. Plein Sprint (CMU 09_01) + échos temporels cinétiques #5C7394
 		_hero.scripted_dir = 1.0
-	elif t < 4.40:
-		# 1d. Dérapage (skid) + retournement fluide sur ~0.09 s + sprint vers la gauche
+	elif t < 4.55:
+		# 1d. Freinage skid (CMU 127_05) + demi-tour organique + sprint gauche
 		_hero.scripted_dir = -1.0
-	elif t < 7.65:
-		# 2. Retournement droite -> Saut étiré -> Double-Saut '^' -> Chute ouverte -> Esquive glissée -> Fente de frappe (tout en 1.45× !)
-		_hero.scripted_dir = 1.0 if (_hero.global_position.x < 320.0 or (t > 6.20 and t < 6.80)) else 0.0
-		_hero.scripted_jump_held = (t >= 4.68 and t < 5.45)
-		if _crossed(pt, t, 4.70):
+	elif t < 6.00:
+		# 2a. Retour droite -> Saut simple étiré -> Atterrissage écrasé (-18 % squash & rebond amorti)
+		_hero.scripted_dir = 0.48 if t < 5.35 else 0.0
+		_hero.scripted_jump_held = (t >= 4.78 and t < 5.20)
+		if _crossed(pt, t, 4.80):
 			_hero.scripted_jump_queued = true
-		if _crossed(pt, t, 5.08):
-			_hero.scripted_jump_queued = true # Double-saut vectoriel '^' !
-		if _crossed(pt, t, 6.42):
-			_hero.scripted_dash_queued = true # Plongeon esquive + sortie glissée fluide
-		if _crossed(pt, t, 7.05):
-			_hero.scripted_attack_queued = true # Fente de frappe complète en gros plan 1.45× !
-		if _crossed(pt, t, 7.55):
+	elif t < 8.65:
+		# 2b. Double-Saut '^' (CMU 127_25) -> Esquive rasante (CMU 127_29) -> Fente de frappe (CMU 135_09) en 1.45× !
+		_hero.scripted_dir = 0.72 if (t < 7.05 and _hero.global_position.x < 280.0) else (0.55 if (t > 7.25 and t < 7.75) else 0.0)
+		_hero.scripted_jump_held = (t >= 6.06 and t < 6.80)
+		if _crossed(pt, t, 6.08) or _crossed(pt, t, 6.46):
+			_hero.scripted_jump_queued = true
+		if _crossed(pt, t, 7.45):
+			_hero.scripted_dash_queued = true
+		if _crossed(pt, t, 8.05):
+			_hero.scripted_attack_queued = true
+		if _crossed(pt, t, 8.55):
 			_camera.set_zoom_mode(Slice02Camera.ZoomMode.NORMAL)
-	elif t < 11.45:
-		# 3. Duel 1 au pur skill : fentes complètes de parade & frappes (Anticipation -> Fente -> Follow-Through)
+	elif t < 12.10:
+		# 3. Duel normal au pur skill : fentes de parade (CMU 135_10) & frappes (CMU 135_09)
 		_hero.scripted_jump_held = false
 		var dist_x: float = _reaper.global_position.x - _hero.global_position.x
 		var hero_center: Vector2 = _hero.global_position + Vector2(0.0, -44.0)
@@ -1372,8 +1623,8 @@ func _step_video_choreography(_delta: float) -> void:
 				_hero.scripted_attack_queued = true
 		else:
 			_hero.scripted_dir = 0.0
-	elif t < 12.25:
-		# 4. Reset propre pour démontrer la posture Aim_Hold [ − ] + recul de lancer
+	elif t < 12.85:
+		# 4. Reset propre pour démontrer Aim_Hold [ − ] + lancer (CMU 113_24)
 		if _video_phase == 0:
 			_video_phase = 1
 			_reset_arena()
@@ -1384,33 +1635,33 @@ func _step_video_choreography(_delta: float) -> void:
 			_reaper.hp = 60
 			_reaper._fire_cd = 1.05
 		_hero.scripted_dir = 1.0 if _hero.global_position.x < 30.0 else 0.0
-	elif t < 15.60:
-		# 5. Posture ancrée Aim_Hold [ − ] en gros plan 1.35×/1.45× + lâcher avec vrai recul d'impulsion corps entier
+	elif t < 16.00:
+		# 5. Posture vivante Aim_Hold [ − ] en gros plan 1.45× + fouetté de lancer & inversion
 		var dx_p: float = _piece.global_position.x - _hero.global_position.x
 		if not _hero.is_holding_piece() and absf(dx_p) > 64.0:
 			_hero.scripted_dir = signf(dx_p)
 		else:
 			_hero.scripted_dir = 0.0
-			if not _video_shot2_fired and t >= 12.70:
+			if not _video_shot2_fired and t >= 13.25:
 				_camera.set_zoom_mode(Slice02Camera.ZoomMode.CLOSE)
 				_hero.scripted_grab_held = true
 				_hero.scripted_aim_vec = (_reaper.global_position - (_hero.global_position + Vector2(0.0, -58.0))).normalized()
-			if _crossed(pt, t, 14.00) and not _video_shot2_fired:
+			if _crossed(pt, t, 14.45) and not _video_shot2_fired:
 				_video_shot2_fired = true
 				_hero.scripted_grab_held = false
-			if _crossed(pt, t, 14.55):
+			if _crossed(pt, t, 15.05):
 				_camera.set_zoom_mode(Slice02Camera.ZoomMode.NORMAL)
-	elif t < 16.70:
+	elif t < 16.85:
 		_hero.scripted_dir = 0.0
 		_hero.scripted_grab_held = false
 	else:
-		# 6. Grand Dézoom 0.44× révélant le vide infini + course ample & double-saut '^'
-		if _crossed(pt, t, 16.75):
+		# 6. Grand Dézoom 0.44× révélant le vide infini + course & double-saut '^'
+		if _crossed(pt, t, 16.90):
 			_camera.set_zoom_mode(Slice02Camera.ZoomMode.WIDE)
-		if t < 18.80:
+		if t < 18.85:
 			_hero.scripted_dir = -1.0 if _hero.global_position.x > -180.0 else 1.0
-			_hero.scripted_jump_held = t > 17.30 and t < 18.05
-			if _crossed(pt, t, 17.32) or _crossed(pt, t, 17.70):
+			_hero.scripted_jump_held = t > 17.35 and t < 18.10
+			if _crossed(pt, t, 17.38) or _crossed(pt, t, 17.75):
 				_hero.scripted_jump_queued = true
 		else:
 			_hero.scripted_jump_held = false

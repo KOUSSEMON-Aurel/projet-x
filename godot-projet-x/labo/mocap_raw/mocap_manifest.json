@@ -1,0 +1,240 @@
+{
+  "notes": "Paramètres de cuisson des clips CMU 120 Hz. Remplacez un .bvh (ou déposez un .fbx/.glb + bake_mocap_glb.gd) pour personnaliser un état.",
+  "clips": {
+    "idle": {
+      "file": "idle.bvh",
+      "source_label": "CMU 140_06 Idle",
+      "loop": true,
+      "fps": 24,
+      "duration": 2.2,
+      "heading": "pelvis",
+      "grounded": true,
+      "pingpong": true,
+      "spine_smooth": 0.65,
+      "center_x": true
+    },
+    "walk": {
+      "file": "walk.bvh",
+      "source_label": "CMU 02_01",
+      "loop": true,
+      "fps": 40,
+      "heading": "velocity",
+      "grounded": true,
+      "auto_loop_sec": [
+        0.95,
+        1.38
+      ],
+      "crossfade_u": 0.14,
+      "align_gait_contact": true,
+      "spine_smooth": 0.56,
+      "cycle_dist_override": 96.0
+    },
+    "run": {
+      "file": "run.bvh",
+      "source_label": "CMU 09_01",
+      "loop": true,
+      "fps": 52,
+      "heading": "velocity",
+      "grounded": true,
+      "auto_loop_sec": [
+        0.58,
+        0.86
+      ],
+      "crossfade_u": 0.14,
+      "align_gait_contact": true,
+      "spine_smooth": 0.45,
+      "cycle_dist_override": 170.0
+    },
+    "jump_rise": {
+      "file": "jump_rise.bvh",
+      "source_label": "CMU 127_21",
+      "loop": false,
+      "fps": 48,
+      "duration": 0.32,
+      "heading": "velocity",
+      "grounded": false,
+      "air_hip_y": -42.0,
+      "spine_smooth": 0.4
+    },
+    "jump_fall": {
+      "file": "jump_fall.bvh",
+      "source_label": "CMU 127_21",
+      "loop": false,
+      "fps": 48,
+      "duration": 0.34,
+      "heading": "velocity",
+      "grounded": false,
+      "air_hip_y": -42.0,
+      "spine_smooth": 0.4
+    },
+    "double_jump": {
+      "file": "double_jump.bvh",
+      "source_label": "CMU 127_25",
+      "loop": false,
+      "fps": 48,
+      "duration": 0.26,
+      "heading": "velocity",
+      "grounded": false,
+      "air_hip_y": -42.0,
+      "spine_smooth": 0.36
+    },
+    "land": {
+      "file": "land.bvh",
+      "source_label": "CMU 127_21",
+      "loop": false,
+      "fps": 48,
+      "duration": 0.22,
+      "heading": "velocity",
+      "grounded": true,
+      "spine_smooth": 0.58
+    },
+    "dodge": {
+      "file": "dodge.bvh",
+      "source_label": "CMU 127_29",
+      "loop": false,
+      "fps": 50,
+      "duration": 0.26,
+      "heading": "velocity",
+      "grounded": true,
+      "remap": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.2,
+          0.28
+        ],
+        [
+          0.62,
+          0.68
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "spine_smooth": 0.36
+    },
+    "skid": {
+      "file": "skid.bvh",
+      "source_label": "CMU 127_05",
+      "loop": false,
+      "fps": 40,
+      "duration": 0.3,
+      "heading": "velocity",
+      "grounded": true,
+      "spine_smooth": 0.4
+    },
+    "strike": {
+      "file": "strike.bvh",
+      "source_label": "CMU 135_09 Oiduki",
+      "loop": false,
+      "fps": 60,
+      "duration": 0.22,
+      "heading": "pelvis",
+      "grounded": true,
+      "remap": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.18,
+          0.22
+        ],
+        [
+          0.4,
+          0.66
+        ],
+        [
+          0.76,
+          0.88
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "root_x_shift_max": 9.5,
+      "spine_smooth": 0.4
+    },
+    "parry": {
+      "file": "parry.bvh",
+      "source_label": "CMU 135_10 Syutouuke",
+      "loop": false,
+      "fps": 60,
+      "duration": 0.24,
+      "heading": "pelvis",
+      "grounded": true,
+      "remap": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.16,
+          0.24
+        ],
+        [
+          0.4,
+          0.68
+        ],
+        [
+          0.78,
+          0.9
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "root_x_shift_max": 6.5,
+      "spine_smooth": 0.4
+    },
+    "aim_hold": {
+      "file": "aim_hold.bvh",
+      "source_label": "CMU 135_09",
+      "loop": true,
+      "fps": 24,
+      "duration": 1.6,
+      "heading": "pelvis",
+      "grounded": true,
+      "pingpong": true,
+      "spine_smooth": 0.42
+    },
+    "throw": {
+      "file": "throw.bvh",
+      "source_label": "CMU 113_24",
+      "loop": false,
+      "fps": 60,
+      "duration": 0.24,
+      "heading": "pelvis",
+      "grounded": true,
+      "remap": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.16,
+          0.26
+        ],
+        [
+          0.4,
+          0.62
+        ],
+        [
+          0.76,
+          0.88
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "root_x_shift_max": 5.5,
+      "spine_smooth": 0.42
+    }
+  }
+}

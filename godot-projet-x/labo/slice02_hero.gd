@@ -51,6 +51,7 @@ var hp: int = MAX_HP
 var facing: int = 1
 var is_aiming_hold: bool = false
 var aim_direction: Vector2 = Vector2.RIGHT
+var debug_time_scale: float = 1.0 # Ralenti local F4 (0.25×), zéro Engine.time_scale global
 
 var audio_ref: Slice02Audio = null
 var reaper_ref: Slice02CircleReaper = null
@@ -351,8 +352,15 @@ func receive_enemy_hit(dmg: int, knockback: Vector2, _hit_pos: Vector2) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	var ts: float = clampf(debug_time_scale, 0.05, 1.0)
+	var dt: float = delta * ts
+	if _cpu_particles:
+		_cpu_particles.speed_scale = ts
+	if _skid_particles:
+		_skid_particles.speed_scale = ts
+
 	if _local_hitstop_timer > 0.0:
-		_local_hitstop_timer = maxf(0.0, _local_hitstop_timer - delta)
+		_local_hitstop_timer = maxf(0.0, _local_hitstop_timer - dt)
 		return
 
 	if scripted_active:
@@ -374,12 +382,12 @@ func _physics_process(delta: float) -> void:
 	_prev_vx = velocity.x
 	_prev_pos_x = global_position.x
 
-	_tick_timers(delta)
-	_update_aim_hold(delta)
-	_step_locomotion_and_double_jump(delta)
+	_tick_timers(dt)
+	_update_aim_hold(dt)
+	_step_locomotion_and_double_jump(dt)
 	_check_melee_hit_reaper()
 	_update_piece_prompt()
-	_step_rig_procedural(delta)
+	_step_rig_procedural(dt)
 
 
 func _tick_timers(delta: float) -> void:
@@ -534,7 +542,10 @@ func _step_locomotion_and_double_jump(delta: float) -> void:
 				break
 
 	_last_vy = velocity.y
+	var ts: float = clampf(debug_time_scale, 0.05, 1.0)
+	velocity *= ts
 	move_and_slide()
+	velocity /= ts
 
 
 func _on_rig_foot_planted(foot_world_pos: Vector2, speed_ratio: float) -> void:
