@@ -1201,7 +1201,7 @@ func _finish_bench() -> void:
 
 
 func _run_mocap_rig_audit() -> bool:
-	## Vérifie l'intégrité du pipeline Mocap 2D + dynamique 2nd ordre + échos temporels (sans verrou max_len_err = 0).
+	## Vérifie l'intégrité Mocap 2D + 2nd ordre + séparation Idle + ombres temporelles (0 % Idle/Walk, squash -10..-12 %).
 	var probe := RIG_SCENE.instantiate() as AstrolabeHeroRig
 	probe.visible = false
 	add_child(probe)
@@ -1212,29 +1212,48 @@ func _run_mocap_rig_audit() -> bool:
 	var min_sy := 10.0
 	var max_sy := 0.0
 	var idle_h := 0.0
+	var idle_foot_sep := 0.0
+	var idle_shadow := 1.0
+	var walk_shadow := 1.0
+	var run_shadow := 0.0
 
-	# 1. Idle (hauteur canonique ~88 px)
+	# 1. Idle (hauteur ~88 px, 2 jambes séparées >= 14 px, 0 % d'ombre)
 	probe.reset_procedural_state()
-	for _i in range(20):
+	for _i in range(24):
 		probe.set_simulation_world_pos_override(true, sim_pos)
 		probe.step_procedural_physics(dt, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
 		var h: Dictionary = probe.get_rig_health_snapshot()
 		if bool(h["has_nan"]):
 			nan_count += 1
 		idle_h = float(h["visual_height_px"])
+		idle_foot_sep = float(h["foot_sep_px"])
+		idle_shadow = float(h["shadow_alpha"])
 
-	# 2. Sprint + retournement +1 -> -1
-	for i in range(44):
-		var fdir: int = 1 if i < 24 else -1
-		var vx: float = float(fdir) * 430.0
-		sim_pos.x += vx * dt
+	# 2. Walk (0 % d'ombre)
+	for _i in range(30):
+		var wvx: float = 112.0
+		sim_pos.x += wvx * dt
 		probe.set_simulation_world_pos_override(true, sim_pos)
-		probe.step_procedural_physics(dt, fdir, Vector2(vx, 0.0), float(fdir) * 1600.0, vx * dt, false, i == 24 or i == 25, 0.0, 0.0, Color.WHITE)
+		probe.step_procedural_physics(dt, 1, Vector2(wvx, 0.0), 0.0, wvx * dt, false, false, 0.0, 0.0, Color.WHITE)
 		var h: Dictionary = probe.get_rig_health_snapshot()
 		if bool(h["has_nan"]):
 			nan_count += 1
+		walk_shadow = float(h["shadow_alpha"])
 
-	# 3. Saut (+stretch) -> Double-saut -> Atterrissage (-squash) -> Dodge -> Strike -> Parry -> Aim -> Throw
+	# 3. Sprint (ombre douce <= 14 %) + retournement +1 -> -1
+	for i in range(44):
+		var fdir: int = 1 if i < 26 else -1
+		var vx: float = float(fdir) * 430.0
+		sim_pos.x += vx * dt
+		probe.set_simulation_world_pos_override(true, sim_pos)
+		probe.step_procedural_physics(dt, fdir, Vector2(vx, 0.0), float(fdir) * 1600.0, vx * dt, false, i == 26 or i == 27, 0.0, 0.0, Color.WHITE)
+		var h: Dictionary = probe.get_rig_health_snapshot()
+		if bool(h["has_nan"]):
+			nan_count += 1
+		if i == 25:
+			run_shadow = float(h["shadow_alpha"])
+
+	# 4. Saut -> Double-saut -> Atterrissage (squash -10..-12 %) -> Dodge -> Strike -> Parry -> Aim -> Throw
 	probe.trigger_jump_impulse(false)
 	for i in range(36):
 		var vy: float = -820.0 + float(i) * 46.0
@@ -1250,7 +1269,7 @@ func _run_mocap_rig_audit() -> bool:
 		max_sy = maxf(max_sy, float(h["squash_sy"]))
 
 	probe.trigger_landing_compression(820.0)
-	for i in range(18):
+	for _i in range(20):
 		probe.set_simulation_world_pos_override(true, sim_pos)
 		probe.step_procedural_physics(dt, 1, Vector2(80.0, 0.0), -600.0, 1.3, false, false, 0.0, 0.0, Color.WHITE)
 		var h: Dictionary = probe.get_rig_health_snapshot()
@@ -1279,73 +1298,44 @@ func _run_mocap_rig_audit() -> bool:
 	if bool(final_h["has_nan"]):
 		nan_count += 1
 	var clips_ok: bool = int(final_h["clips_loaded"]) == int(final_h["expected_clips"])
-	var echo_ok: bool = int(final_h["echo_filled"]) >= 5
+	var trail_ok: bool = int(final_h["trail_count"]) >= 10
 	var h_ok: bool = idle_h >= 80.0 and idle_h <= 94.0
-	var dyn_ok: bool = min_sy <= 0.89 and max_sy >= 1.09
+	var sep_ok: bool = idle_foot_sep >= 14.0
+	var shadow_ok: bool = idle_shadow <= 0.005 and walk_shadow <= 0.005 and run_shadow > 0.04 and run_shadow <= 0.145
+	var dyn_ok: bool = min_sy >= 0.85 and min_sy <= 0.925 and max_sy >= 1.07
 	probe.queue_free()
 
-	var ok: bool = clips_ok and echo_ok and h_ok and dyn_ok and nan_count == 0
-	print("MOCAP_RIG_AUDIT_%s|clips=%d/%d|idle_h=%.1fpx|min_sy=%.3f|max_sy=%.3f|echo_filled=%d|nan=%d" % [
+	var ok: bool = clips_ok and trail_ok and h_ok and sep_ok and shadow_ok and dyn_ok and nan_count == 0
+	print("MOCAP_RIG_AUDIT_%s|clips=%d/%d|idle_h=%.1fpx|idle_sep=%.1fpx|sh_idle=%.3f|sh_walk=%.3f|sh_run=%.3f|min_sy=%.3f|max_sy=%.3f|nan=%d" % [
 		"PASS" if ok else "FAIL", int(final_h["clips_loaded"]), int(final_h["expected_clips"]),
-		idle_h, min_sy, max_sy, int(final_h["echo_filled"]), nan_count,
+		idle_h, idle_foot_sep, idle_shadow, walk_shadow, run_shadow, min_sy, max_sy, nan_count,
 	])
 	if not ok:
 		push_error("MOCAP_RIG_AUDIT_FAIL")
 	return ok
 
 
-func _draw_chrono_overlay(canvas: Node2D, arcs: Array, baselines: PackedFloat32Array) -> void:
+func _draw_poses_baselines(canvas: Node2D, baselines: PackedFloat32Array) -> void:
 	if _chrono_vb == null:
 		_chrono_vb = VEC_BATCH_SCRIPT.new()
 	var pts_axis := PackedVector2Array()
 	var col_axis := PackedColorArray()
-	var pts_arc := PackedVector2Array()
-	var col_arc := PackedColorArray()
-
 	for by_v in baselines:
 		var by: float = float(by_v)
-		_push_seg(pts_axis, col_axis, Vector2(-535.0, by), Vector2(535.0, by), Color(0.86, 0.92, 1.0, 0.42))
-		var gx: float = -480.0
-		while gx <= 480.0:
-			var is_m: bool = (int(gx) % 160) == 0
-			var th: float = 5.0 if is_m else 2.5
-			_push_seg(pts_axis, col_axis, Vector2(gx, by - th), Vector2(gx, by + th), Color(0.95, 0.82, 0.61, 0.34) if is_m else Color(0.55, 0.68, 0.86, 0.22))
-			gx += 40.0
-
-	for arc_dict in arcs:
-		var pts: PackedVector2Array = arc_dict["pts"]
-		var col: Color = arc_dict["col"]
-		if pts.size() < 2:
-			continue
-		for i in range(pts.size() - 1):
-			var p0: Vector2 = pts[maxi(0, i - 1)]
-			var p1: Vector2 = pts[i]
-			var p2: Vector2 = pts[i + 1]
-			var p3: Vector2 = pts[mini(pts.size() - 1, i + 2)]
-			var prev := p1
-			var steps := 6
-			for s in range(1, steps + 1):
-				var t: float = float(s) / float(steps)
-				var t2: float = t * t
-				var t3: float = t2 * t
-				var cur := 0.5 * (
-					(2.0 * p1) + (-p0 + p2) * t
-					+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
-					+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
-				)
-				var u_prog: float = (float(i) + t) / float(pts.size() - 1)
-				var cc := Color(col.r, col.g, col.b, col.a * lerpf(0.28, 0.96, u_prog))
-				_push_seg(pts_arc, col_arc, prev, cur, cc)
-				prev = cur
-
+		_push_seg(pts_axis, col_axis, Vector2(-395.0, by), Vector2(395.0, by), Color(0.88, 0.94, 1.0, 0.48))
+		var gx: float = -360.0
+		while gx <= 360.0:
+			var is_m: bool = (int(gx) % 120) == 0
+			var th: float = 4.6 if is_m else 2.2
+			_push_seg(pts_axis, col_axis, Vector2(gx, by - th), Vector2(gx, by + th), Color(0.95, 0.82, 0.61, 0.40) if is_m else Color(0.55, 0.68, 0.86, 0.24))
+			gx += 30.0
 	_chrono_vb.begin()
-	_chrono_vb.add_lines(pts_axis, col_axis, 1.30, 0.85)
-	_chrono_vb.add_lines(pts_arc, col_arc, 1.45, 0.95)
+	_chrono_vb.add_lines(pts_axis, col_axis, 1.25, 0.85)
 	_chrono_vb.end_and_draw(canvas)
 
 
-func _show_chronophotography_sheet() -> void:
-	## Planche de chronophotographie (type Marey / onion-skinning) : Course, Saut/Atterrissage, Fente de Frappe.
+func _show_astrolabe_mocap_poses_sheet() -> void:
+	## Planche rapprochée (1.45×) des 7 poses clés Mocap + 2nd ordre avec le design géométrique net Astrolabe.
 	_hero.visible = false
 	_reaper.visible = false
 	_piece.visible = false
@@ -1356,19 +1346,22 @@ func _show_chronophotography_sheet() -> void:
 	_reaper.clear_all_lances()
 
 	_pose_sheet_root = Node2D.new()
-	_pose_sheet_root.name = "HeroChronophotographySheet"
+	_pose_sheet_root.name = "HeroAstrolabeMocapPosesSheet"
 	_pose_sheet_root.z_index = 20
 	add_child(_pose_sheet_root)
 
-	var arcs: Array = []
-	var baselines := PackedFloat32Array([-126.0, 92.0, 260.0])
+	var row1_y := -26.0
+	var row2_y := 168.0
+	var baselines := PackedFloat32Array([row1_y, row2_y])
 	var dt: float = 1.0 / 60.0
 
-	var probe := RIG_SCENE.instantiate() as AstrolabeHeroRig
-	probe.visible = false
-	_pose_sheet_root.add_child(probe)
+	var overlay := Node2D.new()
+	overlay.name = "PoseBaselinesOverlay"
+	overlay.z_index = 0
+	overlay.draw.connect(_draw_poses_baselines.bind(overlay, baselines))
+	_pose_sheet_root.add_child(overlay)
 
-	var add_label := func(txt: String, pos: Vector2, fsize: int, col: Color, width_px: float = 960.0, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	var add_label := func(txt: String, pos: Vector2, fsize: int, col: Color, width_px: float = 180.0, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER) -> void:
 		var lbl := Label.new()
 		lbl.text = txt
 		lbl.position = pos
@@ -1379,164 +1372,124 @@ func _show_chronophotography_sheet() -> void:
 		_pose_sheet_root.add_child(lbl)
 
 	add_label.call(
-		"CHRONOPHOTOGRAPHIE · MOCAP 2D (CMU) + BÉZIER CALLIGRAPHIQUE + 2ND ORDRE + ÉCHOS TEMPORELS #5C7394",
-		Vector2(-530.0, -304.0), 12, Color(0.95, 0.85, 0.64, 0.92), 1060.0, HORIZONTAL_ALIGNMENT_CENTER
+		"L'ENTITÉ ASTROLABE · MOCAP 2D + 2ND ORDRE + DESIGN GÉOMÉTRIQUE NET (ZOOM 1.45×)",
+		Vector2(-410.0, -214.0), 11, Color(0.95, 0.85, 0.64, 0.94), 820.0
 	)
-	add_label.call("— Tête (f=4.8, or)", Vector2(-310.0, -284.0), 10, Color(0.95, 0.82, 0.61, 0.86), 190.0, HORIZONTAL_ALIGNMENT_CENTER)
-	add_label.call("— Pointe avant (blanc)", Vector2(-100.0, -284.0), 10, Color(0.92, 0.96, 1.0, 0.82), 200.0, HORIZONTAL_ALIGNMENT_CENTER)
-	add_label.call("— Pied avant (ardoise)", Vector2(120.0, -284.0), 10, Color(0.46, 0.58, 0.76, 0.86), 190.0, HORIZONTAL_ALIGNMENT_CENTER)
+	add_label.call(
+		"Demi-membres tendus à tirets variés · 0 % d'ombre en Idle/Walk · Ombres cinétiques interpolées #3B4F6E",
+		Vector2(-410.0, -196.0), 8, Color(0.68, 0.78, 0.92, 0.72), 820.0
+	)
 
-	var spawn_ghost := func(src: AstrolabeHeroRig, place: Vector2, alpha: float, keep_echo: bool, zi: int) -> void:
-		var g := RIG_SCENE.instantiate() as AstrolabeHeroRig
-		g.position = place
-		g.z_index = zi
-		_pose_sheet_root.add_child(g)
-		g.copy_visual_state_from(src, alpha, keep_echo)
+	var probe := RIG_SCENE.instantiate() as AstrolabeHeroRig
+	probe.visible = false
+	_pose_sheet_root.add_child(probe)
 
-	# --- BANDE 1 : COURSE (RUN MOCAP 09_01) — 8 frames avec échos temporels #5C7394 ---
-	var row1_y := baselines[0]
-	add_label.call("01 · COURSE (CMU 09_01) — Foulée synchronisée + échos temporels cinétiques", Vector2(-530.0, row1_y - 114.0), 11, Color(0.95, 0.84, 0.62, 0.90))
+	var place_pose := func(src: AstrolabeHeroRig, pos: Vector2, base_y: float, title: String, sub: String, keep_sh: bool = true) -> AstrolabeHeroRig:
+		var r := RIG_SCENE.instantiate() as AstrolabeHeroRig
+		r.position = pos
+		r.z_index = 5
+		_pose_sheet_root.add_child(r)
+		r.copy_visual_state_from(src, 1.0, keep_sh)
+		add_label.call(title, Vector2(pos.x - 86.0, base_y + 10.0), 9, Color(0.96, 0.88, 0.70, 0.94), 172.0)
+		add_label.call(sub, Vector2(pos.x - 86.0, base_y + 23.0), 7, Color(0.64, 0.74, 0.88, 0.70), 172.0)
+		return r
+
+	# 1. IDLE (2 jambes séparées, colonne droite, 0 % ombre)
 	probe.reset_procedural_state()
-	var sim_p := Vector2(-400.0, 0.0)
-	for _i in range(36):
+	var sim_p := Vector2.ZERO
+	for _i in range(24):
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
+	place_pose.call(probe, Vector2(-300.0, row1_y), row1_y, "IDLE", "CMU 140_06 · 2 jambes · 0% ombre", true)
+
+	# 2. WALK (0 % ombre)
+	probe.reset_procedural_state()
+	sim_p = Vector2.ZERO
+	for _i in range(42):
+		sim_p.x += 120.0 * dt
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2(120.0, 0.0), 0.0, 120.0 * dt, false, false, 0.0, 0.0, Color.WHITE)
+	place_pose.call(probe, Vector2(-102.0, row1_y), row1_y, "WALK", "CMU 02_01 · 3/4 · 0% ombre", true)
+
+	# 3. SPRINT (ombre douce interpolée <= 14 %, 0.05 s)
+	probe.reset_procedural_state()
+	sim_p = Vector2.ZERO
+	for _i in range(52):
 		sim_p.x += 430.0 * dt
 		probe.set_simulation_world_pos_override(true, sim_p)
 		probe.step_procedural_physics(dt, 1, Vector2(430.0, 0.0), 0.0, 430.0 * dt, false, false, 0.0, 0.0, Color.WHITE)
+	place_pose.call(probe, Vector2(96.0, row1_y), row1_y, "SPRINT", "CMU 09_01 · ombre <=14% (0.05s)", true)
 
-	var r1_head := PackedVector2Array()
-	var r1_ft := PackedVector2Array()
-	var r1_tip := PackedVector2Array()
-	var r1_ticks := 36
-	var r1_n := 8
-	for t_i in range(r1_ticks):
-		sim_p.x += 430.0 * dt
-		probe.set_simulation_world_pos_override(true, sim_p)
-		probe.step_procedural_physics(dt, 1, Vector2(430.0, 0.0), 0.0, 430.0 * dt, false, false, 0.0, 0.0, Color.WHITE)
-		var u: float = float(t_i) / float(r1_ticks - 1)
-		var px: float = lerpf(-450.0, 450.0, u)
-		var place := Vector2(px, row1_y)
-		r1_head.append(place + probe.get_joint_local(AstrolabeHeroRig.J_HEAD))
-		r1_ft.append(place + probe.get_joint_local(AstrolabeHeroRig.J_FT_F))
-		r1_tip.append(place + probe.get_joint_local(AstrolabeHeroRig.J_TIP_F))
-		if t_i % 5 == 0 and int(t_i / 5) < r1_n:
-			var k: int = int(t_i / 5)
-			var op: float = lerpf(0.36, 1.0, float(k) / float(r1_n - 1))
-			spawn_ghost.call(probe, place, op, k >= 2, 1 + k)
-	arcs.append({"pts": r1_ft, "col": Color(0.361, 0.451, 0.580, 0.58)})
-	arcs.append({"pts": r1_tip, "col": Color(0.88, 0.94, 1.0, 0.40)})
-	arcs.append({"pts": r1_head, "col": Color(0.95, 0.82, 0.61, 0.65)})
-
-	# --- BANDE 2 : SAUT -> ATTERRISSAGE (CMU 127_21) — Stretch +16 % -> Squash -18 % ---
-	var row2_y := baselines[1]
-	add_label.call("02 · SAUT → ATTERRISSAGE (CMU 127_21) — Étirement +16 % → Squash -18 % & rebond amorti", Vector2(-530.0, row2_y - 184.0), 11, Color(0.95, 0.84, 0.62, 0.90))
+	# 4. SAUT (extension aérienne)
 	probe.reset_procedural_state()
-	sim_p = Vector2(-400.0, 0.0)
-	for _i in range(22):
+	sim_p = Vector2.ZERO
+	for _i in range(20):
 		sim_p.x += 280.0 * dt
 		probe.set_simulation_world_pos_override(true, sim_p)
 		probe.step_procedural_physics(dt, 1, Vector2(280.0, 0.0), 0.0, 280.0 * dt, false, false, 0.0, 0.0, Color.WHITE)
 	probe.trigger_jump_impulse(false)
 	var j_vy := -780.0
-	var j_y := 0.0
-	var j_vx := 280.0
-	var j_air := true
-	var j_landed := false
-	var r2_marks := [2, 11, 20, 30, 39, 44, 50, 58]
-	var r2_head := PackedVector2Array()
-	var r2_ft := PackedVector2Array()
-	var r2_tip := PackedVector2Array()
-	var r2_total := 60
-	for t_i in range(r2_total):
-		if j_air:
-			j_vy += 2250.0 * dt
-			j_y += j_vy * dt
-			if j_y >= 0.0:
-				j_y = 0.0
-				j_air = false
-				if not j_landed:
-					j_landed = true
-					probe.trigger_landing_compression(820.0)
-				j_vy = 0.0
-		else:
-			j_vx = move_toward(j_vx, 40.0, 900.0 * dt)
-		sim_p.x += j_vx * dt
-		sim_p.y = j_y * 0.46
+	for _i in range(16):
+		j_vy += 2250.0 * dt
+		sim_p += Vector2(280.0, j_vy) * dt
 		probe.set_simulation_world_pos_override(true, sim_p)
-		probe.step_procedural_physics(dt, 1, Vector2(j_vx, j_vy), 0.0 if j_air else -900.0, 0.0 if j_air else j_vx * dt, j_air, false, 0.0, 0.0, Color.WHITE)
-		var u: float = float(t_i) / float(r2_total - 1)
-		var place := Vector2(lerpf(-450.0, 450.0, u), row2_y + j_y * 0.46)
-		r2_head.append(place + probe.get_joint_local(AstrolabeHeroRig.J_HEAD))
-		r2_ft.append(place + probe.get_joint_local(AstrolabeHeroRig.J_FT_F))
-		r2_tip.append(place + probe.get_joint_local(AstrolabeHeroRig.J_TIP_F))
-		var m_idx: int = r2_marks.find(t_i)
-		if m_idx >= 0:
-			var op: float = lerpf(0.46, 1.0, float(m_idx) / float(r2_marks.size() - 1))
-			if m_idx == 2:
-				op = 0.82
-			elif m_idx == 5:
-				op = 0.98 # Met en valeur la frame de squash profond (-18 %)
-			spawn_ghost.call(probe, place, op, m_idx == 1 or m_idx == 3 or m_idx == 5, 1 + m_idx)
-			if m_idx == 0:
-				add_label.call("STRETCH +16%", Vector2(place.x - 42.0, row2_y + 8.0), 8, Color(0.84, 0.92, 1.0, 0.72), 84.0, HORIZONTAL_ALIGNMENT_CENTER)
-			elif m_idx == 5:
-				add_label.call("SQUASH -18%", Vector2(place.x - 42.0, row2_y + 8.0), 8, Color(0.98, 0.84, 0.58, 0.92), 84.0, HORIZONTAL_ALIGNMENT_CENTER)
-	arcs.append({"pts": r2_ft, "col": Color(0.361, 0.451, 0.580, 0.56)})
-	arcs.append({"pts": r2_tip, "col": Color(0.88, 0.94, 1.0, 0.38)})
-	arcs.append({"pts": r2_head, "col": Color(0.95, 0.82, 0.61, 0.72)})
+		probe.step_procedural_physics(dt, 1, Vector2(280.0, j_vy), 0.0, 0.0, true, false, 0.0, 0.0, Color.WHITE)
+	place_pose.call(probe, Vector2(294.0, row1_y - 28.0), row1_y, "SAUT", "CMU 127_21 · extension nette", true)
 
-	# --- BANDE 3 : FENTE DE FRAPPE (CMU 135_09 OIDUKI) — 7 frames + Smear ---
-	var row3_y := baselines[2]
-	add_label.call("03 · FENTE DE FRAPPE (CMU 135_09 Oiduki) — Anticipation rapide → Snap → Smear calligraphique", Vector2(-530.0, row3_y - 108.0), 11, Color(0.95, 0.84, 0.62, 0.90))
+	# 5. ATTERRISSAGE (genoux fléchis, squash -11 %, dos droit !)
 	probe.reset_procedural_state()
-	sim_p = Vector2(-400.0, 0.0)
-	for _i in range(20):
+	sim_p = Vector2.ZERO
+	probe.trigger_jump_impulse(false)
+	for i in range(38):
+		var vy: float = -780.0 + float(i) * 44.0
+		sim_p += Vector2(200.0, vy) * dt
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2(200.0, vy), 0.0, 0.0, true, false, 0.0, 0.0, Color.WHITE)
+	probe.trigger_landing_compression(820.0)
+	for _i in range(5):
+		sim_p.x += 60.0 * dt
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2(60.0, 0.0), -800.0, 60.0 * dt, false, false, 0.0, 0.0, Color.WHITE)
+	place_pose.call(probe, Vector2(-245.0, row2_y), row2_y, "ATTERRISSAGE", "CMU 127_21 · squash -11% genoux", true)
+
+	# 6. FENTE FRAPPE (Oiduki + smear + ombre douce 0.09 s)
+	probe.reset_procedural_state()
+	sim_p = Vector2.ZERO
+	for _i in range(18):
 		probe.set_simulation_world_pos_override(true, sim_p)
 		probe.step_procedural_physics(dt, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
-	var r3_marks := [0, 2, 4, 6, 8, 11, 14]
-	var r3_head := PackedVector2Array()
-	var r3_tip := PackedVector2Array()
-	var r3_ft := PackedVector2Array()
-	var r3_total := 16
-	for t_i in range(r3_total):
-		if t_i == 1:
-			probe.trigger_strike_fx(false, 1)
-		var lunge_vx: float = 220.0 if (t_i >= 3 and t_i <= 7) else 0.0
-		sim_p.x += lunge_vx * dt
+	probe.trigger_strike_fx(false, 1)
+	for i in range(6):
+		var lvx: float = 240.0 if i >= 2 else 0.0
+		sim_p.x += lvx * dt
 		probe.set_simulation_world_pos_override(true, sim_p)
-		probe.step_procedural_physics(dt, 1, Vector2(lunge_vx, 0.0), 2200.0 if t_i == 3 else 0.0, lunge_vx * dt, false, false, 0.0, 0.0, Color.WHITE)
-		var u: float = float(t_i) / float(r3_total - 1)
-		var place := Vector2(lerpf(-420.0, 420.0, u), row3_y)
-		r3_head.append(place + probe.get_joint_local(AstrolabeHeroRig.J_HEAD))
-		r3_tip.append(place + probe.get_joint_local(AstrolabeHeroRig.J_TIP_F))
-		r3_ft.append(place + probe.get_joint_local(AstrolabeHeroRig.J_FT_F))
-		var m_idx: int = r3_marks.find(t_i)
-		if m_idx >= 0:
-			var op: float = lerpf(0.38, 1.0, float(m_idx) / float(r3_marks.size() - 1))
-			if m_idx == 3 or m_idx == 4:
-				op = 0.98 # Pic d'impact + smear calligraphique net
-			spawn_ghost.call(probe, place, op, m_idx >= 2, 1 + m_idx)
-			if m_idx == 1:
-				add_label.call("COIL", Vector2(place.x - 30.0, place.y + 8.0), 8, Color(0.76, 0.85, 0.98, 0.72), 60.0, HORIZONTAL_ALIGNMENT_CENTER)
-			elif m_idx == 3:
-				add_label.call("SNAP / SMEAR", Vector2(place.x - 42.0, place.y + 8.0), 8, Color(0.98, 0.84, 0.58, 0.92), 84.0, HORIZONTAL_ALIGNMENT_CENTER)
-	arcs.append({"pts": r3_ft, "col": Color(0.361, 0.451, 0.580, 0.52)})
-	arcs.append({"pts": r3_head, "col": Color(0.95, 0.82, 0.61, 0.62)})
-	arcs.append({"pts": r3_tip, "col": Color(0.96, 0.98, 1.0, 0.72)})
+		probe.step_procedural_physics(dt, 1, Vector2(lvx, 0.0), 2000.0 if i == 2 else 0.0, lvx * dt, false, false, 0.0, 0.0, Color.WHITE)
+	place_pose.call(probe, Vector2(-15.0, row2_y), row2_y, "FENTE FRAPPE", "CMU 135_09 · smear + ombre <=22%", true)
+
+	# 7. AIM HOLD [ − ] (ancré + pièce verrouillée + 0 % ombre)
+	var aim_d := Vector2(0.95, -0.28).normalized()
+	probe.reset_procedural_state()
+	sim_p = Vector2.ZERO
+	probe.set_aim_context(true, aim_d, 0.25)
+	for _i in range(24):
+		probe.set_simulation_world_pos_override(true, sim_p)
+		probe.step_procedural_physics(dt, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
+	var aim_rig: AstrolabeHeroRig = place_pose.call(probe, Vector2(215.0, row2_y), row2_y, "AIM HOLD  [ − ]", "CMU 135_09 · 3/4 · balancement", false)
+	var tip_pos: Vector2 = aim_rig.get_front_tip_global_position()
+	var p_demo := Slice02WhitePiece.new()
+	p_demo.monitoring = false
+	p_demo.anchor_pos = tip_pos + aim_d * 22.0
+	_pose_sheet_root.add_child(p_demo)
+	p_demo.lock_for_showcase(tip_pos + aim_d * 22.0, aim_d)
 
 	probe.queue_free()
-
-	var overlay := Node2D.new()
-	overlay.name = "TrajectoryArcsOverlay"
-	overlay.z_index = 0
-	overlay.draw.connect(_draw_chrono_overlay.bind(overlay, arcs, baselines))
-	_pose_sheet_root.add_child(overlay)
 
 	_camera.set_physics_process(false)
 	_camera.target_path = NodePath("")
 	_camera._target = null
 	_camera.global_position = Vector2(0.0, -8.0)
-	_camera._cur_zoom = 1.06
-	_camera.zoom = Vector2(1.06, 1.06)
+	_camera._cur_zoom = 1.45
+	_camera.zoom = Vector2(1.45, 1.45)
 	_camera.reset_physics_interpolation()
 
 
@@ -1545,10 +1498,10 @@ func _step_captures_choreography(_delta: float) -> void:
 		if not _run_mocap_rig_audit():
 			_clean_quit(1)
 			return
-		_show_chronophotography_sheet()
+		_show_astrolabe_mocap_poses_sheet()
 		_capture_step = 1
 	elif _capture_step == 1 and _phys_time >= 0.25:
-		_save_viewport_png(CAPTURE_DIR.path_join("01_hero_motion_arcs.png"))
+		_save_viewport_png(CAPTURE_DIR.path_join("01_hero_astrolabe_mocap_poses.png"))
 		_clean_quit(0)
 
 

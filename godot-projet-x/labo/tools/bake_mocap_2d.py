@@ -74,26 +74,46 @@ BONE_ALIASES = {
 
 # Définitions par défaut si un utilisateur dépose un simple `.bvh` / `.fbx` / `.glb` dans mocap_raw/
 DEFAULT_CLIP_PRESETS: Dict[str, dict] = {
-    "idle": {"loop": True, "fps": 30, "heading": "pelvis", "grounded": True, "auto_loop_sec": [1.6, 3.4]},
-    "walk": {"loop": True, "fps": 36, "heading": "velocity", "grounded": True, "auto_loop_sec": [0.85, 1.50]},
-    "run": {"loop": True, "fps": 48, "heading": "velocity", "grounded": True, "auto_loop_sec": [0.50, 0.90]},
-    "jump_rise": {"loop": False, "fps": 48, "heading": "velocity", "grounded": False, "duration": 0.34, "air_hip_y": -42.0},
-    "jump_fall": {"loop": False, "fps": 48, "heading": "velocity", "grounded": False, "duration": 0.34, "air_hip_y": -42.0},
-    "double_jump": {"loop": False, "fps": 48, "heading": "velocity", "grounded": False, "duration": 0.28, "air_hip_y": -42.0},
-    "land": {"loop": False, "fps": 48, "heading": "velocity", "grounded": True, "duration": 0.24},
-    "dodge": {"loop": False, "fps": 50, "heading": "velocity", "grounded": True, "duration": 0.26},
-    "skid": {"loop": True, "fps": 40, "heading": "velocity", "grounded": True, "duration": 0.28},
+    "idle": {
+        "loop": True, "fps": 30, "heading": "pelvis", "grounded": True,
+        "yaw_offset_deg": 18.0, "spine_smooth": 0.92, "spine_max_camber_px": 1.0,
+        "target_torso_lean_deg": 3.5, "upright_torso_blend": 0.85,
+        "min_foot_sep_px": 16.5, "min_shoulder_sep_px": 8.0, "min_hand_sep_px": 19.0,
+        "auto_loop_sec": [1.6, 3.4],
+    },
+    "walk": {
+        "loop": True, "fps": 36, "heading": "velocity", "grounded": True,
+        "yaw_offset_deg": 16.0, "spine_smooth": 0.90, "spine_max_camber_px": 1.2,
+        "auto_loop_sec": [0.85, 1.50],
+    },
+    "run": {
+        "loop": True, "fps": 48, "heading": "velocity", "grounded": True,
+        "yaw_offset_deg": 8.0, "spine_smooth": 0.88, "spine_max_camber_px": 1.5,
+        "auto_loop_sec": [0.50, 0.90],
+    },
+    "jump_rise": {"loop": False, "fps": 48, "heading": "velocity", "grounded": False, "duration": 0.34, "air_hip_y": -42.0, "spine_smooth": 0.88, "spine_max_camber_px": 1.4},
+    "jump_fall": {"loop": False, "fps": 48, "heading": "velocity", "grounded": False, "duration": 0.34, "air_hip_y": -42.0, "spine_smooth": 0.88, "spine_max_camber_px": 1.4},
+    "double_jump": {"loop": False, "fps": 48, "heading": "velocity", "grounded": False, "duration": 0.28, "air_hip_y": -42.0, "spine_smooth": 0.84, "spine_max_camber_px": 1.8},
+    "land": {"loop": False, "fps": 48, "heading": "velocity", "grounded": True, "duration": 0.24, "yaw_offset_deg": 12.0, "spine_smooth": 0.92, "spine_max_camber_px": 1.2},
+    "dodge": {"loop": False, "fps": 50, "heading": "velocity", "grounded": True, "duration": 0.26, "spine_smooth": 0.86, "spine_max_camber_px": 1.6},
+    "skid": {"loop": False, "fps": 40, "heading": "velocity", "grounded": True, "duration": 0.28, "yaw_offset_deg": 10.0, "spine_smooth": 0.88, "spine_max_camber_px": 1.4},
     "strike": {
         "loop": False, "fps": 60, "heading": "pelvis", "grounded": True, "duration": 0.22,
+        "yaw_offset_deg": 10.0, "spine_smooth": 0.90, "spine_max_camber_px": 1.4,
         "remap": [[0.0, 0.0], [0.20, 0.28], [0.44, 0.72], [0.76, 0.90], [1.0, 1.0]],
     },
     "parry": {
         "loop": False, "fps": 60, "heading": "pelvis", "grounded": True, "duration": 0.22,
+        "yaw_offset_deg": 14.0, "spine_smooth": 0.90, "spine_max_camber_px": 1.2,
         "remap": [[0.0, 0.0], [0.16, 0.26], [0.40, 0.72], [0.78, 0.92], [1.0, 1.0]],
     },
-    "aim_hold": {"loop": True, "fps": 24, "heading": "pelvis", "grounded": True, "crossfade_u": 0.22},
+    "aim_hold": {
+        "loop": True, "fps": 24, "heading": "pelvis", "grounded": True, "crossfade_u": 0.22,
+        "yaw_offset_deg": 18.0, "spine_smooth": 0.92, "spine_max_camber_px": 1.1,
+    },
     "throw": {
         "loop": False, "fps": 60, "heading": "pelvis", "grounded": True, "duration": 0.24,
+        "yaw_offset_deg": 14.0, "spine_smooth": 0.90, "spine_max_camber_px": 1.2,
         "remap": [[0.0, 0.0], [0.18, 0.30], [0.42, 0.68], [0.76, 0.90], [1.0, 1.0]],
     },
 }
@@ -370,7 +390,8 @@ def _project_frames(
     swap_lr: bool,
     grounded: bool,
     air_hip_y: float,
-    spine_smooth: float = 0.42,
+    spine_smooth: float = 0.90,
+    spine_max_camber_px: float = 1.3,
 ) -> Tuple[List[List[Vec2]], List[float]]:
     """Projette vers Godot 2D (+X avant, +Y bas). Retourne (poses_2d, root_fwd_px)."""
     # Référence sol (5e centile du pied le plus bas pour absorber les micro-bruits marqueurs tout en gardant le vol)
@@ -406,18 +427,28 @@ def _project_frames(
         if hn_len > 1e-3:
             head = (head[0] + (hn_dx / hn_len) * 2.0, head[1] + (hn_dy / hn_len) * 2.0)
 
-        # Point de contrôle dorsal fluide (mélange Spine + Spine1 + corde Hips->Neck) sans cassure marqueur
+        # Colonne sobre et tendue : borne strictement la cambrure (très légère arche dorsale vers -X,
+        # jamais de ventre en avant ni de « S » / point d'interrogation)
         sp_raw = fr.get("spine", _v3_lerp(fr["hips"], fr["neck"], 0.45))
         sp1_raw = fr.get("spine1", sp_raw)
         sp_mid_3d = _v3_lerp(sp_raw, sp1_raw, 0.48)
         sp_mid = p2(sp_mid_3d)
         chord_mid = ((hip[0] + neck[0]) * 0.5, (hip[1] + neck[1]) * 0.5)
-        # Légère ouverture / séparation du plan de spine si la projection s'incurve vers l'avant (zéro ventre en avant)
-        # tout en préservant l'authenticité du mouvement Mocap 3D
-        spine = (
-            sp_mid[0] * (1.0 - spine_smooth) + chord_mid[0] * spine_smooth,
-            sp_mid[1] * (1.0 - spine_smooth) + chord_mid[1] * spine_smooth,
-        )
+        sx = sp_mid[0] * (1.0 - spine_smooth) + chord_mid[0] * spine_smooth
+        sy = sp_mid[1] * (1.0 - spine_smooth) + chord_mid[1] * spine_smooth
+        sp_dx, sp_dy = neck[0] - hip[0], neck[1] - hip[1]
+        sp_len = math.hypot(sp_dx, sp_dy)
+        if sp_len > 1e-3:
+            # Normale dorsale pointant vers l'arrière (-X quand la colonne est droite)
+            bnx, bny = sp_dy / sp_len, -sp_dx / sp_len
+            if bnx > 0.0:
+                bnx, bny = -bnx, -bny
+            off_x, off_y = sx - chord_mid[0], sy - chord_mid[1]
+            camber = off_x * bnx + off_y * bny
+            camber = max(0.0, min(spine_max_camber_px, camber))
+            spine = (chord_mid[0] + bnx * camber, chord_mid[1] + bny * camber)
+        else:
+            spine = chord_mid
 
         # Droit = avant (fg), Gauche = arrière (bg) par défaut (inversible via swap_lr)
         f_pfx, b_pfx = ("l_", "r_") if swap_lr else ("r_", "l_")
@@ -567,20 +598,85 @@ def bake_single_clip(clip_name: str, src_path: str, cfg: dict) -> dict:
     # Échelle uniforme sur la taille anatomique + éventuel léger ajustement optique
     scale = (TARGET_HEAD_CENTER_PX / anat_h) * float(cfg.get("scale_mult", 1.0))
     heading_mode = str(cfg.get("heading", "pelvis"))
-    fx, fz = _compute_heading(sub, heading_mode)
+    raw_fx, raw_fz = _compute_heading(sub, heading_mode)
     if bool(cfg.get("flip_heading", False)):
-        fx, fz = -fx, -fz
+        raw_fx, raw_fz = -raw_fx, -raw_fz
+    fx, fz = raw_fx, raw_fz
     if "yaw_offset_deg" in cfg:
         rad = math.radians(float(cfg["yaw_offset_deg"]))
         c, s = math.cos(rad), math.sin(rad)
-        fx, fz = fx * c - fz * s, fx * s + fz * c
+        fx, fz = raw_fx * c - raw_fz * s, raw_fx * s + raw_fz * c
 
     grounded = bool(cfg.get("grounded", True))
     air_hip_y = float(cfg.get("air_hip_y", -42.0))
     swap_lr = bool(cfg.get("swap_lr", False))
-    spine_smooth = float(cfg.get("spine_smooth", 0.42))
+    spine_smooth = float(cfg.get("spine_smooth", 0.90))
+    spine_max_camber = float(cfg.get("spine_max_camber_px", 1.3))
 
-    poses_2d, root_fwds = _project_frames(sub, scale, fx, fz, swap_lr, grounded, air_hip_y, spine_smooth)
+    poses_2d, _proj_fwds = _project_frames(sub, scale, fx, fz, swap_lr, grounded, air_hip_y, spine_smooth, spine_max_camber)
+    # Distance réelle de déplacement calculée sur l'axe de marche pur (avant yaw 3/4) pour zéro moonwalk
+    h0x, _, h0z = sub[0]["hips"]
+    root_fwds = [((fr["hips"][0] - h0x) * raw_fx + (fr["hips"][2] - h0z) * raw_fz) * scale for fr in sub]
+
+    # Redressement doux de la posture moyenne du buste (ex. idle fier et droit tout en gardant la respiration Mocap)
+    upright_blend = float(cfg.get("upright_torso_blend", 0.0))
+    if upright_blend > 0.001 and poses_2d:
+        target_lean = math.radians(float(cfg.get("target_torso_lean_deg", 3.5)))
+        leans = [math.atan2(p[2][0] - p[0][0], max(1.0, p[0][1] - p[2][1])) for p in poses_2d]
+        mean_lean = sum(leans) / len(leans)
+        delta_ang = (target_lean - mean_lean) * upright_blend
+        ca, sa = math.cos(delta_ang), math.sin(delta_ang)
+        fixed_poses: List[List[Vec2]] = []
+        for p in poses_2d:
+            np = list(p)
+            hx, hy = p[0]
+            for ji in (1, 2, 3, 4, 5, 6, 7, 8, 9):
+                rx, ry = p[ji][0] - hx, p[ji][1] - hy
+                np[ji] = (hx + rx * ca - ry * sa, hy + rx * sa + ry * ca)
+            fixed_poses.append(np)
+        poses_2d = fixed_poses
+
+    # Séparation minimale des appuis, épaules et bras en posture calme (évite le profil collé en 1 seule ligne)
+    min_foot_sep = float(cfg.get("min_foot_sep_px", 0.0))
+    min_sh_sep = float(cfg.get("min_shoulder_sep_px", 0.0))
+    min_hand_sep = float(cfg.get("min_hand_sep_px", 0.0))
+    if (min_foot_sep > 0.0 or min_sh_sep > 0.0 or min_hand_sep > 0.0) and poses_2d:
+        sep_poses: List[List[Vec2]] = []
+        for p in poses_2d:
+            np = list(p)
+            if min_foot_sep > 0.0:
+                cur_sep = np[12][0] - np[15][0]
+                if cur_sep < min_foot_sep:
+                    add = (min_foot_sep - cur_sep) * 0.5
+                    np[10] = (np[10][0] + add * 0.24, np[10][1])
+                    np[11] = (np[11][0] + add * 0.62, np[11][1])
+                    np[12] = (np[12][0] + add, np[12][1])
+                    np[13] = (np[13][0] - add * 0.24, np[13][1])
+                    np[14] = (np[14][0] - add * 0.62, np[14][1])
+                    np[15] = (np[15][0] - add, np[15][1])
+                # Déverrouillage subtil des genoux vers l'avant (+X) façon ref_hero_astrolabe.png
+                for ti, ki, fi in ((10, 11, 12), (13, 14, 15)):
+                    mid_x = (np[ti][0] + np[fi][0]) * 0.5
+                    if np[ki][0] < mid_x + 1.8:
+                        np[ki] = (mid_x + 1.8, np[ki][1])
+            if min_sh_sep > 0.0:
+                cur_sh = np[4][0] - np[7][0]
+                if cur_sh < min_sh_sep:
+                    add_s = (min_sh_sep - cur_sh) * 0.5
+                    np[4] = (np[4][0] + add_s, np[4][1])
+                    np[5] = (np[5][0] + add_s * 0.6, np[5][1])
+                    np[7] = (np[7][0] - add_s, np[7][1])
+                    np[8] = (np[8][0] - add_s * 0.6, np[8][1])
+            if min_hand_sep > 0.0:
+                cur_h = np[6][0] - np[9][0]
+                if cur_h < min_hand_sep:
+                    add_h = (min_hand_sep - cur_h) * 0.5
+                    np[5] = (np[5][0] + add_h * 0.42, np[5][1])
+                    np[6] = (np[6][0] + add_h, np[6][1])
+                    np[8] = (np[8][0] - add_h * 0.42, np[8][1])
+                    np[9] = (np[9][0] - add_h, np[9][1])
+            sep_poses.append(np)
+        poses_2d = sep_poses
 
     # Recherche de boucle optimale pour walk / run / idle si demandée
     loop = bool(cfg.get("loop", False))
@@ -711,18 +807,18 @@ def render_preview(baked: dict, out_path: str) -> None:
             def sc(p: Vec2) -> Vec2:
                 return (cx + p[0], y_base + p[1])
 
-            # Arrière (bleu-blanc doux)
+            # Rendu aperçu en demi-membres géométriques nets (zéro courbe nouille)
             for i0, i1, i2 in [(7, 8, 9), (13, 14, 15)]:
                 a, b, c_pt = sc(pts[i0]), sc(pts[i1]), sc(pts[i2])
-                dr.line(quad_pts(a, limb_ctrl(a, b, c_pt), c_pt, 10), fill=(135, 165, 205), width=2)
-            # Colonne
+                dr.line([a, b, c_pt], fill=(125, 148, 182), width=1)
             hip, sp, nk, hd = sc(pts[0]), sc(pts[1]), sc(pts[2]), sc(pts[3])
-            dr.line(quad_pts(hip, limb_ctrl(hip, sp, nk), nk, 8), fill=(245, 250, 255), width=3)
-            # Avant (blanc pur)
+            dr.line([hip, sp, nk], fill=(245, 250, 255), width=2)
             for i0, i1, i2 in [(4, 5, 6), (10, 11, 12)]:
                 a, b, c_pt = sc(pts[i0]), sc(pts[i1]), sc(pts[i2])
-                dr.line(quad_pts(a, limb_ctrl(a, b, c_pt), c_pt, 10), fill=(248, 252, 255), width=3)
-            # 4 points dorés + tête Astrolabe
+                dr.line([a, b, c_pt], fill=(248, 252, 255), width=2)
+            for ji in (0, 2, 5, 8, 11, 14):
+                jp = sc(pts[ji])
+                dr.ellipse([jp[0] - 1, jp[1] - 1, jp[0] + 1, jp[1] + 1], fill=(230, 196, 138))
             for ei in (3, 6, 9, 12, 15):
                 ep = sc(pts[ei])
                 dr.ellipse([ep[0] - 2, ep[1] - 2, ep[0] + 2, ep[1] + 2], fill=(242, 210, 155))
