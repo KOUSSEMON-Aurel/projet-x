@@ -538,10 +538,10 @@ func _step_locomotion_and_double_jump(delta: float) -> void:
 
 
 func _on_rig_foot_planted(foot_world_pos: Vector2, speed_ratio: float) -> void:
-	# Audio synchronisé STRICTEMENT sur l'impact réel du point d'appui doré avec l'axe (zéro cliquetis métronome)
+	# Audio très doux et feutré synchronisé strictement sur le contact réel de l'appui doré (zéro métronome)
 	if audio_ref:
-		var vol_db: float = lerpf(-12.5, -7.2, speed_ratio)
-		audio_ref.play_sfx("foot", vol_db, 0.90, 1.10, 0.05 + speed_ratio * 0.05, "white")
+		var vol_db: float = lerpf(-18.5, -13.0, speed_ratio)
+		audio_ref.play_sfx("foot", vol_db, 0.88, 1.12, 0.04 + speed_ratio * 0.04, "white")
 	hero_stepped.emit(foot_world_pos)
 
 

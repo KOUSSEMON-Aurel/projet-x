@@ -181,13 +181,13 @@ def build_tactile_sfx_bank() -> None:
     annih = load_ogg("sfx/annihilation_zero.ogg")
     rng = np.random.default_rng(99)
 
-    # 1. Pas sur l'axe : contact mat et feutré sur la corde (42 ms, zéro cliquetis aigu)
-    n_ft = int(SR * 0.042)
+    # 1. Pas sur l'axe : contact très doux, feutré et subtil (34 ms, zéro métronome en bois)
+    n_ft = int(SR * 0.034)
     t_ft = np.arange(n_ft) / SR
-    chalk_tap = rng.normal(0.0, 1.0, n_ft) * np.exp(-t_ft / 0.0055)
-    s_foot = fft_filter(chalk_tap, low_cut=420.0, high_cut=2400.0, order=2.5) * 0.52
-    s_foot += fft_filter(trim_and_fade(hit_l, 0.042, 0.001, 0.018), low_cut=140.0, high_cut=1350.0, order=2.5) * 0.72
-    save_ogg(trim_and_fade(s_foot, 0.042, 0.001, 0.016), "sfx_foot_point.ogg", peak_db=-8.5)
+    velvet_tap = rng.normal(0.0, 1.0, n_ft) * np.clip(t_ft / 0.0025, 0.0, 1.0) * np.exp(-t_ft / 0.0050)
+    s_foot = fft_filter(velvet_tap, low_cut=180.0, high_cut=1150.0, order=2.8) * 0.45
+    s_foot += fft_filter(trim_and_fade(hit_l, 0.034, 0.002, 0.016), low_cut=75.0, high_cut=720.0, order=3.0) * 0.85
+    save_ogg(trim_and_fade(s_foot, 0.034, 0.002, 0.015), "sfx_foot_point.ogg", peak_db=-14.5)
 
     # 2. Freinage / demi-tour sur l'axe (skid) : frottement sec de craie + micro-corde grave
     n_sk = int(SR * 0.145)
@@ -235,9 +235,10 @@ def build_tactile_sfx_bank() -> None:
     s_str = fft_filter(trim_and_fade(slash1, 0.125, 0.001, 0.038), low_cut=160.0, high_cut=5000.0, order=2.0)
     save_ogg(s_str, "sfx_strike_dry.ogg", peak_db=-2.0)
 
-    # 8. Parade nette et cristalline (déclic optique + quinte courte amortie 240 ms)
-    s_parry = fft_filter(trim_and_fade(parry, 0.24, 0.001, 0.095), low_cut=260.0, high_cut=4400.0, order=2.5)
-    save_ogg(s_parry, "sfx_parry_fifth.ogg", peak_db=-1.8)
+    # 8. Parade nette, grave et noble (transitoires métalliques adoucies, 240 ms)
+    s_parry = fft_filter(trim_and_fade(parry, 0.24, 0.003, 0.105), low_cut=180.0, high_cut=2650.0, order=2.8)
+    s_parry += fft_filter(karplus_taut_string(110.0, 0.24, damping=0.980, seed=41), low_cut=65.0, high_cut=620.0) * 0.42
+    save_ogg(trim_and_fade(s_parry, 0.24, 0.003, 0.10), "sfx_parry_fifth.ogg", peak_db=-3.0)
 
     # 9. Saisie [ − ] : déclic optique sec (85 ms)
     s_grab = fft_filter(trim_and_fade(mech, 0.085, 0.001, 0.028), low_cut=320.0, high_cut=4200.0, order=2.2)
@@ -247,10 +248,10 @@ def build_tactile_sfx_bank() -> None:
     s_throw = fft_filter(trim_and_fade(imp, 0.14, 0.001, 0.045), low_cut=200.0, high_cut=4600.0, order=2.0)
     save_ogg(s_throw, "sfx_piece_throw.ogg", peak_db=-2.4)
 
-    # 11. Inversion '−' : claquement de phase + corde grave tendue (350 ms)
-    p_cut = fft_filter(trim_and_fade(pol, 0.35, 0.001, 0.11), low_cut=75.0, high_cut=3800.0, order=2.2)
-    st_inv = fft_filter(karplus_taut_string(55.0, 0.35, damping=0.991, seed=44), low_cut=38.0, high_cut=680.0)
-    save_ogg(trim_and_fade(p_cut * 0.82 + st_inv * 0.65, 0.35, 0.001, 0.10), "sfx_minus_invert.ogg", peak_db=-1.8)
+    # 11. Inversion '−' : claquement de phase sec, grave et noble (transitoires adoucies, 350 ms)
+    p_cut = fft_filter(trim_and_fade(pol, 0.35, 0.003, 0.12), low_cut=65.0, high_cut=2350.0, order=2.8)
+    st_inv = fft_filter(karplus_taut_string(55.0, 0.35, damping=0.989, seed=44), low_cut=36.0, high_cut=540.0)
+    save_ogg(trim_and_fade(p_cut * 0.72 + st_inv * 0.78, 0.35, 0.003, 0.11), "sfx_minus_invert.ogg", peak_db=-2.8)
 
     # 12. Télégraphe Cercle-Faucheur : déclic de compas sec (120 ms)
     s_tel = fft_filter(trim_and_fade(mech, 0.12, 0.001, 0.04), low_cut=480.0, high_cut=3400.0, order=2.4)

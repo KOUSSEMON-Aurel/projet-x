@@ -1161,8 +1161,71 @@ func _finish_bench() -> void:
 	_clean_quit(0)
 
 
-func _show_dynamic_5pose_sheet() -> void:
-	## Planche de 5 poses procédurales en jeu sur le vide mathématique pur #030408 (01_hero_dynamic_poses.png).
+func _run_automated_anatomy_audit() -> bool:
+	## Vérifie mathématiquement 0 coude inversé/haut, 0 genou inversé, 0 écrasement 1D et 0 cambrure arrière.
+	var probe := RIG_SCENE.instantiate() as AstrolabeHeroRig
+	add_child(probe)
+	var st := {
+		"frames": 0,
+		"elbow_above": 0,
+		"joint_inv": 0,
+		"flat_1d": 0,
+		"swayback": 0,
+		"max_len_err": 0.0,
+	}
+
+	var check_snap := func(label: String, check_sway: bool) -> void:
+		var s: Dictionary = probe.get_anatomy_snapshot()
+		st["frames"] = int(st["frames"]) + 1
+		if bool(s["el_f_above_sh_f"]) or bool(s["el_b_above_sh_b"]):
+			st["elbow_above"] = int(st["elbow_above"]) + 1
+			push_error("ANATOMY_FAIL elbow_above_shoulder on %s" % label)
+		if float(s["kn_f_deg"]) < 0.0 or float(s["kn_b_deg"]) < 0.0 or float(s["el_f_deg"]) > 0.0 or float(s["el_b_deg"]) > 0.0:
+			st["joint_inv"] = int(st["joint_inv"]) + 1
+			push_error("ANATOMY_FAIL inverted_joint on %s" % label)
+		if float(s["silhouette_width"]) < 14.0:
+			st["flat_1d"] = int(st["flat_1d"]) + 1
+			push_error("ANATOMY_FAIL flat_1d width=%.2f on %s" % [float(s["silhouette_width"]), label])
+		st["max_len_err"] = maxf(float(st["max_len_err"]), float(s["max_bone_len_err"]))
+		if check_sway and (float(s["spine_total_deg"]) < 0.0 or float(s["spine_ctrl_fwd"]) > 0.1):
+			st["swayback"] = int(st["swayback"]) + 1
+			push_error("ANATOMY_FAIL swayback spine=%.2f ctrl_fwd=%.2f on %s" % [float(s["spine_total_deg"]), float(s["spine_ctrl_fwd"]), label])
+
+	for i in range(16):
+		var u: float = float(i) / 16.0
+		probe.apply_showcase_pose(&"Walk_Cycle", u)
+		check_snap.call("Walk_%d" % i, false)
+		probe.apply_showcase_pose(&"Run_Cycle", u)
+		check_snap.call("Run_%d" % i, false)
+
+	for p_name in [&"Idle", &"Aim_Hold", &"Strike_Lunge", &"Parry_Lunge", &"Jump_Rise", &"Jump_Apex", &"Jump_Fall", &"DJump_Tuck", &"Dodge_Dive", &"Pivot"]:
+		probe.apply_showcase_pose(p_name)
+		var is_sway_checked: bool = (p_name == &"Idle" or p_name == &"Aim_Hold")
+		check_snap.call(str(p_name), is_sway_checked)
+
+	# Vérifie aussi Aim_Hold orienté à gauche (facing = -1)
+	probe.apply_showcase_pose(&"Aim_Hold")
+	probe.facing_sign = -1.0
+	probe._refresh_bone_cache_and_sprites()
+	check_snap.call("Aim_Hold_Left", true)
+
+	# Simule un retournement complet en direct (+1 -> -1 sur 18 ticks) pour vérifier 0 écrasement 1D
+	probe.reset_procedural_state()
+	for f in range(18):
+		var fdir: int = 1 if f < 4 else -1
+		probe.step_procedural_physics(1.0 / 60.0, fdir, Vector2(float(fdir) * 320.0, 0.0), float(fdir) * 1800.0, float(fdir) * 5.0, false, false, 0.0, 0.0, Color.WHITE)
+		check_snap.call("Turnaround_f%d" % f, false)
+
+	probe.queue_free()
+	var ok: bool = (int(st["frames"]) > 0 and int(st["elbow_above"]) == 0 and int(st["joint_inv"]) == 0 and int(st["flat_1d"]) == 0 and int(st["swayback"]) == 0 and float(st["max_len_err"]) < 0.05)
+	print("ANATOMY_AUDIT_%s|frames=%d|elbow_above=%d|joint_inv=%d|flat_1d=%d|swayback=%d|max_len_err=%.4f" % [
+		"PASS" if ok else "FAIL", int(st["frames"]), int(st["elbow_above"]), int(st["joint_inv"]), int(st["flat_1d"]), int(st["swayback"]), float(st["max_len_err"]),
+	])
+	return ok
+
+
+func _show_dynamic_6pose_sheet() -> void:
+	## Planche de 6 poses FK en jeu sur le vide mathématique pur #030408 (01_hero_dynamic_poses.png).
 	_hero.visible = false
 	_hero.global_position = Vector2(0.0, 0.0)
 	_reaper.visible = false
@@ -1183,16 +1246,17 @@ func _show_dynamic_5pose_sheet() -> void:
 		_coord_canvas.modulate.a = 0.09
 
 	_pose_sheet_root = Node2D.new()
-	_pose_sheet_root.name = "HeroDynamic5PoseSheet"
+	_pose_sheet_root.name = "HeroDynamic6PoseSheet"
 	_pose_sheet_root.z_index = 20
 	add_child(_pose_sheet_root)
 
 	var specs := [
-		["IDLE SOUPLE", &"Idle", Vector2(-330.0, 0.0), false],
-		["COURSE PENCHÉE", &"Sprint", Vector2(-170.0, 0.0), false],
-		["FENTE FRAPPE / PARADE", &"Strike_Parry", Vector2(-6.0, 0.0), false],
-		["MONTÉE DE SAUT", &"Jump_Rise", Vector2(165.0, -32.0), false],
-		["AIM HOLD  [ − ]", &"Aim_Hold", Vector2(328.0, 0.0), true],
+		["IDLE", &"Idle", Vector2(-375.0, 0.0), false],
+		["WALK PASSING", &"Walk_Passing", Vector2(-228.0, 0.0), false],
+		["SPRINT EXTENSION", &"Sprint_Extension", Vector2(-78.0, 0.0), false],
+		["FENTE FRAPPE / PARADE", &"Strike_Lunge", Vector2(72.0, 0.0), false],
+		["CHUTE OUVERTE", &"Jump_Fall", Vector2(220.0, -34.0), false],
+		["AIM HOLD  [ − ]", &"Aim_Hold", Vector2(360.0, 0.0), true],
 	]
 
 	for sp in specs:
@@ -1213,24 +1277,28 @@ func _show_dynamic_5pose_sheet() -> void:
 
 		var lbl := Label.new()
 		lbl.text = str(sp[0])
-		lbl.position = Vector2(p_pos.x - 74.0, 18.0)
-		lbl.custom_minimum_size = Vector2(148.0, 22.0)
+		lbl.position = Vector2(p_pos.x - 72.0, 18.0)
+		lbl.custom_minimum_size = Vector2(144.0, 22.0)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.add_theme_font_size_override("font_size", 8)
 		lbl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.66, 0.88))
 		_pose_sheet_root.add_child(lbl)
 
+	_camera.set_physics_process(false)
 	_camera.target_path = NodePath("")
 	_camera._target = null
-	_camera.global_position = Vector2(4.0, -46.0)
-	_camera._cur_zoom = 1.54
-	_camera.zoom = Vector2(1.54, 1.54)
+	_camera.global_position = Vector2(0.0, -40.0)
+	_camera._cur_zoom = 1.38
+	_camera.zoom = Vector2(1.38, 1.38)
 	_camera.reset_physics_interpolation()
 
 
 func _step_captures_choreography(_delta: float) -> void:
 	if _capture_step == 0:
-		_show_dynamic_5pose_sheet()
+		if not _run_automated_anatomy_audit():
+			_clean_quit(1)
+			return
+		_show_dynamic_6pose_sheet()
 		_capture_step = 1
 	elif _capture_step == 1 and _phys_time >= 0.28:
 		_save_viewport_png(CAPTURE_DIR.path_join("01_hero_dynamic_poses.png"))
@@ -1265,18 +1333,20 @@ func _step_video_choreography(_delta: float) -> void:
 	elif t < 4.40:
 		# 1d. Dérapage (skid) + retournement fluide sur ~0.09 s + sprint vers la gauche
 		_hero.scripted_dir = -1.0
-	elif t < 6.85:
-		# 2. Retournement fluide droite -> Saut étiré -> Double-Saut Vectoriel '^' regroupé sur Segment_Mid -> Chute ouverte & Amorti -> Esquive glissée
-		_hero.scripted_dir = 1.0 if (_hero.global_position.x < 335.0 or t > 6.25) else 0.0
-		_hero.scripted_jump_held = (t >= 4.68 and t < 5.50)
+	elif t < 7.65:
+		# 2. Retournement droite -> Saut étiré -> Double-Saut '^' -> Chute ouverte -> Esquive glissée -> Fente de frappe (tout en 1.45× !)
+		_hero.scripted_dir = 1.0 if (_hero.global_position.x < 320.0 or (t > 6.20 and t < 6.80)) else 0.0
+		_hero.scripted_jump_held = (t >= 4.68 and t < 5.45)
 		if _crossed(pt, t, 4.70):
 			_hero.scripted_jump_queued = true
 		if _crossed(pt, t, 5.08):
 			_hero.scripted_jump_queued = true # Double-saut vectoriel '^' !
-		if _crossed(pt, t, 5.28):
-			_camera.set_zoom_mode(Slice02Camera.ZoomMode.NORMAL)
 		if _crossed(pt, t, 6.42):
 			_hero.scripted_dash_queued = true # Plongeon esquive + sortie glissée fluide
+		if _crossed(pt, t, 7.05):
+			_hero.scripted_attack_queued = true # Fente de frappe complète en gros plan 1.45× !
+		if _crossed(pt, t, 7.55):
+			_camera.set_zoom_mode(Slice02Camera.ZoomMode.NORMAL)
 	elif t < 11.45:
 		# 3. Duel 1 au pur skill : fentes complètes de parade & frappes (Anticipation -> Fente -> Follow-Through)
 		_hero.scripted_jump_held = false
@@ -1315,18 +1385,21 @@ func _step_video_choreography(_delta: float) -> void:
 			_reaper._fire_cd = 1.05
 		_hero.scripted_dir = 1.0 if _hero.global_position.x < 30.0 else 0.0
 	elif t < 15.60:
-		# 5. Posture ancrée Aim_Hold [ − ] (ralenti 0.18×) + lâcher avec vrai recul d'impulsion corps entier
+		# 5. Posture ancrée Aim_Hold [ − ] en gros plan 1.35×/1.45× + lâcher avec vrai recul d'impulsion corps entier
 		var dx_p: float = _piece.global_position.x - _hero.global_position.x
 		if not _hero.is_holding_piece() and absf(dx_p) > 64.0:
 			_hero.scripted_dir = signf(dx_p)
 		else:
 			_hero.scripted_dir = 0.0
 			if not _video_shot2_fired and t >= 12.70:
+				_camera.set_zoom_mode(Slice02Camera.ZoomMode.CLOSE)
 				_hero.scripted_grab_held = true
 				_hero.scripted_aim_vec = (_reaper.global_position - (_hero.global_position + Vector2(0.0, -58.0))).normalized()
 			if _crossed(pt, t, 14.00) and not _video_shot2_fired:
 				_video_shot2_fired = true
 				_hero.scripted_grab_held = false
+			if _crossed(pt, t, 14.55):
+				_camera.set_zoom_mode(Slice02Camera.ZoomMode.NORMAL)
 	elif t < 16.70:
 		_hero.scripted_dir = 0.0
 		_hero.scripted_grab_held = false
