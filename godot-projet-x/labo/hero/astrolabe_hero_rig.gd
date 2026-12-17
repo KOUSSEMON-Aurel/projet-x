@@ -1,13 +1,17 @@
 class_name AstrolabeHeroRig
 extends Node2D
 
-## L'Entité Astrolabe (~88 px) — Animation 100 % Procédurale Élastique sur vrai Skeleton2D + Bone2D.
-## - Jambes en vrai IK analytique 2-os piloté par la distance réelle parcourue (zéro moonwalk, pas glissés -> grande foulée).
-## - Freinage & demi-tour nerveux (skid) : inclinaison arrière, pied d'appui avant qui gratte l'axe.
-## - Ressorts amortis (spring-damper) sur bassin, cambrure Bézier de colonne, follow-through bras & tête Astrolabe.
-## - Tête Astrolabe épurée haute lisibilité : 2 anneaux brisés nets + 4 traits cardinaux + point doré central lumineux.
-## - Smear arcs rapides (0.08 s) dessinés à la main sur saut, double-saut vectoriel, esquive et frappe/parade.
-## - Batching draw_multiline_colors zéro-allocation (>= 400 FPS sans VSync).
+## L'Entité Astrolabe (~88 px) — Animation Procédurale Organique Corps Entier (esprit Animation vs. Math).
+## - Locomotion athlétique Marche -> Course : enjambée allongée (+70 %), courbe de pied asymétrique avec vraie
+##   poussée au sol, suspension aérienne, fouetté rapide du talon sous le bassin et grand balancement opposé des bras.
+## - Line of Action vivante : buste ~6° en marche, 28–33° en sprint, courbe Bézier dynamique, retournement fluide (~0.09 s).
+## - Engagement COMPLET du corps (Anticipation 0.04 s -> Snap/Fente 0.07 s -> Follow-Through amorti 0.14 s) :
+##   fentes complètes en Frappe/Parade, posture ancrée + recul de lancer sur Aim_Hold [ − ], saut étiré -> apex ->
+##   regroupement acrobatique en double-saut '^' -> ouverture en chute, plongeon + sortie glissée fluide en esquive.
+## - Synchronisation exacte des pas sur le contact réel du point doré avec l'axe du sol (signal foot_planted).
+## - Batching Slice02VectorBatch zéro-allocation conservé intact (>= 400 FPS sans VSync, P99 <= 6 ms).
+
+signal foot_planted(foot_world_pos: Vector2, speed_ratio: float)
 
 const VEC_BATCH_SCRIPT := preload("res://labo/slice02_vector_batch.gd")
 const TEX_GOLD_HALO: Texture2D = preload("res://labo/assets/gold_halo.png")
@@ -29,6 +33,19 @@ const ARM_F_L1 := 18.5
 const ARM_F_L2 := 18.5
 const ARM_B_L1 := 17.5
 const ARM_B_L2 := 17.5
+
+# Enveloppe temporelle universelle des gestes corps entier (Anticipation -> Snap/Fente -> Follow-Through)
+const STRIKE_ANT_DUR := 0.04
+const STRIKE_SNAP_DUR := 0.07
+const STRIKE_REC_DUR := 0.14
+const STRIKE_TOTAL_DUR := 0.25
+
+const DODGE_ACTIVE_DUR := 0.14
+const DODGE_RECOVER_DUR := 0.14
+const DODGE_TOTAL_DUR := 0.28
+
+const THROW_RECOIL_DUR := 0.22
+const DJUMP_TUCK_DUR := 0.24
 
 const DASH_PATTERNS := [
 	[[0.09, 0.36], [0.45, 0.52], [0.61, 0.82], [0.89, 0.93]],
@@ -62,19 +79,26 @@ const CARDINAL_ANGLES := [0.0, PI * 0.5, PI, PI * 1.5]
 @onready var _b_kn_b: Bone2D = $Skeleton2D/Hip/ThighB/KneeB
 @onready var _b_ft_b: Bone2D = $Skeleton2D/Hip/ThighB/KneeB/FootTipB
 
-var facing_sign: float = 1.0 # +1.0 droite, -1.0 gauche (zéro scale.x = -1 !)
+var facing_sign: float = 1.0 # Direction logique (+1 droite, -1 gauche)
+var _visual_facing: float = 1.0 # Direction visuelle lissée sur ~0.09 s (fini le snap sec 1 frame !)
 
-# État cinématique & ressorts amortis (spring-damper)
+# Locomotion & ressorts amortis
 var _time: float = 0.0
-var _stride_phase: float = 0.0
-var _run_blend: float = 0.0
+var _gait_cycle: float = 0.0 # Phase normalisée [0.0, 1.0) calée sur la distance réelle
+var _move_blend: float = 0.0
+var _sprint_blend: float = 0.0
 var _skid_blend: float = 0.0
+var _aim_pose_blend: float = 0.0
+var _foot_sfx_cd: float = 0.0
 
 var _hip_dy: float = 0.0
 var _hip_vy: float = 0.0
+var _hip_dx_spring: float = 0.0
+var _hip_vx_spring: float = 0.0
 var _spine_lean: float = 0.0
 var _spine_lean_v: float = 0.0
 var _spine_camber: float = 0.0
+var _land_recover_timer: float = 0.0
 
 var _head_lag := Vector2.ZERO
 var _head_lag_v := Vector2.ZERO
@@ -82,13 +106,13 @@ var _head_ring_inner: float = 0.0
 var _head_ring_outer: float = 0.0
 var _head_tighten: float = 0.0
 
-var _arm_f_pos := Vector2(14.0, -34.0)
+var _arm_f_pos := Vector2(16.0, -34.0)
 var _arm_f_vel := Vector2.ZERO
-var _arm_b_pos := Vector2(-13.0, -34.0)
+var _arm_b_pos := Vector2(-15.0, -32.0)
 var _arm_b_vel := Vector2.ZERO
 
-var _foot_f_cur := Vector2(8.5, 0.0)
-var _foot_b_cur := Vector2(-8.0, 0.0)
+var _foot_f_cur := Vector2(11.5, 0.0)
+var _foot_b_cur := Vector2(-9.5, 0.0)
 
 var _aim_active: bool = false
 var _aim_local_dir := Vector2.RIGHT
@@ -101,21 +125,28 @@ var _floor_y_f: float = 0.0
 var _floor_y_b: float = 0.0
 var _invuln_tint: Color = Color.WHITE
 
-var _dodge_fx_timer: float = 0.0
-var _strike_fx_timer: float = 0.0
-var _strike_fx_dur: float = 0.17
+# Enveloppes temporelles des gestes corps entier
+var _strike_elapsed: float = 99.0
 var _strike_is_parry: bool = false
 var _strike_combo_idx: int = 1
+var _strike_fx_timer: float = 0.0
+var _strike_fx_dur: float = 0.16
+
+var _dodge_elapsed: float = 99.0
+var _throw_recoil_elapsed: float = 99.0
+var _throw_recoil_dir := Vector2.RIGHT
+var _djump_tuck_elapsed: float = 99.0
 
 # Pool pré-alloué de smear arcs rapides (0.08 s) + ondes d'appui
 var _smear_pool: Array[Dictionary] = []
 var _smear_cursor: int = 0
 var _landing_rings: Array[Dictionary] = []
+var _showcase_parabola: bool = false
 
 var _halos: Dictionary = {}
 var _dots: Dictionary = {}
 
-# Buffers pré-alloués pour batching ImmediateMesh (0 allocation par frame, 1 seul objet CanvasCull)
+# Buffers pré-alloués pour batching Slice02VectorBatch (0 allocation par frame, 1 seul objet CanvasCull)
 var _vbatch = VEC_BATCH_SCRIPT.new()
 var _thin_pts := PackedVector2Array()
 var _thin_col := PackedColorArray()
@@ -126,7 +157,7 @@ var _fg_col := PackedColorArray()
 var _opt_pts := PackedVector2Array()
 var _opt_col := PackedColorArray()
 
-# Cache positions mirorées (+X = droite écran)
+# Cache positions mirorées dans l'espace local du rig
 var _p_hip: Vector2
 var _p_clav: Vector2
 var _p_head: Vector2
@@ -191,7 +222,6 @@ func _build_sprites() -> void:
 		halo_root.add_child(spr)
 		_halos[key] = spr
 
-	# Point doré central de la tête net et lisible à tous les zooms (1.45× comme 0.44×)
 	var dot_specs := {
 		"head": [0.22, Color(1.0, 1.0, 1.0, 1.0)],
 		"tip_f": [0.23, Color(1.0, 1.0, 1.0, 1.0)],
@@ -217,24 +247,35 @@ func _build_sprites() -> void:
 
 
 func reset_procedural_state() -> void:
-	_stride_phase = 0.0
-	_run_blend = 0.0
+	_visual_facing = facing_sign
+	_gait_cycle = 0.0
+	_move_blend = 0.0
+	_sprint_blend = 0.0
 	_skid_blend = 0.0
+	_aim_pose_blend = 0.0
+	_foot_sfx_cd = 0.0
 	_hip_dy = 0.0
 	_hip_vy = 0.0
-	_spine_lean = 0.0
+	_hip_dx_spring = 0.0
+	_hip_vx_spring = 0.0
+	_spine_lean = 0.06
 	_spine_lean_v = 0.0
 	_spine_camber = 0.0
+	_land_recover_timer = 0.0
 	_head_lag = Vector2.ZERO
 	_head_lag_v = Vector2.ZERO
-	_foot_f_cur = Vector2(8.5, 0.0)
-	_foot_b_cur = Vector2(-8.0, 0.0)
-	_arm_f_pos = Vector2(13.0, -34.0)
+	_foot_f_cur = Vector2(11.5, 0.0)
+	_foot_b_cur = Vector2(-9.5, 0.0)
+	_arm_f_pos = Vector2(16.0, -34.0)
 	_arm_f_vel = Vector2.ZERO
-	_arm_b_pos = Vector2(-12.0, -34.0)
+	_arm_b_pos = Vector2(-15.0, -32.0)
 	_arm_b_vel = Vector2.ZERO
-	_dodge_fx_timer = 0.0
+	_strike_elapsed = 99.0
 	_strike_fx_timer = 0.0
+	_dodge_elapsed = 99.0
+	_throw_recoil_elapsed = 99.0
+	_djump_tuck_elapsed = 99.0
+	_showcase_parabola = false
 	for sm in _smear_pool:
 		sm["active"] = false
 	_landing_rings.clear()
@@ -253,6 +294,10 @@ func step_procedural_physics(
 	invuln_col: Color
 ) -> void:
 	facing_sign = 1.0 if facing_dir >= 0 else -1.0
+	# Retournement fluide sur ~0.09 s (vitesse 22/s entre -1 et +1), plus vif en visée pour verrouiller [ − ]
+	var turn_speed: float = 36.0 if _aim_active else 22.0
+	_visual_facing = move_toward(_visual_facing, facing_sign, turn_speed * delta)
+
 	_airborne = is_airborne
 	_local_vel = Vector2(world_vel.x * facing_sign, world_vel.y)
 	_local_ax = world_ax * facing_sign
@@ -261,54 +306,145 @@ func step_procedural_physics(
 	_invuln_tint = invuln_col
 
 	_time += delta
+	_foot_sfx_cd = maxf(0.0, _foot_sfx_cd - delta)
+	_land_recover_timer = maxf(0.0, _land_recover_timer - delta)
 
-	# Avance la phase de foulée UNIQUEMENT selon la distance réelle parcourue au sol (0 glissement moonwalk !)
-	if not _airborne and not is_skidding:
-		_stride_phase = fmod(_stride_phase + absf(ground_dx) * 0.064, TAU)
-
-	var target_run: float = 0.0 if _airborne else clampf(absf(world_vel.x) / 390.0, 0.0, 1.0)
-	_run_blend = lerpf(_run_blend, target_run, 1.0 - exp(-15.0 * delta))
+	var speed_ratio: float = clampf(absf(world_vel.x) / 430.0, 0.0, 1.0)
+	var target_move: float = 0.0 if _airborne else smoothstep(0.03, 0.22, speed_ratio)
+	var target_sprint: float = 0.0 if _airborne else smoothstep(0.42, 0.68, speed_ratio)
+	_move_blend = lerpf(_move_blend, target_move, 1.0 - exp(-14.0 * delta))
+	_sprint_blend = lerpf(_sprint_blend, target_sprint, 1.0 - exp(-11.0 * delta))
 	_skid_blend = lerpf(_skid_blend, 1.0 if is_skidding else 0.0, 1.0 - exp(-22.0 * delta))
+	_aim_pose_blend = lerpf(_aim_pose_blend, 1.0 if _aim_active else 0.0, 1.0 - exp(-20.0 * delta))
 
-	# Ressort vertical du bassin (squash/stretch saut, double-saut & atterrissage)
-	var hip_acc: float = -640.0 * _hip_dy - 26.0 * _hip_vy
+	# Avance la phase de foulée selon la distance réelle : ~112 px/cycle en marche, ~178 px/cycle en course (+74 % vs avant !)
+	var planted_foot_idx: int = -1 # 0 = pied avant, 1 = pied arrière
+	if not _airborne and not is_skidding and absf(ground_dx) > 0.08:
+		var cycle_dist: float = lerpf(112.0, 178.0, _sprint_blend)
+		var prev_cycle: float = _gait_cycle
+		_gait_cycle = fmod(_gait_cycle + absf(ground_dx) / cycle_dist, 1.0)
+		# Détection stricte du franchissement exact de pose d'appui (u = 0.0 avant, u = 0.5 arrière)
+		if speed_ratio > 0.08 and _foot_sfx_cd <= 0.0 and _dodge_elapsed > DODGE_ACTIVE_DUR:
+			if prev_cycle > _gait_cycle:
+				planted_foot_idx = 0
+			elif prev_cycle < 0.5 and _gait_cycle >= 0.5:
+				planted_foot_idx = 1
+
+	# Timers des enveloppes corps entier
+	if _strike_elapsed < STRIKE_TOTAL_DUR:
+		_strike_elapsed += delta
+	if _strike_fx_timer > 0.0:
+		_strike_fx_timer = maxf(0.0, _strike_fx_timer - delta)
+	if _dodge_elapsed < DODGE_TOTAL_DUR:
+		_dodge_elapsed += delta
+	if _throw_recoil_elapsed < THROW_RECOIL_DUR:
+		_throw_recoil_elapsed += delta
+	if _djump_tuck_elapsed < DJUMP_TUCK_DUR:
+		_djump_tuck_elapsed += delta
+
+	# Ressorts amortis bassin (vertical squash/stretch + horizontal élan/recul)
+	var hip_acc: float = -580.0 * _hip_dy - 24.0 * _hip_vy
 	_hip_vy += hip_acc * delta
-	_hip_dy = clampf(_hip_dy + _hip_vy * delta, -11.0, 12.5)
+	_hip_dy = clampf(_hip_dy + _hip_vy * delta, -12.0, 14.0)
 
-	# Ressort d'inclinaison de la colonne selon accélération ax, course et freinage skid
-	var target_lean: float = 0.36 * _run_blend + clampf(_local_ax * 0.00014, -0.22, 0.24)
-	if is_skidding:
-		target_lean = -0.34 # Inclinaison franche en arrière pendant le dérapage !
-	elif _dodge_fx_timer > 0.04:
-		target_lean = 0.56
+	var hip_x_acc: float = -480.0 * _hip_dx_spring - 26.0 * _hip_vx_spring
+	_hip_vx_spring += hip_x_acc * delta
+	_hip_dx_spring = clampf(_hip_dx_spring + _hip_vx_spring * delta, -10.0, 12.0)
+
+	# Calcul de la Line of Action cible (buste, courbure Bézier, tête)
+	var target_lean: float = 0.05 + sin(_time * 2.1) * 0.025 # Idle vivant légèrement posé
+	var target_camber: float = 0.6 + sin(_time * 2.1 - 0.4) * 0.45
+
+	if _dodge_elapsed < DODGE_TOTAL_DUR:
+		var dw: float = _get_dodge_weight()
+		target_lean = lerpf(target_lean, 0.80, dw)
+		target_camber = lerpf(target_camber, 4.4, dw)
 	elif _airborne:
-		target_lean = clampf(_local_vel.x * 0.00045 - _local_vel.y * 0.00018, -0.18, 0.32)
-	elif _aim_active:
-		target_lean = 0.14
+		if _djump_tuck_elapsed < DJUMP_TUCK_DUR:
+			var tu: float = _djump_tuck_elapsed / DJUMP_TUCK_DUR
+			var tuck_w: float = sin(clampf(tu / 0.42, 0.0, 1.0) * PI * 0.5) if tu < 0.42 else (1.0 - (tu - 0.42) / 0.58)
+			target_lean = lerpf(0.18, 0.48, tuck_w)
+			target_camber = lerpf(-2.4, 5.2, tuck_w)
+		else:
+			var vy_n: float = clampf(_local_vel.y / 680.0, -1.0, 1.0)
+			if vy_n < -0.18:
+				# Montée étirée vers le haut le long du vecteur vitesse
+				target_lean = clampf(_local_vel.x * 0.00058, -0.12, 0.34)
+				target_camber = -3.4 * clampf(-vy_n, 0.0, 1.0)
+			elif vy_n > 0.18:
+				# Descente ouverte préparant l'amorti
+				target_lean = 0.22 + clampf(_local_vel.x * 0.00028, -0.10, 0.14)
+				target_camber = 2.2 * clampf(vy_n, 0.0, 1.0)
+			else:
+				# Apex suspendu en apesanteur
+				target_lean = 0.09
+				target_camber = 1.1
+	else:
+		# Marche souple (~6°) -> Sprint penché franchement en avant (28°–33° = 0.50–0.58 rad !)
+		var loco_lean: float = lerpf(0.11, 0.52, _sprint_blend) + clampf(_local_ax * 0.00012, -0.14, 0.16)
+		target_lean = lerpf(target_lean, loco_lean, _move_blend)
+		var loco_camber: float = lerpf(0.8, 3.8, _sprint_blend) - clampf(_local_ax * 0.0011, -2.0, 2.0)
+		target_camber = lerpf(target_camber, loco_camber, _move_blend)
 
-	var lean_acc: float = 460.0 * (target_lean - _spine_lean) - 27.0 * _spine_lean_v
+		if _skid_blend > 0.02:
+			target_lean = lerpf(target_lean, -0.38, _skid_blend)
+			target_camber = lerpf(target_camber, -4.0, _skid_blend)
+
+	# Superposition corps entier : Aim_Hold, Recul de lancer, ou Fente de Frappe/Parade
+	if _aim_pose_blend > 0.02:
+		var aim_lean: float = 0.26 + clampf(_aim_local_dir.y * 0.28, -0.18, 0.22)
+		target_lean = lerpf(target_lean, aim_lean, _aim_pose_blend)
+		target_camber = lerpf(target_camber, 2.8, _aim_pose_blend)
+
+	if _throw_recoil_elapsed < THROW_RECOIL_DUR:
+		var rt: float = _throw_recoil_elapsed / THROW_RECOIL_DUR
+		if rt < 0.28:
+			# Fouetté avant de projection
+			var fw: float = sin((rt / 0.28) * PI * 0.5)
+			target_lean += 0.26 * fw
+			target_camber += 3.2 * fw
+		else:
+			# Vague de recul élastique avec overshoot amorti
+			var bu: float = (rt - 0.28) / 0.72
+			var recoil_wave: float = -sin(bu * PI) * exp(-2.2 * bu)
+			target_lean += 0.28 * recoil_wave
+			target_camber += 3.6 * recoil_wave
+
+	var strike_env := _eval_strike_envelope()
+	if strike_env.x > 0.001 or strike_env.y > 0.001:
+		var ant_w: float = strike_env.x
+		var lng_w: float = strike_env.y
+		var strike_lean: float = 0.42 if _strike_is_parry else 0.56
+		target_lean = lerpf(target_lean, -0.24, ant_w)
+		target_lean = lerpf(target_lean, strike_lean, clampf(lng_w, 0.0, 1.0)) + (lng_w - clampf(lng_w, 0.0, 1.0)) * 0.30
+		target_camber = lerpf(target_camber, -3.5, ant_w)
+		target_camber = lerpf(target_camber, 5.2, clampf(lng_w, 0.0, 1.0))
+
+	var lean_stiff: float = 640.0 if _strike_elapsed < STRIKE_TOTAL_DUR else 430.0
+	var lean_damp: float = 29.0 if _strike_elapsed < STRIKE_TOTAL_DUR else 24.0
+	var lean_acc: float = lean_stiff * (target_lean - _spine_lean) - lean_damp * _spine_lean_v
 	_spine_lean_v += lean_acc * delta
-	_spine_lean = clampf(_spine_lean + _spine_lean_v * delta, -0.52, 0.68)
-	_spine_camber = lerpf(_spine_camber, clampf(-_local_ax * 0.0016 + _local_vel.y * 0.0035, -4.5, 4.5), 1.0 - exp(-14.0 * delta))
+	_spine_lean = clampf(_spine_lean + _spine_lean_v * delta, -0.52, 0.86)
+	_spine_camber = lerpf(_spine_camber, target_camber, 1.0 - exp(-18.0 * delta))
 
 	# Follow-through élastique de la tête Astrolabe détachée
 	var desired_lag := Vector2(
-		clampf(-_local_ax * 0.0014 - _spine_lean_v * 0.9, -4.5, 4.5),
-		clampf(-_hip_vy * 0.016 - _local_vel.y * 0.0035, -4.2, 4.5)
+		clampf(-_local_ax * 0.0012 - _spine_lean_v * 0.75 + sin(_time * 1.9) * 0.9 * (1.0 - _move_blend), -4.8, 5.0),
+		clampf(-_hip_vy * 0.014 - _local_vel.y * 0.0032 + cos(_time * 2.1) * 0.75 * (1.0 - _move_blend), -4.4, 4.4)
 	)
-	var head_acc: Vector2 = 520.0 * (desired_lag - _head_lag) - 28.0 * _head_lag_v
+	if strike_env.y > 0.05:
+		desired_lag += Vector2(3.6 * strike_env.y, 1.2 * strike_env.y)
+	elif _aim_pose_blend > 0.05:
+		desired_lag += _aim_local_dir * (3.0 * _aim_pose_blend)
+
+	var head_acc: Vector2 = 500.0 * (desired_lag - _head_lag) - 26.0 * _head_lag_v
 	_head_lag_v += head_acc * delta
 	_head_lag += _head_lag_v * delta
 
-	var spin_mult: float = 1.65 if (_run_blend > 0.35 or _dodge_fx_timer > 0.0) else (0.50 if _aim_active else 1.0)
+	var spin_mult: float = 1.65 if (_sprint_blend > 0.35 or _dodge_elapsed < DODGE_ACTIVE_DUR) else (0.50 if _aim_active else 1.0)
 	_head_ring_inner += delta * 0.62 * spin_mult
 	_head_ring_outer -= delta * 0.44 * spin_mult
-	_head_tighten = lerpf(_head_tighten, 1.0 if (_aim_active or _dodge_fx_timer > 0.0) else 0.0, 1.0 - exp(-14.0 * delta))
-
-	if _dodge_fx_timer > 0.0:
-		_dodge_fx_timer = maxf(0.0, _dodge_fx_timer - delta)
-	if _strike_fx_timer > 0.0:
-		_strike_fx_timer = maxf(0.0, _strike_fx_timer - delta)
+	_head_tighten = lerpf(_head_tighten, 1.0 if (_aim_active or _dodge_elapsed < DODGE_ACTIVE_DUR) else 0.0, 1.0 - exp(-14.0 * delta))
 
 	for sm in _smear_pool:
 		if bool(sm["active"]):
@@ -325,23 +461,133 @@ func step_procedural_physics(
 	_refresh_bone_cache_and_sprites()
 	queue_redraw()
 
+	if planted_foot_idx >= 0:
+		_foot_sfx_cd = 0.145
+		var fpos: Vector2 = get_front_foot_global_position() if planted_foot_idx == 0 else get_back_foot_global_position()
+		foot_planted.emit(fpos, speed_ratio)
+
+
+func _eval_strike_envelope() -> Vector2:
+	## Retourne Vector2(anticipation_weight, lunge_weight_with_overshoot).
+	if _strike_elapsed >= STRIKE_TOTAL_DUR:
+		return Vector2.ZERO
+	if _strike_elapsed < STRIKE_ANT_DUR:
+		var u: float = _strike_elapsed / STRIKE_ANT_DUR
+		return Vector2(sin(u * PI * 0.5), 0.0)
+	if _strike_elapsed < STRIKE_ANT_DUR + STRIKE_SNAP_DUR:
+		var u: float = (_strike_elapsed - STRIKE_ANT_DUR) / STRIKE_SNAP_DUR
+		var snap: float = 1.0 - pow(1.0 - clampf(u * 2.1, 0.0, 1.0), 3.0)
+		return Vector2(0.0, snap)
+	var u_rec: float = (_strike_elapsed - STRIKE_ANT_DUR - STRIKE_SNAP_DUR) / STRIKE_REC_DUR
+	# Retour amorti avec léger overshoot négatif puis stabilisation
+	var decay: float = (1.0 - u_rec) * (1.0 - u_rec) * cos(u_rec * PI * 0.78)
+	return Vector2(0.0, decay)
+
+
+func _get_dodge_weight() -> float:
+	if _dodge_elapsed >= DODGE_TOTAL_DUR:
+		return 0.0
+	if _dodge_elapsed <= DODGE_ACTIVE_DUR:
+		return 1.0
+	var u: float = (_dodge_elapsed - DODGE_ACTIVE_DUR) / DODGE_RECOVER_DUR
+	return (1.0 - u) * (1.0 - u)
+
+
+func _eval_walk_foot(u: float, floor_y: float) -> Vector2:
+	if u < 0.56:
+		var s: float = u / 0.56
+		return Vector2(lerpf(18.0, -18.5, s), floor_y)
+	var sw: float = (u - 0.56) / 0.44
+	var sx: float = sw * sw * (3.0 - 2.0 * sw)
+	var lift: float = sin(pow(sw, 0.78) * PI) * 10.5
+	return Vector2(lerpf(-18.5, 18.0, sx), floor_y - lift)
+
+
+func _eval_sprint_foot(u: float, floor_y: float) -> Vector2:
+	# Courbe athlétique asymétrique : appui ferme & poussée loin derrière -> fouetté rapide du talon sous le bassin -> lancer du genou loin devant
+	if u < 0.38:
+		var s: float = u / 0.38
+		var x: float = lerpf(25.0, -33.0, pow(s, 0.92))
+		var peel: float = 0.0 if s < 0.84 else lerpf(0.0, 2.5, (s - 0.84) / 0.16)
+		return Vector2(x, floor_y - peel)
+	if u < 0.66:
+		var s: float = (u - 0.38) / 0.28
+		var e: float = s * s * (3.0 - 2.0 * s)
+		var x: float = lerpf(-33.0, -2.5, e)
+		var y: float = floor_y - lerpf(2.5, 25.5, sin(s * PI * 0.5))
+		return Vector2(x, y)
+	var s: float = (u - 0.66) / 0.34
+	if s < 0.58:
+		var k: float = s / 0.58
+		var ek: float = 1.0 - (1.0 - k) * (1.0 - k)
+		return Vector2(lerpf(-2.5, 31.5, ek), floor_y - lerpf(25.5, 13.0, k))
+	var k: float = (s - 0.58) / 0.42
+	var ek: float = k * k
+	return Vector2(lerpf(31.5, 25.0, ek), floor_y - lerpf(13.0, 0.0, ek))
+
+
+func _eval_sprint_pelvis_bob(cycle: float) -> float:
+	# Rebond asymétrique de course : absorption lourde à l'appui -> détente haute en suspension aérienne
+	var h: float = fmod(cycle * 2.0, 1.0)
+	if h < 0.22:
+		var u: float = h / 0.22
+		return lerpf(1.8, 7.6, sin(u * PI * 0.5))
+	if h < 0.68:
+		var u: float = (h - 0.22) / 0.46
+		var e: float = u * u * (3.0 - 2.0 * u)
+		return lerpf(7.6, -4.2, e)
+	var u: float = (h - 0.68) / 0.32
+	return lerpf(-4.2, 1.8, u * u)
+
 
 func _solve_procedural_pose(delta: float) -> void:
 	if not is_instance_valid(_b_hip):
 		return
 
-	# 1. Position dynamique du bassin (rebond de foulée + ressort squash/stretch + baisse de dérapage)
-	var run_bob: float = -absf(sin(_stride_phase)) * 3.8 * _run_blend * (1.0 - _skid_blend)
-	var breathe_bob: float = sin(_time * 2.5) * 1.1 * (1.0 - _run_blend)
-	var skid_drop: float = 5.5 * _skid_blend
-	var dodge_drop: float = 7.0 if _dodge_fx_timer > 0.02 else 0.0
+	var strike_env := _eval_strike_envelope()
+	var ant_w: float = strike_env.x
+	var lng_w: float = clampf(strike_env.y, 0.0, 1.0)
+	var dodge_w: float = _get_dodge_weight()
+	var turn_twist: float = 1.0 - absf(_visual_facing)
 	var avg_floor_y: float = (_floor_y_f + _floor_y_b) * 0.5 if not _airborne else 0.0
 
-	var hip_x: float = 2.0 * _run_blend - 3.5 * _skid_blend
-	var hip_y: float = -44.2 + run_bob + breathe_bob + _hip_dy + skid_drop + dodge_drop + avg_floor_y
-	_b_hip.position = Vector2(hip_x, hip_y)
+	# 1. Bassin vivant (poids, asymétrie marche/sprint, suspension, fentes & esquive)
+	var idle_bob: float = sin(_time * 2.1) * 1.15
+	var walk_bob: float = cos(_gait_cycle * TAU * 2.0) * 2.4 - 0.6
+	var sprint_bob: float = _eval_sprint_pelvis_bob(_gait_cycle) + 2.8
+	var loco_bob: float = lerpf(walk_bob, sprint_bob, _sprint_blend)
+	var base_bob: float = lerpf(idle_bob, loco_bob, _move_blend) if not _airborne else 0.0
 
-	# 2. Colonne & tête
+	var hip_x: float = lerpf(-2.0, lerpf(1.5, 4.5, _sprint_blend), _move_blend)
+	var hip_y: float = -42.4 + base_bob + _hip_dy + avg_floor_y + turn_twist * 3.4
+
+	if _skid_blend > 0.01:
+		hip_x = lerpf(hip_x, -5.5, _skid_blend)
+		hip_y += 6.2 * _skid_blend
+
+	if _aim_pose_blend > 0.01:
+		hip_x = lerpf(hip_x, -1.5, _aim_pose_blend)
+		hip_y = lerpf(hip_y, -38.5 + avg_floor_y + idle_bob * 0.6, _aim_pose_blend)
+
+	if ant_w > 0.01:
+		hip_x = lerpf(hip_x, -7.5, ant_w)
+		hip_y += 4.5 * ant_w
+	elif lng_w > 0.01:
+		hip_x = lerpf(hip_x, 12.5 if not _strike_is_parry else 7.5, lng_w)
+		hip_y += (7.5 if not _strike_is_parry else 5.0) * lng_w
+
+	if dodge_w > 0.01:
+		hip_x = lerpf(hip_x, 4.0, dodge_w)
+		hip_y += 13.5 * dodge_w
+
+	if _throw_recoil_elapsed < THROW_RECOIL_DUR:
+		var rt: float = _throw_recoil_elapsed / THROW_RECOIL_DUR
+		var kick_x: float = 5.5 * sin((rt / 0.28) * PI * 0.5) if rt < 0.28 else -4.5 * sin(((rt - 0.28) / 0.72) * PI)
+		hip_x += kick_x
+
+	_b_hip.position = Vector2(hip_x + _hip_dx_spring, hip_y)
+
+	# 2. Colonne & tête Astrolabe
 	_b_spine_lo.rotation = _spine_lean * 0.54
 	_b_spine_hi.rotation = _spine_lean * 0.46
 	_b_head.position = Vector2(_head_lag.x, -12.0 + _head_lag.y)
@@ -350,53 +596,97 @@ func _solve_procedural_pose(delta: float) -> void:
 	var target_ft_f: Vector2
 	var target_ft_b: Vector2
 
-	if _dodge_fx_timer > 0.02:
-		target_ft_f = Vector2(6.0, -14.0)
-		target_ft_b = Vector2(-24.0, -10.0)
-	elif _airborne:
-		# Posture aérienne fluide pilotée par vy (montée -> apex -> chute)
-		var vy_norm: float = clampf(_local_vel.y / 650.0, -1.0, 1.0)
-		if vy_norm < 0.0:
-			var up_u: float = -vy_norm
-			target_ft_f = Vector2(lerpf(11.0, 15.0, up_u), lerpf(-7.0, -18.0, up_u))
-			target_ft_b = Vector2(lerpf(-9.0, -17.0, up_u), lerpf(-4.0, -3.0, up_u))
+	if _airborne:
+		if _djump_tuck_elapsed < DJUMP_TUCK_DUR:
+			# Regroupement acrobatique éclair sur le double-saut '^' puis ouverture nette
+			var tu: float = _djump_tuck_elapsed / DJUMP_TUCK_DUR
+			var tuck_w: float = sin(clampf(tu / 0.38, 0.0, 1.0) * PI * 0.5) if tu < 0.38 else (1.0 - (tu - 0.38) / 0.62)
+			var rise_f := Vector2(14.5, -18.5)
+			var rise_b := Vector2(-24.5, 5.5)
+			var tuck_f := Vector2(13.0, -27.0)
+			var tuck_b := Vector2(-7.0, -24.0)
+			target_ft_f = rise_f.lerp(tuck_f, tuck_w)
+			target_ft_b = rise_b.lerp(tuck_b, tuck_w)
 		else:
-			target_ft_f = Vector2(lerpf(11.0, 9.5, vy_norm), lerpf(-7.0, 1.0, vy_norm))
-			target_ft_b = Vector2(lerpf(-9.0, -8.5, vy_norm), lerpf(-4.0, -3.0, vy_norm))
+			var vy: float = _local_vel.y
+			var rise_f := Vector2(14.5, -18.5)
+			var rise_b := Vector2(-24.5, 5.5)
+			var apex_f := Vector2(13.5, -14.5)
+			var apex_b := Vector2(-12.5, -11.5)
+			var fall_f := Vector2(14.5, 4.0)
+			var fall_b := Vector2(-12.5, 1.0)
+			if vy < 0.0:
+				var up_u: float = clampf((-vy - 60.0) / 480.0, 0.0, 1.0)
+				target_ft_f = apex_f.lerp(rise_f, up_u)
+				target_ft_b = apex_b.lerp(rise_b, up_u)
+			else:
+				var dn_u: float = clampf((vy - 60.0) / 520.0, 0.0, 1.0)
+				target_ft_f = apex_f.lerp(fall_f, dn_u)
+				target_ft_b = apex_b.lerp(fall_b, dn_u)
 	else:
-		# Au sol : interpolation continue Idle <-> Marche glissée <-> Grande foulée athlétique <-> Skid
-		var stride_len: float = lerpf(7.5, 28.5, _run_blend)
-		var lift_h: float = lerpf(1.8, 21.5, _run_blend * _run_blend)
+		# Au sol : Idle asymétrique vivant -> Marche souple -> Sprint ample à suspension -> Skid
+		var idle_f := Vector2(12.5, _floor_y_f)
+		var idle_b := Vector2(-10.5, _floor_y_b)
 
-		var sf: float = sin(_stride_phase)
-		var cf: float = cos(_stride_phase)
-		var lift_f: float = (sf * 0.72 + maxf(0.0, sin(_stride_phase * 2.0)) * 0.56) * lift_h if sf > 0.0 else 0.0
-		var run_f := Vector2(-cf * stride_len, _floor_y_f - lift_f)
+		var u_f: float = _gait_cycle
+		var u_b: float = fmod(_gait_cycle + 0.5, 1.0)
+		var walk_f := _eval_walk_foot(u_f, _floor_y_f)
+		var walk_b := _eval_walk_foot(u_b, _floor_y_b)
+		var sprint_f := _eval_sprint_foot(u_f, _floor_y_f)
+		var sprint_b := _eval_sprint_foot(u_b, _floor_y_b)
 
-		var sb: float = sin(_stride_phase + PI)
-		var cb: float = cos(_stride_phase + PI)
-		var lift_b: float = (sb * 0.72 + maxf(0.0, sin((_stride_phase + PI) * 2.0)) * 0.56) * lift_h if sb > 0.0 else 0.0
-		var run_b := Vector2(-cb * stride_len, _floor_y_b - lift_b)
+		var loco_f := walk_f.lerp(sprint_f, _sprint_blend)
+		var loco_b := walk_b.lerp(sprint_b, _sprint_blend)
 
-		var idle_f := Vector2(8.5 if not _aim_active else 12.5, _floor_y_f)
-		var idle_b := Vector2(-8.0 if not _aim_active else -11.5, _floor_y_b)
+		target_ft_f = idle_f.lerp(loco_f, _move_blend)
+		target_ft_b = idle_b.lerp(loco_b, _move_blend)
 
-		var loco_w: float = clampf(_run_blend * 1.45, 0.0, 1.0)
-		target_ft_f = idle_f.lerp(run_f, loco_w)
-		target_ft_b = idle_b.lerp(run_b, loco_w)
+		# Amorti d'atterrissage élargissant brièvement l'assise
+		if _land_recover_timer > 0.0 and _move_blend < 0.4:
+			var lw: float = clampf(_land_recover_timer / 0.22, 0.0, 1.0)
+			target_ft_f = target_ft_f.lerp(Vector2(16.0, _floor_y_f), lw * 0.65)
+			target_ft_b = target_ft_b.lerp(Vector2(-14.5, _floor_y_b), lw * 0.65)
 
 		if _skid_blend > 0.02:
-			# Pied avant planté loin devant qui gratte l'axe + pied arrière fléchi en appui bas
-			var skid_f := Vector2(22.5, _floor_y_f)
-			var skid_b := Vector2(-9.5, _floor_y_b)
-			target_ft_f = target_ft_f.lerp(skid_f, _skid_blend)
-			target_ft_b = target_ft_b.lerp(skid_b, _skid_blend)
+			target_ft_f = target_ft_f.lerp(Vector2(25.0, _floor_y_f), _skid_blend)
+			target_ft_b = target_ft_b.lerp(Vector2(-12.5, _floor_y_b), _skid_blend)
 
-	var foot_follow: float = 1.0 - exp(-34.0 * maxf(delta, 0.001))
+		# Posture d'ancrage large Aim_Hold (tireur / chef d'orchestre) + maintien d'appui pendant le recul de lancer
+		var aim_foot_w: float = _aim_pose_blend
+		if _throw_recoil_elapsed < THROW_RECOIL_DUR:
+			var rw: float = 1.0 - (_throw_recoil_elapsed / THROW_RECOIL_DUR)
+			aim_foot_w = maxf(aim_foot_w, rw * rw)
+		if aim_foot_w > 0.02:
+			target_ft_f = target_ft_f.lerp(Vector2(22.5, _floor_y_f), aim_foot_w)
+			target_ft_b = target_ft_b.lerp(Vector2(-20.5, _floor_y_b), aim_foot_w)
+
+	# Engagement complet des jambes sur Frappe / Parade et Esquive (y compris glissade de sortie)
+	if ant_w > 0.02 and not _airborne:
+		target_ft_f = target_ft_f.lerp(Vector2(6.0, _floor_y_f), ant_w)
+		target_ft_b = target_ft_b.lerp(Vector2(-19.0, _floor_y_b), ant_w)
+	elif lng_w > 0.02:
+		if _airborne:
+			target_ft_f = target_ft_f.lerp(Vector2(22.0, -14.0), lng_w)
+			target_ft_b = target_ft_b.lerp(Vector2(-24.0, -4.0), lng_w)
+		else:
+			var lf_x: float = 24.0 if _strike_is_parry else 31.0
+			var lb_x: float = -22.0 if _strike_is_parry else -27.5
+			target_ft_f = target_ft_f.lerp(Vector2(lf_x, _floor_y_f), lng_w)
+			target_ft_b = target_ft_b.lerp(Vector2(lb_x, _floor_y_b), lng_w)
+
+	if dodge_w > 0.02:
+		if _dodge_elapsed <= DODGE_ACTIVE_DUR:
+			target_ft_f = target_ft_f.lerp(Vector2(3.0, -14.0), dodge_w)
+			target_ft_b = target_ft_b.lerp(Vector2(-32.0, -8.0), dodge_w)
+		else:
+			# Sortie fluide en pas glissé de réception (zéro redressement brutal)
+			target_ft_f = target_ft_f.lerp(Vector2(23.0, _floor_y_f), dodge_w)
+			target_ft_b = target_ft_b.lerp(Vector2(-24.0, _floor_y_b - 3.0 * dodge_w), dodge_w)
+
+	var foot_follow: float = 1.0 - exp(-38.0 * maxf(delta, 0.001))
 	_foot_f_cur = _foot_f_cur.lerp(target_ft_f, foot_follow)
 	_foot_b_cur = _foot_b_cur.lerp(target_ft_b, foot_follow)
 
-	# Applique l'IK 2-os exact sur ThighF/KneeF et ThighB/KneeB (genou toujours plié vers +X)
 	var hip_origin_f := _b_hip.position + Vector2(2.2, 0.0)
 	var ik_leg_f := _solve_2bone_angles(hip_origin_f, _foot_f_cur, LEG_L1, LEG_L2, 1.0)
 	_b_th_f.rotation = ik_leg_f.x - _b_hip.rotation
@@ -407,7 +697,7 @@ func _solve_procedural_pose(delta: float) -> void:
 	_b_th_b.rotation = ik_leg_b.x - _b_hip.rotation
 	_b_kn_b.rotation = ik_leg_b.y
 
-	# 4. Bras en ressort amorti (follow-through) + IK analytique instantané en Aim_Hold / Strike
+	# 4. Bras en ressort amorti (grand balancier athlétique en course + contrepoids expressifs sur chaque geste)
 	var spine_rot: float = _b_hip.rotation + _b_spine_lo.rotation + _b_spine_hi.rotation + _b_clavicle.rotation
 	var clav_pos: Vector2 = _b_hip.position + Vector2(0.0, -11.5).rotated(_b_spine_lo.rotation) + Vector2(0.0, -11.5).rotated(_b_spine_lo.rotation + _b_spine_hi.rotation)
 	var sh_f_pos: Vector2 = clav_pos + Vector2(5.5, 1.5).rotated(spine_rot)
@@ -416,46 +706,102 @@ func _solve_procedural_pose(delta: float) -> void:
 	var desired_hand_f: Vector2
 	var desired_hand_b: Vector2
 
-	if _dodge_fx_timer > 0.02:
-		desired_hand_f = sh_f_pos + Vector2(-24.0, 8.0)
-		desired_hand_b = sh_b_pos + Vector2(-28.0, 5.0)
-	elif _strike_fx_timer > 0.0:
-		var su: float = 1.0 - clampf(_strike_fx_timer / maxf(_strike_fx_dur, 0.01), 0.0, 1.0)
-		var sw_y: float = lerpf(-10.0, 8.0, su) if (_strike_combo_idx % 2 == 1) else lerpf(10.0, -9.0, su)
-		desired_hand_f = sh_f_pos + Vector2(35.0, sw_y)
-		desired_hand_b = sh_b_pos + Vector2(-20.0, 11.0)
+	if dodge_w > 0.25:
+		desired_hand_f = sh_f_pos + Vector2(-31.0, 4.0)
+		desired_hand_b = sh_b_pos + Vector2(-34.0, -1.0)
+	elif ant_w > 0.02:
+		# Armement de frappe/parade
+		desired_hand_f = sh_f_pos + Vector2(-16.0, 3.0)
+		desired_hand_b = sh_b_pos + Vector2(15.0, 10.0)
+	elif lng_w > 0.02:
+		# Extension totale + bras arrière projeté loin en contrepoids !
+		var su: float = clampf((_strike_elapsed - STRIKE_ANT_DUR) / maxf(STRIKE_SNAP_DUR + 0.06, 0.01), 0.0, 1.0)
+		var sw_y: float = -10.0 if _strike_is_parry else (lerpf(-12.0, 10.0, su) if (_strike_combo_idx % 2 == 1) else lerpf(11.0, -12.0, su))
+		desired_hand_f = sh_f_pos + Vector2(36.0, sw_y)
+		desired_hand_b = sh_b_pos + Vector2(-33.0, -5.0)
 	elif _airborne:
-		var vy_n: float = clampf(_local_vel.y / 600.0, -1.0, 1.0)
-		desired_hand_f = sh_f_pos + Vector2(lerpf(-16.0, 16.0, (vy_n + 1.0) * 0.5), lerpf(16.0, -12.0, (vy_n + 1.0) * 0.5))
-		desired_hand_b = sh_b_pos + Vector2(lerpf(-20.0, -16.0, (vy_n + 1.0) * 0.5), lerpf(14.0, -14.0, (vy_n + 1.0) * 0.5))
+		if _djump_tuck_elapsed < DJUMP_TUCK_DUR:
+			var tu: float = _djump_tuck_elapsed / DJUMP_TUCK_DUR
+			var tuck_w: float = sin(clampf(tu / 0.38, 0.0, 1.0) * PI * 0.5) if tu < 0.38 else (1.0 - (tu - 0.38) / 0.62)
+			var rise_hf := sh_f_pos + Vector2(28.5, -13.0)
+			var rise_hb := sh_b_pos + Vector2(-30.0, 10.5)
+			desired_hand_f = rise_hf.lerp(sh_f_pos + Vector2(15.0, 13.0), tuck_w)
+			desired_hand_b = rise_hb.lerp(sh_b_pos + Vector2(-21.0, 9.0), tuck_w)
+		else:
+			var vy: float = _local_vel.y
+			var rise_hf := sh_f_pos + Vector2(28.5, -13.0)
+			var rise_hb := sh_b_pos + Vector2(-30.0, 10.5)
+			var apex_hf := sh_f_pos + Vector2(27.0, -4.0)
+			var apex_hb := sh_b_pos + Vector2(-27.0, -4.0)
+			var fall_hf := sh_f_pos + Vector2(26.0, -16.5)
+			var fall_hb := sh_b_pos + Vector2(-27.0, -15.5)
+			if vy < 0.0:
+				var up_u: float = clampf((-vy - 60.0) / 480.0, 0.0, 1.0)
+				desired_hand_f = apex_hf.lerp(rise_hf, up_u)
+				desired_hand_b = apex_hb.lerp(rise_hb, up_u)
+			else:
+				var dn_u: float = clampf((vy - 60.0) / 520.0, 0.0, 1.0)
+				desired_hand_f = apex_hf.lerp(fall_hf, dn_u)
+				desired_hand_b = apex_hb.lerp(fall_hb, dn_u)
 	elif _skid_blend > 0.15:
-		desired_hand_f = sh_f_pos + Vector2(22.0, -8.0)
-		desired_hand_b = sh_b_pos + Vector2(-22.0, -4.0)
+		desired_hand_f = sh_f_pos + Vector2(27.0, -10.0)
+		desired_hand_b = sh_b_pos + Vector2(-28.0, -5.0)
 	else:
-		# Balancement athlétique opposé aux jambes en course + respiration flottante ouverte au repos
-		var arm_swing: float = cos(_stride_phase) # Opposé à -cos(_stride_phase) de la jambe avant !
-		var idle_sway: float = sin(_time * 2.2) * 1.8
-		var run_hand_f := sh_f_pos + Vector2(arm_swing * 24.5 + 3.5, 11.5 - maxf(0.0, arm_swing) * 8.5 - maxf(0.0, -arm_swing) * 4.5)
-		var run_hand_b := sh_b_pos + Vector2(-arm_swing * 23.0 + 1.5, 11.5 - maxf(0.0, -arm_swing) * 8.0 - maxf(0.0, arm_swing) * 4.5)
-		var idle_hand_f := sh_f_pos + Vector2(11.5 + idle_sway, 25.0)
-		var idle_hand_b := sh_b_pos + Vector2(-10.5 - idle_sway * 0.8, 24.5)
-		desired_hand_f = idle_hand_f.lerp(run_hand_f, _run_blend)
-		desired_hand_b = idle_hand_b.lerp(run_hand_b, _run_blend)
-		if _aim_active:
-			desired_hand_b = sh_b_pos + Vector2(-19.0, 12.0)
+		# Idle asymétrique détendu (bras avant prêt et souple, bras arrière relâché naturellement sans coude cassé)
+		var breathe: float = sin(_time * 2.1 - 0.35)
+		var idle_hf := sh_f_pos + Vector2(12.5 + breathe * 1.6, 29.5 - breathe * 1.4)
+		var idle_hb := sh_b_pos + Vector2(-10.5 - breathe * 1.2, 31.0 + breathe * 1.0)
 
-	# Ressort amorti follow-through sur les mains (sauf visée IK directe et frappe éclair)
-	var arm_stiff: float = 950.0 if _strike_fx_timer > 0.0 else 420.0
-	var arm_damp: float = 42.0 if _strike_fx_timer > 0.0 else 25.0
+		# Phase opposée à la jambe : u_f = 0 (jambe avant devant) -> bras avant loin derrière !
+		var arm_phase_f: float = cos(_gait_cycle * TAU) # +1 à u=0 -> on inverse (-cos) pour opposition exacte
+		var sw_f: float = -arm_phase_f # -1 à u=0 (derrière), +1 à u=0.5 (devant)
+		var sw_b: float = arm_phase_f
+
+		var walk_hf := sh_f_pos + Vector2(sw_f * 18.0 + 2.0, 26.5 - absf(sw_f) * 3.5)
+		var walk_hb := sh_b_pos + Vector2(sw_b * 17.0 - 1.0, 26.5 - absf(sw_b) * 3.5)
+
+		# Vrai grand balancier de sprint en arc pendulaire : bras arrière étiré loin derrière (-31, +7.5), bras avant loin devant (+29, -6.5) !
+		var spr_hf := sh_f_pos + Vector2(
+			lerpf(-31.5, 29.5, (sw_f + 1.0) * 0.5),
+			lerpf(7.5, -6.5, (sw_f + 1.0) * 0.5) + (1.0 - absf(sw_f)) * 14.5
+		)
+		var spr_hb := sh_b_pos + Vector2(
+			lerpf(-30.5, 27.5, (sw_b + 1.0) * 0.5),
+			lerpf(7.0, -6.0, (sw_b + 1.0) * 0.5) + (1.0 - absf(sw_b)) * 14.0
+		)
+
+		var loco_hf := walk_hf.lerp(spr_hf, _sprint_blend)
+		var loco_hb := walk_hb.lerp(spr_hb, _sprint_blend)
+
+		desired_hand_f = idle_hf.lerp(loco_hf, _move_blend)
+		desired_hand_b = idle_hb.lerp(loco_hb, _move_blend)
+
+		if _aim_pose_blend > 0.02:
+			desired_hand_b = desired_hand_b.lerp(sh_b_pos + Vector2(-31.0, -3.5), _aim_pose_blend)
+
+	# Recul du bras lanceur & équilibrage du bras arrière au lâcher de [ − ]
+	if _throw_recoil_elapsed < THROW_RECOIL_DUR and not _aim_active:
+		var rt: float = _throw_recoil_elapsed / THROW_RECOIL_DUR
+		if rt < 0.30:
+			desired_hand_f = sh_f_pos + _throw_recoil_dir * 36.0
+			desired_hand_b = sh_b_pos + Vector2(-31.0, -6.0)
+		else:
+			var bu: float = (rt - 0.30) / 0.70
+			var w: float = (1.0 - bu) * (1.0 - bu)
+			desired_hand_f = desired_hand_f.lerp(sh_f_pos + Vector2(18.0, 18.0), w * 0.75)
+			desired_hand_b = desired_hand_b.lerp(sh_b_pos + Vector2(8.0, 14.0), w * 0.55)
+
+	var is_fast_arm: bool = (_strike_elapsed < STRIKE_TOTAL_DUR) or (_throw_recoil_elapsed < 0.08)
+	var arm_stiff: float = 1100.0 if is_fast_arm else 460.0
+	var arm_damp: float = 44.0 if is_fast_arm else 25.0
 	_arm_f_vel += (arm_stiff * (desired_hand_f - _arm_f_pos) - arm_damp * _arm_f_vel) * delta
 	_arm_f_pos += _arm_f_vel * delta
-	_arm_b_vel += (380.0 * (desired_hand_b - _arm_b_pos) - 24.0 * _arm_b_vel) * delta
+	_arm_b_vel += (420.0 * (desired_hand_b - _arm_b_pos) - 24.0 * _arm_b_vel) * delta
 	_arm_b_pos += _arm_b_vel * delta
 
 	if _aim_active:
-		# IK analytique instantané : HandTipF verrouillé sur _aim_local_dir dès la frame 1
 		var base_ang: float = atan2(-_aim_local_dir.x, _aim_local_dir.y)
-		var bend_a: float = 0.14
+		var bend_a: float = 0.13
 		_b_sh_f.rotation = base_ang - spine_rot + bend_a
 		_b_el_f.rotation = -2.0 * bend_a
 		_arm_f_pos = sh_f_pos + _aim_local_dir * (ARM_F_L1 + ARM_F_L2 - 1.0)
@@ -471,8 +817,6 @@ func _solve_procedural_pose(delta: float) -> void:
 
 
 func _solve_2bone_angles(origin: Vector2, target: Vector2, l1: float, l2: float, bend_sign: float) -> Vector2:
-	## Résout l'IK 2-os analytique exact pour des os orientés en +Y au repos.
-	## bend_sign = +1.0 -> genou plié vers l'avant (+X) ; bend_sign = -1.0 -> coude plié vers l'arrière (-X).
 	var d: Vector2 = target - origin
 	var r: float = clampf(d.length(), 4.0, l1 + l2 - 0.12)
 	var base_rot: float = atan2(-d.x, d.y)
@@ -489,34 +833,55 @@ func set_aim_context(active: bool, local_dir: Vector2, gauge_ratio: float) -> vo
 		_aim_local_dir = local_dir.normalized()
 	_aim_ratio = clampf(gauge_ratio, 0.0, 1.0)
 	if _aim_active and is_instance_valid(_b_hip):
-		_solve_procedural_pose(0.001)
+		_visual_facing = facing_sign
+		_aim_pose_blend = maxf(_aim_pose_blend, 0.65)
+		_solve_procedural_pose(0.016)
 		_refresh_bone_cache_and_sprites()
 
 
+func trigger_throw_recoil(local_aim_dir: Vector2) -> void:
+	_throw_recoil_elapsed = 0.0
+	_throw_recoil_dir = local_aim_dir.normalized() if local_aim_dir.length_squared() > 0.001 else Vector2.RIGHT
+	_hip_vx_spring -= 78.0
+	_hip_vy += 45.0
+	_spine_lean_v += 4.2
+	_head_lag_v += Vector2(-32.0, -12.0)
+	var vf: float = facing_sign
+	_spawn_smear(
+		Vector2(10.0 * vf, -58.0),
+		Vector2(36.0 * vf, -58.0 + _throw_recoil_dir.y * 26.0),
+		Vector2(54.0 * vf, -58.0 + _throw_recoil_dir.y * 44.0),
+		COL_GOLD,
+		0.085
+	)
+
+
 func trigger_jump_impulse(is_double_jump: bool) -> void:
-	_hip_dy = 3.2
-	_hip_vy = -165.0 if is_double_jump else -145.0
+	_hip_dy = 3.8
+	_hip_vy = -195.0 if is_double_jump else -165.0
+	var vf: float = facing_sign
 	if is_double_jump:
-		# Smear arc courbe vif sous l'impulsion vectorielle (0.08 s)
+		_djump_tuck_elapsed = 0.0
 		_spawn_smear(
-			Vector2(-24.0 * facing_sign, -4.0),
-			Vector2(0.0, -22.0),
-			Vector2(24.0 * facing_sign, -4.0),
+			Vector2(-26.0 * vf, -4.0),
+			Vector2(0.0, -24.0),
+			Vector2(26.0 * vf, -4.0),
 			COL_WHITE_FG,
 			0.085
 		)
 	else:
 		_spawn_smear(
-			Vector2(-10.0 * facing_sign, 2.0),
-			Vector2(4.0 * facing_sign, -26.0),
-			Vector2(14.0 * facing_sign, -46.0),
+			Vector2(-10.0 * vf, 2.0),
+			Vector2(5.0 * vf, -28.0),
+			Vector2(15.0 * vf, -50.0),
 			Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, 0.88),
 			0.08
 		)
 
 
 func trigger_landing_compression(impact_speed: float) -> void:
-	_hip_vy += clampf(impact_speed * 0.34, 75.0, 235.0)
+	_hip_vy += clampf(impact_speed * 0.42, 95.0, 285.0)
+	_land_recover_timer = 0.22
 	_landing_rings.append({
 		"x": 0.0,
 		"age": 0.0,
@@ -528,29 +893,96 @@ func trigger_landing_compression(impact_speed: float) -> void:
 
 
 func trigger_dodge_fx() -> void:
-	_dodge_fx_timer = 0.18
+	_dodge_elapsed = 0.0
+	_hip_vx_spring += 95.0
+	var vf: float = facing_sign
 	_spawn_smear(
-		Vector2(-38.0 * facing_sign, -38.0),
-		Vector2(-12.0 * facing_sign, -46.0),
-		Vector2(18.0 * facing_sign, -36.0),
+		Vector2(-40.0 * vf, -34.0),
+		Vector2(-12.0 * vf, -42.0),
+		Vector2(20.0 * vf, -32.0),
 		COL_WHITE_FG,
-		0.08
+		0.085
 	)
 
 
 func trigger_strike_fx(is_parry: bool, combo_idx: int) -> void:
 	_strike_is_parry = is_parry
 	_strike_combo_idx = combo_idx
-	_strike_fx_dur = 0.16 if is_parry else 0.12
+	_strike_elapsed = 0.0 if not is_parry else STRIKE_ANT_DUR # Parade claque instantanément en fente !
+	_strike_fx_dur = 0.17 if is_parry else 0.13
 	_strike_fx_timer = _strike_fx_dur
+	_hip_vx_spring += 110.0 if not is_parry else -45.0
+	var vf: float = facing_sign
 	var up_sgn: float = 1.0 if (combo_idx % 2 == 1) else -1.0
 	_spawn_smear(
-		Vector2(8.0 * facing_sign, (-66.0 if up_sgn > 0.0 else -22.0)),
-		Vector2(46.0 * facing_sign, -44.0),
-		Vector2(14.0 * facing_sign, (-20.0 if up_sgn > 0.0 else -66.0)),
+		Vector2(28.0 * vf, (-66.0 if up_sgn > 0.0 else -18.0)),
+		Vector2(66.0 * vf, -40.0),
+		Vector2(34.0 * vf, (-16.0 if up_sgn > 0.0 else -66.0)),
 		COL_GOLD if is_parry else COL_WHITE_FG,
-		0.09 if is_parry else 0.08
+		0.095 if is_parry else 0.08
 	)
+
+
+func apply_showcase_pose(pose_name: StringName) -> void:
+	## Évalue une pose authentique issue directement du solveur procédural pour 01_hero_dynamic_poses.png.
+	reset_procedural_state()
+	facing_sign = 1.0
+	_visual_facing = 1.0
+	_airborne = false
+	_aim_active = false
+	_aim_pose_blend = 0.0
+	_showcase_parabola = false
+
+	match pose_name:
+		&"Idle":
+			_time = 0.45
+			_spine_lean = 0.07
+			_spine_camber = 0.9
+			for _i in range(20):
+				_solve_procedural_pose(0.03)
+		&"Sprint":
+			_move_blend = 1.0
+			_sprint_blend = 1.0
+			_gait_cycle = 0.40 # Pleine poussée/fouetté arrière + jambe avant lancée + grand balancier opposé des bras !
+			_spine_lean = 0.54
+			_spine_camber = 4.0
+			_head_lag = Vector2(1.5, 0.5)
+			for _i in range(24):
+				_solve_procedural_pose(0.03)
+		&"Strike_Parry":
+			_strike_is_parry = false
+			_strike_combo_idx = 1
+			_strike_elapsed = STRIKE_ANT_DUR + 0.035 # Pic exact de la fente corps entier !
+			_strike_fx_dur = 0.16
+			_strike_fx_timer = 0.10
+			_spine_lean = 0.55
+			_spine_camber = 5.2
+			_head_lag = Vector2(3.5, 1.2)
+			for _i in range(24):
+				_solve_procedural_pose(0.03)
+			_spawn_smear(Vector2(30.0, -64.0), Vector2(68.0, -40.0), Vector2(36.0, -16.0), COL_GOLD, 0.12)
+			_smear_pool[0]["age"] = 0.03
+		&"Jump_Rise":
+			_airborne = true
+			_showcase_parabola = true
+			_local_vel = Vector2(360.0, -560.0)
+			_spine_lean = 0.34
+			_spine_camber = -3.8
+			_hip_dy = -4.0
+			for _i in range(24):
+				_solve_procedural_pose(0.03)
+		&"Aim_Hold":
+			_aim_active = true
+			_aim_pose_blend = 1.0
+			_aim_local_dir = Vector2(0.95, -0.30).normalized()
+			_aim_ratio = 0.24
+			_spine_lean = 0.22
+			_spine_camber = 2.8
+			for _i in range(24):
+				_solve_procedural_pose(0.03)
+
+	_refresh_bone_cache_and_sprites()
+	queue_redraw()
 
 
 func _spawn_smear(p0: Vector2, ctrl: Vector2, p1: Vector2, col: Color, dur: float = 0.08) -> void:
@@ -577,55 +1009,49 @@ func get_back_foot_global_position() -> Vector2:
 	return to_global(_p_ft_b)
 
 
-func _mir(b: Bone2D) -> Vector2:
-	var p: Vector2 = to_local(b.global_position)
-	p.x *= facing_sign
-	return p
-
-
 func _refresh_bone_cache_and_sprites() -> void:
 	if not is_instance_valid(_b_hip):
 		return
-	# Force la mise à jour immédiate des Transform2D de Skeleton2D avant lecture !
-	_p_hip = Vector2(_b_hip.position.x * facing_sign, _b_hip.position.y)
+	var vf: float = _visual_facing
+	_p_hip = Vector2(_b_hip.position.x * vf, _b_hip.position.y)
 	var sp_lo_rot: float = _b_hip.rotation + _b_spine_lo.rotation
 	var sp_hi_rot: float = sp_lo_rot + _b_spine_hi.rotation
 	var clav_unmir: Vector2 = _b_hip.position + Vector2(0.0, -11.5).rotated(sp_lo_rot) + Vector2(0.0, -11.5).rotated(sp_hi_rot)
-	_p_clav = Vector2(clav_unmir.x * facing_sign, clav_unmir.y)
+	_p_clav = Vector2(clav_unmir.x * vf, clav_unmir.y)
 
 	var head_unmir: Vector2 = clav_unmir + _b_head.position.rotated(sp_hi_rot * 0.35)
-	_p_head = Vector2(head_unmir.x * facing_sign, head_unmir.y)
+	_p_head = Vector2(head_unmir.x * vf, head_unmir.y)
 
 	var sh_f_unmir: Vector2 = clav_unmir + Vector2(5.5, 1.5).rotated(sp_hi_rot)
 	var el_f_unmir: Vector2 = sh_f_unmir + Vector2(0.0, ARM_F_L1).rotated(sp_hi_rot + _b_sh_f.rotation)
 	var tip_f_unmir: Vector2 = el_f_unmir + Vector2(0.0, ARM_F_L2).rotated(sp_hi_rot + _b_sh_f.rotation + _b_el_f.rotation)
-	_p_sh_f = Vector2(sh_f_unmir.x * facing_sign, sh_f_unmir.y)
-	_p_el_f = Vector2(el_f_unmir.x * facing_sign, el_f_unmir.y)
-	_p_tip_f = Vector2(tip_f_unmir.x * facing_sign, tip_f_unmir.y)
+	_p_sh_f = Vector2(sh_f_unmir.x * vf, sh_f_unmir.y)
+	_p_el_f = Vector2(el_f_unmir.x * vf, el_f_unmir.y)
+	_p_tip_f = Vector2(tip_f_unmir.x * vf, tip_f_unmir.y)
 
 	var sh_b_unmir: Vector2 = clav_unmir + Vector2(-5.5, 1.5).rotated(sp_hi_rot)
 	var el_b_unmir: Vector2 = sh_b_unmir + Vector2(0.0, ARM_B_L1).rotated(sp_hi_rot + _b_sh_b.rotation)
 	var tip_b_unmir: Vector2 = el_b_unmir + Vector2(0.0, ARM_B_L2).rotated(sp_hi_rot + _b_sh_b.rotation + _b_el_b.rotation)
-	_p_sh_b = Vector2(sh_b_unmir.x * facing_sign, sh_b_unmir.y)
-	_p_el_b = Vector2(el_b_unmir.x * facing_sign, el_b_unmir.y)
-	_p_tip_b = Vector2(tip_b_unmir.x * facing_sign, tip_b_unmir.y)
+	_p_sh_b = Vector2(sh_b_unmir.x * vf, sh_b_unmir.y)
+	_p_el_b = Vector2(el_b_unmir.x * vf, el_b_unmir.y)
+	_p_tip_b = Vector2(tip_b_unmir.x * vf, tip_b_unmir.y)
 
 	var th_f_unmir: Vector2 = _b_hip.position + Vector2(2.2, 0.0)
 	var kn_f_unmir: Vector2 = th_f_unmir + Vector2(0.0, LEG_L1).rotated(_b_hip.rotation + _b_th_f.rotation)
 	var ft_f_unmir: Vector2 = kn_f_unmir + Vector2(0.0, LEG_L2).rotated(_b_hip.rotation + _b_th_f.rotation + _b_kn_f.rotation)
-	_p_th_f = Vector2(th_f_unmir.x * facing_sign, th_f_unmir.y)
-	_p_kn_f = Vector2(kn_f_unmir.x * facing_sign, kn_f_unmir.y)
-	_p_ft_f = Vector2(ft_f_unmir.x * facing_sign, ft_f_unmir.y)
+	_p_th_f = Vector2(th_f_unmir.x * vf, th_f_unmir.y)
+	_p_kn_f = Vector2(kn_f_unmir.x * vf, kn_f_unmir.y)
+	_p_ft_f = Vector2(ft_f_unmir.x * vf, ft_f_unmir.y)
 
 	var th_b_unmir: Vector2 = _b_hip.position + Vector2(-2.2, 0.0)
 	var kn_b_unmir: Vector2 = th_b_unmir + Vector2(0.0, LEG_B_L1).rotated(_b_hip.rotation + _b_th_b.rotation)
 	var ft_b_unmir: Vector2 = kn_b_unmir + Vector2(0.0, LEG_B_L2).rotated(_b_hip.rotation + _b_th_b.rotation + _b_kn_b.rotation)
-	_p_th_b = Vector2(th_b_unmir.x * facing_sign, th_b_unmir.y)
-	_p_kn_b = Vector2(kn_b_unmir.x * facing_sign, kn_b_unmir.y)
-	_p_ft_b = Vector2(ft_b_unmir.x * facing_sign, ft_b_unmir.y)
+	_p_th_b = Vector2(th_b_unmir.x * vf, th_b_unmir.y)
+	_p_kn_b = Vector2(kn_b_unmir.x * vf, kn_b_unmir.y)
+	_p_ft_b = Vector2(ft_b_unmir.x * vf, ft_b_unmir.y)
 
 	var aim_world_dir := Vector2(_aim_local_dir.x * facing_sign, _aim_local_dir.y)
-	var head_c := _p_head + ((aim_world_dir * 1.6) if _aim_active else Vector2.ZERO)
+	var head_c := _p_head + ((aim_world_dir * 2.0) if _aim_active else Vector2.ZERO)
 
 	if not _halos.is_empty():
 		(_halos["head"] as Sprite2D).position = head_c
@@ -703,9 +1129,10 @@ func _append_limb(p0: Vector2, p1: Vector2, bow: float, c_main: Color, c_echo: C
 	var seg: Vector2 = p1 - p0
 	if seg.length_squared() < 4.0:
 		return
-	var perp: Vector2 = seg.orthogonal().normalized() * facing_sign
+	var vf_dir: float = _visual_facing
+	var perp: Vector2 = seg.orthogonal().normalized() * vf_dir
 	var mid: Vector2 = (p0 + p1) * 0.5 + perp * bow
-	var echo_off := Vector2(-2.8 * facing_sign, 1.1)
+	var echo_off := Vector2(-2.8 * vf_dir, 1.1)
 	_append_quad_dashed(_thin_pts, _thin_col, p0 + echo_off, mid + echo_off, p1 + echo_off, pat_id + 4, c_echo)
 	if is_fg:
 		_append_quad_dashed(_fg_pts, _fg_col, p0, mid, p1, pat_id, c_main)
@@ -714,8 +1141,12 @@ func _append_limb(p0: Vector2, p1: Vector2, bow: float, c_main: Color, c_echo: C
 
 
 func _append_interior_joint_arc(p_prev: Vector2, p_joint: Vector2, p_next: Vector2, radius: float, alpha_mult: float) -> void:
-	var v_in: Vector2 = (p_prev - p_joint).normalized()
-	var v_out: Vector2 = (p_next - p_joint).normalized()
+	var d_in: Vector2 = p_prev - p_joint
+	var d_out: Vector2 = p_next - p_joint
+	if d_in.length_squared() < 4.0 or d_out.length_squared() < 4.0:
+		return
+	var v_in: Vector2 = d_in.normalized()
+	var v_out: Vector2 = d_out.normalized()
 	var inner_ang: float = acos(clampf(v_in.dot(v_out), -1.0, 1.0))
 	var bend: float = clampf((PI - inner_ang) / (PI * 0.72), 0.0, 1.0)
 	if bend < 0.14:
@@ -723,7 +1154,7 @@ func _append_interior_joint_arc(p_prev: Vector2, p_joint: Vector2, p_next: Vecto
 	var a0: float = v_in.angle()
 	var diff: float = wrapf(v_out.angle() - a0, -PI, PI)
 	var col := Color(COL_GOLD_DIM.r, COL_GOLD_DIM.g, COL_GOLD_DIM.b, (0.28 + 0.54 * bend) * alpha_mult)
-	_append_elliptical_arc(_thin_pts, _thin_col, p_joint, radius, radius, 0.0, a0 + signf(diff) * 0.14, a0 + diff * 0.86, 6, col)
+	_append_elliptical_arc(_thin_pts, _thin_col, p_joint, radius, radius, 0.0, a0 + signf(diff) * 0.14, a0 + diff * 0.86, 5, col)
 
 
 func _draw() -> void:
@@ -743,8 +1174,9 @@ func _draw() -> void:
 	var w_bg := COL_WHITE_BG * _invuln_tint
 	var s_fg := COL_SLATE_FG * _invuln_tint
 	var s_bg := COL_SLATE_BG * _invuln_tint
+	var vf: float = _visual_facing
 
-	# 0. Ondes d'appui, parabole de saut discrète & smear arcs 0.08 s dessinés à la main
+	# 0. Ondes d'appui, parabole de saut discrète & smear arcs rapides (0.08 s)
 	for ring in _landing_rings:
 		var u: float = clampf(float(ring["age"]) / float(ring["dur"]), 0.0, 1.0)
 		var ease_u: float = 1.0 - pow(1.0 - u, 2.2)
@@ -752,22 +1184,21 @@ func _draw() -> void:
 		var ry: float = rx * 0.22
 		var c := Vector2(float(ring["x"]), _floor_y_f)
 		var a: float = (1.0 - u) * 0.78
-		_append_elliptical_arc(_thin_pts, _thin_col, c, rx, ry, 0.0, 0.0, TAU, 14, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, a * 0.72))
-		_append_elliptical_arc(_mid_pts, _mid_col, c, rx * 0.62, ry * 0.62, 0.0, 0.0, TAU, 12, Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, a * 0.86))
+		_append_elliptical_arc(_thin_pts, _thin_col, c, rx, ry, 0.0, 0.0, TAU, 12, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, a * 0.72))
+		_append_elliptical_arc(_mid_pts, _mid_col, c, rx * 0.62, ry * 0.62, 0.0, 0.0, TAU, 10, Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, a * 0.86))
 
-	if _airborne:
+	if _airborne or _showcase_parabola:
 		var vx: float = clampf(_local_vel.x * 0.075, -26.0, 32.0) * facing_sign
 		var vy: float = clampf(_local_vel.y * 0.025, -12.0, 12.0)
-		var p0 := Vector2(-28.0 * facing_sign - vx * 0.35, _p_hip.y + 52.0 - vy * 0.4)
-		var ctrl := Vector2(0.0, _p_hip.y + 30.0)
-		var p1 := Vector2(30.0 * facing_sign + vx * 0.35, _p_hip.y + 45.0 + vy * 0.4)
+		var p0 := Vector2(-28.0 * facing_sign - vx * 0.35, _p_hip.y + 54.0 - vy * 0.4)
+		var ctrl := Vector2(0.0, _p_hip.y + 32.0)
+		var p1 := Vector2(30.0 * facing_sign + vx * 0.35, _p_hip.y + 47.0 + vy * 0.4)
 		for i in range(10):
 			var u0: float = float(i) / 10.0
 			var u1: float = (float(i) + 0.48) / 10.0
 			var env: float = sin(clampf((u0 + u1) * 0.5, 0.0, 1.0) * PI)
-			_push_seg(_thin_pts, _thin_col, _eval_quad(p0, ctrl, p1, u0), _eval_quad(p0, ctrl, p1, u1), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, env * 0.52))
+			_push_seg(_thin_pts, _thin_col, _eval_quad(p0, ctrl, p1, u0), _eval_quad(p0, ctrl, p1, u1), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, env * 0.54))
 
-	# Smear arcs 2D ultra-rapides (0.08 s) : ruban courbé dédoublé (blanc vif + fin filet or)
 	for sm in _smear_pool:
 		if not bool(sm["active"]):
 			continue
@@ -779,7 +1210,6 @@ func _draw() -> void:
 		var sp0: Vector2 = sm["p0"]
 		var sctrl: Vector2 = sm["ctrl"]
 		var sp1: Vector2 = sm["p1"]
-		# Fenêtre glissante sur la courbe pour donner un vrai fouetté d'animation 2D !
 		var t_a: float = su * 0.35
 		var t_b: float = minf(1.0, 0.45 + su * 0.65)
 		var prev_a := _eval_quad(sp0, sctrl, sp1, t_a)
@@ -798,13 +1228,14 @@ func _draw() -> void:
 	_append_interior_joint_arc(_p_sh_b, _p_el_b, _p_tip_b, 4.4, 0.46)
 	_append_interior_joint_arc(_p_th_b, _p_kn_b, _p_ft_b, 4.8, 0.50)
 
-	# 2. Colonne vertébrale en vraie courbe de Bézier cambrée par l'accélération (ax) et vy
-	var sp_perp: Vector2 = (_p_clav - _p_hip).orthogonal().normalized() * facing_sign
-	var sp_ctrl: Vector2 = (_p_hip + _p_clav) * 0.5 + sp_perp * (-2.4 - _spine_camber)
-	var sp_echo := Vector2(-2.8 * facing_sign, 1.1)
+	# 2. Colonne vertébrale en vraie courbe de Bézier (Line of Action)
+	var sp_vec: Vector2 = _p_clav - _p_hip
+	var sp_perp: Vector2 = (sp_vec.orthogonal().normalized() * vf) if sp_vec.length_squared() > 1.0 else Vector2(vf, 0.0)
+	var sp_ctrl: Vector2 = (_p_hip + _p_clav) * 0.5 + sp_perp * (-2.2 - _spine_camber)
+	var sp_echo := Vector2(-2.8 * vf, 1.1)
 	_append_quad_dashed(_thin_pts, _thin_col, _p_hip + sp_echo, sp_ctrl + sp_echo, _p_clav + sp_echo, 4, s_fg)
 	_append_quad_dashed(_fg_pts, _fg_col, _p_hip, sp_ctrl, _p_clav, 0, w_fg)
-	_append_quad_solid(_thin_pts, _thin_col, _p_sh_b, _p_clav + Vector2(0.0, -2.0), _p_sh_f, 6, COL_GOLD_DIM)
+	_append_quad_solid(_thin_pts, _thin_col, _p_sh_b, _p_clav + Vector2(0.0, -2.0), _p_sh_f, 5, COL_GOLD_DIM)
 
 	# 3. Membres AVANT
 	_append_limb(_p_th_f, _p_kn_f, -2.0, w_fg, s_fg, true, 0)
@@ -816,29 +1247,25 @@ func _draw() -> void:
 	_append_interior_joint_arc(_p_th_f, _p_kn_f, _p_ft_f, 5.2, 0.88)
 	_append_interior_joint_arc(_p_sh_f, _p_el_f, _p_tip_f, 4.8, 0.86)
 
-	# 4. Tête Astrolabe épurée haute lisibilité (2 anneaux brisés nets + 4 traits cardinaux + point doré central)
+	# 4. Tête Astrolabe épurée haute lisibilité (ne s'aplatit JAMAIS pendant le retournement !)
 	var sc: float = 1.0 - _head_tighten * 0.06
 	var aim_world_dir := Vector2(_aim_local_dir.x * facing_sign, _aim_local_dir.y)
-	var hc: Vector2 = _p_head + ((aim_world_dir * 1.6) if _aim_active else Vector2.ZERO)
+	var hc: Vector2 = _p_head + ((aim_world_dir * 2.0) if _aim_active else Vector2.ZERO)
 	draw_circle(hc, 8.2 * sc, COL_VOID_INNER)
 
-	# Discret écho ardoise 2.5D en arrière-plan
-	var hc_echo := hc + Vector2(-1.6 * facing_sign, 1.0)
-	_append_elliptical_arc(_thin_pts, _thin_col, hc_echo, 9.2 * sc, 8.8 * sc, 0.16, _head_ring_outer + 0.45, _head_ring_outer + 2.15, 5, s_fg)
-	_append_elliptical_arc(_thin_pts, _thin_col, hc_echo, 9.2 * sc, 8.8 * sc, 0.16, _head_ring_outer + 3.55, _head_ring_outer + 5.15, 5, s_fg)
+	var hc_echo := hc + Vector2(-1.6 * vf, 1.0)
+	_append_elliptical_arc(_thin_pts, _thin_col, hc_echo, 9.2 * sc, 8.8 * sc, 0.16 * vf, _head_ring_outer + 0.45, _head_ring_outer + 2.15, 5, s_fg)
+	_append_elliptical_arc(_thin_pts, _thin_col, hc_echo, 9.2 * sc, 8.8 * sc, 0.16 * vf, _head_ring_outer + 3.55, _head_ring_outer + 5.15, 5, s_fg)
 
-	# Anneau 1 (intérieur blanc craie lumineux : 2 arcs brisés ouverts et aérés comme sur ref_hero_astrolabe.png)
-	var tilt_a: float = clampf(_spine_lean * facing_sign * 0.35, -0.22, 0.22)
+	var tilt_a: float = clampf(_spine_lean * vf * 0.35 + (_aim_local_dir.y * 0.25 if _aim_active else 0.0), -0.26, 0.26)
 	_append_elliptical_arc(_fg_pts, _fg_col, hc, 6.9 * sc, 7.1 * sc, tilt_a, _head_ring_inner + 0.42, _head_ring_inner + 2.28, 6, w_fg)
 	_append_elliptical_arc(_fg_pts, _fg_col, hc, 6.9 * sc, 7.1 * sc, tilt_a, _head_ring_inner + 3.58, _head_ring_inner + 5.22, 6, w_fg)
 
-	# Anneau 2 (extérieur or-champagne fin : 3 arcs brisés asymétriques ouverts)
 	var g_col := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.94)
 	_append_elliptical_arc(_mid_pts, _mid_col, hc, 10.4 * sc, 10.1 * sc, -tilt_a * 0.5, _head_ring_outer - 0.65, _head_ring_outer + 0.95, 5, g_col)
 	_append_elliptical_arc(_mid_pts, _mid_col, hc, 10.4 * sc, 10.1 * sc, -tilt_a * 0.5, _head_ring_outer + 1.70, _head_ring_outer + 3.30, 5, g_col)
 	_append_elliptical_arc(_thin_pts, _thin_col, hc, 10.4 * sc, 10.1 * sc, -tilt_a * 0.5, _head_ring_outer + 4.05, _head_ring_outer + 5.10, 4, g_col)
 
-	# 4 courts traits cardinaux nets (lisibles à 88 px comme au dézoom 0.44×)
 	for i in range(4):
 		var ca: float = float(CARDINAL_ANGLES[i]) + tilt_a * 0.65
 		var cd := Vector2(cos(ca), sin(ca))
@@ -849,7 +1276,7 @@ func _draw() -> void:
 		var u: float = 1.0 - clampf(_strike_fx_timer / maxf(_strike_fx_dur, 0.01), 0.0, 1.0)
 		var alpha: float = sin(clampf(1.0 - u, 0.0, 1.0) * PI * 0.5)
 		var arc_c: Vector2 = _p_tip_f - Vector2(12.0 * facing_sign, 0.0)
-		var r_out: float = 38.0 if _strike_is_parry else (34.0 if _strike_combo_idx == 3 else 29.0)
+		var r_out: float = 40.0 if _strike_is_parry else (36.0 if _strike_combo_idx == 3 else 31.0)
 		var base_dir_a: float = 0.0 if facing_sign > 0.0 else PI
 		var a0: float = base_dir_a - (1.45 if _strike_is_parry else 1.08)
 		var a1: float = base_dir_a + (1.45 if _strike_is_parry else 0.78)

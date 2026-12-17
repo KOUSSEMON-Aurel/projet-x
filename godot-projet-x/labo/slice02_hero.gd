@@ -92,7 +92,6 @@ var _hit_done_this_swing: bool = false
 var _aim_hold_timer: float = 0.0
 var _was_scripted_grab: bool = false
 var _last_mouse_used_msec: int = -99999
-var _step_dist_accum: float = 0.0
 
 var _rig: AstrolabeHeroRig
 var _cpu_particles: CPUParticles2D
@@ -126,6 +125,7 @@ func _ensure_collision() -> void:
 func _build_visuals() -> void:
 	_rig = RIG_SCENE.instantiate() as AstrolabeHeroRig
 	_rig.name = "AstrolabeHeroRig"
+	_rig.foot_planted.connect(_on_rig_foot_planted)
 	add_child(_rig)
 
 	_cpu_particles = CPUParticles2D.new()
@@ -177,7 +177,6 @@ func reset_hero(pos: Vector2) -> void:
 	_air_jumps_left = 1
 	_is_skidding = false
 	_skid_sfx_cd = 0.0
-	_step_dist_accum = 0.0
 	_dash_timer = 0.0
 	_dash_cd_timer = 0.0
 	_invuln_timer = 0.0
@@ -266,6 +265,9 @@ func _release_aim_and_throw() -> void:
 			_rig.facing_sign = float(facing)
 		var origin: Vector2 = get_front_tip_global_position() + aim_direction * 22.0
 		piece_ref.launch(origin, aim_direction)
+		if _rig:
+			var local_throw_dir := Vector2(aim_direction.x * float(facing), aim_direction.y).normalized()
+			_rig.trigger_throw_recoil(local_throw_dir)
 		hero_holding_piece_changed.emit(false)
 
 
@@ -534,16 +536,13 @@ func _step_locomotion_and_double_jump(delta: float) -> void:
 	_last_vy = velocity.y
 	move_and_slide()
 
-	var dx_moved: float = absf(global_position.x - _prev_pos_x)
-	if is_on_floor() and not _is_skidding and dx_moved > 0.2:
-		_step_dist_accum += dx_moved
-		if _step_dist_accum >= 51.0: # Exactement 2 pas par cycle de foulée (~102 px) !
-			_step_dist_accum = fmod(_step_dist_accum, 51.0)
-			if audio_ref:
-				audio_ref.play_sfx("foot", -8.5, 0.94, 1.08, 0.08, "white")
-			hero_stepped.emit(global_position)
-	elif not is_on_floor():
-		_step_dist_accum = 32.0
+
+func _on_rig_foot_planted(foot_world_pos: Vector2, speed_ratio: float) -> void:
+	# Audio synchronisé STRICTEMENT sur l'impact réel du point d'appui doré avec l'axe (zéro cliquetis métronome)
+	if audio_ref:
+		var vol_db: float = lerpf(-12.5, -7.2, speed_ratio)
+		audio_ref.play_sfx("foot", vol_db, 0.90, 1.10, 0.05 + speed_ratio * 0.05, "white")
+	hero_stepped.emit(foot_world_pos)
 
 
 func _check_melee_hit_reaper() -> void:

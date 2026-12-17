@@ -181,43 +181,41 @@ def build_tactile_sfx_bank() -> None:
     annih = load_ogg("sfx/annihilation_zero.ogg")
     rng = np.random.default_rng(99)
 
-    # 1. Pas sur l'axe : contact de craie sèche ultra-court (38 ms, net et sec)
-    n_ft = int(SR * 0.038)
+    # 1. Pas sur l'axe : contact mat et feutré sur la corde (42 ms, zéro cliquetis aigu)
+    n_ft = int(SR * 0.042)
     t_ft = np.arange(n_ft) / SR
-    chalk_tap = rng.normal(0.0, 1.0, n_ft) * np.exp(-t_ft / 0.0045)
-    s_foot = fft_filter(chalk_tap, low_cut=650.0, high_cut=4600.0, order=2.2) * 0.75
-    s_foot += fft_filter(trim_and_fade(hit_l, 0.038, 0.001, 0.015), low_cut=320.0, high_cut=2400.0) * 0.55
-    save_ogg(trim_and_fade(s_foot, 0.038, 0.001, 0.014), "sfx_foot_point.ogg", peak_db=-7.0)
+    chalk_tap = rng.normal(0.0, 1.0, n_ft) * np.exp(-t_ft / 0.0055)
+    s_foot = fft_filter(chalk_tap, low_cut=420.0, high_cut=2400.0, order=2.5) * 0.52
+    s_foot += fft_filter(trim_and_fade(hit_l, 0.042, 0.001, 0.018), low_cut=140.0, high_cut=1350.0, order=2.5) * 0.72
+    save_ogg(trim_and_fade(s_foot, 0.042, 0.001, 0.016), "sfx_foot_point.ogg", peak_db=-8.5)
 
-    # 2. Freinage / demi-tour sur l'axe (skid) : frottement sec de craie + micro-corde
+    # 2. Freinage / demi-tour sur l'axe (skid) : frottement sec de craie + micro-corde grave
     n_sk = int(SR * 0.145)
     t_sk = np.arange(n_sk) / SR
     grain_mod = 0.65 + 0.35 * np.sin(2.0 * math.pi * 135.0 * t_sk)
     scrape = rng.normal(0.0, 1.0, n_sk) * grain_mod * np.exp(-t_sk / 0.055) * np.clip(t_sk / 0.005, 0.0, 1.0)
-    s_skid = fft_filter(scrape, low_cut=950.0, high_cut=5400.0, order=2.5) * 0.80
-    s_skid += fft_filter(karplus_taut_string(196.0, 0.145, damping=0.965, seed=12), low_cut=140.0, high_cut=1800.0) * 0.30
-    save_ogg(trim_and_fade(s_skid, 0.145, 0.002, 0.035), "sfx_skid_scrape.ogg", peak_db=-4.0)
+    s_skid = fft_filter(scrape, low_cut=850.0, high_cut=4400.0, order=2.5) * 0.78
+    s_skid += fft_filter(karplus_taut_string(110.0, 0.145, damping=0.960, seed=12), low_cut=70.0, high_cut=900.0) * 0.34
+    save_ogg(trim_and_fade(s_skid, 0.145, 0.002, 0.035), "sfx_skid_scrape.ogg", peak_db=-4.2)
 
-    # 3. Saut : détente sèche de corde tendue (95 ms)
-    s_jump = fft_filter(karplus_taut_string(146.8, 0.095, damping=0.978, seed=21), low_cut=110.0, high_cut=2600.0) * 0.75
-    s_jump += fft_filter(trim_and_fade(dash, 0.095, 0.001, 0.035), low_cut=350.0, high_cut=3400.0) * 0.50
-    save_ogg(trim_and_fade(s_jump, 0.095, 0.001, 0.030), "sfx_jump_launch.ogg", peak_db=-3.5)
+    # 3. Saut : impulsion d'air sèche + pincement de corde ultra-bref et grave (88 ms, zéro boing/zip)
+    n_jp = int(SR * 0.088)
+    t_jp = np.arange(n_jp) / SR
+    air_jp = rng.normal(0.0, 1.0, n_jp) * np.clip(t_jp / 0.006, 0.0, 1.0) * np.exp(-t_jp / 0.024)
+    s_jump = fft_filter(air_jp, low_cut=180.0, high_cut=1850.0, order=2.5) * 0.80
+    s_jump += fft_filter(karplus_taut_string(65.41, 0.088, damping=0.955, seed=21), low_cut=42.0, high_cut=360.0, order=3.0) * 0.95
+    s_jump += fft_filter(trim_and_fade(dash, 0.088, 0.002, 0.036), low_cut=140.0, high_cut=1450.0, order=2.8) * 0.36
+    save_ogg(trim_and_fade(s_jump, 0.088, 0.001, 0.028), "sfx_jump_launch.ogg", peak_db=-3.8)
 
-    # 4. Double-saut vectoriel '^' : claquement géométrique net + corde haute (125 ms)
-    s_dj = (
-        fft_filter(karplus_taut_string(293.66, 0.125, damping=0.982, seed=22), low_cut=180.0, high_cut=4200.0) * 0.70
-        + fft_filter(karplus_taut_string(440.50, 0.125, damping=0.978, seed=23), low_cut=250.0, high_cut=4600.0) * 0.45
-        + fft_filter(trim_and_fade(slash1, 0.085, 0.001, 0.030), low_cut=500.0, high_cut=4800.0)[: int(SR * 0.085)].tolist()
-        if False
-        else np.zeros((int(SR * 0.125), 2))
-    )
-    s_dj = (
-        fft_filter(karplus_taut_string(293.66, 0.125, damping=0.982, seed=22), low_cut=180.0, high_cut=4200.0) * 0.72
-        + fft_filter(karplus_taut_string(440.50, 0.125, damping=0.978, seed=23), low_cut=250.0, high_cut=4600.0) * 0.48
-    )
-    sl_short = fft_filter(trim_and_fade(slash1, 0.09, 0.001, 0.03), low_cut=600.0, high_cut=5200.0)
-    s_dj[: sl_short.shape[0]] += sl_short * 0.55
-    save_ogg(trim_and_fade(s_dj, 0.125, 0.001, 0.035), "sfx_double_jump_vec.ogg", peak_db=-2.8)
+    # 4. Double-saut vectoriel '^' : claquement d'air sec + corde grave ultra-courte (105 ms, zéro boing/zip)
+    n_dj = int(SR * 0.105)
+    t_dj = np.arange(n_dj) / SR
+    air_dj = rng.normal(0.0, 1.0, n_dj) * np.clip(t_dj / 0.004, 0.0, 1.0) * np.exp(-t_dj / 0.026)
+    snap_dj = rng.normal(0.0, 1.0, n_dj) * np.exp(-t_dj / 0.0035)
+    s_dj = fft_filter(air_dj, low_cut=260.0, high_cut=2500.0, order=2.5) * 0.85
+    s_dj += fft_filter(snap_dj, low_cut=600.0, high_cut=2600.0, order=2.5) * 0.38
+    s_dj += fft_filter(karplus_taut_string(82.41, 0.105, damping=0.952, seed=22), low_cut=50.0, high_cut=460.0, order=3.0) * 0.92
+    save_ogg(trim_and_fade(s_dj, 0.105, 0.001, 0.032), "sfx_double_jump_vec.ogg", peak_db=-3.2)
 
     # 5. Atterrissage & vibration de la corde du sol : vrai pincement de corde grave + craie sèche (220 ms)
     n_ld = int(SR * 0.22)

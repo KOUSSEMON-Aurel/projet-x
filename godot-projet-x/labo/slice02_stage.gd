@@ -7,6 +7,7 @@ extends Node2D
 ## - Profondeur 0.44× = espace de coordonnées infini ultra-fin (axe vertical d'origine + grands arcs de construction).
 ## - Batching draw_multiline_colors zéro-allocation (>= 350 FPS sans VSync, P99 <= 8.0 ms).
 
+const RIG_SCENE: PackedScene = preload("res://labo/hero/AstrolabeHeroRig.tscn")
 const VEC_BATCH_SCRIPT := preload("res://labo/slice02_vector_batch.gd")
 const TEX_HALO: Texture2D = preload("res://labo/assets/soft_halo.png")
 const TEX_GOLD_HALO: Texture2D = preload("res://labo/assets/gold_halo.png")
@@ -87,6 +88,7 @@ var _perf_label: Label = null
 var _perf_visible: bool = false
 
 var _cli_mode: String = "" # "", "bench", "captures", "video"
+var _pose_sheet_root: Node2D = null
 var _elapsed: float = 0.0
 var _phys_time: float = 0.0
 var _prev_phys_time: float = 0.0
@@ -1159,57 +1161,80 @@ func _finish_bench() -> void:
 	_clean_quit(0)
 
 
-func _step_captures_choreography(_delta: float) -> void:
-	var pt: float = _prev_phys_time
-	var ct: float = _phys_time
+func _show_dynamic_5pose_sheet() -> void:
+	## Planche de 5 poses procédurales en jeu sur le vide mathématique pur #030408 (01_hero_dynamic_poses.png).
+	_hero.visible = false
+	_hero.global_position = Vector2(0.0, 0.0)
+	_reaper.visible = false
+	_piece.visible = false
+	_hud_layer.visible = false
+	if _piece_axis_glow:
+		_piece_axis_glow.visible = false
+	if _piece_axis_pin:
+		_piece_axis_pin.visible = false
+	_hero.set_physics_process(false)
+	_reaper.clear_all_lances()
+	_axis_y.fill(0.0)
+	_axis_vy.fill(0.0)
+	_axis_redraw_dirty = true
+	if _axis_canvas:
+		_axis_canvas.queue_redraw()
+	if _coord_canvas:
+		_coord_canvas.modulate.a = 0.09
 
-	# Capture 1 : 01_void_axis_and_hero.png — Plan rapproché du héros en pleine course après atterrissage
-	# sur l'axe du sol vibrant avec onde transversale réelle + graduations locales radiales (zéro mur, zéro boîte)
+	_pose_sheet_root = Node2D.new()
+	_pose_sheet_root.name = "HeroDynamic5PoseSheet"
+	_pose_sheet_root.z_index = 20
+	add_child(_pose_sheet_root)
+
+	var specs := [
+		["IDLE SOUPLE", &"Idle", Vector2(-330.0, 0.0), false],
+		["COURSE PENCHÉE", &"Sprint", Vector2(-170.0, 0.0), false],
+		["FENTE FRAPPE / PARADE", &"Strike_Parry", Vector2(-6.0, 0.0), false],
+		["MONTÉE DE SAUT", &"Jump_Rise", Vector2(165.0, -32.0), false],
+		["AIM HOLD  [ − ]", &"Aim_Hold", Vector2(328.0, 0.0), true],
+	]
+
+	for sp in specs:
+		var rig := RIG_SCENE.instantiate() as AstrolabeHeroRig
+		var p_pos: Vector2 = sp[2]
+		rig.position = p_pos
+		_pose_sheet_root.add_child(rig)
+		rig.apply_showcase_pose(sp[1])
+
+		if bool(sp[3]):
+			var aim_d := Vector2(0.95, -0.30).normalized()
+			var tip_pos: Vector2 = rig.get_front_tip_global_position()
+			var p_demo := Slice02WhitePiece.new()
+			p_demo.monitoring = false
+			p_demo.anchor_pos = tip_pos + aim_d * 22.0
+			_pose_sheet_root.add_child(p_demo)
+			p_demo.lock_for_showcase(tip_pos + aim_d * 22.0, aim_d)
+
+		var lbl := Label.new()
+		lbl.text = str(sp[0])
+		lbl.position = Vector2(p_pos.x - 74.0, 18.0)
+		lbl.custom_minimum_size = Vector2(148.0, 22.0)
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.66, 0.88))
+		_pose_sheet_root.add_child(lbl)
+
+	_camera.target_path = NodePath("")
+	_camera._target = null
+	_camera.global_position = Vector2(4.0, -46.0)
+	_camera._cur_zoom = 1.54
+	_camera.zoom = Vector2(1.54, 1.54)
+	_camera.reset_physics_interpolation()
+
+
+func _step_captures_choreography(_delta: float) -> void:
 	if _capture_step == 0:
-		_reset_arena()
-		_hero.global_position = Vector2(-245.0, 0.0)
-		_hero.reset_physics_interpolation()
-		_reaper.reset_reaper(Vector2(620.0, -124.0))
-		_camera.set_zoom_mode(Slice02Camera.ZoomMode.CLOSE)
-		_camera._cur_zoom = 1.42
-		_camera.zoom = Vector2(1.42, 1.42)
-		_camera.global_position = Vector2(-80.0, -92.0)
-		_camera.reset_physics_interpolation()
+		_show_dynamic_5pose_sheet()
 		_capture_step = 1
-	elif _capture_step == 1:
-		_hero.scripted_dir = 1.0
-		_camera._cur_zoom = 1.42
-		_camera.zoom = Vector2(1.42, 1.42)
-		_camera.global_position = Vector2(-72.0, -92.0)
-		if _crossed(pt, ct, 0.45):
-			# Impulsion franche sur la corde derrière la foulée pour capturer une vraie onde transversale amortie en propagation
-			pluck_floor_string(_hero.global_position.x - 56.0, 320.0, 38.0)
-			pluck_floor_string(_hero.global_position.x + 28.0, -190.0, 32.0)
-		if ct >= 0.59:
-			_save_viewport_png(CAPTURE_DIR.path_join("01_void_axis_and_hero.png"))
-			# Prépare Capture 2 : 02_void_zoomout_scale.png — Grand Dézoom 0.44× dans le vide infini Animation vs. Math
-			_reset_arena()
-			_hero.global_position = Vector2(-65.0, 0.0)
-			_hero.reset_physics_interpolation()
-			_piece.reset_to_anchor(Vector2(95.0, -28.0))
-			_reaper.reset_reaper(Vector2(520.0, -124.0))
-			_reaper._fire_cd = 0.05
-			_camera.set_zoom_mode(Slice02Camera.ZoomMode.WIDE)
-			_camera._cur_zoom = 0.44
-			_camera.zoom = Vector2(0.44, 0.44)
-			_camera.global_position = Vector2(140.0, -220.0)
-			_camera.reset_physics_interpolation()
-			pluck_floor_string(-65.0, 290.0, 56.0)
-			_void_energy = 0.72
-			_capture_step = 2
-	elif _capture_step == 2:
-		_hero.scripted_dir = 1.0 if ct < 0.76 else 0.0
-		_camera._cur_zoom = 0.44
-		_camera.zoom = Vector2(0.44, 0.44)
-		_camera.global_position = Vector2(140.0, -220.0)
-		if ct >= 0.92:
-			_save_viewport_png(CAPTURE_DIR.path_join("02_void_zoomout_scale.png"))
-			_clean_quit(0)
+	elif _capture_step == 1 and _phys_time >= 0.28:
+		_save_viewport_png(CAPTURE_DIR.path_join("01_hero_dynamic_poses.png"))
+		_clean_quit(0)
 
 
 func _save_viewport_png(abs_path: String) -> void:
@@ -1222,30 +1247,38 @@ func _step_video_choreography(_delta: float) -> void:
 	var pt: float = _prev_phys_time
 	var t: float = _phys_time
 
-	if t < 0.95:
-		# 1a. Accélération vive & foulée IK 2-os en zoom PROCHE (1.45×)
-		if _crossed(pt, t, 0.05):
+	if t < 0.45:
+		# 1a. Zoom PROCHE (1.45×) — Idle souple asymétrique vivant
+		if _crossed(pt, t, 0.04):
 			_camera.set_zoom_mode(Slice02Camera.ZoomMode.CLOSE)
-		_hero.scripted_dir = 1.0
+			_camera._cur_zoom = 1.45
+			_camera.zoom = Vector2(1.45, 1.45)
+			_reaper._fire_cd = 6.2 # Laisse la démo locomotion (0..6.5 s) 100 % fluide avant la parade du duel
+		_hero.scripted_dir = 0.0
 		_hero.scripted_jump_held = false
-	elif t < 1.80:
-		# 1b. Freinage & demi-tour nerveux (skid #1 vers la gauche : inclinaison arrière + étincelles + onde corde)
-		_hero.scripted_dir = -1.0
-	elif t < 2.68:
-		# 1c. Demi-tour nerveux (skid #2 vers la droite) + passage en zoom NORMAL (1.00×)
+	elif t < 2.05:
+		# 1b. Marche lente souple (< 45 % vitesse max, buste ~6°, pas calmes synchronisés aux appuis)
+		_hero.scripted_dir = 0.34
+	elif t < 3.25:
+		# 1c. Plein Sprint penché (30°, enjambée ample à suspension + grand balancier opposé des bras)
 		_hero.scripted_dir = 1.0
-		if _crossed(pt, t, 2.25):
-			_camera.set_zoom_mode(Slice02Camera.ZoomMode.NORMAL)
-	elif t < 5.30:
-		# 2. Saut + Double-Saut Vectoriel '^' vers le segment flottant Segment_Mid (y = -218) + retombée lourde sur la corde
-		_hero.scripted_dir = 1.0 if _hero.global_position.x < 335.0 else 0.0
-		_hero.scripted_jump_held = t < 3.60
-		if _crossed(pt, t, 2.75):
+	elif t < 4.40:
+		# 1d. Dérapage (skid) + retournement fluide sur ~0.09 s + sprint vers la gauche
+		_hero.scripted_dir = -1.0
+	elif t < 6.85:
+		# 2. Retournement fluide droite -> Saut étiré -> Double-Saut Vectoriel '^' regroupé sur Segment_Mid -> Chute ouverte & Amorti -> Esquive glissée
+		_hero.scripted_dir = 1.0 if (_hero.global_position.x < 335.0 or t > 6.25) else 0.0
+		_hero.scripted_jump_held = (t >= 4.68 and t < 5.50)
+		if _crossed(pt, t, 4.70):
 			_hero.scripted_jump_queued = true
-		if _crossed(pt, t, 3.12):
-			_hero.scripted_jump_queued = true # Double-Saut Vectoriel '^' !
-	elif t < 10.75:
-		# 3. Duel 1 au pur skill Souls-like : esquive, parade cristalline réfléchie + frappes sèches à smear arcs
+		if _crossed(pt, t, 5.08):
+			_hero.scripted_jump_queued = true # Double-saut vectoriel '^' !
+		if _crossed(pt, t, 5.28):
+			_camera.set_zoom_mode(Slice02Camera.ZoomMode.NORMAL)
+		if _crossed(pt, t, 6.42):
+			_hero.scripted_dash_queued = true # Plongeon esquive + sortie glissée fluide
+	elif t < 11.45:
+		# 3. Duel 1 au pur skill : fentes complètes de parade & frappes (Anticipation -> Fente -> Follow-Through)
 		_hero.scripted_jump_held = false
 		var dist_x: float = _reaper.global_position.x - _hero.global_position.x
 		var hero_center: Vector2 = _hero.global_position + Vector2(0.0, -44.0)
@@ -1253,7 +1286,7 @@ func _step_video_choreography(_delta: float) -> void:
 		for d in _reaper._lances:
 			if not bool(d.get("reflected", false)):
 				var lpos: Vector2 = d.get("pos", Vector2.ZERO)
-				if lpos.distance_to(hero_center) <= 96.0:
+				if lpos.distance_to(hero_center) <= 98.0:
 					lance_near = true
 					break
 		if _reaper.is_alive():
@@ -1261,19 +1294,16 @@ func _step_video_choreography(_delta: float) -> void:
 				_video_parry_fired = true
 				_hero.scripted_dir = 0.0
 				_hero.scripted_attack_queued = true
-			elif _crossed(pt, t, 5.55):
-				_hero.scripted_dir = 1.0
-				_hero.scripted_dash_queued = true
 			elif absf(dist_x) > 94.0:
 				_hero.scripted_dir = signf(dist_x)
 			else:
 				_hero.scripted_dir = 0.0
-			if fmod(t, 0.34) < 0.025 and absf(dist_x) <= 124.0:
+			if fmod(t, 0.36) < 0.024 and absf(dist_x) <= 125.0:
 				_hero.scripted_attack_queued = true
 		else:
 			_hero.scripted_dir = 0.0
-	elif t < 11.75:
-		# 4. Reset propre pour démontrer l'approche mathématique par inversion [ − ]
+	elif t < 12.25:
+		# 4. Reset propre pour démontrer la posture Aim_Hold [ − ] + recul de lancer
 		if _video_phase == 0:
 			_video_phase = 1
 			_reset_arena()
@@ -1284,30 +1314,30 @@ func _step_video_choreography(_delta: float) -> void:
 			_reaper.hp = 60
 			_reaper._fire_cd = 1.05
 		_hero.scripted_dir = 1.0 if _hero.global_position.x < 30.0 else 0.0
-	elif t < 15.20:
-		# 5. Saisie [ − ] + Ralenti tactique Aim_Hold (0.18× local) + Tir d'inversion mathématique
+	elif t < 15.60:
+		# 5. Posture ancrée Aim_Hold [ − ] (ralenti 0.18×) + lâcher avec vrai recul d'impulsion corps entier
 		var dx_p: float = _piece.global_position.x - _hero.global_position.x
 		if not _hero.is_holding_piece() and absf(dx_p) > 64.0:
 			_hero.scripted_dir = signf(dx_p)
 		else:
 			_hero.scripted_dir = 0.0
-			if not _video_shot2_fired and t >= 12.35:
+			if not _video_shot2_fired and t >= 12.70:
 				_hero.scripted_grab_held = true
 				_hero.scripted_aim_vec = (_reaper.global_position - (_hero.global_position + Vector2(0.0, -58.0))).normalized()
-			if _crossed(pt, t, 13.60) and not _video_shot2_fired:
+			if _crossed(pt, t, 14.00) and not _video_shot2_fired:
 				_video_shot2_fired = true
 				_hero.scripted_grab_held = false
-	elif t < 16.50:
+	elif t < 16.70:
 		_hero.scripted_dir = 0.0
 		_hero.scripted_grab_held = false
 	else:
-		# 6. Grand Dézoom 0.44× révélant l'espace de coordonnées infini Animation vs. Math + course & double-saut ^
-		if _crossed(pt, t, 16.55):
+		# 6. Grand Dézoom 0.44× révélant le vide infini + course ample & double-saut '^'
+		if _crossed(pt, t, 16.75):
 			_camera.set_zoom_mode(Slice02Camera.ZoomMode.WIDE)
-		if t < 18.70:
+		if t < 18.80:
 			_hero.scripted_dir = -1.0 if _hero.global_position.x > -180.0 else 1.0
-			_hero.scripted_jump_held = t > 17.20 and t < 18.00
-			if _crossed(pt, t, 17.25) or _crossed(pt, t, 17.62):
+			_hero.scripted_jump_held = t > 17.30 and t < 18.05
+			if _crossed(pt, t, 17.32) or _crossed(pt, t, 17.70):
 				_hero.scripted_jump_queued = true
 		else:
 			_hero.scripted_jump_held = false
