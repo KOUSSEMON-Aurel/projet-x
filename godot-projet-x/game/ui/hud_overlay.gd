@@ -1,0 +1,233 @@
+class_name HudOverlay
+extends Control
+
+## HUD ultra-sobre :
+## - 4 à 6 losanges dorés de vie + mini-anneau circulaire de Résonance (haut-gauche)
+## - Opérateur tenu + plan actif (k) + coordonnée 4D (w uniquement quand pertinent) + zoom
+## - Badges discrets RALENTI 0.25× [F4] et panneau perf [F3]
+## - Ligne d'équilibre ultra-fine (2 px) en bas de l'écran UNIQUEMENT pendant un duel de Boss (zéro cadre RPG)
+## - Discrète légende de commandes au départ qui s'efface en fondu dès le premier mouvement (rappelable via F1).
+
+const FONT_MATH: Font = preload("res://assets/fonts/STIXTwoText-Regular.ttf")
+const COL_GOLD := Color(0.949, 0.824, 0.608, 0.96)
+const COL_WHITE := Color(0.955, 0.975, 1.00, 0.96)
+const COL_SLATE := Color(0.58, 0.68, 0.82, 0.78)
+const COL_AMBER := Color(1.00, 0.42, 0.22, 0.96)
+const COL_CPLX := Color(0.784, 0.659, 0.941, 0.94)
+
+var _hp: int = 4
+var _max_hp: int = 4
+var _resonance: float = 0.0
+var _k_plane: int = 0
+var _w_value: float = 0.0
+var _show_w: bool = false
+var _held_symbol: String = ""
+var _seals_count: int = 0
+
+var _draw_node: Control = null
+var _meta_label: Label = null
+var _domain_label: Label = null
+var _slowmo_label: Label = null
+var _perf_panel: PanelContainer = null
+var _perf_label: Label = null
+var _hint_label: Label = null
+var _hint_alpha: float = 1.0
+var _hint_fading: bool = false
+var _hint_pinned: bool = false
+
+var _boss_active: bool = false
+var _boss_name: String = ""
+var _boss_ratio: float = 1.0
+var _boss_label: Label = null
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	_draw_node = Control.new()
+	_draw_node.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_draw_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_draw_node.draw.connect(_draw_hud_vectors)
+	add_child(_draw_node)
+
+	_meta_label = Label.new()
+	_meta_label.position = Vector2(28, 52)
+	_meta_label.add_theme_font_override("font", FONT_MATH)
+	_meta_label.add_theme_font_size_override("font_size", 12)
+	_meta_label.add_theme_color_override("font_color", COL_SLATE)
+	add_child(_meta_label)
+
+	_domain_label = Label.new()
+	_domain_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_domain_label.offset_left = -360
+	_domain_label.offset_right = -28
+	_domain_label.offset_top = 22
+	_domain_label.offset_bottom = 48
+	_domain_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_domain_label.add_theme_font_override("font", FONT_MATH)
+	_domain_label.add_theme_font_size_override("font_size", 13)
+	_domain_label.add_theme_color_override("font_color", Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.72))
+	add_child(_domain_label)
+
+	_slowmo_label = Label.new()
+	_slowmo_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_slowmo_label.offset_left = -220
+	_slowmo_label.offset_right = -28
+	_slowmo_label.offset_top = 48
+	_slowmo_label.offset_bottom = 70
+	_slowmo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_slowmo_label.text = "RALENTI 0.25× [F4]"
+	_slowmo_label.visible = false
+	_slowmo_label.add_theme_font_size_override("font_size", 12)
+	_slowmo_label.add_theme_color_override("font_color", COL_GOLD)
+	add_child(_slowmo_label)
+
+	_perf_panel = PanelContainer.new()
+	_perf_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_perf_panel.offset_left = -245
+	_perf_panel.offset_right = -20
+	_perf_panel.offset_top = 74
+	_perf_panel.offset_bottom = 162
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.02, 0.03, 0.06, 0.86)
+	sb.border_color = Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.50)
+	sb.set_border_width_all(1)
+	sb.set_content_margin_all(8)
+	_perf_panel.add_theme_stylebox_override("panel", sb)
+	_perf_label = Label.new()
+	_perf_label.add_theme_font_size_override("font_size", 11)
+	_perf_label.add_theme_color_override("font_color", COL_WHITE)
+	_perf_panel.add_child(_perf_label)
+	_perf_panel.visible = false
+	add_child(_perf_panel)
+
+	_boss_label = Label.new()
+	_boss_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_boss_label.offset_left = 0
+	_boss_label.offset_right = 0
+	_boss_label.offset_top = -56
+	_boss_label.offset_bottom = -34
+	_boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_label.add_theme_font_override("font", FONT_MATH)
+	_boss_label.add_theme_font_size_override("font_size", 14)
+	_boss_label.add_theme_color_override("font_color", COL_GOLD)
+	_boss_label.visible = false
+	add_child(_boss_label)
+
+	_hint_label = Label.new()
+	_hint_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_hint_label.offset_left = 20
+	_hint_label.offset_right = -20
+	_hint_label.offset_top = -28
+	_hint_label.offset_bottom = -8
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_label.text = "Q/D Bouger · Espace Saut/^ · Shift Esquive · Clic G/J Frappe/Parade · Clic D/E Saisir [ ] · F Vecteur v · G j→−j · C Plan k · X ×i · 1/2 Coupe w · V Zoom · Tab Carnet"
+	_hint_label.add_theme_font_size_override("font_size", 11)
+	_hint_label.add_theme_color_override("font_color", Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.72))
+	add_child(_hint_label)
+
+
+func update_stats(hp: int, max_hp: int, res: float, k_p: int, w_v: float, show_w: bool, sym: String, zoom_lbl: String, dom_lbl: String, dom_col: Color, seals: int) -> void:
+	_hp = hp
+	_max_hp = max_hp
+	_resonance = res
+	_k_plane = k_p
+	_w_value = w_v
+	_show_w = show_w
+	_held_symbol = sym
+	_seals_count = seals
+
+	var parts := PackedStringArray(["k = %d" % _k_plane])
+	if _show_w:
+		parts.append("w = %+.2f" % _w_value)
+	parts.append(zoom_lbl)
+	if not _held_symbol.is_empty():
+		parts.append("[ %s ]" % _held_symbol)
+	_meta_label.text = "  ·  ".join(parts)
+	_domain_label.text = "%s  ·  %d/4" % [dom_lbl, _seals_count]
+	_domain_label.add_theme_color_override("font_color", Color(dom_col.r, dom_col.g, dom_col.b, 0.80))
+	_draw_node.queue_redraw()
+
+
+func set_boss_bar(active: bool, bname: String = "", ratio: float = 1.0) -> void:
+	_boss_active = active
+	_boss_name = bname
+	_boss_ratio = clampf(ratio, 0.0, 1.0)
+	_boss_label.visible = active
+	if active:
+		_boss_label.text = bname
+		_hint_label.visible = false
+	_draw_node.queue_redraw()
+
+
+func set_debug_slowmo(active: bool) -> void:
+	_slowmo_label.visible = active
+
+
+func set_perf_visible(v: bool) -> void:
+	_perf_panel.visible = v
+
+
+func set_perf_text(txt: String) -> void:
+	if _perf_panel.visible:
+		_perf_label.text = txt
+
+
+func trigger_hint_fade() -> void:
+	if not _hint_pinned:
+		_hint_fading = true
+
+
+func toggle_hint_pinned() -> void:
+	_hint_pinned = not _hint_pinned
+	_hint_fading = false
+	_hint_alpha = 1.0 if _hint_pinned else 0.0
+	_hint_label.visible = _hint_alpha > 0.01
+	_hint_label.modulate.a = _hint_alpha
+
+
+func step_hud(delta: float) -> void:
+	if _hint_fading and not _hint_pinned:
+		_hint_alpha = maxf(0.0, _hint_alpha - delta * 0.45)
+		_hint_label.modulate.a = _hint_alpha
+		if _hint_alpha <= 0.01:
+			_hint_label.visible = false
+			_hint_fading = false
+
+
+func _draw_hud_vectors() -> void:
+	# 1. Losanges dorés de vie (4 à 6)
+	for i in range(_max_hp):
+		var c := Vector2(36.0 + float(i) * 24.0, 32.0)
+		var filled := i < _hp
+		var col := COL_GOLD if filled else Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.36)
+		var r: float = 8.0
+		var poly := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.72, 0), c + Vector2(0, r), c + Vector2(-r * 0.72, 0)])
+		if filled:
+			_draw_node.draw_colored_polygon(poly, col)
+		else:
+			poly.append(poly[0])
+			_draw_node.draw_polyline(poly, col, 1.3, true)
+
+	# 2. Mini-anneau circulaire de Résonance à droite des PV (plein = soin H prêt !)
+	var rc := Vector2(36.0 + float(_max_hp) * 24.0 + 14.0, 32.0)
+	_draw_node.draw_arc(rc, 9.5, 0.0, TAU, 20, Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.32), 1.4, true)
+	var u: float = clampf(_resonance / 100.0, 0.0, 1.0)
+	if u > 0.01:
+		var rcol := COL_WHITE if u >= 0.999 else COL_GOLD
+		_draw_node.draw_arc(rc, 9.5, -PI * 0.5, -PI * 0.5 + TAU * u, 20, rcol, 2.2, true)
+		if u >= 0.999:
+			_draw_node.draw_circle(rc, 2.8, COL_GOLD)
+
+	# 3. Ligne d'équilibre ultra-fine (2 px) du Boss tout en bas de l'écran (zéro cadre RPG)
+	if _boss_active:
+		var vp_sz := get_viewport_rect().size
+		var half_w: float = minf(360.0, vp_sz.x * 0.32)
+		var cx: float = vp_sz.x * 0.5
+		var y: float = vp_sz.y - 26.0
+		_draw_node.draw_line(Vector2(cx - half_w, y), Vector2(cx + half_w, y), Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.28), 1.5, true)
+		var cur_hw: float = half_w * _boss_ratio
+		_draw_node.draw_line(Vector2(cx - cur_hw, y), Vector2(cx + cur_hw, y), COL_AMBER.lerp(COL_GOLD, 0.32), 2.2, true)
+		_draw_node.draw_circle(Vector2(cx - cur_hw, y), 2.5, COL_GOLD)
+		_draw_node.draw_circle(Vector2(cx + cur_hw, y), 2.5, COL_GOLD)

@@ -1,0 +1,1138 @@
+class_name GameHero
+extends CharacterBody2D
+
+## Contrôleur complet de L'Entité Astrolabe pour « Projet X : L'Atlas de l'Astrolabe ».
+## - Réutilise directement AstrolabeHeroRig.tscn (commit 364ca84) dans un pivot sans scale négatif.
+## - Socle mouvement Celeste × Hollow Knight identique à Slice02Hero.
+## - Ajouts : courbes y=f(x) (Frenet), anneaux polaires (r, θ), combo 3 coups + Pogo + Parade,
+##   Soin par Résonance (H), 5 pouvoirs de Repère Local (j -> -j, Vecteur v, Plan k, ×i, w),
+##   opérateurs manipulables unifiés, drop-through (S + Espace), et Rappel Asymptotique (0.42 s).
+## - ZÉRO Engine.time_scale global : piloté de façon déterministe via step_hero(real_dt, world_scale).
+
+signal hero_hp_changed(hp: int, max_hp: int)
+signal hero_resonance_changed(resonance: float)
+signal hero_k_changed(k_plane: int)
+signal hero_w_changed(w_value: float)
+signal hero_holding_changed(holding: bool, symbol: String)
+signal hero_slowmo_requested(active: bool, scale_val: float)
+signal hero_complex_rot_triggered(center: Vector2, radius: float)
+signal hero_melee_swing(origin: Vector2, dir: Vector2, radius: float, dmg: int, is_pogo: bool, is_parry_start: bool)
+signal hero_operator_launched(piece: MathOperatorPiece)
+signal hero_sfx(key: String, db: float, pmin: float, pmax: float, pulse: float)
+signal hero_jumped(pos: Vector2, is_double: bool, vel: Vector2)
+signal hero_landed(pos: Vector2, impact: float, k: int)
+signal hero_parried(pos: Vector2)
+signal hero_healed(pos: Vector2)
+signal hero_died()
+signal hero_asymptote_started()
+signal hero_first_moved()
+
+const RIG_SCENE: PackedScene = preload("res://labo/hero/AstrolabeHeroRig.tscn")
+
+# Constantes validées (Slice02Hero)
+const MOVE_SPEED := 430.0
+const GROUND_ACCEL := 3200.0
+const GROUND_DECEL := 3800.0
+const SKID_DECEL := 5400.0
+const AIR_ACCEL := 2600.0
+const AIR_DECEL := 1650.0
+const JUMP_VELOCITY := -840.0
+const DOUBLE_JUMP_VELOCITY := -790.0
+const POGO_VELOCITY := -720.0
+const GRAVITY_UP := 1960.0
+const GRAVITY_DOWN := 2580.0
+const APEX_GRAVITY_MULT := 0.64
+const APEX_VEL_THRESH := 105.0
+const MAX_FALL_SPEED := 1120.0
+const COYOTE_TIME := 0.11
+const JUMP_BUFFER_TIME := 0.12
+const CORNER_CORRECTION_PX := 8
+
+const DODGE_SPEED := 740.0
+const DODGE_DURATION := 0.14
+const DODGE_IFRAMES := 0.18
+const DODGE_COOLDOWN := 0.50
+
+const ATTACK_DURATION := 0.17
+const ATTACK_COOLDOWN := 0.25
+const PARRY_WINDOW := 0.16
+const MAX_AIM_HOLD := 1.50
+const MAX_VEC_HOLD := 1.20
+const VEC_COOLDOWN := 0.85
+const VEC_DASH_DUR := 0.06
+const ROT_I_COOLDOWN := 1.10
+const J_FLIP_DURATION := 3.0
+const RECALL_DURATION := 0.42
+
+var geometry: AtlasGeometry = null
+var math_field: MathField = null
+var game_state: GameState = null
+var local_frame: LocalFrameController = null
+
+var hp: int = 4
+var max_hp: int = 4
+var resonance: float = 0.0
+var facing: int = 1
+var k_plane: int = 0
+var w_value: float = 0.0
+var gravity_sign: float = 1.0 # +1 normal, -1 inversé (j -> -j)
+var input_enabled: bool = true
+var title_listen_move: bool = false
+
+var is_aiming_hold: bool = false
+var aim_direction := Vector2.RIGHT
+var held_piece: MathOperatorPiece = null
+var is_vector_aiming: bool = false
+var vector_target := Vector2.ZERO
+var is_recalling: bool = false
+
+var last_safe_pos := Vector2.ZERO
+var last_safe_k: int = 0
+var on_curve_idx: int = -1
+var on_polar_idx: int = -1
+var polar_angle: float = -PI * 0.5
+var _polar_reattach_cd: float = 0.0
+
+# Entrées scriptées (pour audits CLI, benchmarks & captures — zéro bot de fun)
+var scripted_active: bool = false
+var scripted_dir: float = 0.0
+var scripted_dir_y: float = 0.0
+var scripted_jump_held: bool = false
+var scripted_jump_queued: bool = false
+var scripted_dash_queued: bool = false
+var scripted_attack_queued: bool = false
+var scripted_aim_vec := Vector2.RIGHT
+
+var _coyote_timer: float = 0.0
+var _jump_buf_timer: float = 0.0
+var _k_hover_timer: float = 0.0
+var _drop_through_timer: float = 0.0
+var _air_jumps_left: int = 1
+var _was_grounded: bool = true
+var _last_vy: float = 0.0
+var _prev_vx: float = 0.0
+var _prev_pos := Vector2.ZERO
+var _is_skidding: bool = false
+var _skid_sfx_cd: float = 0.0
+
+var _dash_timer: float = 0.0
+var _dash_cd: float = 0.0
+var _invuln_timer: float = 0.0
+var _hurt_timer: float = 0.0
+var _attack_timer: float = 0.0
+var _attack_cd: float = 0.0
+var _parry_window: float = 0.0
+var _combo_step: int = 0
+var _combo_reset: float = 0.0
+var _hitstop_timer: float = 0.0
+
+var _aim_hold_timer: float = 0.0
+var _vec_hold_timer: float = 0.0
+var _vec_cd: float = 0.0
+var _vec_dash_timer: float = 0.0
+var _vec_dash_start := Vector2.ZERO
+var _vec_dash_end := Vector2.ZERO
+var _j_flip_timer: float = 0.0
+var _rot_i_cd: float = 0.0
+
+var _recall_timer: float = 0.0
+var _recall_p0 := Vector2.ZERO
+var _recall_ctrl := Vector2.ZERO
+var _recall_p1 := Vector2.ZERO
+var _recall_target_k: int = 0
+var _pivot_rot: float = 0.0
+var _surface_normal := Vector2.UP
+var _surface_tangent := Vector2.RIGHT
+var _last_mouse_msec: int = -99999
+var _has_moved_once: bool = false
+
+var _rig_pivot: Node2D = null
+var _rig: AstrolabeHeroRig = null
+var _nearby_piece: MathOperatorPiece = null
+
+
+func _ready() -> void:
+	set_physics_process(false)
+	collision_layer = 8
+	collision_mask = AtlasGeometry.k_to_layer(0)
+	z_index = 6
+	floor_snap_length = 14.0
+	floor_constant_speed = true
+
+	var cs := CollisionShape2D.new()
+	cs.name = "CollisionShape2D"
+	cs.position = Vector2(0.0, -34.0)
+	var cap := CapsuleShape2D.new()
+	cap.radius = 12.0
+	cap.height = 68.0
+	cs.shape = cap
+	add_child(cs)
+
+	_rig_pivot = Node2D.new()
+	_rig_pivot.name = "RigPivot"
+	_rig_pivot.position = Vector2(0.0, -38.0)
+	add_child(_rig_pivot)
+
+	_rig = RIG_SCENE.instantiate() as AstrolabeHeroRig
+	_rig.name = "AstrolabeHeroRig"
+	_rig.position = Vector2(0.0, 38.0)
+	_rig.compass_enabled = true
+	_rig.foot_planted.connect(_on_rig_foot_planted)
+	_rig_pivot.add_child(_rig)
+
+	local_frame = LocalFrameController.new()
+	local_frame.name = "LocalFrameController"
+	add_child(local_frame)
+
+
+func reset_to(pos: Vector2, pk: int = 0) -> void:
+	global_position = pos
+	_prev_pos = pos
+	velocity = Vector2.ZERO
+	_prev_vx = 0.0
+	last_safe_pos = pos
+	last_safe_k = pk
+	k_plane = clampi(pk, -1, 1)
+	collision_mask = AtlasGeometry.k_to_layer(k_plane)
+	gravity_sign = 1.0
+	_j_flip_timer = 0.0
+	on_curve_idx = -1
+	on_polar_idx = -1
+	_polar_reattach_cd = 0.0
+	is_recalling = false
+	is_aiming_hold = false
+	is_vector_aiming = false
+	held_piece = null
+	if local_frame:
+		local_frame.vector_aim_active = false
+		local_frame.frenet_active = false
+		local_frame.queue_redraw()
+	_vec_dash_timer = 0.0
+	_vec_cd = 0.0
+	_rot_i_cd = 0.0
+	_dash_timer = 0.0
+	_dash_cd = 0.0
+	_invuln_timer = 0.0
+	_hurt_timer = 0.0
+	_attack_timer = 0.0
+	_attack_cd = 0.0
+	_parry_window = 0.0
+	_hitstop_timer = 0.0
+	_coyote_timer = COYOTE_TIME
+	_jump_buf_timer = 0.0
+	_air_jumps_left = 1
+	_k_hover_timer = 0.0
+	_drop_through_timer = 0.0
+	_pivot_rot = 0.0
+	_surface_normal = Vector2.UP
+	_surface_tangent = Vector2.RIGHT
+	facing = 1
+	if game_state:
+		max_hp = game_state.max_hp
+		hp = clampi(game_state.hp, 1, max_hp)
+		resonance = game_state.resonance
+	if _rig_pivot:
+		_rig_pivot.rotation = 0.0
+	if _rig:
+		_rig.facing_sign = 1.0
+		_rig.reset_procedural_state()
+		_rig.set_aim_context(false, Vector2.RIGHT, 0.0)
+		_rig.step_procedural_physics(0.016, 1, Vector2.ZERO, 0.0, 0.0, false, false, 0.0, 0.0, Color.WHITE)
+	hero_hp_changed.emit(hp, max_hp)
+	hero_resonance_changed.emit(resonance)
+	hero_k_changed.emit(k_plane)
+	hero_holding_changed.emit(false, "")
+	hero_slowmo_requested.emit(false, 1.0)
+	reset_physics_interpolation()
+
+
+func set_compass_target(world_pos: Vector2, active: bool, col: Color) -> void:
+	if _rig == null:
+		return
+	_rig.compass_enabled = active
+	if active:
+		_rig.compass_angle_world = (world_pos - _rig.get_head_global_position()).angle()
+		_rig.compass_color = col
+
+
+func get_front_tip_global_position() -> Vector2:
+	return _rig.get_front_tip_global_position() if is_instance_valid(_rig) else global_position + Vector2(float(facing) * 24.0, -58.0)
+
+
+func get_center_global_position() -> Vector2:
+	return global_position + _surface_normal * 40.0
+
+
+func is_grounded() -> bool:
+	return is_on_floor() or on_curve_idx >= 0 or on_polar_idx >= 0
+
+
+func trigger_hitstop(sec: float) -> void:
+	_hitstop_timer = maxf(_hitstop_timer, sec)
+
+
+func set_nearby_piece(p: MathOperatorPiece) -> void:
+	if is_instance_valid(_nearby_piece) and _nearby_piece != p:
+		_nearby_piece.set_grab_prompt_visible(false)
+	_nearby_piece = p
+	if is_instance_valid(_nearby_piece) and held_piece == null:
+		_nearby_piece.set_grab_prompt_visible(true)
+
+
+func add_resonance(amount: float) -> void:
+	var mult: float = game_state.resonance_rate_mult if game_state else 1.0
+	resonance = clampf(resonance + amount * mult, 0.0, 100.0)
+	if game_state:
+		game_state.resonance = resonance
+	hero_resonance_changed.emit(resonance)
+
+
+func on_pogo_success() -> void:
+	velocity.y = POGO_VELOCITY * gravity_sign
+	_air_jumps_left = 1
+	_coyote_timer = 0.0
+	if _rig:
+		_rig.trigger_jump_impulse(false)
+	hero_sfx.emit("pogo", -3.0, 0.96, 1.06, 0.35)
+
+
+func on_kill_bonus() -> void:
+	_vec_cd = 0.0
+	add_resonance(20.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if scripted_active:
+		return
+	if event is InputEventMouseMotion:
+		_last_mouse_msec = Time.get_ticks_msec()
+	if title_listen_move:
+		if event.is_action_pressed("move_left") or event.is_action_pressed("move_right") or event.is_action_pressed("jump"):
+			hero_first_moved.emit()
+		return
+	if not input_enabled or is_recalling:
+		return
+
+	if event.is_action_pressed("jump"):
+		if Input.is_action_pressed("move_down") and is_on_floor() and geometry and geometry.is_on_drop_through_surface(global_position, k_plane):
+			_drop_through_timer = 0.22
+			collision_mask = 0
+			global_position.y += 6.0
+			velocity.y = maxf(velocity.y, 180.0)
+			_coyote_timer = 0.0
+		else:
+			_jump_buf_timer = JUMP_BUFFER_TIME
+	elif event.is_action_released("jump") and velocity.y * gravity_sign < -140.0 and on_polar_idx < 0:
+		velocity.y *= 0.46
+	elif event.is_action_pressed("dash"):
+		try_dodge()
+	elif event.is_action_pressed("game_attack"):
+		if is_aiming_hold and is_instance_valid(held_piece) and held_piece.kind == "minus":
+			# Clic gauche en tenant [−] vers soi -> inversion j -> -j !
+			_cancel_aim_and_drop()
+			trigger_j_flip()
+		else:
+			try_attack_or_parry()
+	elif event.is_action_pressed("labo_grab"):
+		try_grab_piece(_nearby_piece)
+	elif event.is_action_released("labo_grab"):
+		if is_aiming_hold:
+			release_and_throw_piece()
+	elif event.is_action_pressed("power_j_flip"):
+		trigger_j_flip()
+	elif event.is_action_pressed("power_vector"):
+		begin_vector_aim()
+	elif event.is_action_released("power_vector"):
+		if is_vector_aiming:
+			execute_vector_projection()
+	elif event.is_action_pressed("power_k_shift"):
+		trigger_k_shift(1)
+	elif event.is_action_pressed("power_k_shift_prev"):
+		trigger_k_shift(-1)
+	elif event.is_action_pressed("power_complex_rot"):
+		trigger_complex_rotation()
+	elif event.is_action_pressed("power_w_up"):
+		adjust_w_value(0.25)
+	elif event.is_action_pressed("power_w_down"):
+		adjust_w_value(-0.25)
+	elif event.is_action_pressed("game_heal"):
+		try_heal_resonance()
+
+
+# ------------------------------------------------------------------------------
+# POUVOIRS DE REPÈRE LOCAL & ACTIONS (API PUBLIQUE POUR JEU ET AUDITS CLI)
+# ------------------------------------------------------------------------------
+func trigger_j_flip() -> void:
+	if is_recalling:
+		return
+	gravity_sign = -gravity_sign
+	on_curve_idx = -1
+	on_polar_idx = -1
+	var awakened: bool = game_state != null and game_state.is_power_awakened("j_flip")
+	var high_field: bool = math_field != null and (math_field.out_alg >= 0.65 or math_field.out_cplx >= 0.55)
+	_j_flip_timer = (4.2 if (awakened or high_field) else J_FLIP_DURATION) if gravity_sign < 0.0 else 0.0
+	velocity.y = clampf(velocity.y * 0.35 + gravity_sign * 190.0, -480.0, 480.0)
+	_air_jumps_left = 1
+	if local_frame:
+		local_frame.trigger_j_flip(get_center_global_position(), gravity_sign)
+	hero_sfx.emit("gravity_flip", -3.0, 0.96, 1.04, 0.45)
+
+
+func get_vector_range() -> float:
+	var base: float = 260.0
+	if math_field != null and (math_field.out_alg >= 0.55 or math_field.out_tri >= 0.55):
+		base = 320.0
+	if game_state:
+		if game_state.is_power_awakened("vector"):
+			base += 40.0
+		base += game_state.vector_range_bonus
+	return base
+
+
+func begin_vector_aim() -> bool:
+	if _vec_cd > 0.0 or _hurt_timer > 0.0 or is_recalling or _vec_dash_timer > 0.0:
+		return false
+	if is_aiming_hold:
+		release_and_throw_piece()
+	is_vector_aiming = true
+	_vec_hold_timer = 0.0
+	_update_vector_target()
+	hero_slowmo_requested.emit(true, 0.22)
+	hero_sfx.emit("vector_aim", -6.0, 0.96, 1.05, 0.15)
+	return true
+
+
+func _update_vector_target() -> void:
+	var dir := _compute_aim_direction()
+	var rng: float = get_vector_range()
+	var raw_t: Vector2 = global_position + dir * rng
+	if not scripted_active and (Time.get_ticks_msec() - _last_mouse_msec) < 2500:
+		var m_world: Vector2 = get_global_mouse_position()
+		var delta_m: Vector2 = m_world - global_position
+		if delta_m.length() < rng and delta_m.length() > 36.0:
+			raw_t = m_world
+	if geometry:
+		raw_t = geometry.snap_vector_arrival(raw_t, k_plane, 18.0)
+	vector_target = raw_t
+	if local_frame:
+		local_frame.vector_aim_active = true
+		local_frame.vector_origin = global_position
+		local_frame.vector_target = vector_target
+		local_frame.vector_ratio = clampf(_vec_hold_timer / MAX_VEC_HOLD, 0.0, 1.0)
+		if _rig:
+			local_frame.ghost_pose = _rig._p.duplicate()
+
+
+func execute_vector_projection() -> bool:
+	if not is_vector_aiming:
+		return false
+	is_vector_aiming = false
+	_vec_hold_timer = 0.0
+	hero_slowmo_requested.emit(false, 1.0)
+	if local_frame:
+		local_frame.vector_aim_active = false
+		local_frame.trigger_vector_streak(global_position, vector_target)
+	_vec_dash_start = global_position
+	_vec_dash_end = vector_target
+	_vec_dash_timer = VEC_DASH_DUR
+	_vec_cd = VEC_COOLDOWN * (0.78 if (game_state and game_state.is_power_awakened("vector")) else 1.0)
+	_invuln_timer = maxf(_invuln_timer, 0.22)
+	on_curve_idx = -1
+	on_polar_idx = -1
+	_polar_reattach_cd = 0.14
+	facing = 1 if (vector_target.x - global_position.x) >= 0.0 else -1
+	velocity = (vector_target - global_position).normalized() * 240.0
+	if _rig:
+		_rig.trigger_dodge_fx()
+	hero_sfx.emit("vector_tp", -2.8, 0.96, 1.05, 0.55)
+	return true
+
+
+func trigger_k_shift(step_dir: int = 1) -> int:
+	if is_recalling:
+		return k_plane
+	var has_p1: bool = geometry != null and geometry.has_plane_k_near(global_position, 1, 420.0)
+	var next_k: int = k_plane
+	if has_p1 or k_plane == 1:
+		var order := [-1, 0, 1]
+		var idx: int = order.find(k_plane)
+		next_k = int(order[(idx + (1 if step_dir >= 0 else 2)) % 3])
+	else:
+		next_k = -1 if k_plane == 0 else 0
+	return set_k_plane(next_k)
+
+
+func set_k_plane(new_k: int) -> int:
+	var clamped: int = clampi(new_k, -1, 1)
+	if clamped == k_plane:
+		return k_plane
+	var diff: int = clamped - k_plane
+	k_plane = clamped
+	if _drop_through_timer <= 0.0:
+		collision_mask = AtlasGeometry.k_to_layer(k_plane)
+	on_curve_idx = -1
+	on_polar_idx = -1
+	_k_hover_timer = 0.15
+	_coyote_timer = maxf(_coyote_timer, 0.12)
+	if velocity.y * gravity_sign > 0.0:
+		velocity.y *= 0.2
+	if local_frame:
+		local_frame.trigger_k_shift(global_position, 1 if diff > 0 else -1)
+	hero_k_changed.emit(k_plane)
+	hero_sfx.emit("k_shift", -3.2, 0.94, 1.06, 0.35)
+	return k_plane
+
+
+func trigger_complex_rotation() -> bool:
+	if _rot_i_cd > 0.0 or is_recalling:
+		return false
+	var awakened: bool = game_state != null and game_state.is_power_awakened("complex_rot")
+	var rad: float = 230.0 if awakened else 190.0
+	_rot_i_cd = ROT_I_COOLDOWN * (0.80 if awakened else 1.0)
+	# En l'air : pivote la vitesse actuelle de 90° anti-horaire (une chute devient un dash horizontal !)
+	if (not is_grounded() or absf(velocity.y) > 80.0) and velocity.length() > 80.0:
+		var old_v := velocity
+		var rotated := Vector2(old_v.y, -old_v.x)
+		# Oriente vers le sens du regard si la chute était quasi verticale
+		if absf(old_v.x) < 120.0 and old_v.y > 120.0:
+			rotated = Vector2(float(facing) * maxf(540.0, old_v.length() * 0.95), -110.0)
+		velocity = rotated.limit_length(820.0)
+		_air_jumps_left = maxi(_air_jumps_left, 1)
+	var center := get_center_global_position()
+	if geometry:
+		geometry.rotate_pivotable_segments_near(center, rad)
+		geometry.stabilize_matrix_zones_near(center, rad)
+	if local_frame:
+		local_frame.trigger_complex_rot(center, rad)
+	hero_complex_rot_triggered.emit(center, rad)
+	hero_sfx.emit("complex_rot", -2.8, 0.96, 1.04, 0.55)
+	return true
+
+
+func adjust_w_value(delta_w: float) -> float:
+	w_value = clampf(snappedf(w_value + delta_w, 0.05), -1.0, 1.0)
+	if geometry:
+		geometry.set_w_value(w_value)
+	if local_frame:
+		local_frame.show_w_gauge(w_value, global_position + Vector2(0, 26))
+	hero_w_changed.emit(w_value)
+	hero_sfx.emit("w_slice", -6.0, 0.92 + (w_value + 1.0) * 0.08, 0.96 + (w_value + 1.0) * 0.08, 0.12)
+	return w_value
+
+
+func try_grab_piece(p: MathOperatorPiece) -> bool:
+	if is_aiming_hold or is_vector_aiming or is_recalling:
+		return false
+	if is_instance_valid(p) and p.is_pickupable() and p.global_position.distance_to(get_center_global_position()) <= 165.0:
+		held_piece = p
+		is_aiming_hold = true
+		_aim_hold_timer = 0.0
+		aim_direction = _compute_aim_direction()
+		facing = 1 if aim_direction.x >= 0.0 else -1
+		p.grab(self, aim_direction)
+		if _rig:
+			_rig.set_aim_context(true, Vector2(aim_direction.x * float(facing), aim_direction.y).normalized(), 0.0)
+		hero_holding_changed.emit(true, p.get_symbol())
+		hero_slowmo_requested.emit(true, 0.18)
+		hero_sfx.emit("grab", -4.0, 0.98, 1.04, 0.25)
+		return true
+	return false
+
+
+func release_and_throw_piece() -> bool:
+	if not is_aiming_hold:
+		return false
+	is_aiming_hold = false
+	_aim_hold_timer = 0.0
+	hero_slowmo_requested.emit(false, 1.0)
+	if _rig:
+		_rig.set_aim_context(false, Vector2.RIGHT, 0.0)
+	if is_instance_valid(held_piece):
+		var p := held_piece
+		held_piece = null
+		aim_direction = _compute_aim_direction()
+		facing = 1 if aim_direction.x >= 0.0 else -1
+		p.launch(get_front_tip_global_position() + aim_direction * 22.0, aim_direction, k_plane)
+		if _rig:
+			_rig.trigger_throw_recoil(Vector2(aim_direction.x * float(facing), aim_direction.y).normalized())
+		hero_holding_changed.emit(false, "")
+		hero_operator_launched.emit(p)
+		hero_sfx.emit("throw", -3.0, 0.96, 1.04, 0.35)
+		return true
+	return false
+
+
+func _cancel_aim_and_drop() -> void:
+	is_aiming_hold = false
+	_aim_hold_timer = 0.0
+	hero_slowmo_requested.emit(false, 1.0)
+	if _rig:
+		_rig.set_aim_context(false, Vector2.RIGHT, 0.0)
+	if is_instance_valid(held_piece):
+		held_piece.bounce_or_drop(global_position + Vector2(0, -32), 0.0)
+		held_piece = null
+		hero_holding_changed.emit(false, "")
+
+
+func try_dodge() -> bool:
+	if _dash_cd > 0.0 or _hurt_timer > 0.0 or is_recalling:
+		return false
+	if is_aiming_hold:
+		release_and_throw_piece()
+	if is_vector_aiming:
+		execute_vector_projection()
+		return true
+	_dash_timer = DODGE_DURATION
+	_dash_cd = DODGE_COOLDOWN
+	_invuln_timer = maxf(_invuln_timer, DODGE_IFRAMES)
+	_is_skidding = false
+	on_polar_idx = -1
+	_polar_reattach_cd = 0.16
+	var d: float = scripted_dir if scripted_active else Input.get_axis("move_left", "move_right")
+	if absf(d) > 0.15:
+		facing = 1 if d > 0.0 else -1
+	velocity = _surface_tangent * (float(facing) * DODGE_SPEED)
+	if _rig:
+		_rig.trigger_dodge_fx()
+	hero_sfx.emit("dodge", -3.5, 0.96, 1.05, 0.25)
+	return true
+
+
+func try_attack_or_parry() -> bool:
+	if _attack_cd > 0.0 or _hurt_timer > 0.0 or is_recalling:
+		return false
+	_attack_timer = ATTACK_DURATION
+	_attack_cd = ATTACK_COOLDOWN
+	_parry_window = PARRY_WINDOW
+	_combo_step = (_combo_step % 3) + 1
+	_combo_reset = 0.65
+	var dy: float = scripted_dir_y if scripted_active else Input.get_axis("move_up", "move_down")
+	var is_pogo: bool = (dy > 0.45) and not is_grounded()
+	var is_up: bool = (dy < -0.55)
+	var atk_dir: Vector2 = Vector2(0, 1) if is_pogo else (Vector2(0, -1) if is_up else Vector2(float(facing), 0))
+	var origin: Vector2 = get_center_global_position() + atk_dir * 42.0
+	var dmg: int = 28 if _combo_step == 3 else 22
+	if _rig:
+		_rig.trigger_strike_fx(false, _combo_step)
+	if local_frame and (is_pogo or is_up):
+		local_frame.trigger_vertical_attack(origin, 1.0 if is_pogo else -1.0)
+	hero_sfx.emit("strike", -3.0, 0.95 + float(_combo_step) * 0.04, 1.03 + float(_combo_step) * 0.04, 0.22)
+	hero_melee_swing.emit(origin, atk_dir, 96.0, dmg, is_pogo, true)
+	return true
+
+
+func try_parry_incoming(proj_pos: Vector2, proj_k: int) -> bool:
+	if _parry_window <= 0.0 or proj_k != k_plane:
+		return false
+	if proj_pos.distance_to(get_center_global_position()) > 112.0:
+		return false
+	_parry_window = 0.0
+	_attack_cd = 0.0
+	_vec_cd = 0.0
+	_invuln_timer = maxf(_invuln_timer, 0.28)
+	trigger_hitstop(0.065)
+	add_resonance(28.0)
+	if game_state:
+		game_state.parry_count += 1
+	if _rig:
+		_rig.trigger_strike_fx(true, 3)
+	hero_parried.emit(proj_pos)
+	hero_sfx.emit("parry", -1.8, 0.99, 1.02, 0.85)
+	return true
+
+
+func try_heal_resonance() -> bool:
+	if resonance < 100.0 or hp >= max_hp or is_recalling:
+		return false
+	resonance = 0.0
+	hp = mini(max_hp, hp + 1)
+	if game_state:
+		game_state.hp = hp
+		game_state.resonance = 0.0
+	hero_hp_changed.emit(hp, max_hp)
+	hero_resonance_changed.emit(resonance)
+	hero_healed.emit(get_center_global_position())
+	hero_sfx.emit("heal_resonance", -3.0, 0.98, 1.02, 0.55)
+	return true
+
+
+func receive_damage(dmg: int, knockback: Vector2, source_k: int) -> bool:
+	if _invuln_timer > 0.0 or is_recalling or source_k != k_plane or _vec_dash_timer > 0.0:
+		return false
+	if is_aiming_hold:
+		_cancel_aim_and_drop()
+	if is_vector_aiming:
+		is_vector_aiming = false
+		if local_frame:
+			local_frame.vector_aim_active = false
+		hero_slowmo_requested.emit(false, 1.0)
+	hp = maxi(0, hp - dmg)
+	if game_state:
+		game_state.hp = maxi(1, hp)
+	_invuln_timer = 0.78
+	_hurt_timer = 0.18
+	velocity = knockback
+	on_curve_idx = -1
+	on_polar_idx = -1
+	trigger_hitstop(0.055)
+	hero_sfx.emit("hurt", -2.5, 0.94, 1.02, 0.60)
+	hero_hp_changed.emit(hp, max_hp)
+	if hp <= 0:
+		hero_died.emit()
+	return true
+
+
+func start_asymptotic_recall(target_pos: Vector2, target_k: int) -> void:
+	if is_recalling:
+		return
+	is_recalling = true
+	_recall_timer = 0.0
+	_recall_p0 = global_position
+	_recall_p1 = target_pos
+	_recall_target_k = target_k
+	var mid := (_recall_p0 + _recall_p1) * 0.5
+	_recall_ctrl = mid + Vector2(0.0, -minf(260.0, absf(_recall_p0.y - _recall_p1.y) * 0.45 + 110.0))
+	velocity = Vector2.ZERO
+	gravity_sign = 1.0
+	_j_flip_timer = 0.0
+	on_curve_idx = -1
+	on_polar_idx = -1
+	_invuln_timer = maxf(_invuln_timer, RECALL_DURATION + 0.35)
+	hero_asymptote_started.emit()
+	hero_sfx.emit("asymptote_return", -3.2, 0.96, 1.04, 0.45)
+
+
+func get_recall_visual() -> Dictionary:
+	return {
+		"active": is_recalling,
+		"p0": _recall_p0, "ctrl": _recall_ctrl, "p1": _recall_p1,
+		"u": clampf(_recall_timer / RECALL_DURATION, 0.0, 1.0),
+	}
+
+
+# ------------------------------------------------------------------------------
+# SIMULATION PRINCIPALE (APPELÉE PAR MainGame._physics_process)
+# ------------------------------------------------------------------------------
+func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
+	if _hitstop_timer > 0.0:
+		_hitstop_timer = maxf(0.0, _hitstop_timer - real_dt)
+		return
+
+	if scripted_active:
+		if scripted_jump_queued:
+			scripted_jump_queued = false
+			_jump_buf_timer = JUMP_BUFFER_TIME
+		if scripted_dash_queued:
+			scripted_dash_queued = false
+			try_dodge()
+		if scripted_attack_queued:
+			scripted_attack_queued = false
+			try_attack_or_parry()
+
+	# Rappel asymptotique (0.42 s, zéro écran noir)
+	if is_recalling:
+		_recall_timer += real_dt
+		var u: float = clampf(_recall_timer / RECALL_DURATION, 0.0, 1.0)
+		var eu: float = 1.0 - pow(1.0 - u, 3.0)
+		global_position = (1.0 - eu) * (1.0 - eu) * _recall_p0 + 2.0 * (1.0 - eu) * eu * _recall_ctrl + eu * eu * _recall_p1
+		if u >= 1.0:
+			is_recalling = false
+			global_position = _recall_p1
+			velocity = Vector2.ZERO
+			k_plane = _recall_target_k
+			collision_mask = AtlasGeometry.k_to_layer(k_plane)
+			hero_k_changed.emit(k_plane)
+			if _rig:
+				_rig.clear_motion_trail()
+		_step_rig(real_dt, Vector2.ZERO, false)
+		return
+
+	# Projection éclair Vecteur v (0.06 s)
+	if _vec_dash_timer > 0.0:
+		_vec_dash_timer = maxf(0.0, _vec_dash_timer - real_dt)
+		var u: float = 1.0 - (_vec_dash_timer / VEC_DASH_DUR)
+		global_position = _vec_dash_start.lerp(_vec_dash_end, u)
+		if _vec_dash_timer <= 0.0 and geometry:
+			geometry.pluck_at(global_position, k_plane, 160.0, 50.0)
+			if _rig:
+				_rig.clear_motion_trail()
+		_step_rig(real_dt, Vector2.ZERO, false)
+		return
+
+	var dt: float = real_dt * debug_scale if (is_aiming_hold or is_vector_aiming) else sim_dt
+	dt = clampf(dt, 0.0, 0.033)
+	_tick_timers(real_dt * debug_scale)
+
+	# Maintien visée opérateur [ ] ou Vecteur v
+	if is_aiming_hold:
+		_aim_hold_timer += real_dt * debug_scale
+		aim_direction = _compute_aim_direction()
+		facing = 1 if aim_direction.x >= 0.0 else -1
+		if is_instance_valid(held_piece):
+			held_piece.sync_locked(aim_direction)
+		if _rig:
+			_rig.set_aim_context(true, Vector2(aim_direction.x * float(facing), aim_direction.y).normalized(), _aim_hold_timer / MAX_AIM_HOLD)
+		if _aim_hold_timer >= MAX_AIM_HOLD:
+			release_and_throw_piece()
+	elif is_vector_aiming:
+		_vec_hold_timer += real_dt * debug_scale
+		_update_vector_target()
+		if _vec_hold_timer >= MAX_VEC_HOLD:
+			execute_vector_projection()
+
+	# Sécurité inversion j -> -j dans le vide ouvert
+	if gravity_sign < 0.0:
+		_j_flip_timer -= dt
+		if _j_flip_timer <= 0.0 or global_position.y < last_safe_pos.y - 520.0:
+			trigger_j_flip()
+
+	_prev_pos = global_position
+	_prev_vx = velocity.x
+
+	var dir_x: float = 0.0
+	if input_enabled or scripted_active:
+		dir_x = scripted_dir if scripted_active else Input.get_axis("move_left", "move_right")
+	if not _has_moved_once and absf(dir_x) > 0.2:
+		_has_moved_once = true
+		hero_first_moved.emit()
+
+	if on_polar_idx >= 0:
+		_step_polar_movement(dt, dir_x)
+	elif on_curve_idx >= 0:
+		_step_curve_movement(dt, dir_x)
+	else:
+		_step_standard_movement(dt, dir_x, debug_scale)
+
+	# Enregistrement du dernier point sûr
+	if is_grounded() and gravity_sign > 0.0:
+		last_safe_pos = global_position
+		last_safe_k = k_plane
+
+	# Vérification Rappel Asymptotique (hors bornes ou chute > 540 px sous toute surface)
+	if not is_grounded() and math_field != null and geometry != null:
+		var oob: bool = global_position.x < math_field.world_min.x or global_position.x > math_field.world_max.x or global_position.y > math_field.world_max.y or global_position.y < math_field.world_min.y - 240.0
+		var deep_fall: bool = gravity_sign > 0.0 and velocity.y > 120.0 and global_position.y > last_safe_pos.y + 540.0 and not geometry.has_any_surface_below(global_position, 540.0)
+		if oob or deep_fall:
+			start_asymptotic_recall(last_safe_pos, last_safe_k)
+
+	# Mise à jour Frenet sur LocalFrameController
+	if local_frame:
+		if on_curve_idx >= 0:
+			local_frame.frenet_active = true
+			local_frame.frenet_pos = global_position
+			local_frame.frenet_t = _surface_tangent
+			local_frame.frenet_n = _surface_normal
+			local_frame.frenet_col = MathField.COL_ANA
+		elif on_polar_idx >= 0:
+			local_frame.frenet_active = true
+			local_frame.frenet_pos = global_position
+			local_frame.frenet_t = _surface_tangent
+			local_frame.frenet_n = _surface_normal
+			local_frame.frenet_col = MathField.COL_TRI
+		else:
+			local_frame.frenet_active = false
+		local_frame.step_visuals(real_dt * debug_scale, global_position)
+
+	var disp := global_position - _prev_pos
+	_step_rig(dt, disp, not is_grounded())
+
+
+func _tick_timers(dt: float) -> void:
+	_coyote_timer = maxf(0.0, _coyote_timer - dt)
+	_jump_buf_timer = maxf(0.0, _jump_buf_timer - dt)
+	_k_hover_timer = maxf(0.0, _k_hover_timer - dt)
+	_polar_reattach_cd = maxf(0.0, _polar_reattach_cd - dt)
+	_skid_sfx_cd = maxf(0.0, _skid_sfx_cd - dt)
+	_dash_timer = maxf(0.0, _dash_timer - dt)
+	_dash_cd = maxf(0.0, _dash_cd - dt)
+	_invuln_timer = maxf(0.0, _invuln_timer - dt)
+	_hurt_timer = maxf(0.0, _hurt_timer - dt)
+	_attack_timer = maxf(0.0, _attack_timer - dt)
+	_attack_cd = maxf(0.0, _attack_cd - dt)
+	_parry_window = maxf(0.0, _parry_window - dt)
+	_vec_cd = maxf(0.0, _vec_cd - dt)
+	_rot_i_cd = maxf(0.0, _rot_i_cd - dt)
+	_combo_reset = maxf(0.0, _combo_reset - dt)
+	if _combo_reset <= 0.0:
+		_combo_step = 0
+	if _drop_through_timer > 0.0:
+		_drop_through_timer = maxf(0.0, _drop_through_timer - dt)
+		if _drop_through_timer <= 0.0:
+			collision_mask = AtlasGeometry.k_to_layer(k_plane)
+
+
+func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void:
+	var on_fl: bool = is_on_floor() and gravity_sign > 0.0
+	if on_fl:
+		_surface_normal = Vector2.UP
+		_surface_tangent = Vector2.RIGHT
+		_air_jumps_left = 1
+		_coyote_timer = COYOTE_TIME
+		if not _was_grounded:
+			var imp: float = maxf(160.0, absf(_last_vy))
+			if _rig:
+				_rig.trigger_landing_compression(imp)
+			if geometry:
+				geometry.pluck_at(global_position, k_plane, clampf(imp * 0.34, 80.0, 260.0), 48.0)
+			hero_landed.emit(global_position, imp, k_plane)
+			hero_sfx.emit("land", -3.2, 0.94, 1.05, clampf(imp / 880.0, 0.25, 0.65))
+	else:
+		_surface_normal = Vector2(0.0, -gravity_sign)
+		_surface_tangent = Vector2.RIGHT
+	_was_grounded = on_fl
+
+	var mat_scale: float = 1.0
+	var mat_shear: float = 0.0
+	if geometry:
+		geometry.sample_matrix_at(global_position)
+		mat_scale = geometry.q_matrix_scale_x
+		mat_shear = geometry.q_matrix_shear_x
+
+	_is_skidding = false
+	if _dash_timer <= 0.0 and _hurt_timer <= 0.0:
+		var slow_mult: float = 0.25 if (is_aiming_hold or is_vector_aiming) else 1.0
+		if on_fl and not is_aiming_hold and absf(dir_x) > 0.15 and absf(velocity.x) > 135.0 and (dir_x * velocity.x < -0.1):
+			_is_skidding = true
+			facing = 1 if velocity.x > 0.0 else -1
+			velocity.x = move_toward(velocity.x, 0.0, SKID_DECEL * dt)
+			if _skid_sfx_cd <= 0.0:
+				_skid_sfx_cd = 0.24
+				hero_sfx.emit("skid", -4.0, 0.95, 1.06, 0.18)
+			if absf(velocity.x) <= 52.0:
+				_is_skidding = false
+				facing = 1 if dir_x > 0.0 else -1
+				velocity.x = float(facing) * 185.0
+		else:
+			if absf(dir_x) > 0.10 and not is_aiming_hold:
+				facing = 1 if dir_x > 0.0 else -1
+			var target_vx: float = dir_x * MOVE_SPEED * mat_scale * slow_mult
+			var rate: float = (GROUND_ACCEL if absf(dir_x) > 0.08 else GROUND_DECEL) if on_fl else (AIR_ACCEL if absf(dir_x) > 0.08 else AIR_DECEL)
+			velocity.x = move_toward(velocity.x, target_vx, rate * dt)
+
+	# Saut / Double-saut vectoriel '^'
+	if _jump_buf_timer > 0.0:
+		if _coyote_timer > 0.0:
+			_jump_buf_timer = 0.0
+			_coyote_timer = 0.0
+			floor_snap_length = 0.0
+			velocity.y = JUMP_VELOCITY * gravity_sign
+			velocity.x += mat_shear * 240.0
+			if _rig:
+				_rig.trigger_jump_impulse(false)
+			if geometry:
+				geometry.pluck_at(global_position, k_plane, -140.0, 42.0)
+			hero_jumped.emit(global_position, false, velocity)
+			hero_sfx.emit("jump", -3.8, 0.96, 1.05, 0.25)
+		elif _air_jumps_left > 0 and not on_fl:
+			_jump_buf_timer = 0.0
+			_air_jumps_left -= 1
+			if absf(dir_x) > 0.12:
+				facing = 1 if dir_x > 0.0 else -1
+				velocity.x = dir_x * MOVE_SPEED * 1.04
+			velocity.y = DOUBLE_JUMP_VELOCITY * gravity_sign
+			if _rig:
+				_rig.trigger_jump_impulse(true)
+			hero_jumped.emit(global_position, true, velocity)
+			hero_sfx.emit("double_jump", -2.8, 0.97, 1.04, 0.36)
+	elif on_fl:
+		floor_snap_length = 14.0
+
+	if _dash_timer <= 0.0 and not on_fl and _k_hover_timer <= 0.0:
+		var hold_j: bool = scripted_jump_held if scripted_active else Input.is_action_pressed("jump")
+		var g: float = GRAVITY_UP if (velocity.y * gravity_sign < 0.0) else GRAVITY_DOWN
+		if absf(velocity.y) < APEX_VEL_THRESH and hold_j:
+			g *= APEX_GRAVITY_MULT
+		velocity.y = clampf(velocity.y + g * gravity_sign * dt, -MAX_FALL_SPEED, MAX_FALL_SPEED)
+
+	# Corner correction (<= 8 px)
+	if velocity.y * gravity_sign < 0.0 and collision_mask != 0 and test_move(global_transform, Vector2(0.0, velocity.y * dt)):
+		for px in range(2, CORNER_CORRECTION_PX + 1, 2):
+			if not test_move(global_transform.translated(Vector2(float(px), 0.0)), Vector2(0.0, velocity.y * dt)):
+				global_position.x += float(px)
+				break
+			elif not test_move(global_transform.translated(Vector2(-float(px), 0.0)), Vector2(0.0, velocity.y * dt)):
+				global_position.x -= float(px)
+				break
+
+	_last_vy = velocity.y
+	var prev_y: float = global_position.y
+	var ms: float = clampf(move_scale, 0.05, 1.0)
+	velocity *= ms
+	move_and_slide()
+	velocity /= ms
+
+	# Attachement analytique sur CurveRail (Analyse)
+	if geometry and gravity_sign > 0.0 and _drop_through_timer <= 0.0 and velocity.y >= -40.0:
+		if geometry.query_curve_ground(global_position, prev_y, k_plane, 22.0):
+			on_curve_idx = geometry.q_index
+			global_position = geometry.q_pos
+			_surface_normal = geometry.q_normal
+			_surface_tangent = geometry.q_tangent
+			velocity.y = 0.0
+			_air_jumps_left = 1
+			_coyote_timer = COYOTE_TIME
+			if _rig:
+				_rig.trigger_landing_compression(maxf(200.0, _last_vy))
+			hero_landed.emit(global_position, _last_vy, k_plane)
+			return
+
+	# Attachement analytique sur PolarRing (Trigo / Polaire)
+	if geometry and gravity_sign > 0.0 and _polar_reattach_cd <= 0.0 and _dash_timer <= 0.0:
+		if geometry.query_polar_ring_attach(global_position, k_plane, 26.0):
+			on_polar_idx = geometry.q_index
+			polar_angle = geometry.q_angle
+			global_position = geometry.q_pos
+			_surface_normal = geometry.q_normal
+			_surface_tangent = geometry.q_tangent
+			_air_jumps_left = 1
+			_coyote_timer = COYOTE_TIME
+			if _rig:
+				_rig.trigger_landing_compression(260.0)
+			hero_landed.emit(global_position, 260.0, k_plane)
+
+
+func _step_curve_movement(dt: float, dir_x: float) -> void:
+	if geometry == null or on_curve_idx < 0 or on_curve_idx >= geometry.curves.size():
+		on_curve_idx = -1
+		return
+	var c: Dictionary = geometry.curves[on_curve_idx]
+	if int(c["k"]) != k_plane:
+		on_curve_idx = -1
+		return
+	_was_grounded = true
+	_air_jumps_left = 1
+	_coyote_timer = COYOTE_TIME
+	if absf(dir_x) > 0.1:
+		facing = 1 if dir_x > 0.0 else -1
+	var target_vx: float = dir_x * MOVE_SPEED * (0.25 if (is_aiming_hold or is_vector_aiming) else 1.0)
+	velocity.x = move_toward(velocity.x, target_vx, GROUND_ACCEL * dt)
+	var nx: float = global_position.x + velocity.x * dt
+	if nx < float(c["x0"]) or nx > float(c["x1"]):
+		on_curve_idx = -1
+		velocity = _surface_tangent * velocity.x + Vector2(0, -120.0)
+		return
+	var ys := geometry._eval_curve_y_and_slope(c, nx)
+	_surface_tangent = Vector2(1.0, ys.y).normalized()
+	_surface_normal = Vector2(ys.y, -1.0).normalized()
+	global_position = Vector2(nx, ys.x)
+	velocity.y = velocity.x * ys.y
+	c["glow"] = maxf(float(c["glow"]), 0.72)
+	if _jump_buf_timer > 0.0:
+		_jump_buf_timer = 0.0
+		on_curve_idx = -1
+		velocity = _surface_tangent * velocity.x + _surface_normal * 820.0
+		if _rig:
+			_rig.trigger_jump_impulse(false)
+		hero_jumped.emit(global_position, false, velocity)
+		hero_sfx.emit("jump", -3.8, 0.96, 1.05, 0.25)
+
+
+func _step_polar_movement(dt: float, dir_x: float) -> void:
+	if geometry == null or on_polar_idx < 0 or on_polar_idx >= geometry.polar_rings.size():
+		on_polar_idx = -1
+		return
+	var pr: Dictionary = geometry.polar_rings[on_polar_idx]
+	if int(pr["k"]) != k_plane:
+		on_polar_idx = -1
+		return
+	_was_grounded = true
+	_air_jumps_left = 1
+	_coyote_timer = COYOTE_TIME
+	var center: Vector2 = pr["center"]
+	var r: float = float(pr["radius"])
+	var spd: float = dir_x * MOVE_SPEED * 1.05 * (0.25 if (is_aiming_hold or is_vector_aiming) else 1.0)
+	if absf(dir_x) > 0.1:
+		facing = 1 if dir_x > 0.0 else -1
+	var ang_vel: float = spd / maxf(r, 40.0)
+	polar_angle = wrapf(polar_angle + ang_vel * dt, 0.0, TAU)
+	_surface_normal = Vector2(cos(polar_angle), sin(polar_angle))
+	_surface_tangent = Vector2(-_surface_normal.y, _surface_normal.x)
+	global_position = center + _surface_normal * r
+	velocity = _surface_tangent * spd
+	pr["glow"] = maxf(float(pr["glow"]), 0.85)
+
+	if geometry.is_polar_angle_in_gap(on_polar_idx, polar_angle):
+		on_polar_idx = -1
+		_polar_reattach_cd = 0.22
+		velocity += _surface_normal * 160.0
+		return
+
+	if _jump_buf_timer > 0.0:
+		_jump_buf_timer = 0.0
+		on_polar_idx = -1
+		_polar_reattach_cd = 0.24
+		velocity = _surface_tangent * (spd * 0.72) + _surface_normal * 780.0
+		if _rig:
+			_rig.trigger_jump_impulse(false)
+		hero_jumped.emit(global_position, false, velocity)
+		hero_sfx.emit("jump", -3.8, 0.96, 1.05, 0.25)
+
+
+func _compute_aim_direction() -> Vector2:
+	var anchor := get_center_global_position()
+	if scripted_active:
+		return scripted_aim_vec.normalized() if scripted_aim_vec.length_squared() > 0.001 else Vector2.RIGHT
+	if (Time.get_ticks_msec() - _last_mouse_msec) < 2500:
+		var v := get_global_mouse_position() - anchor
+		if v.length_squared() > 25.0:
+			return v.normalized()
+	var stick := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
+	if stick.length_squared() > 0.08:
+		return stick.normalized()
+	return Vector2(float(facing), -0.15).normalized()
+
+
+func _step_rig(dt: float, disp: Vector2, airborne: bool) -> void:
+	if _rig == null or _rig_pivot == null:
+		return
+	# Orientation fluide sans jamais utiliser scale.y = -1 (zéro inversion de winding, tête 100 % stable !)
+	var target_rot: float = 0.0
+	if on_polar_idx >= 0 or on_curve_idx >= 0:
+		target_rot = _surface_normal.angle() + PI * 0.5
+	elif gravity_sign < 0.0:
+		target_rot = PI
+	_pivot_rot = lerp_angle(_pivot_rot, target_rot, 1.0 - exp(-18.0 * maxf(dt, 0.001)))
+	_rig_pivot.rotation = _pivot_rot
+	var vis_facing: int = -facing if (gravity_sign < 0.0 and on_polar_idx < 0 and on_curve_idx < 0) else facing
+
+	var tint := Color.WHITE
+	if _dash_timer > 0.0 or _vec_dash_timer > 0.0:
+		tint = Color(0.92, 0.96, 1.12, 0.92)
+	elif _invuln_timer > 0.0 and int(Time.get_ticks_msec() / 60) % 2 == 0:
+		tint = Color(1.0, 0.80, 0.74, 0.82)
+
+	var local_dx: float = disp.dot(_surface_tangent)
+	var local_vx: float = velocity.dot(_surface_tangent)
+	var local_vy: float = -velocity.dot(_surface_normal)
+	var world_ax: float = (velocity.x - _prev_vx) / maxf(dt, 0.001)
+	if vis_facing != facing:
+		local_dx = -local_dx
+		local_vx = -local_vx
+		world_ax = -world_ax
+
+	var dy_f: float = 0.0
+	var dy_b: float = 0.0
+	if not airborne and on_curve_idx < 0 and on_polar_idx < 0 and geometry:
+		dy_f = geometry.sample_surface_deflection(global_position.x + float(facing) * 9.0, global_position.y, k_plane)
+		dy_b = geometry.sample_surface_deflection(global_position.x - float(facing) * 9.0, global_position.y, k_plane)
+
+	_rig.step_procedural_physics(
+		maxf(dt, 0.001),
+		vis_facing,
+		Vector2(local_vx, local_vy),
+		world_ax,
+		local_dx,
+		airborne,
+		_is_skidding,
+		dy_f,
+		dy_b,
+		tint
+	)
+
+
+func _on_rig_foot_planted(_foot_world_pos: Vector2, speed_ratio: float) -> void:
+	hero_sfx.emit("foot", lerpf(-19.0, -13.5, speed_ratio), 0.88, 1.12, 0.04 + speed_ratio * 0.04)
+
+
+func get_rig_node() -> AstrolabeHeroRig:
+	return _rig

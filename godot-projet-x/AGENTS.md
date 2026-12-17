@@ -1,20 +1,27 @@
-# AGENTS.md — Mode Labo Slice 02 (Projet X — Entité Astrolabe & Vide Mathématique)
+# AGENTS.md — Projet X : L'Atlas de l'Astrolabe (Branche `fullgame-rc1`)
 
 ## Objectif
-On construit la **tranche jouable isolée de qualité commerciale** sur la branche `labo-validation` (`res://labo/Labo_Slice02.tscn`) dans un **vrai Vide Mathématique pur `#030408` esprit *Animation vs. Math*** autour de **L'Entité Astrolabe** (`Skeleton2D` + `Bone2D` à animation procédurale élastique IK 2-os fidèle à `res://labo/assets/ref_hero_astrolabe.png`), d'un axe numérique vivant simulé comme une corde tendue, de purs segments mathématiques flottants, d'une anomalie *Cercle-Faucheur* diégétique et d'un design sonore ultra-sec et tactile en `.ogg` 48 kHz.
+Branche de production complète du jeu jouable de bout en bout (**`res://game/MainGame.tscn`**) bâtie sur le socle figé `Labo_Slice02` (`res://labo/Labo_Slice02.tscn`, qui reste intact comme témoin) dans un **Vide Mathématique pur `#030408` esprit *Animation vs. Math***.
 
 ## Règles Strictes (non négociables)
-1. **Zéro héritage systèmes V1, zéro sprite humain & zéro décor « temple / boîtes / colonnes » :** interdiction d'importer les anciens scripts V1, mais aussi interdiction de poser des piliers, murs, corniches/boîtes noires, câbles ou PNG de colonnes/brume. Tout vit dans `res://labo/`.
-2. **Qualité visuelle vectorielle & animation procédurale élastique (*Animation vs. Math*) :**
-   - Héros **L'Entité Astrolabe** (`~88 px`, `res://labo/hero/AstrolabeHeroRig.tscn`) animé procéduralement par la physique réelle : IK 2-os sur les jambes calé sur la distance parcourue (zéro *moonwalk*), dérapage/demi-tour nerveux (`skid`), colonne Bézier souple, ressorts amortis (*spring-damper*) + *follow-through* sur les bras et la tête Astrolabe épurée (2 anneaux brisés + 4 traits cardinaux + point doré central), et *smear arcs* rapides (`0.08 s`).
-   - Vide noir pur `#030408` : sol en droite numérique blanche simulée comme une corde élastique vibrante avec graduations locales fondues autour du héros, plateformes en purs segments mathématiques flottants (`[a, b]` sans boîte ni câble, `>= 205 px` libres), double-saut vectoriel (`^`), et espace de coordonnées infini subtil au grand dézoom `0.44×`.
-3. **0 Lag / >= 350 FPS sans VSync obligatoire :**
-   - Renderer `gl_compatibility`, `viewport/hdr_2d = false`, `CPUParticles2D` uniquement, `physics_interpolation = true`, batching `draw_multiline_colors` zéro-allocation.
-   - Audio sec et tactile pré-rendu en `.ogg` 48 kHz (`0 %` de coût synthèse CPU en jeu).
-   - Hitstop (`0.055 s`) et ralenti tactique (`0.18×`, max `1.50 s`) **strictement locaux** (zéro `Engine.time_scale` global).
-4. **Tests techniques uniquement (zéro bot de fun) :** vérifications non-headless réelles (`DISPLAY=:0`, 15 s) mesurant `>= 350 FPS` sans VSync, `P99 <= 8.0 ms`, aucun spike post-warmup `> 16.6 ms`, `0` erreur/warning console, `0` fuite `ObjectDB`.
-5. **Pause humaine obligatoire :** dès que la tranche tourne proprement, donne la commande de lancement, pousse sur GitHub (`labo-validation`, zéro synchro Drive, zéro accumulation média) et **arrête-toi complètement** en attendant le verdict humain.
+1. **Vide Mathématique pur & zéro décor temple/boîte :**
+   - Fond `#030408` uniquement. Interdiction absolue de murs opaques, boîtes rectangulaires fermées, piliers, corniches, câbles, textures PNG de pierre/brume ou barres de vie UI flottantes au-dessus des ennemis.
+   - Ne jamais casser `res://labo/Labo_Slice02.tscn` ni `captures-labo-slice02/`.
+2. **Héros `AstrolabeHeroRig` (`~88 px`, design commit `364ca84`) :**
+   - Conserver intégralement la Mocap 2D CMU, la dynamique du 2nd ordre, les demi-membres géométriques nets à tirets variés, les ombres cinétiques `#3B4F6E`, la boussole diégétique sur la tête et le pivot sans `scale.y` négatif (courbes Frenet `(T, N)`, anneaux polaires `(r, θ)`, inversion `j → −j`).
+3. **Zéro Lag / Performance :**
+   - Renderer `gl_compatibility`, `viewport/hdr_2d = false`, `physics_interpolation = true`, `1280×720` (`canvas_items`).
+   - Batching zéro-allocation (`Slice02VectorBatch` AA + `ImmediateMesh` `PRIMITIVE_LINES`, jamais `draw_multiline_colors` sur des centaines de segments dans `gl_compatibility`), culling par frustum et caches statiques par plan `k`.
+   - Audio 100 % pré-rendu `.ogg` 48 kHz hors-ligne (`res://game/tools/generate_fullgame_audio.py`, `0 %` CPU synthèse en jeu).
+   - **Zéro `Engine.time_scale` global** : hitstop, ralenti tactique (`0.18×` / `0.22×`), ralenti debug `F4` (`0.25×`) et pause utilisent strictement une horloge locale.
+4. **Tests techniques uniquement (zéro bot de fun) :**
+   - Audits automatisés (`--audit-all` / `run_fullgame_audit.gd`) + benchmarks réels non-headless `DISPLAY=:0` (15 s) : `>= 350 FPS` exploration / `>= 280 FPS` boss sans VSync (rendu brut `< 1 ms/frame`), `P99 <= 8.0–9.5 ms`, `0` erreur/warning, `0` fuite `ObjectDB`.
+5. **Pause humaine obligatoire :**
+   - Livrer sur GitHub (`fullgame-rc1`, zéro synchro Drive, zéro accumulation média), donner la commande de lancement et attendre le verdict humain.
 
-## Stack active (Branche `labo-validation`)
-- **Moteur** : **Godot 4.7.2-stable** (`gl_compatibility`, `viewport/hdr_2d = false`, `antialiased` vectoriel batché, `physics_interpolation = true`, `1280×720`).
-- **Binaire local** : `/home/aurel/.local/bin/godot`.
+## Stack & Commandes
+- **Moteur :** Godot `4.7.2-stable` (`/home/aurel/.local/bin/godot`)
+- **Scène principale (`fullgame-rc1`) :** `res://game/MainGame.tscn`
+- **Scène témoin :** `res://labo/Labo_Slice02.tscn`
+- **Lancement :** `/home/aurel/.local/bin/godot --path /home/aurel/GAME/godot-projet-x res://game/MainGame.tscn`
+- **Audit CLI :** `/home/aurel/.local/bin/godot --headless --path /home/aurel/GAME/godot-projet-x --script res://game/tools/run_fullgame_audit.gd`

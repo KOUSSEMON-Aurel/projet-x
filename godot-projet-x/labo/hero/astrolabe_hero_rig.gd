@@ -234,6 +234,9 @@ var _showcase_parabola: bool = false
 
 var ghost_opacity: float = 1.0
 var suppress_echoes: bool = false
+var compass_enabled: bool = false
+var compass_angle_world: float = 0.0
+var compass_color: Color = COL_GOLD
 
 var _halos_canvas: Node2D = null
 var _dots_canvas: Node2D = null
@@ -1233,6 +1236,16 @@ func copy_visual_state_from(src: AstrolabeHeroRig, opacity: float = 1.0, keep_sh
 	queue_redraw()
 
 
+func get_head_global_position() -> Vector2:
+	return to_global(_p[J_HEAD]) if _p.size() == J_COUNT else global_position + Vector2(0.0, -77.0)
+
+
+func clear_motion_trail() -> void:
+	_trail_head = 0
+	_trail_count = 0
+	_trail_last_push_t = -1.0
+
+
 func get_rig_health_snapshot() -> Dictionary:
 	var has_nan := false
 	for i in range(J_COUNT):
@@ -1337,11 +1350,16 @@ func _sample_trail_at(t_query: float, cur_world: Vector2) -> bool:
 	var newest_slot: int = (_trail_head - 1 + TRAIL_SLOTS) % TRAIL_SLOTS
 	var newest_t: float = _trail_times[newest_slot]
 
+	var inv_rot: float = -global_rotation
+	var has_rot: bool = absf(inv_rot) > 0.001
+
 	# Cas 1 : entre le dernier snapshot et la pose live actuelle (_trail_clock)
 	if t_query >= newest_t:
 		var span: float = maxf(0.0001, _trail_clock - newest_t)
 		var f: float = clampf((t_query - newest_t) / span, 0.0, 1.0)
 		var off0: Vector2 = _trail_origins[newest_slot] - cur_world
+		if has_rot:
+			off0 = off0.rotated(inv_rot)
 		var b0: int = newest_slot * J_COUNT
 		for j in range(J_COUNT):
 			_pose_interp[j] = (_trail_poses[b0 + j] + off0).lerp(_p[j], f)
@@ -1358,6 +1376,9 @@ func _sample_trail_at(t_query: float, cur_world: Vector2) -> bool:
 			var f: float = clampf((t_query - t_lo) / span, 0.0, 1.0)
 			var off_lo: Vector2 = _trail_origins[s_lo] - cur_world
 			var off_hi: Vector2 = _trail_origins[s_hi] - cur_world
+			if has_rot:
+				off_lo = off_lo.rotated(inv_rot)
+				off_hi = off_hi.rotated(inv_rot)
 			var b_lo: int = s_lo * J_COUNT
 			var b_hi: int = s_hi * J_COUNT
 			for j in range(J_COUNT):
@@ -1368,6 +1389,8 @@ func _sample_trail_at(t_query: float, cur_world: Vector2) -> bool:
 
 	# Cas 3 : antérieur au plus ancien snapshot -> clamp propre sur s_hi
 	var off_old: Vector2 = _trail_origins[s_hi] - cur_world
+	if has_rot:
+		off_old = off_old.rotated(inv_rot)
 	var b_old: int = s_hi * J_COUNT
 	for j in range(J_COUNT):
 		_pose_interp[j] = _trail_poses[b_old + j] + off_old
@@ -1542,6 +1565,18 @@ func _draw() -> void:
 		var ca: float = float(CARDINAL_ANGLES[i]) + tilt_a * 0.65
 		var cd := Vector2(cos(ca), sin(ca))
 		_push_seg(_thin_pts, _thin_col, hc + cd * (8.2 * sc), hc + cd * (12.6 * sc), g_col if (i % 2 == 0) else w_fg)
+
+	# 6b. Astrolabe-boussole diégétique (activée uniquement en monde ouvert Atlas, 0 coût en Labo_Slice02)
+	if compass_enabled and ga >= 0.50:
+		var c_ang: float = compass_angle_world - global_rotation
+		var c_dir := Vector2(cos(c_ang), sin(c_ang))
+		var c_perp := Vector2(-c_dir.y, c_dir.x)
+		var cc := Color(compass_color.r, compass_color.g, compass_color.b, 0.96 * ga)
+		var tip := hc + c_dir * (17.2 * sc)
+		var base_l := hc + c_dir * (12.8 * sc) - c_perp * (2.6 * sc)
+		var base_r := hc + c_dir * (12.8 * sc) + c_perp * (2.6 * sc)
+		_push_seg(_mid_pts, _mid_col, base_l, tip, cc)
+		_push_seg(_mid_pts, _mid_col, base_r, tip, cc)
 
 	# 7. Arc géométrique de Frappe / Parade
 	if _strike_fx_timer > 0.0:

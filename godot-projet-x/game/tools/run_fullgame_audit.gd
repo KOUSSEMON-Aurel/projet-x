@@ -1,0 +1,17 @@
+extends SceneTree
+
+## Lanceur CLI autonome pour les audits automatisés de Projet X : L'Atlas de l'Astrolabe.
+## Utilisation :
+##   godot --headless --path /home/aurel/GAME/godot-projet-x --script res://game/tools/run_fullgame_audit.gd
+##   (ou directement : godot --path /home/aurel/GAME/godot-projet-x res://game/MainGame.tscn -- --audit-all)
+
+
+func _init() -> void:
+	var packed := load("res://game/MainGame.tscn") as PackedScene
+	if packed == null:
+		push_error("run_fullgame_audit: impossible de charger res://game/MainGame.tscn")
+		quit(1)
+		return
+	var inst := packed.instantiate() as MainGame
+	inst._cli_mode = "audit"
+	root.add_child(inst)

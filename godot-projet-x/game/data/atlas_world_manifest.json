@@ -1,0 +1,673 @@
+{
+  "schema_version": "1.0",
+  "project": "Projet X — L'Atlas de l'Astrolabe",
+  "world_bounds": {
+    "min_x": -4400,
+    "max_x": 4500,
+    "min_y": -1900,
+    "max_y": 1850
+  },
+  "void_background": "#030408",
+  "hero_spawn": {
+    "x": 0,
+    "y": 0,
+    "k": 0
+  },
+  "math_field_poles": [
+    {
+      "id": "origin",
+      "domain": "origin",
+      "x": 0,
+      "y": -80,
+      "radius": 900,
+      "accent": "#E6ECF5",
+      "weights": {
+        "alg": 0.45,
+        "ana": 0.3,
+        "tri": 0.3,
+        "dim": 0.25,
+        "cplx": 0.25
+      }
+    },
+    {
+      "id": "algebra_west",
+      "domain": "algebra",
+      "x": -2200,
+      "y": -60,
+      "radius": 1550,
+      "accent": "#E6C67A",
+      "weights": {
+        "alg": 1.0,
+        "ana": 0.22,
+        "tri": 0.14,
+        "dim": 0.18,
+        "cplx": 0.14
+      }
+    },
+    {
+      "id": "analysis_north",
+      "domain": "analysis",
+      "x": 120,
+      "y": -1080,
+      "radius": 1450,
+      "accent": "#6ED6A8",
+      "weights": {
+        "alg": 0.24,
+        "ana": 1.0,
+        "tri": 0.28,
+        "dim": 0.16,
+        "cplx": 0.2
+      }
+    },
+    {
+      "id": "polar_east",
+      "domain": "polar",
+      "x": 2300,
+      "y": -100,
+      "radius": 1550,
+      "accent": "#6EC6E6",
+      "weights": {
+        "alg": 0.18,
+        "ana": 0.28,
+        "tri": 1.0,
+        "dim": 0.22,
+        "cplx": 0.32
+      }
+    },
+    {
+      "id": "dimensions_south",
+      "domain": "dimensions",
+      "x": 180,
+      "y": 980,
+      "radius": 1550,
+      "accent": "#7B95D6",
+      "weights": {
+        "alg": 0.18,
+        "ana": 0.16,
+        "tri": 0.2,
+        "dim": 1.0,
+        "cplx": 0.85
+      }
+    }
+  ],
+  "elastic_axes": [
+    {
+      "id": "axis_origin_main",
+      "x0": -920,
+      "x1": 920,
+      "y": 0,
+      "k": 0,
+      "ticks_step": 64,
+      "elastic": true
+    },
+    {
+      "id": "axis_algebra_bridge",
+      "x0": -2500,
+      "x1": -1150,
+      "y": 0,
+      "k": 0,
+      "ticks_step": 64,
+      "elastic": true
+    },
+    {
+      "id": "axis_algebra_arena",
+      "x0": -3750,
+      "x1": -2650,
+      "y": -40,
+      "k": 0,
+      "ticks_step": 64,
+      "elastic": true
+    },
+    {
+      "id": "axis_polar_entry",
+      "x0": 920,
+      "x1": 1620,
+      "y": 0,
+      "k": 0,
+      "ticks_step": 64,
+      "elastic": true
+    },
+    {
+      "id": "axis_south_core",
+      "x0": -360,
+      "x1": 760,
+      "y": 1260,
+      "k": 0,
+      "ticks_step": 64,
+      "elastic": true
+    }
+  ],
+  "floating_segments": [
+    {
+      "id": "orig_seg_1",
+      "x0": -380,
+      "x1": -120,
+      "y": -218,
+      "k": 0
+    },
+    {
+      "id": "orig_seg_2",
+      "x0": 140,
+      "x1": 420,
+      "y": -218,
+      "k": 0
+    },
+    {
+      "id": "orig_seg_latent_k",
+      "x0": -140,
+      "x1": 160,
+      "y": -390,
+      "k": -1,
+      "note": "Segment latent prouvant k dès l'Origine"
+    },
+    {
+      "id": "alg_gap_expandable",
+      "x0": -1110,
+      "x1": -960,
+      "y": -40,
+      "k": 0,
+      "tag": "expandable_x2"
+    },
+    {
+      "id": "alg_high_j_flip",
+      "x0": -1680,
+      "x1": -1320,
+      "y": -340,
+      "k": 0,
+      "tag": "reach_by_j_flip_or_v"
+    },
+    {
+      "id": "alg_balance_left",
+      "x0": -2150,
+      "x1": -1860,
+      "y": -210,
+      "k": 0,
+      "linked_eq_group": "eq_puzzle_1"
+    },
+    {
+      "id": "alg_balance_right",
+      "x0": -1760,
+      "x1": -1470,
+      "y": -210,
+      "k": 0,
+      "linked_eq_group": "eq_puzzle_1"
+    },
+    {
+      "id": "alg_arena_high_l",
+      "x0": -3520,
+      "x1": -3240,
+      "y": -265,
+      "k": 0
+    },
+    {
+      "id": "alg_arena_high_r",
+      "x0": -3140,
+      "x1": -2860,
+      "y": -265,
+      "k": 0
+    },
+    {
+      "id": "east_pivot_seg_1",
+      "x0": 2380,
+      "x1": 2660,
+      "y": -240,
+      "k": 0,
+      "pivotable_i": true
+    },
+    {
+      "id": "east_arena_seg_l",
+      "x0": 2860,
+      "x1": 3120,
+      "y": 140,
+      "k": 0
+    },
+    {
+      "id": "east_arena_seg_r",
+      "x0": 3480,
+      "x1": 3740,
+      "y": 140,
+      "k": 0
+    },
+    {
+      "id": "south_k0_step_1",
+      "x0": -220,
+      "x1": 80,
+      "y": 290,
+      "k": 0
+    },
+    {
+      "id": "south_km1_step_2",
+      "x0": 40,
+      "x1": 420,
+      "y": 480,
+      "k": -1
+    },
+    {
+      "id": "south_k0_step_3",
+      "x0": 340,
+      "x1": 740,
+      "y": 670,
+      "k": 0
+    },
+    {
+      "id": "south_kp1_step_4",
+      "x0": -120,
+      "x1": 360,
+      "y": 870,
+      "k": 1
+    },
+    {
+      "id": "south_km1_bridge",
+      "x0": -520,
+      "x1": -80,
+      "y": 1080,
+      "k": -1
+    },
+    {
+      "id": "south_arena_km1",
+      "x0": -260,
+      "x1": 640,
+      "y": 1030,
+      "k": -1
+    },
+    {
+      "id": "south_arena_kp1",
+      "x0": -120,
+      "x1": 480,
+      "y": 820,
+      "k": 1
+    }
+  ],
+  "curve_rails_analysis": [
+    {
+      "id": "curve_north_ascent",
+      "x0": -640,
+      "x1": 740,
+      "base_y": -560,
+      "type": "sine",
+      "amp": 140.0,
+      "freq": 0.0046,
+      "invertible": true,
+      "k": 0
+    },
+    {
+      "id": "curve_west_hybrid",
+      "x0": -2100,
+      "x1": -740,
+      "base_y": -640,
+      "type": "parabola",
+      "amp": -190.0,
+      "invertible": true,
+      "k": 0
+    },
+    {
+      "id": "curve_north_west_high",
+      "x0": -980,
+      "x1": -260,
+      "base_y": -980,
+      "type": "sine",
+      "amp": 110.0,
+      "freq": 0.0072,
+      "invertible": true,
+      "k": 0
+    },
+    {
+      "id": "curve_north_arena",
+      "x0": -480,
+      "x1": 720,
+      "base_y": -1280,
+      "type": "sine",
+      "amp": 95.0,
+      "freq": 0.0052,
+      "invertible": true,
+      "k": 0
+    },
+    {
+      "id": "curve_east_hybrid",
+      "x0": 780,
+      "x1": 1680,
+      "base_y": -760,
+      "type": "sine",
+      "amp": 125.0,
+      "freq": 0.0058,
+      "invertible": true,
+      "k": 0
+    }
+  ],
+  "polar_rings": [
+    {
+      "id": "polar_ring_entry",
+      "cx": 1960,
+      "cy": -140,
+      "radius": 210,
+      "k": 0,
+      "gap_angles_deg": [
+        250,
+        290
+      ]
+    },
+    {
+      "id": "polar_ring_upper",
+      "cx": 2520,
+      "cy": -420,
+      "radius": 185,
+      "k": 0,
+      "gap_angles_deg": [
+        70,
+        110
+      ]
+    },
+    {
+      "id": "polar_ring_k_echo",
+      "cx": 2520,
+      "cy": -420,
+      "radius": 245,
+      "k": -1,
+      "gap_angles_deg": []
+    },
+    {
+      "id": "polar_arena_ring",
+      "cx": 3300,
+      "cy": -140,
+      "radius": 285,
+      "k": 0,
+      "gap_angles_deg": []
+    }
+  ],
+  "matrix_zones": [
+    {
+      "id": "mat_shear_south",
+      "cx": -680,
+      "cy": 720,
+      "w": 520,
+      "h": 300,
+      "shear_x": 0.28,
+      "scale_x": 1.18,
+      "stabilizable": true
+    },
+    {
+      "id": "mat_stretch_east",
+      "cx": 1280,
+      "cy": 540,
+      "w": 460,
+      "h": 280,
+      "shear_x": -0.22,
+      "scale_x": 1.25,
+      "stabilizable": true
+    }
+  ],
+  "hyper_slices_4d": [
+    {
+      "id": "slice4d_origin_secret",
+      "cx": 0,
+      "cy": -490,
+      "base_width": 220,
+      "w_center": 0.5,
+      "w_half_span": 0.45,
+      "k": 0
+    },
+    {
+      "id": "slice4d_south_1",
+      "cx": 180,
+      "cy": 1060,
+      "base_width": 280,
+      "w_center": -0.45,
+      "w_half_span": 0.45,
+      "k": 0
+    },
+    {
+      "id": "slice4d_south_2",
+      "cx": 580,
+      "cy": 960,
+      "base_width": 260,
+      "w_center": 0.55,
+      "w_half_span": 0.45,
+      "k": 0
+    },
+    {
+      "id": "slice4d_south_bridge",
+      "cx": -340,
+      "cy": 1150,
+      "base_width": 240,
+      "w_center": 0.0,
+      "w_half_span": 0.4,
+      "k": 0
+    }
+  ],
+  "operators": [
+    {
+      "id": "op_origin_minus",
+      "kind": "minus",
+      "x": 150,
+      "y": -28,
+      "k": 0
+    },
+    {
+      "id": "op_alg_x2",
+      "kind": "mul2",
+      "x": -820,
+      "y": -28,
+      "k": 0
+    },
+    {
+      "id": "op_alg_minus",
+      "kind": "minus",
+      "x": -1820,
+      "y": -28,
+      "k": 0
+    },
+    {
+      "id": "op_alg_eq",
+      "kind": "equal",
+      "x": -2360,
+      "y": -28,
+      "k": 0
+    },
+    {
+      "id": "op_alg_boss_minus",
+      "kind": "minus",
+      "x": -3200,
+      "y": -68,
+      "k": 0
+    },
+    {
+      "id": "op_ana_minus_1",
+      "kind": "minus",
+      "x": -260,
+      "y": -590,
+      "k": 0
+    },
+    {
+      "id": "op_ana_boss_minus",
+      "kind": "minus",
+      "x": 120,
+      "y": -1310,
+      "k": 0
+    },
+    {
+      "id": "op_east_div2",
+      "kind": "div2",
+      "x": 1460,
+      "y": -28,
+      "k": 0
+    },
+    {
+      "id": "op_east_boss_minus",
+      "kind": "minus",
+      "x": 3300,
+      "y": -140,
+      "k": 0
+    },
+    {
+      "id": "op_south_div2",
+      "kind": "div2",
+      "x": 460,
+      "y": 640,
+      "k": 0
+    },
+    {
+      "id": "op_south_minus",
+      "kind": "minus",
+      "x": 180,
+      "y": 1230,
+      "k": 0
+    }
+  ],
+  "enemies": [
+    {
+      "id": "mob_alg_reaper_1",
+      "type": "circle_reaper",
+      "x": -1420,
+      "y": -125,
+      "k": 0
+    },
+    {
+      "id": "mob_alg_lancer_1",
+      "type": "vector_lancer",
+      "x": -2120,
+      "y": -110,
+      "k": 0
+    },
+    {
+      "id": "mob_ana_reaper_1",
+      "type": "circle_reaper",
+      "x": 440,
+      "y": -740,
+      "k": 0
+    },
+    {
+      "id": "mob_ana_lancer_1",
+      "type": "vector_lancer",
+      "x": -520,
+      "y": -1080,
+      "k": 0
+    },
+    {
+      "id": "mob_east_prism_1",
+      "type": "prism_mirror",
+      "x": 2220,
+      "y": -240,
+      "k": 0
+    },
+    {
+      "id": "mob_east_reaper_k",
+      "type": "circle_reaper",
+      "x": 2520,
+      "y": -420,
+      "k": -1
+    },
+    {
+      "id": "mob_south_seq_1",
+      "type": "sequence_link",
+      "x": 540,
+      "y": 610,
+      "k": 0
+    },
+    {
+      "id": "mob_south_prism_k",
+      "type": "prism_mirror",
+      "x": 220,
+      "y": 420,
+      "k": -1
+    },
+    {
+      "id": "mob_south_tess_1",
+      "type": "tesseract_sentinel",
+      "x": 200,
+      "y": 1160,
+      "k": 0,
+      "w_center": 0.4
+    },
+    {
+      "id": "mob_south_seq_2",
+      "type": "sequence_link",
+      "x": -260,
+      "y": 1180,
+      "k": -1
+    }
+  ],
+  "bosses": [
+    {
+      "id": "boss_algebra",
+      "type": "sovereign_equation",
+      "seal_id": "algebra",
+      "x": -3200,
+      "y": -160,
+      "arena_radius": 580,
+      "k": 0
+    },
+    {
+      "id": "boss_analysis",
+      "type": "integral_scythe",
+      "seal_id": "analysis",
+      "x": 120,
+      "y": -1400,
+      "arena_radius": 620,
+      "k": 0
+    },
+    {
+      "id": "boss_polar",
+      "type": "harmonic_compass",
+      "seal_id": "polar",
+      "x": 3300,
+      "y": -140,
+      "arena_radius": 580,
+      "k": 0
+    },
+    {
+      "id": "boss_dimensions_trial",
+      "type": "south_synthesis_trial",
+      "seal_id": "dimensions",
+      "x": 200,
+      "y": 1140,
+      "arena_radius": 620,
+      "k": 0,
+      "note": "Épreuve de synthèse multi-plans k + tranche 4D w ouvrant le 4e Sceau"
+    },
+    {
+      "id": "boss_final",
+      "type": "hyper_sovereign",
+      "seal_id": "origin_final",
+      "x": 0,
+      "y": -240,
+      "arena_radius": 720,
+      "k": 0,
+      "requires_seals": [
+        "algebra",
+        "analysis",
+        "polar",
+        "dimensions"
+      ]
+    }
+  ],
+  "superposition_nodes": [
+    {
+      "id": "sup_alg_ana",
+      "x": -1280,
+      "y": -640,
+      "requires_domain": "analysis",
+      "reward": "max_hp_plus_1"
+    },
+    {
+      "id": "sup_ana_tri",
+      "x": 1240,
+      "y": -820,
+      "requires_domain": "polar",
+      "reward": "resonance_boost"
+    },
+    {
+      "id": "sup_tri_dim",
+      "x": 1680,
+      "y": 480,
+      "requires_domain": "dimensions",
+      "reward": "vector_range_boost"
+    },
+    {
+      "id": "sup_dim_alg",
+      "x": -1180,
+      "y": 620,
+      "requires_domain": "algebra",
+      "reward": "max_hp_plus_1"
+    }
+  ]
+}
