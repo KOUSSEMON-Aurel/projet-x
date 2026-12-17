@@ -7,21 +7,23 @@ extends BossBase
 ## Phase 2 (50→0 %)   : dédouble un axe-miroir + attaque simultanée avec reflet + ondes expansives.
 ## Contre Maths : ×i (90°) pivote l'axe-miroir et renvoie le reflet sur le vrai Compas (90 dmg + stun) !
 
-const RING_R := 285.0
+const RING_R := 260.0
 var _arm_a: float = 0.0
 var _arm_b: float = 1.4
 var _mirror_angle: float = 0.0
 var _slash_angle: float = 0.0
 var _tele_u: float = 0.0
 var _slash_flash_t: float = 0.0
+var _reflect_flash_t: float = 0.0
 
 
 func _apply_config(_cfg: Dictionary) -> void:
 	enemy_type = "harmonic_compass"
 	boss_name = "LE COMPAS HARMONIQUE"
+	boss_subtitle = "Architecte du Cercle"
 	max_hp = 480
-	radius = 78.0
-	target_zoom = 0.56
+	radius = 84.0
+	target_zoom = 0.58
 
 
 func reset_entity() -> void:
@@ -30,6 +32,7 @@ func reset_entity() -> void:
 	_mirror_angle = 0.0
 	_tele_u = 0.0
 	_slash_flash_t = 0.0
+	_reflect_flash_t = 0.0
 	super.reset_entity()
 
 
@@ -48,8 +51,10 @@ func apply_complex_rotation(_center: Vector2) -> bool:
 	take_damage(90, Vector2.ZERO, true, true)
 	state = "patrol"
 	_tele_u = 0.0
+	_reflect_flash_t = 0.45
 	if hub:
-		hub.call("spawn_fx_ring", global_position, 22.0, 220.0, COL_CPLX, 0.46)
+		hub.call("spawn_fx_ring", global_position, 22.0, 260.0, COL_GOLD, 0.48)
+		hub.call("spawn_fx_ring", global_position, 18.0, 190.0, COL_CPLX, 0.36)
 	return true
 
 
@@ -59,7 +64,11 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 	_arm_b -= dt * (0.95 if phase == 1 else 1.7)
 	if _slash_flash_t > 0.0:
 		_slash_flash_t = maxf(0.0, _slash_flash_t - dt)
+	if _reflect_flash_t > 0.0:
+		_reflect_flash_t = maxf(0.0, _reflect_flash_t - dt)
 	if not engaged or not is_instance_valid(hero_ref):
+		return
+	if _tick_intro(dt):
 		return
 
 	match state:
@@ -105,18 +114,31 @@ func _draw() -> void:
 	var col := _active_col(COL_TRI.lerp(COL_AMBER, 0.58))
 	var gcol := COL_GOLD if flash_timer <= 0.0 else COL_WHITE
 
-	# Noyau compas central + 2 longs bras
-	_arc(_fg_pts, _fg_col, Vector2.ZERO, 28.0, 0.0, TAU, 16, gcol)
+	# Noyau compas central + 2 longs bras imposants (~260 px)
+	_arc(_fg_pts, _fg_col, Vector2.ZERO, 34.0, 0.0, TAU, 18, gcol)
+	_arc(_thin_pts, _thin_col, Vector2.ZERO, 48.0, _arm_a, _arm_b, 14, Color(gcol.r, gcol.g, gcol.b, 0.48))
 	for a in [_arm_a, _arm_b]:
 		var d := Vector2.from_angle(float(a))
 		var p := Vector2(-d.y, d.x)
-		_push(_fg_pts, _fg_col, p * 8.0, d * 215.0, col)
-		_push(_fg_pts, _fg_col, -p * 8.0, d * 215.0, col)
-		_push(_thin_pts, _thin_col, Vector2.ZERO, -d * 72.0, gcol)
+		_push(_fg_pts, _fg_col, p * 12.0, d * 262.0, col)
+		_push(_fg_pts, _fg_col, -p * 12.0, d * 262.0, col)
+		_push(_thin_pts, _thin_col, Vector2.ZERO, d * 262.0, Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.42))
+		_push(_thin_pts, _thin_col, Vector2.ZERO, -d * 92.0, gcol)
 
 	if phase == 2 and engaged:
 		var md := Vector2.from_angle(_mirror_angle)
-		_push(_thin_pts, _thin_col, -md * (RING_R + 30.0), md * (RING_R + 30.0), Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.65))
+		var mp := Vector2(-md.y, md.x) * 4.5
+		_push(_fg_pts, _fg_col, -md * (RING_R + 40.0), md * (RING_R + 40.0), Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.88))
+		_push(_thin_pts, _thin_col, -md * (RING_R + 40.0) + mp, md * (RING_R + 40.0) + mp, Color(COL_CPLX.r, COL_CPLX.g, COL_CPLX.b, 0.55))
+		_push(_thin_pts, _thin_col, -md * (RING_R + 40.0) - mp, md * (RING_R + 40.0) - mp, Color(COL_CPLX.r, COL_CPLX.g, COL_CPLX.b, 0.55))
+
+	if _reflect_flash_t > 0.0:
+		var rf: float = clampf(_reflect_flash_t / 0.45, 0.0, 1.0)
+		var rd := Vector2.from_angle(_mirror_angle + PI * 0.5)
+		var rc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, rf)
+		_push(_fg_pts, _fg_col, rd * (RING_R + 20.0), Vector2.ZERO, rc)
+		_push(_fg_pts, _fg_col, -rd * (RING_R + 20.0), Vector2.ZERO, rc)
+		_arc(_fg_pts, _fg_col, Vector2.ZERO, lerpf(16.0, 82.0, 1.0 - rf), 0.0, TAU, 16, Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, rf))
 
 	if state == "telegraph" or _slash_flash_t > 0.0:
 		var sd := Vector2.from_angle(_slash_angle)
@@ -126,4 +148,4 @@ func _draw() -> void:
 			var rd := Vector2.from_angle(2.0 * _mirror_angle - _slash_angle)
 			_push(_thin_pts, _thin_col, -rd * (RING_R + 20.0), rd * (RING_R + 20.0), tc)
 
-	_flush_batch(2.5)
+	_flush_batch(2.25)

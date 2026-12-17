@@ -24,6 +24,7 @@ var vector_origin := Vector2.ZERO
 var vector_target := Vector2.ZERO
 var vector_ratio: float = 0.0
 var ghost_pose := PackedVector2Array()
+var ghost_facing: float = 1.0
 
 # Traînée de projection v (0.18 s)
 var _streak_t: float = 0.0
@@ -175,20 +176,75 @@ func _arc(pts: PackedVector2Array, cols: PackedColorArray, c: Vector2, r: float,
 		prev = cur
 
 
-func _draw_ghost_astrolabe(origin: Vector2, col: Color) -> void:
-	if ghost_pose.size() >= 16:
-		var pairs := [
-			[0, 2], [4, 5], [5, 6], [7, 8], [8, 9],
-			[10, 11], [11, 12], [13, 14], [14, 15],
-		]
-		for pr in pairs:
-			_push(_thin_pts, _thin_col, origin + ghost_pose[int(pr[0])], origin + ghost_pose[int(pr[1])], col)
-		_arc(_thin_pts, _thin_col, origin + ghost_pose[3], 9.8, 0.0, TAU, 12, col)
+func _ghost_half_limb(a: Vector2, b: Vector2, col: Color, is_front: bool) -> void:
+	# Reproduit fidèlement le motif de tirets variés d'AstrolabeHeroRig (1 long trait + espace net + 1 micro-tiret)
+	var d := b - a
+	var l: float = d.length()
+	if l < 2.0:
+		return
+	var p0: Vector2 = a.lerp(b, 0.06)
+	var p1: Vector2 = a.lerp(b, 0.64)
+	var p2: Vector2 = a.lerp(b, 0.76)
+	var p3: Vector2 = a.lerp(b, 0.94)
+	if is_front:
+		_push(_fg_pts, _fg_col, p0, p1, col)
+		_push(_fg_pts, _fg_col, p2, p3, col)
 	else:
-		_push(_thin_pts, _thin_col, origin + Vector2(-8, 0), origin + Vector2(0, -42), col)
-		_push(_thin_pts, _thin_col, origin + Vector2(8, 0), origin + Vector2(0, -42), col)
-		_push(_thin_pts, _thin_col, origin + Vector2(0, -42), origin + Vector2(0, -66), col)
-		_arc(_thin_pts, _thin_col, origin + Vector2(0, -76), 9.8, 0.0, TAU, 12, col)
+		_push(_thin_pts, _thin_col, p0, p1, col)
+		_push(_thin_pts, _thin_col, p2, p3, col)
+
+
+func _draw_ghost_astrolabe(origin: Vector2, col: Color) -> void:
+	var c_front: Color = col.lerp(COL_WHITE, 0.22)
+	c_front.a = 0.88
+	var c_back := Color(col.r, col.g, col.b, 0.48)
+	var c_gold := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.72)
+	var head_c: Vector2
+	if ghost_pose.size() >= 16:
+		# Membres arrière (plus fins/sombres)
+		_ghost_half_limb(origin + ghost_pose[13], origin + ghost_pose[14], c_back, false)
+		_ghost_half_limb(origin + ghost_pose[14], origin + ghost_pose[15], c_back, false)
+		_ghost_half_limb(origin + ghost_pose[7], origin + ghost_pose[8], c_back, false)
+		_ghost_half_limb(origin + ghost_pose[8], origin + ghost_pose[9], c_back, false)
+		# Colonne & membres avant (nets, tirets variés)
+		_ghost_half_limb(origin + ghost_pose[0], origin + ghost_pose[1], c_front, true)
+		_ghost_half_limb(origin + ghost_pose[1], origin + ghost_pose[2], c_front, true)
+		_ghost_half_limb(origin + ghost_pose[10], origin + ghost_pose[11], c_front, true)
+		_ghost_half_limb(origin + ghost_pose[11], origin + ghost_pose[12], c_front, true)
+		_ghost_half_limb(origin + ghost_pose[4], origin + ghost_pose[5], c_front, true)
+		_ghost_half_limb(origin + ghost_pose[5], origin + ghost_pose[6], c_front, true)
+		# Petits points d'extrémité dorés fantômes
+		for tip_i in [6, 9, 12, 15]:
+			var tp: Vector2 = origin + ghost_pose[tip_i]
+			_push(_fg_pts, _fg_col, tp + Vector2(-1.6, 0), tp + Vector2(1.6, 0), c_gold)
+		head_c = origin + ghost_pose[3]
+	else:
+		# Pose Astrolabe athlétique de repli (jamais de stickman raide)
+		var f: float = ghost_facing
+		_ghost_half_limb(origin + Vector2(-4 * f, -38), origin + Vector2(-9 * f, -20), c_back, false)
+		_ghost_half_limb(origin + Vector2(-9 * f, -20), origin + Vector2(-11 * f, -2), c_back, false)
+		_ghost_half_limb(origin + Vector2(3 * f, -38), origin + Vector2(10 * f, -20), c_front, true)
+		_ghost_half_limb(origin + Vector2(10 * f, -20), origin + Vector2(7 * f, -2), c_front, true)
+		_ghost_half_limb(origin + Vector2(0, -38), origin + Vector2(3 * f, -63), c_front, true)
+		_ghost_half_limb(origin + Vector2(3 * f, -61), origin + Vector2(13 * f, -52), c_front, true)
+		_ghost_half_limb(origin + Vector2(13 * f, -52), origin + Vector2(19 * f, -42), c_front, true)
+		_ghost_half_limb(origin + Vector2(1 * f, -61), origin + Vector2(-9 * f, -50), c_back, false)
+		_ghost_half_limb(origin + Vector2(-9 * f, -50), origin + Vector2(-13 * f, -39), c_back, false)
+		head_c = origin + Vector2(4 * f, -76)
+
+	# Tête Astrolabe 2 anneaux brisés + 4 traits cardinaux + point focal doré
+	_arc(_fg_pts, _fg_col, head_c, 10.6, -2.15, -0.35, 8, c_front)
+	_arc(_fg_pts, _fg_col, head_c, 10.6, 0.85, 2.55, 8, c_front)
+	_arc(_thin_pts, _thin_col, head_c, 7.2, -0.85, 1.35, 7, c_gold)
+	_arc(_thin_pts, _thin_col, head_c, 7.2, 2.25, 4.35, 7, c_gold)
+	for ci in range(4):
+		var cd := Vector2.from_angle(float(ci) * PI * 0.5)
+		_push(_thin_pts, _thin_col, head_c + cd * 11.4, head_c + cd * 14.5, c_gold)
+	_push(_fg_pts, _fg_col, head_c + Vector2(-1.6, 0), head_c + Vector2(1.6, 0), c_gold)
+	# Petit cercle d'atterrissage doré au pied + repère fin
+	_arc(_fg_pts, _fg_col, origin, 10.5, 0.0, TAU, 16, COL_GOLD)
+	_push(_thin_pts, _thin_col, origin + Vector2(-15.0, 0.0), origin + Vector2(15.0, 0.0), c_gold)
+	_push(_thin_pts, _thin_col, origin + Vector2(0.0, -5.0), origin + Vector2(0.0, 5.0), c_gold)
 
 
 func _draw() -> void:
@@ -232,9 +288,8 @@ func _draw() -> void:
 		# Jauge de ralenti autour de O'
 		var rem: float = maxf(0.04, 1.0 - vector_ratio)
 		_arc(_thin_pts, _thin_col, o, 14.0, -PI * 0.5, -PI * 0.5 + TAU * rem, 16, COL_GOLD)
-		# Silhouette fantôme #5C7394 à l'arrivée + marqueur d'appui
-		_draw_ghost_astrolabe(t, Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.82))
-		_arc(_fg_pts, _fg_col, t, 5.0, 0.0, TAU, 10, COL_GOLD)
+		# Silhouette fantôme Astrolabe #5C7394 à l'arrivée + cercle d'atterrissage doré au pied
+		_draw_ghost_astrolabe(t, Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.84))
 
 	# 3. Traînée dorée rétractable de projection v
 	if _streak_t > 0.0:

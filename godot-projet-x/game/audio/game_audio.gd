@@ -14,8 +14,9 @@ const AMB_PATHS := {
 	"analysis": "res://game/audio/assets/amb_analysis_wave.ogg",
 	"polar": "res://game/audio/assets/amb_polar_harmonic.ogg",
 	"dimensions": "res://game/audio/assets/amb_dimension_deep.ogg",
-	"duel": "res://labo/assets/audio/duel_math_loop.ogg",
+	"duel": "res://game/audio/assets/amb_duel_pulse.ogg",
 	"boss": "res://game/audio/assets/music_boss_tension.ogg",
+	"boss_p2": "res://game/audio/assets/music_boss_phase2.ogg",
 }
 
 const SFX_PATHS := {
@@ -44,6 +45,10 @@ const SFX_PATHS := {
 	"axiom_wave": "res://game/audio/assets/sfx_axiom_wave.ogg",
 	"pogo": "res://game/audio/assets/sfx_pogo_bounce.ogg",
 	"heal_resonance": "res://game/audio/assets/sfx_heal_resonance.ogg",
+	"altar_awake": "res://game/audio/assets/sfx_altar_awake.ogg",
+	"beacon_lit": "res://game/audio/assets/sfx_beacon_lit.ogg",
+	"gate_open": "res://game/audio/assets/sfx_gate_open.ogg",
+	"boss_intro": "res://game/audio/assets/sfx_boss_intro.ogg",
 }
 
 var _amb_players: Dictionary = {}
@@ -125,7 +130,7 @@ func play_sfx(key: String, db: float = -3.5, pmin: float = 0.96, pmax: float = 1
 		return
 	var now: int = Time.get_ticks_msec()
 	var prev: int = int(_sfx_last_msec.get(key, -9999))
-	if now - prev < SFX_COOLDOWN_MSEC and key != "parry" and key != "axiom_wave":
+	if now - prev < SFX_COOLDOWN_MSEC and key != "parry" and key != "axiom_wave" and key != "altar_awake" and key != "boss_intro":
 		return
 	_sfx_last_msec[key] = now
 	var sp: AudioStreamPlayer = _sfx_pool[_cursor]
@@ -136,23 +141,24 @@ func play_sfx(key: String, db: float = -3.5, pmin: float = 0.96, pmax: float = 1
 	sp.play()
 
 
-func step_mix(delta: float, mf: MathField, duel_w: float, boss_w: float) -> void:
+func step_mix(delta: float, mf: MathField, duel_w: float, boss_w: float, boss_p2_w: float = 0.0) -> void:
 	if _muted:
 		return
 	if _silence_timer > 0.0:
 		_silence_timer = maxf(0.0, _silence_timer - delta)
 	var hush: float = 0.0 if _silence_timer > 0.0 else 1.0
-	var explore_damp: float = clampf(1.0 - maxf(duel_w * 0.65, boss_w * 0.88), 0.10, 1.0) * hush
+	var explore_damp: float = clampf(1.0 - maxf(duel_w * 0.55, boss_w * 0.88), 0.12, 1.0) * hush
 
-	var rate: float = 1.0 - exp(-2.8 * delta)
+	var rate: float = 1.0 - exp(-2.4 * delta)
 	var p_rate: float = 1.0 - exp(-10.0 * delta)
-	_mix_one("origin", 0.24 * explore_damp, rate, p_rate)
-	_mix_one("algebra", (mf.out_alg if mf else 0.08) * 0.22 * explore_damp, rate, p_rate)
-	_mix_one("analysis", (mf.out_ana if mf else 0.08) * 0.24 * explore_damp, rate, p_rate)
-	_mix_one("polar", (mf.out_tri if mf else 0.08) * 0.22 * explore_damp, rate, p_rate)
-	_mix_one("dimensions", (maxf(mf.out_dim, mf.out_cplx) if mf else 0.08) * 0.26 * explore_damp, rate, p_rate)
-	_mix_one("duel", duel_w * (1.0 - boss_w) * 0.28 * hush, rate, p_rate)
-	_mix_one("boss", boss_w * 0.42 * hush, rate, p_rate)
+	_mix_one("origin", 0.48 * explore_damp, rate, p_rate)
+	_mix_one("algebra", (mf.out_alg if mf else 0.08) * 0.48 * explore_damp, rate, p_rate)
+	_mix_one("analysis", (mf.out_ana if mf else 0.08) * 0.50 * explore_damp, rate, p_rate)
+	_mix_one("polar", (mf.out_tri if mf else 0.08) * 0.48 * explore_damp, rate, p_rate)
+	_mix_one("dimensions", (maxf(mf.out_dim, mf.out_cplx) if mf else 0.08) * 0.50 * explore_damp, rate, p_rate)
+	_mix_one("duel", duel_w * (1.0 - boss_w) * 0.34 * hush, rate, p_rate)
+	_mix_one("boss", boss_w * 0.44 * hush, rate, p_rate)
+	_mix_one("boss_p2", boss_w * clampf(boss_p2_w, 0.0, 1.0) * 0.36 * hush, rate, p_rate)
 
 
 func _mix_one(key: String, target: float, rate: float, p_rate: float) -> void:

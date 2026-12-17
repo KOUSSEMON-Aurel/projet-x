@@ -6,6 +6,8 @@ extends Control
 signal resume_requested()
 signal return_origin_requested()
 signal volume_changed(vol: float)
+signal free_mode_toggled(enabled: bool)
+signal fast_travel_requested(beacon_id: String, pos: Vector2, k: int)
 signal open_labo_requested()
 signal quit_requested()
 
@@ -31,6 +33,8 @@ var _atlas_map: Control = null
 var _laws_label: RichTextLabel = null
 var _vol_label: Label = null
 var _vol_slider: HSlider = null
+var _free_mode_btn: Button = null
+var _beacon_hit_spots: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -67,6 +71,12 @@ func _build_ui() -> void:
 	_add_btn(_pause_box, "Carnet & Atlas  [Tab]", func() -> void: open_mode("carnet"))
 	_add_btn(_pause_box, "Contrôles", func() -> void: open_mode("controls"))
 	_add_btn(_pause_box, "Retour à l'Origine (point sûr)", func() -> void: return_origin_requested.emit())
+	_free_mode_btn = _add_btn(_pause_box, "Mode Libre (Tout débloqué) : OFF", func() -> void:
+		if game_state:
+			var nv: bool = not game_state.free_mode_unlocked
+			free_mode_toggled.emit(nv)
+			_sync_free_mode_btn()
+	)
 
 	var vrow := HBoxContainer.new()
 	vrow.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -149,7 +159,9 @@ func _build_ui() -> void:
 	_atlas_map = Control.new()
 	_atlas_map.custom_minimum_size = Vector2(920, 460)
 	_atlas_map.size = Vector2(920, 460)
+	_atlas_map.mouse_filter = Control.MOUSE_FILTER_STOP
 	_atlas_map.draw.connect(_draw_atlas_schematic)
+	_atlas_map.gui_input.connect(_on_atlas_map_input)
 	_carnet_box.add_child(_atlas_map)
 
 	_laws_label = RichTextLabel.new()
@@ -192,9 +204,25 @@ func open_mode(new_mode: String, h_pos: Vector2 = Vector2.ZERO) -> void:
 	if mode == "pause" and game_state:
 		_vol_slider.set_value_no_signal(game_state.master_volume * 100.0)
 		_vol_label.text = "Volume %d %%" % int(game_state.master_volume * 100.0)
+		_sync_free_mode_btn()
 	elif mode == "carnet":
 		_refresh_laws_text()
 		_atlas_map.queue_redraw()
+
+
+func _sync_free_mode_btn() -> void:
+	if _free_mode_btn == null or game_state == null:
+		return
+	_free_mode_btn.text = "Mode Libre (Tout débloqué) : %s" % ("ON" if game_state.free_mode_unlocked else "OFF")
+
+
+func _on_atlas_map_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var mp: Vector2 = (event as InputEventMouseButton).position
+		for sp in _beacon_hit_spots:
+			if mp.distance_to(sp["map_pos"] as Vector2) <= 20.0:
+				fast_travel_requested.emit(str(sp["id"]), sp["world_pos"] as Vector2, int(sp["k"]))
+				return
 
 
 func close_all() -> void:
@@ -212,26 +240,30 @@ func set_carnet_tab(idx: int) -> void:
 
 
 func _refresh_laws_text() -> void:
-	var tag := func(k: String) -> String:
+	var tag := func(k: String, hint: String) -> String:
 		if game_state and game_state.is_power_awakened(k):
 			return "[color=#F2D29B][ÉVEILLÉ][/color]"
-		return "[color=#8FA6C4][LATENT][/color]"
+		if game_state and game_state.is_power_unlocked(k):
+			return "[color=#6ED6A8][ACQUIS][/color]"
+		return "[color=#6A7B94][VERROUILLÉ — %s][/color]" % hint
 	_laws_label.text = (
-		"\n[color=#F2D29B]LOIS DU REPÈRE LOCAL[/color] — Toutes actives partout dans l'Atlas continu.\n\n"
-		+ "• [b]Opérateurs  [ − ] [ + ] [ ×2 ] [ ÷2 ] [ = ][/b]  (Clic D / E)  %s\n" % tag.call("operator")
+		"\n[color=#F2D29B]LOIS DU REPÈRE LOCAL[/color] — Éveille les 5 Autels dans l'Atlas ouvert (ou active le Mode Libre en Pause).\n\n"
+		+ "• [b]Opérateurs  [ − ] [ + ] [ ×2 ] [ ÷2 ] [ = ][/b]  (Clic D / E)  %s\n" % tag.call("operator", "Origine")
 		+ "   Inverse polarité & courbes, double un segment, scinde une suite, ou lie deux ennemis.\n\n"
-		+ "• [b]Inversion  j → −j[/b]  (G / Y)  %s\n" % tag.call("j_flip")
+		+ "• [b]Inversion  j → −j[/b]  (G / Y)  %s\n" % tag.call("j_flip", "Autel Ouest · Algèbre")
 		+ "   Retourne le vecteur vertical local pendant 3.0 s (rappel automatique en sécurité au-delà de 520 px).\n\n"
-		+ "• [b]Vecteur Projection  v = Δx·i + Δy·j[/b]  (F / RT)  %s\n" % tag.call("vector")
+		+ "• [b]Vecteur Projection  v = Δx·i + Δy·j[/b]  (F / RT)  %s\n" % tag.call("vector", "Autel Nord · Analyse")
 		+ "   Ouvre le repère local en ralenti 0.22× et projette l'Astrolabe vers le fantôme bleu (reset sur parade/kill).\n\n"
-		+ "• [b]Glissement Plan  k ∈ {−1, 0, +1}[/b]  (C / RB)  %s\n" % tag.call("k_shift")
+		+ "• [b]Rotation Complexe  ×i  (90°)[/b]  (X / L3)  %s\n" % tag.call("complex_rot", "Autel Est · Polaire")
+		+ "   Pivote de 90° les miroirs optiques, la vitesse aérienne, les projectiles et les boucliers-miroirs.\n\n"
+		+ "• [b]Glissement Plan  k ∈ {−1, 0, +1}[/b]  (C / RB)  %s\n" % tag.call("k_shift", "Autel Sud · Descente")
 		+ "   Traverse les feuillets parallèles pour franchir les gouffres ou esquiver les rayons d'un autre plan.\n\n"
-		+ "• [b]Rotation Complexe  ×i  (90°)[/b]  (X / L3)  %s\n" % tag.call("complex_rot")
-		+ "   Pivote de 90° la vitesse aérienne, les projectiles, les segments pivotables et les boucliers-miroirs.\n\n"
-		+ "• [b]Curseur 4D  w ∈ [−1, +1][/b]  (Molette / 1 & 2)  %s\n" % tag.call("w_slice")
+		+ "• [b]Curseur 4D  w ∈ [−1, +1][/b]  (Molette / 1 & 2)  %s\n" % tag.call("w_slice", "Autel Sud · Cœur")
 		+ "   Fait glisser la coupe 2D des hyper-plateformes et verrouille les Sentinelles-Tesseract (dégâts ×1.6).\n\n"
-		+ "[color=#8FA6C4]Sceaux brisés : %d / 4   ·   Nœuds de Superposition : %d / 4   ·   Parades : %d[/color]" % [
+		+ "[color=#8FA6C4]Sceaux : %d / 4   ·   Balises : %d / 6   ·   Puzzles : %d / 4   ·   Superpositions : %d / 4   ·   Parades : %d[/color]" % [
 			game_state.broken_seals.size() if game_state else 0,
+			game_state.lit_beacons.size() if game_state else 1,
+			game_state.solved_puzzles.size() if game_state else 0,
 			game_state.activated_superpositions.size() if game_state else 0,
 			game_state.parry_count if game_state else 0,
 		]
@@ -240,11 +272,11 @@ func _refresh_laws_text() -> void:
 
 func _world_to_map(wp: Vector2) -> Vector2:
 	var sz := _atlas_map.size
-	var wmin := Vector2(-4400.0, -1900.0)
-	var wmax := Vector2(4500.0, 1850.0)
+	var wmin := Vector2(-3500.0, -1600.0)
+	var wmax := Vector2(3500.0, 1400.0)
 	var u: float = clampf((wp.x - wmin.x) / (wmax.x - wmin.x), 0.0, 1.0)
 	var v: float = clampf((wp.y - wmin.y) / (wmax.y - wmin.y), 0.0, 1.0)
-	return Vector2(lerpf(48.0, sz.x - 48.0, u), lerpf(36.0, sz.y - 36.0, v))
+	return Vector2(lerpf(52.0, sz.x - 52.0, u), lerpf(38.0, sz.y - 46.0, v))
 
 
 func _draw_atlas_schematic() -> void:
@@ -288,13 +320,37 @@ func _draw_atlas_schematic() -> void:
 		var act := game_state != null and game_state.activated_superpositions.has(str(sn["id"]))
 		_atlas_map.draw_circle(mp, 4.5, COL_GOLD if act else Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.65))
 
-	# 4 Pôles / Sceaux + Origine
+	# 5 Autels d'Éveil
+	for al in manifest_ref.get("power_altars", []):
+		var mp := _world_to_map(Vector2(float(al["x"]), float(al["y"])))
+		var pkey: String = str(al.get("power", ""))
+		var done: bool = game_state != null and game_state.is_power_unlocked(pkey)
+		var ac := Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.45) if done else COL_GOLD
+		_atlas_map.draw_rect(Rect2(mp - Vector2(4, 4), Vector2(8, 8)), ac, false, 1.4)
+
+	# 6 Balises-Sanctuaires (cliquables pour voyage rapide quand allumées !)
+	_beacon_hit_spots.clear()
+	for bc in manifest_ref.get("anchor_beacons", []):
+		var bid: String = str(bc.get("id", ""))
+		var wp := Vector2(float(bc["x"]), float(bc["y"]))
+		var mp := _world_to_map(wp)
+		var lit: bool = game_state != null and game_state.is_beacon_lit(bid)
+		if lit:
+			var r: float = 6.5
+			var poly := PackedVector2Array([mp + Vector2(0, -r), mp + Vector2(r * 0.8, 0), mp + Vector2(0, r), mp + Vector2(-r * 0.8, 0)])
+			_atlas_map.draw_colored_polygon(poly, COL_GOLD)
+			_atlas_map.draw_arc(mp, 11.5, 0.0, TAU, 16, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.55), 1.1, true)
+			_beacon_hit_spots.append({"id": bid, "map_pos": mp, "world_pos": wp, "k": int(bc.get("k", 0))})
+		else:
+			_atlas_map.draw_circle(mp, 3.0, Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.55))
+
+	# 4 Pôles / Sceaux + Origine (coordonnées resserrées 1.0)
 	var labels := [
 		["L'ORIGINE", Vector2(0, -240), COL_WHITE, game_state != null and game_state.final_boss_defeated, 26.0],
-		["ALGÈBRE · =", Vector2(-3200, -160), MathField.COL_ALG, game_state != null and game_state.has_seal("algebra"), 30.0],
-		["ANALYSE · ∫", Vector2(120, -1400), MathField.COL_ANA, game_state != null and game_state.has_seal("analysis"), -22.0],
-		["POLAIRE · (r,θ)", Vector2(3300, -140), MathField.COL_TRI, game_state != null and game_state.has_seal("polar"), 38.0],
-		["3D k / 4D w", Vector2(200, 1140), MathField.COL_DIM, game_state != null and game_state.has_seal("dimensions"), 28.0],
+		["ALGÈBRE · =", Vector2(-2760, -140), MathField.COL_ALG, game_state != null and game_state.has_seal("algebra"), 30.0],
+		["ANALYSE · ∫", Vector2(80, -1320), MathField.COL_ANA, game_state != null and game_state.has_seal("analysis"), -22.0],
+		["POLAIRE · (r,θ)", Vector2(2820, -120), MathField.COL_TRI, game_state != null and game_state.has_seal("polar"), 38.0],
+		["3D k / 4D w", Vector2(180, 1080), MathField.COL_DIM, game_state != null and game_state.has_seal("dimensions"), 28.0],
 	]
 	for lb in labels:
 		var mp := _world_to_map(lb[1])
@@ -304,6 +360,9 @@ func _draw_atlas_schematic() -> void:
 		if lit:
 			_atlas_map.draw_circle(mp, 4.5, COL_GOLD)
 		_atlas_map.draw_string(FONT_TITLE, mp + Vector2(-56, float(lb[4])), str(lb[0]), HORIZONTAL_ALIGNMENT_CENTER, 112, 12, col)
+
+	# Légende discrète de voyage rapide
+	_atlas_map.draw_string(FONT_TITLE, Vector2(18, sz.y - 12), "◆ Balise allumée (cliquer pour voyager)    □ Autel d'Éveil    ○ Sceau d'Axiome", HORIZONTAL_ALIGNMENT_LEFT, sz.x - 36, 11, Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.78))
 
 	# Position du héros
 	var hp_m := _world_to_map(hero_pos)

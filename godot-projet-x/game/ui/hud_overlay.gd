@@ -40,6 +40,19 @@ var _boss_name: String = ""
 var _boss_ratio: float = 1.0
 var _boss_label: Label = null
 
+var _boss_intro_box: VBoxContainer = null
+var _boss_intro_title: Label = null
+var _boss_intro_sub: Label = null
+var _boss_intro_t: float = 0.0
+var _boss_intro_dur: float = 1.55
+
+var _banner_box: PanelContainer = null
+var _banner_title: Label = null
+var _banner_desc: Label = null
+var _banner_t: float = 0.0
+var _banner_dur: float = 4.0
+var _banner_is_altar: bool = false
+
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -122,10 +135,69 @@ func _ready() -> void:
 	_hint_label.offset_top = -28
 	_hint_label.offset_bottom = -8
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_label.text = "Q/D Bouger · Espace Saut/^ · Shift Esquive · Clic G/J Frappe/Parade · Clic D/E Saisir [ ] · F Vecteur v · G j→−j · C Plan k · X ×i · 1/2 Coupe w · V Zoom · Tab Carnet"
+	_hint_label.text = "Q/D Bouger · Espace Saut/^ · Shift Esquive · Clic G/J Frappe/Parade · Clic D/E Saisir [ − ] · V Zoom · Tab Carnet · F1 Aide"
 	_hint_label.add_theme_font_size_override("font_size", 11)
 	_hint_label.add_theme_color_override("font_color", Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.72))
 	add_child(_hint_label)
+
+	# Bandeau discret d'éveil d'Autel / Balise / Barrière (bas-centre, 4 s)
+	_banner_box = PanelContainer.new()
+	_banner_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_banner_box.offset_left = -310; _banner_box.offset_right = 310
+	_banner_box.offset_top = -124; _banner_box.offset_bottom = -58
+	_banner_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = Color(0.015, 0.022, 0.044, 0.82)
+	bsb.border_color = Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.72)
+	bsb.border_width_top = 1
+	bsb.border_width_bottom = 1
+	bsb.set_content_margin_all(8)
+	_banner_box.add_theme_stylebox_override("panel", bsb)
+	var bvb := VBoxContainer.new()
+	bvb.alignment = BoxContainer.ALIGNMENT_CENTER
+	bvb.add_theme_constant_override("separation", 2)
+	_banner_title = Label.new()
+	_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_title.add_theme_font_override("font", FONT_MATH)
+	_banner_title.add_theme_font_size_override("font_size", 17)
+	_banner_title.add_theme_color_override("font_color", COL_GOLD)
+	bvb.add_child(_banner_title)
+	_banner_desc = Label.new()
+	_banner_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_desc.add_theme_font_size_override("font_size", 12)
+	_banner_desc.add_theme_color_override("font_color", COL_WHITE)
+	bvb.add_child(_banner_desc)
+	_banner_box.add_child(bvb)
+	_banner_box.visible = false
+	add_child(_banner_box)
+
+	# Bannière cinématique d'entrée de Boss (haut-centre dégagé au-dessus du Boss, puis glisse vers le bas)
+	_boss_intro_box = VBoxContainer.new()
+	_boss_intro_box.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_boss_intro_box.offset_left = 0; _boss_intro_box.offset_right = 0
+	_boss_intro_box.offset_top = 82; _boss_intro_box.offset_bottom = 186
+	_boss_intro_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_boss_intro_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_intro_box.add_theme_constant_override("separation", 5)
+	_boss_intro_title = Label.new()
+	_boss_intro_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_intro_title.add_theme_font_override("font", FONT_MATH)
+	_boss_intro_title.add_theme_font_size_override("font_size", 34)
+	_boss_intro_title.add_theme_color_override("font_color", COL_WHITE)
+	_boss_intro_box.add_child(_boss_intro_title)
+	var brule := ColorRect.new()
+	brule.custom_minimum_size = Vector2(240, 1)
+	brule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	brule.color = Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.85)
+	_boss_intro_box.add_child(brule)
+	_boss_intro_sub = Label.new()
+	_boss_intro_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_intro_sub.add_theme_font_override("font", FONT_MATH)
+	_boss_intro_sub.add_theme_font_size_override("font_size", 15)
+	_boss_intro_sub.add_theme_color_override("font_color", COL_GOLD)
+	_boss_intro_box.add_child(_boss_intro_sub)
+	_boss_intro_box.visible = false
+	add_child(_boss_intro_box)
 
 
 func update_stats(hp: int, max_hp: int, res: float, k_p: int, w_v: float, show_w: bool, sym: String, zoom_lbl: String, dom_lbl: String, dom_col: Color, seals: int) -> void:
@@ -154,11 +226,70 @@ func set_boss_bar(active: bool, bname: String = "", ratio: float = 1.0) -> void:
 	_boss_active = active
 	_boss_name = bname
 	_boss_ratio = clampf(ratio, 0.0, 1.0)
-	_boss_label.visible = active
+	_boss_label.visible = active and _boss_intro_t <= 0.35
 	if active:
 		_boss_label.text = bname
 		_hint_label.visible = false
+	else:
+		_boss_intro_t = 0.0
+		if _boss_intro_box:
+			_boss_intro_box.visible = false
 	_draw_node.queue_redraw()
+
+
+func show_boss_intro(bname: String, subtitle: String, col: Color = COL_GOLD) -> void:
+	if _boss_intro_box == null:
+		return
+	_boss_intro_title.text = bname
+	_boss_intro_sub.text = subtitle
+	_boss_intro_sub.add_theme_color_override("font_color", col.lerp(COL_GOLD, 0.55))
+	_boss_intro_dur = 1.55
+	_boss_intro_t = _boss_intro_dur
+	_boss_intro_box.visible = true
+	_boss_intro_box.modulate.a = 0.0
+	_boss_intro_box.offset_top = 82
+	_boss_intro_box.offset_bottom = 186
+	_boss_label.visible = false
+	_hint_label.visible = false
+
+
+func show_altar_banner(power_name: String, key_hint: String, desc: String, col: Color = COL_GOLD, dur: float = 4.0) -> void:
+	if _banner_box == null:
+		return
+	_banner_title.text = "%s   [ %s ]" % [power_name, key_hint]
+	_banner_title.add_theme_color_override("font_color", col.lerp(COL_GOLD, 0.55))
+	_banner_desc.text = desc
+	_banner_desc.visible = not desc.is_empty()
+	_banner_dur = dur
+	_banner_t = dur
+	_banner_is_altar = true
+	_banner_box.visible = true
+	_banner_box.modulate.a = 0.0
+	_hint_label.visible = false
+
+
+func show_whisper(title: String, desc: String = "", col: Color = COL_GOLD, dur: float = 2.4) -> void:
+	if _banner_box == null or (_banner_is_altar and _banner_t > 0.6):
+		return
+	_banner_title.text = title
+	_banner_title.add_theme_color_override("font_color", col)
+	_banner_desc.text = desc
+	_banner_desc.visible = not desc.is_empty()
+	_banner_dur = dur
+	_banner_t = dur
+	_banner_is_altar = false
+	_banner_box.visible = true
+	_banner_box.modulate.a = 0.0
+	_hint_label.visible = false
+
+
+func hide_banners() -> void:
+	_banner_t = 0.0
+	_boss_intro_t = 0.0
+	if _banner_box:
+		_banner_box.visible = false
+	if _boss_intro_box:
+		_boss_intro_box.visible = false
 
 
 func set_debug_slowmo(active: bool) -> void:
@@ -194,6 +325,27 @@ func step_hud(delta: float) -> void:
 		if _hint_alpha <= 0.01:
 			_hint_label.visible = false
 			_hint_fading = false
+	if _banner_t > 0.0:
+		_banner_t = maxf(0.0, _banner_t - delta)
+		var elapsed: float = _banner_dur - _banner_t
+		var a: float = minf(clampf(elapsed / 0.25, 0.0, 1.0), clampf(_banner_t / 0.55, 0.0, 1.0))
+		_banner_box.modulate.a = a
+		if _banner_t <= 0.0:
+			_banner_box.visible = false
+			_banner_is_altar = false
+	if _boss_intro_t > 0.0:
+		_boss_intro_t = maxf(0.0, _boss_intro_t - delta)
+		var elapsed: float = _boss_intro_dur - _boss_intro_t
+		var a: float = minf(clampf(elapsed / 0.25, 0.0, 1.0), clampf(_boss_intro_t / 0.45, 0.0, 1.0))
+		_boss_intro_box.modulate.a = a
+		var glide: float = clampf((elapsed - 1.05) / 0.50, 0.0, 1.0)
+		var y_off: float = lerpf(0.0, 480.0, glide * glide)
+		_boss_intro_box.offset_top = 82.0 + y_off
+		_boss_intro_box.offset_bottom = 186.0 + y_off
+		if _boss_intro_t <= 0.35 and _boss_active:
+			_boss_label.visible = true
+		if _boss_intro_t <= 0.0:
+			_boss_intro_box.visible = false
 
 
 func _draw_hud_vectors() -> void:

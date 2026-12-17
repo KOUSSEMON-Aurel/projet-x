@@ -21,13 +21,23 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	modulate.a = 0.0
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	panel.offset_left = -360; panel.offset_right = 360
+	panel.offset_top = -258; panel.offset_bottom = -42
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.012, 0.016, 0.032, 0.78)
+	sb.border_color = Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.55)
+	sb.border_width_top = 1
+	sb.border_width_bottom = 1
+	sb.set_content_margin_all(18)
+	panel.add_theme_stylebox_override("panel", sb)
+	add_child(panel)
+
 	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.offset_left = -320; box.offset_right = 320
-	box.offset_top = -140; box.offset_bottom = 140
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 14)
-	add_child(box)
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
 
 	var t := Label.new()
 	t.text = "X  =  0"
@@ -85,5 +95,12 @@ func step_ending(delta: float) -> void:
 	if not active:
 		return
 	_timer += delta
-	if _timer > 0.65:
-		modulate.a = clampf((_timer - 0.65) / 1.4, 0.0, 1.0)
+	# 0.6 s de silence + 1.25 s d'ascension vers (0, -240) et allumage doré des géodésiques avant fondu
+	if _timer > 1.85:
+		modulate.a = clampf((_timer - 1.85) / 1.45, 0.0, 1.0)
+
+
+func show_immediate_for_capture() -> void:
+	_timer = 4.0
+	visible = true
+	modulate.a = 1.0

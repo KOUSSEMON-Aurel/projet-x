@@ -34,7 +34,15 @@ var void_energy: float = 0.0
 var resolved_gold_blend: float = 0.0 # 1.0 lors de la séquence de fin silencieuse
 var active_boss_arena_pos := Vector2.ZERO
 var active_boss_arena_r: float = 0.0
+var active_boss_arena_arc: float = TAU
 var active_boss_arena_col: Color = COL_AMBER
+
+# Puzzles visuels (Optique Est + Nœuds de résonance Nord)
+var optical_emitter := Vector2(1680.0, -260.0)
+var optical_receptor := Vector2(2030.0, -70.0)
+var optical_mirror_id: String = "east_pivot_seg_1"
+var optical_solved: bool = false
+var north_puzzle_solved: bool = false
 
 # Rappel asymptotique visuel
 var recall_active: bool = false
@@ -55,6 +63,9 @@ var _plane_scale := PackedFloat32Array([0.94, 1.0, 1.05])
 var _plane_tint_w := PackedFloat32Array([0.0, 1.0, 0.0])
 
 var _bg_static_node: Node2D
+var _bg_parallax_node: Node2D
+var _south_tesseract: Node2D
+var _filaments_canvas: Node2D
 var _bg_rings_cw: Node2D
 var _bg_rings_ccw: Node2D
 var _ambient_canvas: Node2D
@@ -85,6 +96,15 @@ var _seals_canvas: Node2D
 
 var _im_bg := ImmediateMesh.new()
 var _bg_has_surf: bool = false
+var _im_parallax := ImmediateMesh.new()
+var _parallax_has_surf: bool = false
+var _im_tess := ImmediateMesh.new()
+var _tess_has_surf: bool = false
+var _im_filaments := ImmediateMesh.new()
+var _filaments_has_surf: bool = false
+var _last_seal_mask: int = -1
+var _last_gold_blend: float = -1.0
+var _last_par_alpha: float = -1.0
 var _im_amb := ImmediateMesh.new()
 var _amb_has_surf: bool = false
 var _im_grad := ImmediateMesh.new()
@@ -147,6 +167,8 @@ func setup(mf: MathField, geo: AtlasGeometry, gs: GameState, cam: Camera2D) -> v
 	_init_pools()
 	_build_layers()
 	_bake_static_atlas_backdrop()
+	_bake_domain_parallax_signatures()
+	_rebuild_origin_filaments(0, 0.0)
 	_bake_static_polar_rings()
 
 
@@ -184,6 +206,33 @@ func _build_layers() -> void:
 	_bg_rings_ccw.position = Vector2(0.0, -240.0)
 	_bg_rings_ccw.draw.connect(func() -> void: _bg_rings_ccw.draw_mesh(_im_bg_ccw, null))
 	_bg_static_node.add_child(_bg_rings_ccw)
+
+	_bg_parallax_node = Node2D.new()
+	_bg_parallax_node.name = "DomainParallaxSignatures"
+	_bg_parallax_node.z_index = -13
+	_bg_parallax_node.draw.connect(func() -> void:
+		if _parallax_has_surf:
+			_bg_parallax_node.draw_mesh(_im_parallax, null)
+	)
+	add_child(_bg_parallax_node)
+
+	_south_tesseract = Node2D.new()
+	_south_tesseract.name = "SouthDistantTesseract"
+	_south_tesseract.position = Vector2(180.0, 880.0) * 0.86
+	_south_tesseract.draw.connect(func() -> void:
+		if _tess_has_surf:
+			_south_tesseract.draw_mesh(_im_tess, null)
+	)
+	_bg_parallax_node.add_child(_south_tesseract)
+
+	_filaments_canvas = Node2D.new()
+	_filaments_canvas.name = "OriginAxiomFilaments"
+	_filaments_canvas.z_index = -11
+	_filaments_canvas.draw.connect(func() -> void:
+		if _filaments_has_surf:
+			_filaments_canvas.draw_mesh(_im_filaments, null)
+	)
+	add_child(_filaments_canvas)
 
 	_ambient_canvas = Node2D.new()
 	_ambient_canvas.name = "LocalMathFabric"
@@ -369,6 +418,151 @@ func _bake_static_atlas_backdrop() -> void:
 	_bake_origin_rings(_im_bg_ccw, [620.0, 1320.0], COL_GOLD)
 
 
+func _bake_domain_parallax_signatures() -> void:
+	# Signatures architecturales vectorielles par domaine (ImmediateMesh pur, opacité 12-16 %, ZÉRO mur/boîte).
+	# Placées à domain_center * 0.86 car _bg_parallax_node se déplace de cam_pos * 0.14.
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+
+	# 1. ALGÈBRE (Ouest) : grandes balances monumentales & crochets [ ] or pâle (16-22 %)
+	var wa := Vector2(-1950.0, -180.0) * 0.86
+	var ca := Color(MathField.COL_ALG.r, MathField.COL_ALG.g, MathField.COL_ALG.b, 0.22)
+	var ca_dim := Color(MathField.COL_ALG.r, MathField.COL_ALG.g, MathField.COL_ALG.b, 0.14)
+	_push(pts, cols, wa + Vector2(0.0, -460.0), wa + Vector2(0.0, 280.0), ca)
+	_push(pts, cols, wa + Vector2(-520.0, -240.0), wa + Vector2(520.0, -200.0), ca)
+	for sx in [-1.0, 1.0]:
+		var px: float = wa.x + float(sx) * 440.0
+		var py: float = wa.y - (236.0 if sx < 0.0 else 204.0)
+		_push(pts, cols, Vector2(px, py), Vector2(px - 110.0, py + 230.0), ca_dim)
+		_push(pts, cols, Vector2(px, py), Vector2(px + 110.0, py + 230.0), ca_dim)
+		_push(pts, cols, Vector2(px - 135.0, py + 230.0), Vector2(px + 135.0, py + 230.0), ca)
+		# Grands crochets matriciels monumentaux [ ]
+		var bx: float = wa.x + float(sx) * 760.0
+		var dx: float = -float(sx) * 68.0
+		_push(pts, cols, Vector2(bx + dx, wa.y - 420.0), Vector2(bx, wa.y - 420.0), ca)
+		_push(pts, cols, Vector2(bx, wa.y - 420.0), Vector2(bx, wa.y + 320.0), ca)
+		_push(pts, cols, Vector2(bx, wa.y + 320.0), Vector2(bx + dx, wa.y + 320.0), ca)
+	# Symbole '=' monumental discret au centre
+	_push(pts, cols, wa + Vector2(-62.0, -26.0), wa + Vector2(62.0, -26.0), ca)
+	_push(pts, cols, wa + Vector2(-62.0, 26.0), wa + Vector2(62.0, 26.0), ca)
+
+	# 2. ANALYSE (Nord) : faisceaux de courbes de niveau / dérivées émeraude douce (18-24 %)
+	var wn := Vector2(80.0, -1040.0) * 0.86
+	var cn := Color(MathField.COL_ANA.r, MathField.COL_ANA.g, MathField.COL_ANA.b, 0.24)
+	for li in range(7):
+		var u_l: float = float(li) / 6.0 - 0.5
+		var y_off: float = u_l * 520.0
+		var amp: float = 110.0 + sin(u_l * 3.1) * 45.0
+		var freq: float = 0.0028 + float(li % 3) * 0.0005
+		var ph: float = float(li) * 0.65
+		var lc := Color(cn.r, cn.g, cn.b, 0.24 - absf(u_l) * 0.10)
+		var prev := Vector2(wn.x - 1080.0, wn.y + y_off + sin((-1080.0) * freq + ph) * amp)
+		for si in range(1, 36):
+			var x: float = lerpf(-1080.0, 1080.0, float(si) / 35.0)
+			var cur := Vector2(wn.x + x, wn.y + y_off + sin(x * freq + ph) * amp)
+			_push(pts, cols, prev, cur, lc)
+			prev = cur
+	for tx in [-640.0, -320.0, 0.0, 320.0, 640.0]:
+		_push(pts, cols, wn + Vector2(tx, -380.0), wn + Vector2(tx, 340.0), Color(cn.r, cn.g, cn.b, 0.06))
+
+	# 3. POLAIRE (Est) : grands cercles trigonométriques & compas célestes cyan (18-24 %)
+	var wp := Vector2(2180.0, -160.0) * 0.86
+	var cp := Color(MathField.COL_TRI.r, MathField.COL_TRI.g, MathField.COL_TRI.b, 0.24)
+	var cp_dim := Color(MathField.COL_TRI.r, MathField.COL_TRI.g, MathField.COL_TRI.b, 0.14)
+	for rad in [240.0, 410.0, 590.0, 780.0]:
+		var r: float = float(rad)
+		var rc: Color = cp if r < 600.0 else cp_dim
+		for q in range(4):
+			_append_arc(pts, cols, wp, r, r, float(q) * PI * 0.5 + 0.08, float(q + 1) * PI * 0.5 - 0.08, 16, rc)
+	for ai in range(12):
+		var a: float = float(ai) * (TAU / 12.0)
+		var d := Vector2(cos(a), sin(a))
+		_push(pts, cols, wp + d * 120.0, wp + d * 800.0, cp_dim if (ai % 3 != 0) else cp)
+	# Compas secondaire au-dessus
+	_append_arc(pts, cols, wp + Vector2(-420.0, -310.0), 210.0, 210.0, 0.0, TAU, 32, cp_dim)
+
+	# 4. 3D/4D (Sud) : grille de perspective profonde feuilletée indigo (18-24 %)
+	var ws := Vector2(180.0, 880.0) * 0.86
+	var cs := Color(MathField.COL_DIM.r, MathField.COL_DIM.g, MathField.COL_DIM.b, 0.24)
+	var cs_dim := Color(MathField.COL_DIM.r, MathField.COL_DIM.g, MathField.COL_DIM.b, 0.14)
+	for ri in range(8):
+		var t: float = float(ri) / 7.0
+		var y: float = lerpf(-380.0, 460.0, t * t)
+		var hw: float = lerpf(280.0, 1180.0, t)
+		_push(pts, cols, ws + Vector2(-hw, y), ws + Vector2(hw, y), cs if (ri % 2 == 0) else cs_dim)
+	for ci in range(-6, 7):
+		var u: float = float(ci) / 6.0
+		_push(pts, cols, ws + Vector2(u * 280.0, -380.0), ws + Vector2(u * 1180.0, 460.0), cs_dim)
+
+	_parallax_has_surf = fill_line_mesh(_im_parallax, pts, cols)
+	_bg_parallax_node.queue_redraw()
+	_update_south_tesseract(0.0)
+
+
+func _update_south_tesseract(t: float) -> void:
+	# Grand tesseract filaire 4D lointain en rotation lente indigo/lavande (15 %)
+	var a_xw: float = t * 0.16
+	var a_yz: float = t * 0.11
+	var cxw := cos(a_xw); var sxw := sin(a_xw)
+	var cyz := cos(a_yz); var syz := sin(a_yz)
+	var proj := PackedVector2Array()
+	proj.resize(16)
+	for i in range(16):
+		var x: float = -1.0 if (i & 1) == 0 else 1.0
+		var y: float = -1.0 if (i & 2) == 0 else 1.0
+		var z: float = -1.0 if (i & 4) == 0 else 1.0
+		var w: float = -1.0 if (i & 8) == 0 else 1.0
+		var nx: float = x * cxw - w * sxw
+		var nw: float = x * sxw + w * cxw
+		var ny: float = y * cyz - z * syz
+		var nz: float = y * syz + z * cyz
+		var k4: float = 2.4 / (3.2 - nw)
+		var k3: float = 2.8 / (4.4 - nz * k4)
+		proj[i] = Vector2(nx * k4 * k3 * 220.0, ny * k4 * k3 * 220.0)
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var c_in := Color(COL_CPLX.r, COL_CPLX.g, COL_CPLX.b, 0.28)
+	var c_out := Color(MathField.COL_DIM.r, MathField.COL_DIM.g, MathField.COL_DIM.b, 0.24)
+	for i in range(16):
+		for bit in range(4):
+			var j: int = i | (1 << bit)
+			if j != i:
+				_push(pts, cols, proj[i], proj[j], c_in if bit == 3 else c_out)
+	_tess_has_surf = fill_line_mesh(_im_tess, pts, cols)
+	_south_tesseract.queue_redraw()
+
+
+func _rebuild_origin_filaments(seal_mask: int, gold_b: float) -> void:
+	# 4 filaments d'Axiome très fins partant du Cœur (0, -240) vers les 4 directions
+	var c0 := Vector2(0.0, -240.0)
+	var defs := [
+		[1, Vector2(-2760.0, -140.0)],
+		[2, Vector2(80.0, -1320.0)],
+		[4, Vector2(2820.0, -120.0)],
+		[8, Vector2(180.0, 1080.0)],
+	]
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	for d in defs:
+		var lit: bool = (seal_mask & int(d[0])) != 0 or gold_b > 0.15
+		var dst: Vector2 = d[1]
+		var dir: Vector2 = (dst - c0).normalized()
+		var p_start: Vector2 = c0 + dir * 112.0
+		var col: Color
+		if lit:
+			col = COL_GOLD.lerp(COL_WHITE, gold_b * 0.30)
+			col.a = lerpf(0.52, 0.88, gold_b)
+		else:
+			col = Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.18)
+		_push(pts, cols, p_start, dst, col)
+		if lit:
+			# Second brin très fin parallèle
+			var nrm := Vector2(-dir.y, dir.x) * 3.0
+			_push(pts, cols, p_start + nrm, dst + nrm, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, col.a * 0.32))
+	_filaments_has_surf = fill_line_mesh(_im_filaments, pts, cols)
+	_filaments_canvas.queue_redraw()
+
+
 func _bake_origin_rings(im: ImmediateMesh, radii: Array, base_col: Color) -> void:
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
@@ -450,12 +644,37 @@ func step_visuals(delta: float, h_pos: Vector2, h_k: int, c_focus: float, rebuil
 
 	if _bg_static_node:
 		var a: float = (0.045 + wide_u * 0.34 + clampf(void_energy, 0.0, 1.0) * 0.09) * focus_mult
-		if absf(a - _last_bg_alpha) > 0.004:
+		a = lerpf(a, 0.86, resolved_gold_blend)
+		if absf(a - _last_bg_alpha) > 0.004 or absf(resolved_gold_blend - _last_gold_blend) > 0.01:
 			_last_bg_alpha = a
-			_bg_static_node.modulate = Color(1.0, 1.0, 1.0, a)
+			var bg_tint: Color = Color.WHITE.lerp(COL_GOLD, resolved_gold_blend * 0.92)
+			bg_tint.a = a
+			_bg_static_node.modulate = bg_tint
 		if rebuild_planes and (_seals_tick & 1) == 0:
 			_bg_rings_cw.rotation += 0.00028
 			_bg_rings_ccw.rotation -= 0.00024
+
+	if _bg_parallax_node:
+		var pa_a: float = lerpf(1.0, 0.50, combat_focus) * lerpf(1.0, 1.35, wide_u)
+		if absf(pa_a - _last_par_alpha) > 0.005:
+			_last_par_alpha = pa_a
+			_bg_parallax_node.modulate = Color(1.0, 1.0, 1.0, minf(1.2, pa_a))
+		if _last_cam_xform.distance_squared_to(cam_pos) > 0.25:
+			_bg_parallax_node.position = cam_pos * 0.14
+		if rebuild_planes and (_seals_tick & 1) == 0 and (cam_pos.y > -200.0 or wide_u > 0.45):
+			_update_south_tesseract(_time)
+
+	if _filaments_canvas and rebuild_planes:
+		var sm: int = 0
+		if game_state:
+			if game_state.has_seal("algebra"): sm |= 1
+			if game_state.has_seal("analysis"): sm |= 2
+			if game_state.has_seal("polar"): sm |= 4
+			if game_state.has_seal("dimensions"): sm |= 8
+		if sm != _last_seal_mask or absf(resolved_gold_blend - _last_gold_blend) > 0.02:
+			_last_seal_mask = sm
+			_last_gold_blend = resolved_gold_blend
+			_rebuild_origin_filaments(sm, resolved_gold_blend)
 
 	# Interpolation fluide des 3 couches k ∈ {-1, 0, +1} (0.14 s) — écrit les transforms uniquement si changement
 	var rate: float = 1.0 - exp(-20.0 * delta)
@@ -495,7 +714,9 @@ func step_visuals(delta: float, h_pos: Vector2, h_k: int, c_focus: float, rebuil
 		return
 	var fdt: float = _fx_dt_accum
 	_fx_dt_accum = 0.0
-	var fx_dirty: bool = recall_active or active_boss_arena_r > 0.0 or not eq_links_ref.is_empty() or boss_extra_lines_pts.size() >= 2
+	var near_optical: bool = cam_pos.x > 750.0 and cam_pos.x < 3100.0 and absf(cam_pos.y + 160.0) < 900.0
+	var near_north_pz: bool = absf(cam_pos.x) < 1200.0 and cam_pos.y < -80.0 and cam_pos.y > -1300.0
+	var fx_dirty: bool = recall_active or active_boss_arena_r > 0.0 or not eq_links_ref.is_empty() or boss_extra_lines_pts.size() >= 2 or near_optical or near_north_pz
 	for vj in _double_jumps:
 		if bool(vj["active"]):
 			vj["age"] = float(vj["age"]) + fdt
@@ -1098,11 +1319,67 @@ func _draw_fx() -> void:
 	_fx_fg_pts.clear()
 	_fx_fg_col.clear()
 
-	# Cercle d'arène de Boss ouvert (zéro mur!)
-	if active_boss_arena_r > 10.0:
+	# Cercle d'arène de Boss ouvert (tracé progressif 0..TAU pendant l'intro, zéro mur!)
+	if active_boss_arena_r > 10.0 and active_boss_arena_arc > 0.02:
 		var ac: Color = active_boss_arena_col.lerp(COL_GOLD, resolved_gold_blend)
-		ac.a = 0.28 + 0.08 * sin(_time * 2.5)
-		_append_arc(_fx_thin_pts, _fx_thin_col, active_boss_arena_pos, active_boss_arena_r, active_boss_arena_r, 0.0, TAU, 64, ac)
+		ac.a = 0.34 + 0.09 * sin(_time * 2.5)
+		var segs_a: int = maxi(8, int(ceil(64.0 * (active_boss_arena_arc / TAU))))
+		_append_arc(_fx_thin_pts, _fx_thin_col, active_boss_arena_pos, active_boss_arena_r, active_boss_arena_r, -PI * 0.5, -PI * 0.5 + active_boss_arena_arc, segs_a, ac)
+		if active_boss_arena_arc < TAU - 0.05:
+			var tip_a: float = -PI * 0.5 + active_boss_arena_arc
+			var tip_p: Vector2 = active_boss_arena_pos + Vector2(cos(tip_a), sin(tip_a)) * active_boss_arena_r
+			_append_arc(_fx_fg_pts, _fx_fg_col, tip_p, 9.0, 9.0, 0.0, TAU, 10, COL_GOLD)
+
+	# Puzzle Optique Est (faisceau émetteur -> miroir ×i -> récepteur doré)
+	if geometry:
+		var cam_p: Vector2 = camera_ref.global_position if is_instance_valid(camera_ref) else hero_pos
+		if cam_p.x > 750.0 and cam_p.x < 3100.0 and absf(cam_p.y + 160.0) < 900.0:
+			var em: Vector2 = optical_emitter
+			var rec: Vector2 = optical_receptor
+			var mir: Vector2 = geometry.get_segment_center(optical_mirror_id)
+			if mir == Vector2.ZERO:
+				mir = Vector2(2030.0, -260.0)
+			var b_col: Color = COL_GOLD if optical_solved else MathField.COL_TRI
+			var b_glow := Color(b_col.r, b_col.g, b_col.b, 0.38 + 0.14 * sin(_time * 5.0))
+			# Émetteur losange
+			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(0, -10), em + Vector2(10, 0), COL_WHITE)
+			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(10, 0), em + Vector2(0, 10), COL_WHITE)
+			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(0, 10), em + Vector2(-10, 0), COL_WHITE)
+			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(-10, 0), em + Vector2(0, -10), COL_WHITE)
+			# Rayon incident
+			_push(_fx_fg_pts, _fx_fg_col, em, mir, b_col)
+			_push(_fx_thin_pts, _fx_thin_col, em + Vector2(0, -3), mir + Vector2(0, -3), b_glow)
+			_push(_fx_thin_pts, _fx_thin_col, em + Vector2(0, 3), mir + Vector2(0, 3), b_glow)
+			if optical_solved:
+				# Rayon réfléchi droit dans le récepteur doré !
+				_push(_fx_fg_pts, _fx_fg_col, mir, rec, COL_GOLD)
+				_push(_fx_thin_pts, _fx_thin_col, mir + Vector2(-3, 0), rec + Vector2(-3, 0), b_glow)
+				_push(_fx_thin_pts, _fx_thin_col, mir + Vector2(3, 0), rec + Vector2(3, 0), b_glow)
+				_append_arc(_fx_fg_pts, _fx_fg_col, rec, 15.0 + sin(_time * 4.0) * 2.0, 15.0 + sin(_time * 4.0) * 2.0, 0.0, TAU, 16, COL_GOLD)
+			else:
+				# Rayon non dévié passant droit vers la droite
+				var miss_end := mir + Vector2(175.0, 0.0)
+				_push(_fx_thin_pts, _fx_thin_col, mir, miss_end, Color(MathField.COL_TRI.r, MathField.COL_TRI.g, MathField.COL_TRI.b, 0.42))
+				_append_arc(_fx_thin_pts, _fx_thin_col, rec, 13.0, 13.0, 0.0, TAU, 14, Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.72))
+				_append_arc(_fx_thin_pts, _fx_thin_col, rec, 7.0, 7.0, 0.0, TAU, 10, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.35 + 0.2 * sin(_time * 3.0)))
+
+		# Puzzle Nord : 2 nœuds de résonance qui s'alignent sur curve_north_ascent inversée
+		if absf(cam_p.x) < 1200.0 and cam_p.y < -80.0 and cam_p.y > -1300.0:
+			var c_idx: int = geometry.find_curve_by_id("curve_north_ascent")
+			if c_idx >= 0:
+				var c: Dictionary = geometry.curves[c_idx]
+				var x0: float = float(c["x0"])
+				var by: float = float(c["base_y"])
+				var bamp: float = float(c["base_amp"])
+				var freq: float = float(c["freq"])
+				var nc: Color = COL_GOLD if north_puzzle_solved else Color(MathField.COL_ANA.r, MathField.COL_ANA.g, MathField.COL_ANA.b, 0.55 + 0.2 * sin(_time * 3.2))
+				for rx in [-260.0, 280.0]:
+					var ry: float = by - bamp * sin((float(rx) - x0) * freq)
+					var rp := Vector2(float(rx), ry)
+					var rr: float = 14.0 if north_puzzle_solved else 11.0
+					_append_arc(_fx_fg_pts if north_puzzle_solved else _fx_thin_pts, _fx_fg_col if north_puzzle_solved else _fx_thin_col, rp, rr, rr, 0.0, TAU, 14, nc)
+					_push(_fx_thin_pts, _fx_thin_col, rp + Vector2(-6, 0), rp + Vector2(6, 0), nc)
+					_push(_fx_thin_pts, _fx_thin_col, rp + Vector2(0, -6), rp + Vector2(0, 6), nc)
 
 	# Lignes extra des Boss (axes-miroirs, rayons plein plan k)
 	var ec: int = mini(boss_extra_lines_pts.size() / 2, boss_extra_lines_col.size())
@@ -1188,6 +1465,9 @@ func _draw_fx() -> void:
 func clear_and_release() -> void:
 	visible = false
 	if is_instance_valid(_bg_static_node): _bg_static_node.visible = false
+	if is_instance_valid(_bg_parallax_node): _bg_parallax_node.visible = false
+	if is_instance_valid(_south_tesseract): _south_tesseract.visible = false
+	if is_instance_valid(_filaments_canvas): _filaments_canvas.visible = false
 	if is_instance_valid(_ambient_canvas): _ambient_canvas.visible = false
 	if is_instance_valid(_grad_canvas): _grad_canvas.visible = false
 	if is_instance_valid(_seals_canvas): _seals_canvas.visible = false

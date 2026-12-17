@@ -11,6 +11,7 @@ var _rot: float = 0.0
 func _apply_config(_cfg: Dictionary) -> void:
 	enemy_type = "south_synthesis_trial"
 	boss_name = "SYNTHÈSE 3D / 4D"
+	boss_subtitle = "Nœud des Plans k & w"
 	max_hp = 3
 	radius = 64.0
 	target_zoom = 0.66
@@ -31,6 +32,7 @@ func sync_trial_progress(enemies: Array[EnemyBase]) -> void:
 func _step_ai(dt: float, _same_k: bool) -> void:
 	_rot += dt * 1.1
 	global_position = arena_center + Vector2(0, sin(time_acc * 1.5) * 10.0)
+	_tick_intro(dt)
 
 
 func take_damage(_raw_dmg: int, _from_dir: Vector2, _is_math: bool = false, _bypass_armor: bool = false, _propagate_link: bool = true) -> int:

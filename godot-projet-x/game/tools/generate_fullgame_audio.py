@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """
-Générateur audio hors-ligne .ogg 48 kHz pour « Projet X : L'Atlas de l'Astrolabe ».
-- 0 % coût CPU de synthèse en jeu (100 % .ogg pré-rendus + réutilisation banque Labo_Slice02).
-- Couches d'ambiance filtrées < 420 Hz (zéro piano mou, zéro blip aigu, zéro fatigue).
-- 10 nouveaux SFX tactiles secs accordés aux pouvoirs de repère et au monde ouvert.
+Bande-son 1.0 hors-ligne (.ogg 48 kHz) pour « Projet X : L'Atlas de l'Astrolabe ».
+- ZÉRO percussion / ZÉRO « toc-clac » dans TOUTES les ambiances d'exploration.
+- Vraies nappes atmosphériques musicales, lentes, profondes et chaudes (esprit Hollow Knight / GRIS) :
+  accords ouverts en quintes/neuvièmes, synthèse additive douce, filtre passe-bas modulé (< 750 Hz, LFO 0.08–0.15 Hz),
+  et rares harmoniques cristallines lointaines espacées de plusieurs secondes.
+- Identités harmoniques cohérentes lors des crossfades MathField :
+  Origine (Ré dorien), Algèbre (La mineur chaud), Analyse (Fa lydien aérien),
+  Polaire (Mi suspendu), 3D/4D (Do# grave profond très filtré).
+- Combat duel : basse profonde pulsée douce sans claquement.
+- Boss : cordes synthétiques graves filtrées + basse tendue + timbales/taiko feutrés espacés (+ couche Phase 2/3).
+- Nouveaux SFX nobles : sfx_altar_awake, sfx_beacon_lit, sfx_gate_open, sfx_boss_intro.
 """
 import math
 import os
@@ -13,28 +20,9 @@ import wave
 import numpy as np
 
 SR = 48000
-CC0_DIR = "/home/aurel/GAME/godot-projet-x/assets/audio"
+TAU = 2.0 * math.pi
 OUT_DIR = "/home/aurel/GAME/godot-projet-x/game/audio/assets"
 os.makedirs(OUT_DIR, exist_ok=True)
-
-
-def load_ogg(rel_path: str) -> np.ndarray:
-    full_path = os.path.join(CC0_DIR, rel_path)
-    if not os.path.exists(full_path):
-        return np.zeros((SR, 2), dtype=np.float64)
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-        wav_path = tmp.name
-    try:
-        subprocess.run(
-            ["ffmpeg", "-y", "-v", "error", "-i", full_path, "-ar", str(SR), "-ac", "2", "-f", "wav", wav_path],
-            check=True,
-        )
-        with wave.open(wav_path, "rb") as wf:
-            raw = wf.readframes(wf.getnframes())
-        return np.frombuffer(raw, dtype=np.int16).astype(np.float64).reshape(-1, 2) / 32768.0
-    finally:
-        if os.path.exists(wav_path):
-            os.remove(wav_path)
 
 
 def save_ogg(stereo: np.ndarray, filename: str, peak_db: float = -3.0) -> None:
@@ -81,15 +69,15 @@ def fft_filter(stereo: np.ndarray, low_cut: float = 20.0, high_cut: float = 1800
 
 def loopable_noise(n: int, seed: int) -> np.ndarray:
     rng = np.random.default_rng(seed)
-    xf = SR * 2
+    xf = SR * 3
     raw = rng.normal(0.0, 1.0, (n + xf, 2))
     bed = raw[:n].copy()
-    w = np.linspace(0.0, 1.0, xf)[:, None]
+    w = 0.5 - 0.5 * np.cos(math.pi * np.linspace(0.0, 1.0, xf))[:, None]
     bed[:xf] = bed[:xf] * w + raw[n : n + xf] * (1.0 - w)
     return bed
 
 
-def trim_fade(stereo: np.ndarray, max_dur: float, fi_s: float = 0.002, fo_s: float = 0.025) -> np.ndarray:
+def trim_fade(stereo: np.ndarray, max_dur: float, fi_s: float = 0.005, fo_s: float = 0.06) -> np.ndarray:
     if stereo.ndim == 1:
         stereo = np.stack([stereo, stereo], axis=1)
     n = min(stereo.shape[0], int(SR * max_dur))
@@ -101,233 +89,223 @@ def trim_fade(stereo: np.ndarray, max_dur: float, fi_s: float = 0.002, fo_s: flo
     return out
 
 
-def karplus(freq: float, dur: float, damping: float = 0.990, seed: int = 1) -> np.ndarray:
+def qfreq(f: float, dur: float) -> float:
+    return max(1.0 / dur, round(f * dur) / dur)
+
+
+def make_warm_pad(dur: float, chord_hz: list[tuple[float, float]], cutoff_lo: float, cutoff_hi: float, lfo_cycles: int, shimmer_hz: list[float], seed: int) -> np.ndarray:
+    """Nappe additive chaude stéréo à morphing passe-bas (crossfade dual-filter 100 % bouclable sans clic)."""
     n = int(SR * dur)
-    delay = max(4, int(round(SR / freq)))
+    t = np.arange(n, dtype=np.float64) / SR
+    raw = np.zeros((n, 2), dtype=np.float64)
     rng = np.random.default_rng(seed)
-    buf = np.convolve(rng.uniform(-1.0, 1.0, delay), np.array([0.25, 0.5, 0.25]), mode="same")
-    out = np.empty(n, dtype=np.float64)
-    for i in range(n):
-        idx = i % delay
-        out[i] = buf[idx]
-        buf[idx] = damping * (0.52 * buf[idx] + 0.48 * buf[(idx + 1) % delay])
+
+    for idx, (f_base, amp) in enumerate(chord_hz):
+        # 2 voix légèrement désaccordées en cycles entiers sur dur pour un chorus organique bouclable
+        f0 = qfreq(f_base, dur)
+        df = 1.0 / dur  # 0.0625 Hz pour 16 s -> battement soyeux sans cassure de boucle
+        ph_l = rng.uniform(0.0, TAU)
+        ph_r = ph_l + 0.7 + idx * 0.4
+        env_l = 0.62 + 0.38 * np.sin(TAU * (max(1, (idx % 2) + 1) / dur) * t + idx * 1.3)
+        env_r = 0.62 + 0.38 * np.sin(TAU * (max(1, ((idx + 1) % 2) + 1) / dur) * t + idx * 1.3 + 1.4)
+        for h, h_w in [(1, 1.0), (2, 0.34), (3, 0.14), (4, 0.05)]:
+            if f0 * h > cutoff_hi * 1.45:
+                continue
+            raw[:, 0] += (np.sin(TAU * (f0 * h) * t + ph_l) + 0.55 * np.sin(TAU * ((f0 + df) * h) * t + ph_l * 0.5)) * (amp * h_w) * env_l
+            raw[:, 1] += (np.sin(TAU * (f0 * h) * t + ph_r) + 0.55 * np.sin(TAU * ((f0 - df) * h) * t + ph_r * 0.5)) * (amp * h_w) * env_r
+
+    # Air de velours très discret sous 220 Hz
+    air = fft_filter(loopable_noise(n, seed + 100), 28.0, 210.0, 3.2) * 0.08
+    # Morphing filtre passe-bas via LFO lent (0.08–0.15 Hz)
+    dark = fft_filter(raw, 28.0, cutoff_lo, 3.2)
+    bright = fft_filter(raw, 28.0, cutoff_hi, 3.0)
+    lfo = (0.5 - 0.5 * np.cos(TAU * (lfo_cycles / dur) * t))[:, None]
+    out = dark * (1.0 - lfo) + bright * lfo + air
+
+    # Rares harmoniques cristallines lointaines espacées de plusieurs secondes (attaque lente = 0 percussion !)
+    if shimmer_hz:
+        sh = np.zeros((n, 2), dtype=np.float64)
+        step_s = dur / max(1, len(shimmer_hz))
+        for i, sf in enumerate(shimmer_hz):
+            center_s = (i + 0.35) * step_s
+            note_dur = 4.6
+            # Enveloppe en cloche circulaire douce (wrap sans couture)
+            dt_wrap = np.abs(((t - center_s + dur * 0.5) % dur) - dur * 0.5)
+            win = np.where(dt_wrap < note_dur * 0.5, 0.5 + 0.5 * np.cos(math.pi * dt_wrap / (note_dur * 0.5)), 0.0) ** 2.1
+            fq = qfreq(sf, dur)
+            pan = 0.28 + 0.44 * ((i % 2))
+            sig = (np.sin(TAU * fq * t) * 0.8 + np.sin(TAU * fq * 2.0 * t) * 0.2) * win * 0.065
+            sh[:, 0] += sig * math.sqrt(1.0 - pan)
+            sh[:, 1] += sig * math.sqrt(pan)
+        out += fft_filter(sh, 180.0, 1450.0, 2.6)
+
     return out
 
 
-def qfreq(f: float, dur: float) -> float:
-    return round(f * dur) / dur
-
-
-def build_ambience_loops() -> None:
-    dur = 12.0
+def make_taiko(freq: float, dur: float, seed: int) -> np.ndarray:
+    """Timbale / taiko grave feutré (zéro clic aigu, zéro clap)."""
     n = int(SR * dur)
     t = np.arange(n, dtype=np.float64) / SR
+    rng = np.random.default_rng(seed)
+    f_env = freq * (1.0 + 0.55 * np.exp(-t / 0.045))
+    phase = np.cumsum(TAU * f_env / SR)
+    body = np.sin(phase) * np.clip(t / 0.012, 0.0, 1.0) * np.exp(-t / 0.24)
+    skin = rng.normal(0.0, 1.0, (n, 2)) * (np.clip(t / 0.010, 0.0, 1.0) * np.exp(-t / 0.08))[:, None]
+    s = np.stack([body, body], axis=1) * 0.85 + fft_filter(skin, 40.0, 240.0, 3.0) * 0.35
+    return fft_filter(s, 28.0, 260.0, 3.5)
 
-    # 1. amb_origin_void.ogg : souffle sub-grave < 80 Hz + quinte très effacée
-    bed = fft_filter(loopable_noise(n, 11), 24.0, 78.0, 4.0)
-    f0 = qfreq(55.0, dur)
-    f5 = qfreq(82.5, dur)
-    drone = np.stack([
-        np.sin(TAU * f0 * t) * 0.22 + np.sin(TAU * f5 * t) * 0.09,
-        np.sin(TAU * f0 * t + 0.2) * 0.22 + np.sin(TAU * f5 * t + 0.35) * 0.09,
-    ], axis=1)
-    swell = (0.60 + 0.40 * np.sin(TAU * (1.0 / dur) * t))[:, None]
-    save_ogg(fft_filter((bed * 0.72 + drone) * swell, 22.0, 220.0, 3.0), "amb_origin_void.ogg", peak_db=-14.5)
 
-    # 2. amb_algebra_pulse.ogg : pulsation feutrée 3:2 grave bois/corde mate
-    bed = fft_filter(loopable_noise(n, 22), 28.0, 140.0, 3.2) * 0.30
-    buf = bed.copy()
-    st_lo = fft_filter(karplus(73.42, 0.9, 0.985, 23), 38.0, 290.0, 2.8)
-    st_hi = fft_filter(karplus(110.13, 0.75, 0.980, 24), 55.0, 340.0, 2.8)
-    for k in range(6):
-        s0 = int(k * 2.0 * SR)
-        e = min(n, s0 + st_lo.shape[0])
-        buf[s0:e] += st_lo[: e - s0] * 0.55
-    for k in range(9):
-        s0 = int(k * (dur / 9.0) * SR)
-        e = min(n, s0 + st_hi.shape[0])
-        buf[s0:e] += st_hi[: e - s0] * 0.30
-    save_ogg(fft_filter(buf, 26.0, 380.0, 3.5), "amb_algebra_pulse.ogg", peak_db=-13.5)
+def build_ambiences() -> None:
+    dur = 16.0  # LFO 2 cycles = 0.125 Hz, 1 cycle = 0.0625 Hz
 
-    # 3. amb_analysis_wave.ogg : nappe dorienne douce ondulante < 400 Hz
-    notes = [73.42, 87.31, 110.0, 130.81, 146.83]  # D dorian low
-    pad = np.zeros((n, 2), dtype=np.float64)
-    for idx, nf in enumerate(notes):
-        fq = qfreq(nf, dur)
-        lfo_l = 0.52 + 0.48 * np.sin(TAU * ((idx + 1) / dur) * t + idx * 0.9)
-        lfo_r = 0.52 + 0.48 * np.sin(TAU * ((idx + 1) / dur) * t + idx * 0.9 + 1.1)
-        amp = 0.28 / (1.0 + idx * 0.35)
-        pad[:, 0] += np.sin(TAU * fq * t) * lfo_l * amp
-        pad[:, 1] += np.sin(TAU * fq * t + 0.12 * idx) * lfo_r * amp
-    air = fft_filter(loopable_noise(n, 33), 60.0, 240.0, 3.0) * 0.22
-    save_ogg(fft_filter(pad + air, 30.0, 400.0, 3.5), "amb_analysis_wave.ogg", peak_db=-13.5)
+    # 1. Origine : Ré dorien ouvert (D2, A2, F3, A3, E4, C4)
+    s_orig = make_warm_pad(
+        dur,
+        [(73.42, 0.42), (110.00, 0.30), (146.83, 0.22), (174.61, 0.14), (261.63, 0.10), (329.63, 0.08)],
+        cutoff_lo=260.0, cutoff_hi=620.0, lfo_cycles=2,
+        shimmer_hz=[587.33, 440.00, 659.25], seed=101,
+    )
+    save_ogg(s_orig, "amb_origin_void.ogg", peak_db=-12.5)
 
-    # 4. amb_polar_harmonic.ogg : résonance cristalline douce très filtrée, rotation lente
-    pad = np.zeros((n, 2), dtype=np.float64)
-    for idx, ratio in enumerate([1.0, 1.5, 2.0, 2.25, 3.0]):
-        fq = qfreq(82.41 * ratio, dur)
-        pan = 0.5 + 0.42 * np.sin(TAU * (1.0 / dur) * t + idx * (TAU / 5.0))
-        sig = np.sin(TAU * fq * t) * (0.24 / (1.0 + idx * 0.4))
-        pad[:, 0] += sig * np.sqrt(1.0 - pan)
-        pad[:, 1] += sig * np.sqrt(pan)
-    air = fft_filter(loopable_noise(n, 44), 90.0, 320.0, 3.5) * 0.18
-    save_ogg(fft_filter(pad + air, 40.0, 410.0, 4.0), "amb_polar_harmonic.ogg", peak_db=-14.0)
+    # 2. Algèbre : La mineur chaud (A1, E2, A2, C3, G3, B3) — zéro percussion !
+    s_alg = make_warm_pad(
+        dur,
+        [(55.00, 0.44), (82.41, 0.32), (110.00, 0.24), (130.81, 0.18), (196.00, 0.12), (246.94, 0.08)],
+        cutoff_lo=280.0, cutoff_hi=680.0, lfo_cycles=2,
+        shimmer_hz=[440.00, 523.25, 392.00], seed=202,
+    )
+    save_ogg(s_alg, "amb_algebra_pulse.ogg", peak_db=-12.5)
 
-    # 5. amb_dimension_deep.ogg : texture grave spatialisée, battement lent
-    f_a = qfreq(46.25, dur)
-    f_b = qfreq(69.30, dur)
-    f_c = qfreq(92.50, dur)
-    beat_l = 0.55 + 0.45 * np.sin(TAU * (2.0 / dur) * t)
-    beat_r = 0.55 + 0.45 * np.sin(TAU * (3.0 / dur) * t + 0.7)
-    sub = np.stack([
-        (np.sin(TAU * f_a * t) * 0.55 + np.sin(TAU * f_b * t) * 0.28 + np.sin(TAU * f_c * t) * 0.12) * beat_l,
-        (np.sin(TAU * f_a * t + 0.3) * 0.55 + np.sin(TAU * f_b * t + 0.5) * 0.28 + np.sin(TAU * f_c * t + 0.2) * 0.12) * beat_r,
-    ], axis=1)
-    rumble = fft_filter(loopable_noise(n, 55), 24.0, 120.0, 3.5) * 0.45
-    save_ogg(fft_filter(sub + rumble, 22.0, 260.0, 3.5), "amb_dimension_deep.ogg", peak_db=-13.0)
+    # 3. Analyse : Fa lydien aérien (F2, C3, A3, E4, G3, B3)
+    s_ana = make_warm_pad(
+        dur,
+        [(87.31, 0.38), (130.81, 0.30), (174.61, 0.20), (220.00, 0.16), (246.94, 0.10), (329.63, 0.10)],
+        cutoff_lo=310.0, cutoff_hi=740.0, lfo_cycles=2,
+        shimmer_hz=[659.25, 523.25, 783.99, 440.00], seed=303,
+    )
+    save_ogg(s_ana, "amb_analysis_wave.ogg", peak_db=-12.0)
 
-    # 6. music_boss_tension.ogg : boucle 8 s tendue sèche, percussion mate grave + basse pulsée + quintes
-    bdur = 8.0
+    # 4. Polaire : Mi suspendu circulaire (E2, B2, A2, D3, G3)
+    s_pol = make_warm_pad(
+        dur,
+        [(82.41, 0.40), (110.00, 0.28), (123.47, 0.24), (146.83, 0.16), (196.00, 0.12), (293.66, 0.08)],
+        cutoff_lo=300.0, cutoff_hi=710.0, lfo_cycles=2,
+        shimmer_hz=[587.33, 493.88, 659.25], seed=404,
+    )
+    save_ogg(s_pol, "amb_polar_harmonic.ogg", peak_db=-12.0)
+
+    # 5. 3D/4D : Do# grave profond (C#2, G#2, E3, B3) très filtré passe-bas
+    s_dim = make_warm_pad(
+        dur,
+        [(69.30, 0.48), (103.83, 0.32), (138.59, 0.20), (164.81, 0.12), (246.94, 0.08)],
+        cutoff_lo=170.0, cutoff_hi=390.0, lfo_cycles=2,
+        shimmer_hz=[415.30, 329.63], seed=505,
+    )
+    save_ogg(s_dim, "amb_dimension_deep.ogg", peak_db=-12.0)
+
+    # 6. Duel : basse profonde pulsée douce (zéro claquement, zéro percussion sèche !)
+    ddur = 12.0
+    dn = int(SR * ddur)
+    dt = np.arange(dn, dtype=np.float64) / SR
+    f_d = qfreq(55.0, ddur)
+    f_a = qfreq(73.42, ddur)
+    pulse = 0.42 + 0.58 * (0.5 - 0.5 * np.cos(TAU * (8.0 / ddur) * dt)) ** 1.6  # houle douce lente
+    bass = (np.sin(TAU * f_d * dt) * 0.65 + np.sin(TAU * f_d * 2.0 * dt) * 0.18 + np.sin(TAU * f_a * dt) * 0.24) * pulse
+    pad_d = np.stack([bass, np.roll(bass, 45)], axis=1)
+    save_ogg(fft_filter(pad_d, 28.0, 240.0, 3.5), "amb_duel_pulse.ogg", peak_db=-10.0)
+
+    # 7. Boss Phase 1 : cordes synthétiques graves filtrées + basse tendue + timbales/taiko feutrés espacés
+    bdur = 12.0
     bn = int(SR * bdur)
     bt = np.arange(bn, dtype=np.float64) / SR
-    bbuf = fft_filter(loopable_noise(bn, 66), 28.0, 150.0, 3.2) * 0.22
-    f_root = qfreq(55.0, bdur)
-    f_fifth = qfreq(82.5, bdur)
-    pulse = 0.45 + 0.55 * (np.sin(TAU * 2.0 * bt) * 0.5 + 0.5) ** 2.2
-    bass = (np.sin(TAU * f_root * bt) * 0.65 + np.sin(TAU * f_root * 2.0 * bt) * 0.22 + np.sin(TAU * f_fifth * bt) * 0.25) * pulse
-    bbuf += np.stack([bass, bass], axis=1) * 0.42
-    slam = fft_filter(trim_fade(load_ogg("sfx/boss_slam.ogg"), 0.55, 0.003, 0.28), 28.0, 210.0, 3.0)
-    hit_h = fft_filter(trim_fade(load_ogg("sfx/hit_heavy.ogg"), 0.14, 0.002, 0.05), 55.0, 420.0, 2.8)
-    for beat in range(8):
-        s0 = int(beat * 1.0 * SR)
-        if beat % 2 == 0:
-            e = min(bn, s0 + slam.shape[0])
-            bbuf[s0:e] += slam[: e - s0] * 0.72
-        else:
-            e = min(bn, s0 + hit_h.shape[0])
-            bbuf[s0:e] += hit_h[: e - s0] * 0.42
-        # Syncope feutrée
-        s_off = int((beat + 0.75) * SR)
-        if s_off < bn and (beat in (1, 3, 5, 7)):
-            e2 = min(bn, s_off + hit_h.shape[0])
-            bbuf[s_off:e2] += hit_h[: e2 - s_off] * 0.26
-    # Quinte grave ouverte cinématographique
-    chord = (
-        np.sin(TAU * qfreq(110.0, bdur) * bt) * 0.18
-        + np.sin(TAU * qfreq(165.0, bdur) * bt) * 0.12
-        + np.sin(TAU * qfreq(220.0, bdur) * bt) * 0.06
-    ) * (0.5 + 0.5 * np.sin(TAU * (2.0 / bdur) * bt))
-    bbuf[:, 0] += chord
-    bbuf[:, 1] += np.roll(chord, 220)
-    save_ogg(fft_filter(bbuf, 26.0, 620.0, 3.0), "music_boss_tension.ogg", peak_db=-5.0)
+    strings = make_warm_pad(
+        bdur,
+        [(73.42, 0.40), (110.00, 0.34), (146.83, 0.28), (174.61, 0.22), (220.00, 0.18), (293.66, 0.14)],
+        cutoff_lo=380.0, cutoff_hi=980.0, lfo_cycles=2, shimmer_hz=[], seed=606,
+    )
+    b_pulse = 0.48 + 0.52 * (0.5 - 0.5 * np.cos(TAU * (12.0 / bdur) * bt)) ** 2.0
+    bbass = (np.sin(TAU * qfreq(55.0, bdur) * bt) * 0.55 + np.sin(TAU * qfreq(73.42, bdur) * bt) * 0.35) * b_pulse
+    buf = strings * 0.72 + np.stack([bbass, bbass], axis=1) * 0.36
+    tk_lo = make_taiko(58.0, 0.75, 61)
+    tk_md = make_taiko(82.0, 0.55, 62)
+    # Timbales sourdes espacées (tous les 1.5 s et 3.0 s) — jamais de clap ni toc aigu
+    for k in range(8):
+        s0 = int(k * 1.5 * SR)
+        tk = tk_lo if (k % 2 == 0) else tk_md
+        g = 0.52 if (k % 2 == 0) else 0.34
+        e = min(bn, s0 + tk.shape[0])
+        buf[s0:e] += tk[: e - s0] * g
+    save_ogg(fft_filter(buf, 26.0, 960.0, 3.0), "music_boss_tension.ogg", peak_db=-6.5)
+
+    # 8. Boss Phase 2/3 : couche d'intensité dramatique (cordes hautes douces + taiko doublé feutré)
+    hi_str = make_warm_pad(
+        bdur,
+        [(146.83, 0.28), (220.00, 0.30), (261.63, 0.22), (329.63, 0.20), (349.23, 0.14)],
+        cutoff_lo=520.0, cutoff_hi=1350.0, lfo_cycles=3, shimmer_hz=[587.33, 659.25], seed=707,
+    )
+    buf2 = hi_str * 0.62
+    for k in range(16):
+        s0 = int(k * 0.75 * SR)
+        g = 0.36 if (k % 4 == 0) else 0.18
+        e = min(bn, s0 + tk_lo.shape[0])
+        buf2[s0:e] += tk_lo[: e - s0] * g
+    save_ogg(fft_filter(buf2, 40.0, 1250.0, 2.8), "music_boss_phase2.ogg", peak_db=-7.5)
 
 
-def build_new_sfx() -> None:
-    rng = np.random.default_rng(777)
-    mech = load_ogg("sfx/mechanism_shift.ogg")
-    dash = load_ogg("sfx/dash.ogg")
-    pol = load_ogg("sfx/polarity_flip.ogg")
-    pogo = load_ogg("sfx/pogo.ogg")
-    imp = load_ogg("sfx/impulse_cast.ogg")
-    victory = load_ogg("sfx/victory_chord.ogg")
+def build_sfx() -> None:
+    rng = np.random.default_rng(909)
 
-    # 1. sfx_vector_aim.ogg : léger crépitement optique de visée v (75 ms)
-    n = int(SR * 0.075)
+    def tone_chord(freqs: list[float], dur: float, stagger: float = 0.0, hi_cut: float = 2200.0) -> np.ndarray:
+        n = int(SR * dur)
+        t = np.arange(n, dtype=np.float64) / SR
+        out = np.zeros((n, 2), dtype=np.float64)
+        for i, f in enumerate(freqs):
+            delay = i * stagger
+            lt = np.maximum(0.0, t - delay)
+            active = t >= delay
+            env = np.where(active, np.clip(lt / 0.035, 0.0, 1.0) * np.exp(-lt / (dur * 0.42)), 0.0)
+            w = 0.45 / (1.0 + i * 0.28)
+            out[:, 0] += (np.sin(TAU * f * t) + 0.22 * np.sin(TAU * f * 2.0 * t)) * env * w
+            out[:, 1] += (np.sin(TAU * (f * 1.0018) * t + 0.3) + 0.22 * np.sin(TAU * f * 2.0 * t + 0.5)) * env * w
+        return fft_filter(out, 45.0, hi_cut, 2.8)
+
+    # 1. sfx_altar_awake.ogg : bel accord ascendant pur (Ré dorien)
+    save_ogg(trim_fade(tone_chord([146.83, 220.00, 293.66, 329.63, 440.00, 587.33], 2.1, stagger=0.065, hi_cut=2400.0), 2.1, 0.01, 0.55), "sfx_altar_awake.ogg", peak_db=-3.0)
+
+    # 2. sfx_beacon_lit.ogg : résonance douce de sanctuaire
+    save_ogg(trim_fade(tone_chord([220.00, 329.63, 440.00, 523.25], 1.5, stagger=0.04, hi_cut=2000.0), 1.5, 0.01, 0.45), "sfx_beacon_lit.ogg", peak_db=-4.0)
+
+    # 3. sfx_gate_open.ogg : ouverture cristalline de Barrière d'Axiome
+    save_ogg(trim_fade(tone_chord([196.00, 293.66, 392.00, 493.88, 587.33], 1.35, stagger=0.035, hi_cut=2600.0), 1.35, 0.008, 0.38), "sfx_gate_open.ogg", peak_db=-3.5)
+
+    # 4. sfx_boss_intro.ogg : souffle grave dramatique à l'entrée d'un Boss
+    n = int(SR * 1.8)
     t = np.arange(n) / SR
-    click = rng.normal(0.0, 1.0, n) * np.exp(-t / 0.012)
-    s = fft_filter(click, 700.0, 2800.0, 2.6) * 0.55
-    s += fft_filter(trim_fade(mech, 0.075, 0.002, 0.025), 320.0, 2400.0, 2.4) * 0.65
-    save_ogg(trim_fade(s, 0.075, 0.001, 0.022), "sfx_vector_aim.ogg", peak_db=-6.0)
+    env = np.clip(t / 0.14, 0.0, 1.0) * np.exp(-t / 0.72)
+    f_sw = 62.0 * (1.0 - 0.16 * (t / 1.8))
+    ph = np.cumsum(TAU * f_sw / SR)
+    sub = (np.sin(ph) * 0.75 + np.sin(ph * 1.5) * 0.28 + np.sin(ph * 2.0) * 0.14) * env
+    air = fft_filter(rng.normal(0.0, 1.0, (n, 2)) * env[:, None], 35.0, 320.0, 3.0) * 0.35
+    s_bi = np.stack([sub, np.roll(sub, 32)], axis=1) + air
+    save_ogg(trim_fade(fft_filter(s_bi, 28.0, 420.0, 3.2), 1.8, 0.015, 0.45), "sfx_boss_intro.ogg", peak_db=-2.8)
 
-    # 2. sfx_vector_tp.ogg : déplacement éclair sec + corde pincée (180 ms)
-    s = fft_filter(trim_fade(dash, 0.14, 0.001, 0.045), 220.0, 3800.0, 2.2) * 0.72
-    st = fft_filter(karplus(146.83, 0.18, 0.986, 101), 90.0, 1600.0, 2.4)
-    out = np.zeros_like(st)
-    out[: s.shape[0]] += s
-    out += st * 0.68
-    save_ogg(trim_fade(out, 0.18, 0.001, 0.048), "sfx_vector_tp.ogg", peak_db=-2.8)
-
-    # 3. sfx_gravity_flip.ogg : bascule grave inversée j -> -j (280 ms)
-    s = fft_filter(trim_fade(pol, 0.28, 0.003, 0.09), 50.0, 1400.0, 2.8) * 0.75
-    st = fft_filter(karplus(61.74, 0.28, 0.988, 102), 34.0, 520.0, 2.6)
-    save_ogg(trim_fade(s + st * 0.70, 0.28, 0.002, 0.085), "sfx_gravity_flip.ogg", peak_db=-3.0)
-
-    # 4. sfx_k_shift.ogg : déphasage spatial sec sur k (160 ms)
-    n = int(SR * 0.16)
-    t = np.arange(n) / SR
-    whoosh = rng.normal(0.0, 1.0, (n, 2)) * np.sin(math.pi * t / 0.16)[:, None]
-    whoosh[:, 1] = np.roll(whoosh[:, 1], 19)  # léger déphasage stéréo propre
-    s = fft_filter(whoosh, 180.0, 1900.0, 2.8) * 0.70
-    m = fft_filter(trim_fade(mech, 0.12, 0.002, 0.04), 260.0, 1800.0, 2.5)
-    s[: m.shape[0]] += m * 0.55
-    save_ogg(trim_fade(s, 0.16, 0.002, 0.045), "sfx_k_shift.ogg", peak_db=-3.2)
-
-    # 5. sfx_complex_rot.ogg : déclic sec de rotation ×i 90° (145 ms)
-    st1 = fft_filter(karplus(220.0, 0.145, 0.982, 103), 140.0, 2200.0, 2.5)
-    st2 = fft_filter(karplus(330.0, 0.145, 0.976, 104), 200.0, 2600.0, 2.5)
-    m = fft_filter(trim_fade(imp, 0.11, 0.001, 0.04), 320.0, 2800.0, 2.4)
-    s = st1 * 0.65 + st2 * 0.35
-    s[: m.shape[0]] += m * 0.45
-    save_ogg(trim_fade(s, 0.145, 0.001, 0.042), "sfx_complex_rot.ogg", peak_db=-3.0)
-
-    # 6. sfx_w_slice.ogg : glissement cristallin grave du curseur 4D w (130 ms)
-    n = int(SR * 0.13)
-    t = np.arange(n) / SR
-    env = np.sin(math.pi * t / 0.13) ** 1.3
-    tone = (np.sin(TAU * 196.0 * t) * 0.45 + np.sin(TAU * 293.66 * t) * 0.25 + np.sin(TAU * 392.0 * t) * 0.10) * env
-    air = fft_filter(rng.normal(0.0, 1.0, (n, 2)) * env[:, None], 240.0, 1200.0, 3.0) * 0.35
-    s = np.stack([tone, np.roll(tone, 14)], axis=1) + air
-    save_ogg(trim_fade(fft_filter(s, 110.0, 1600.0, 2.8), 0.13, 0.005, 0.04), "sfx_w_slice.ogg", peak_db=-5.5)
-
-    # 7. sfx_asymptote_return.ogg : courbe de rappel élastique dans le vide (380 ms)
-    n = int(SR * 0.38)
-    t = np.arange(n) / SR
-    freq_sweep = 73.42 * (1.0 + 1.0 * (1.0 - np.exp(-t * 5.0)))
-    phase = np.cumsum(TAU * freq_sweep / SR)
-    env = np.clip(t / 0.03, 0.0, 1.0) * np.exp(-t / 0.16)
-    glide = np.sin(phase) * env * 0.65
-    st = fft_filter(karplus(110.0, 0.38, 0.991, 105), 60.0, 900.0, 2.8) * 0.55
-    s = np.stack([glide, glide], axis=1) + st
-    save_ogg(trim_fade(fft_filter(s, 45.0, 1400.0, 2.8), 0.38, 0.008, 0.11), "sfx_asymptote_return.ogg", peak_db=-3.8)
-
-    # 8. sfx_axiom_wave.ogg : grand accord pur à la défaite d'un Boss / Onde d'Axiome (2.4 s)
-    n = int(SR * 2.4)
-    t = np.arange(n) / SR
-    env = np.clip(t / 0.045, 0.0, 1.0) * np.exp(-t / 0.95)
-    chord = np.zeros((n, 2), dtype=np.float64)
-    for idx, f in enumerate([73.42, 110.0, 146.83, 220.0, 293.66, 369.99]):  # D5/maj9 noble grave
-        w = 0.42 / (1.0 + idx * 0.42)
-        chord[:, 0] += np.sin(TAU * f * t + idx * 0.1) * w
-        chord[:, 1] += np.sin(TAU * (f * 1.0012) * t + idx * 0.3) * w
-    chord *= env[:, None]
-    vc = fft_filter(trim_fade(victory, 1.8, 0.01, 0.6), 50.0, 1800.0, 2.8)
-    chord[: vc.shape[0]] += vc * 0.45
-    save_ogg(trim_fade(fft_filter(chord, 36.0, 2200.0, 2.8), 2.4, 0.01, 0.55), "sfx_axiom_wave.ogg", peak_db=-2.0)
-
-    # 9. sfx_pogo_bounce.ogg : rebond sec et net (110 ms)
-    s = fft_filter(trim_fade(pogo, 0.11, 0.001, 0.032), 180.0, 2800.0, 2.4) * 0.72
-    st = fft_filter(karplus(164.81, 0.11, 0.975, 106), 90.0, 1400.0, 2.6)
-    out = np.zeros_like(st)
-    out[: s.shape[0]] += s
-    out += st * 0.58
-    save_ogg(trim_fade(out, 0.11, 0.001, 0.03), "sfx_pogo_bounce.ogg", peak_db=-2.8)
-
-    # 10. sfx_heal_resonance.ogg : harmonique dorée calme (450 ms)
-    n = int(SR * 0.45)
-    t = np.arange(n) / SR
-    env = np.clip(t / 0.04, 0.0, 1.0) * np.exp(-t / 0.19)
-    h = (np.sin(TAU * 220.0 * t) * 0.42 + np.sin(TAU * 330.0 * t) * 0.30 + np.sin(TAU * 440.0 * t) * 0.14) * env
-    s = np.stack([h, np.roll(h, 24)], axis=1)
-    save_ogg(trim_fade(fft_filter(s, 120.0, 1800.0, 2.8), 0.45, 0.01, 0.14), "sfx_heal_resonance.ogg", peak_db=-4.2)
-
-
-TAU = 2.0 * math.pi
+    # SFX existants conservés & adoucis (sans dépendance aux vieux samples V1)
+    save_ogg(trim_fade(tone_chord([440.0, 659.25], 0.14, 0.01, 1800.0), 0.14, 0.004, 0.05), "sfx_vector_aim.ogg", peak_db=-8.5)
+    save_ogg(trim_fade(tone_chord([146.83, 293.66, 440.0], 0.24, 0.012, 2000.0), 0.24, 0.003, 0.08), "sfx_vector_tp.ogg", peak_db=-4.2)
+    save_ogg(trim_fade(tone_chord([110.0, 82.41, 73.42], 0.34, 0.025, 1100.0), 0.34, 0.005, 0.12), "sfx_gravity_flip.ogg", peak_db=-4.2)
+    save_ogg(trim_fade(tone_chord([164.81, 246.94, 329.63], 0.24, 0.015, 1400.0), 0.24, 0.005, 0.08), "sfx_k_shift.ogg", peak_db=-5.0)
+    save_ogg(trim_fade(tone_chord([220.0, 329.63, 493.88], 0.22, 0.012, 2200.0), 0.22, 0.003, 0.07), "sfx_complex_rot.ogg", peak_db=-4.5)
+    save_ogg(trim_fade(tone_chord([261.63, 392.0], 0.18, 0.015, 1500.0), 0.18, 0.008, 0.06), "sfx_w_slice.ogg", peak_db=-7.5)
+    save_ogg(trim_fade(tone_chord([110.0, 146.83, 220.0, 293.66], 0.55, 0.03, 1400.0), 0.55, 0.01, 0.18), "sfx_asymptote_return.ogg", peak_db=-5.0)
+    save_ogg(trim_fade(tone_chord([73.42, 110.0, 146.83, 220.0, 293.66, 369.99, 440.0], 2.8, 0.045, 2100.0), 2.8, 0.015, 0.75), "sfx_axiom_wave.ogg", peak_db=-2.2)
+    save_ogg(trim_fade(tone_chord([196.0, 293.66], 0.14, 0.008, 1800.0), 0.14, 0.002, 0.05), "sfx_pogo_bounce.ogg", peak_db=-4.5)
+    save_ogg(trim_fade(tone_chord([220.0, 329.63, 440.0, 659.25], 0.72, 0.04, 1900.0), 0.72, 0.012, 0.24), "sfx_heal_resonance.ogg", peak_db=-4.5)
 
 
 def main() -> None:
-    build_ambience_loops()
-    build_new_sfx()
-    print("Generated fullgame offline audio bank in", OUT_DIR)
+    build_ambiences()
+    build_sfx()
+    print("Generated 1.0 atmospheric audio bank cleanly in", OUT_DIR)
 
 
 if __name__ == "__main__":

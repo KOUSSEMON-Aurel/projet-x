@@ -92,6 +92,10 @@ var on_curve_idx: int = -1
 var on_polar_idx: int = -1
 var polar_angle: float = -PI * 0.5
 var _polar_reattach_cd: float = 0.0
+var _polar_orbit_speed: float = 0.0
+var _curve_surf_boost: float = 0.0
+var ending_ascend_active: bool = false
+var ending_ascend_target := Vector2(0.0, -240.0)
 
 # Entrées scriptées (pour audits CLI, benchmarks & captures — zéro bot de fun)
 var scripted_active: bool = false
@@ -199,6 +203,9 @@ func reset_to(pos: Vector2, pk: int = 0) -> void:
 	on_curve_idx = -1
 	on_polar_idx = -1
 	_polar_reattach_cd = 0.0
+	_polar_orbit_speed = 0.0
+	_curve_surf_boost = 0.0
+	ending_ascend_active = false
 	is_recalling = false
 	is_aiming_hold = false
 	is_vector_aiming = false
@@ -327,7 +334,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("dash"):
 		try_dodge()
 	elif event.is_action_pressed("game_attack"):
-		if is_aiming_hold and is_instance_valid(held_piece) and held_piece.kind == "minus":
+		if is_aiming_hold and is_instance_valid(held_piece) and held_piece.kind == "minus" and (game_state == null or game_state.is_power_unlocked("j_flip")):
 			# Clic gauche en tenant [−] vers soi -> inversion j -> -j !
 			_cancel_aim_and_drop()
 			trigger_j_flip()
@@ -362,9 +369,11 @@ func _unhandled_input(event: InputEvent) -> void:
 # ------------------------------------------------------------------------------
 # POUVOIRS DE REPÈRE LOCAL & ACTIONS (API PUBLIQUE POUR JEU ET AUDITS CLI)
 # ------------------------------------------------------------------------------
-func trigger_j_flip() -> void:
+func trigger_j_flip(force: bool = false) -> bool:
 	if is_recalling:
-		return
+		return false
+	if not force and gravity_sign > 0.0 and game_state != null and not game_state.is_power_unlocked("j_flip"):
+		return false
 	gravity_sign = -gravity_sign
 	on_curve_idx = -1
 	on_polar_idx = -1
@@ -376,6 +385,7 @@ func trigger_j_flip() -> void:
 	if local_frame:
 		local_frame.trigger_j_flip(get_center_global_position(), gravity_sign)
 	hero_sfx.emit("gravity_flip", -3.0, 0.96, 1.04, 0.45)
+	return true
 
 
 func get_vector_range() -> float:
@@ -390,6 +400,8 @@ func get_vector_range() -> float:
 
 
 func begin_vector_aim() -> bool:
+	if game_state != null and not game_state.is_power_unlocked("vector"):
+		return false
 	if _vec_cd > 0.0 or _hurt_timer > 0.0 or is_recalling or _vec_dash_timer > 0.0:
 		return false
 	if is_aiming_hold:
@@ -421,6 +433,7 @@ func _update_vector_target() -> void:
 		local_frame.vector_ratio = clampf(_vec_hold_timer / MAX_VEC_HOLD, 0.0, 1.0)
 		if _rig:
 			local_frame.ghost_pose = _rig._p.duplicate()
+			local_frame.ghost_facing = float(facing)
 
 
 func execute_vector_projection() -> bool:
@@ -450,6 +463,8 @@ func execute_vector_projection() -> bool:
 
 func trigger_k_shift(step_dir: int = 1) -> int:
 	if is_recalling:
+		return k_plane
+	if game_state != null and not game_state.is_power_unlocked("k_shift"):
 		return k_plane
 	var has_p1: bool = geometry != null and geometry.has_plane_k_near(global_position, 1, 420.0)
 	var next_k: int = k_plane
@@ -484,6 +499,8 @@ func set_k_plane(new_k: int) -> int:
 
 
 func trigger_complex_rotation() -> bool:
+	if game_state != null and not game_state.is_power_unlocked("complex_rot"):
+		return false
 	if _rot_i_cd > 0.0 or is_recalling:
 		return false
 	var awakened: bool = game_state != null and game_state.is_power_awakened("complex_rot")
@@ -509,7 +526,9 @@ func trigger_complex_rotation() -> bool:
 	return true
 
 
-func adjust_w_value(delta_w: float) -> float:
+func adjust_w_value(delta_w: float, force: bool = false) -> float:
+	if not force and game_state != null and not game_state.is_power_unlocked("w_slice"):
+		return w_value
 	w_value = clampf(snappedf(w_value + delta_w, 0.05), -1.0, 1.0)
 	if geometry:
 		geometry.set_w_value(w_value)
@@ -682,6 +701,23 @@ func receive_damage(dmg: int, knockback: Vector2, source_k: int) -> bool:
 	return true
 
 
+func start_ending_ascension(target_pos: Vector2) -> void:
+	ending_ascend_active = true
+	ending_ascend_target = target_pos
+	is_aiming_hold = false
+	is_vector_aiming = false
+	held_piece = null
+	on_curve_idx = -1
+	on_polar_idx = -1
+	gravity_sign = 1.0
+	velocity = Vector2.ZERO
+	input_enabled = false
+	if local_frame:
+		local_frame.vector_aim_active = false
+		local_frame.frenet_active = false
+		local_frame.queue_redraw()
+
+
 func start_asymptotic_recall(target_pos: Vector2, target_k: int) -> void:
 	if is_recalling:
 		return
@@ -728,6 +764,16 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 		if scripted_attack_queued:
 			scripted_attack_queued = false
 			try_attack_or_parry()
+
+	# Ascension douce vers le cœur de l'Origine pendant la séquence de fin
+	if ending_ascend_active:
+		var prev_e := global_position
+		global_position = global_position.lerp(ending_ascend_target, 1.0 - exp(-2.2 * real_dt))
+		velocity = (global_position - prev_e) / maxf(real_dt, 0.001)
+		_surface_normal = Vector2.UP
+		_surface_tangent = Vector2.RIGHT
+		_step_rig(real_dt, Vector2.ZERO, false)
+		return
 
 	# Rappel asymptotique (0.42 s, zéro écran noir)
 	if is_recalling:
@@ -784,7 +830,7 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 	if gravity_sign < 0.0:
 		_j_flip_timer -= dt
 		if _j_flip_timer <= 0.0 or global_position.y < last_safe_pos.y - 520.0:
-			trigger_j_flip()
+			trigger_j_flip(true)
 
 	_prev_pos = global_position
 	_prev_vx = velocity.x
@@ -976,40 +1022,55 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 			hero_landed.emit(global_position, _last_vy, k_plane)
 			return
 
-	# Attachement analytique sur PolarRing (Trigo / Polaire)
+	# Attachement analytique magnétique & souple sur PolarRing (Trigo / Polaire)
 	if geometry and gravity_sign > 0.0 and _polar_reattach_cd <= 0.0 and _dash_timer <= 0.0:
-		if geometry.query_polar_ring_attach(global_position, k_plane, 26.0):
-			on_polar_idx = geometry.q_index
-			polar_angle = geometry.q_angle
-			global_position = geometry.q_pos
-			_surface_normal = geometry.q_normal
-			_surface_tangent = geometry.q_tangent
-			_air_jumps_left = 1
-			_coyote_timer = COYOTE_TIME
-			if _rig:
-				_rig.trigger_landing_compression(260.0)
-			hero_landed.emit(global_position, 260.0, k_plane)
+		if geometry.query_polar_ring_attach(global_position, k_plane, 34.0):
+			if velocity.dot(geometry.q_normal) < 340.0:
+				on_polar_idx = geometry.q_index
+				polar_angle = geometry.q_angle
+				global_position = geometry.q_pos
+				_surface_normal = geometry.q_normal
+				_surface_tangent = geometry.q_tangent
+				_polar_orbit_speed = clampf(velocity.dot(_surface_tangent), -MOVE_SPEED * 1.25, MOVE_SPEED * 1.25)
+				_air_jumps_left = 1
+				_coyote_timer = COYOTE_TIME
+				if _rig:
+					_rig.trigger_landing_compression(220.0)
+				hero_landed.emit(global_position, 220.0, k_plane)
 
 
 func _step_curve_movement(dt: float, dir_x: float) -> void:
 	if geometry == null or on_curve_idx < 0 or on_curve_idx >= geometry.curves.size():
 		on_curve_idx = -1
+		_curve_surf_boost = 0.0
 		return
 	var c: Dictionary = geometry.curves[on_curve_idx]
 	if int(c["k"]) != k_plane:
 		on_curve_idx = -1
+		_curve_surf_boost = 0.0
 		return
 	_was_grounded = true
 	_air_jumps_left = 1
 	_coyote_timer = COYOTE_TIME
 	if absf(dir_x) > 0.1:
 		facing = 1 if dir_x > 0.0 else -1
-	var target_vx: float = dir_x * MOVE_SPEED * (0.25 if (is_aiming_hold or is_vector_aiming) else 1.0)
+	# Élan de pente réel (+28 % max en descente d'onde -> sensation de surf/glisse mathématique)
+	var ys_cur := geometry._eval_curve_y_and_slope(c, global_position.x)
+	var slope_down: float = dir_x * ys_cur.y
+	if slope_down > 0.04:
+		_curve_surf_boost = minf(0.28, _curve_surf_boost + clampf(slope_down, 0.0, 0.85) * 1.55 * dt)
+	elif slope_down < -0.04:
+		_curve_surf_boost = maxf(0.0, _curve_surf_boost - 0.42 * dt)
+	else:
+		_curve_surf_boost = maxf(0.0, _curve_surf_boost - 0.35 * dt)
+	var slow_m: float = 0.25 if (is_aiming_hold or is_vector_aiming) else 1.0
+	var target_vx: float = dir_x * MOVE_SPEED * (1.0 + _curve_surf_boost) * slow_m
 	velocity.x = move_toward(velocity.x, target_vx, GROUND_ACCEL * dt)
 	var nx: float = global_position.x + velocity.x * dt
 	if nx < float(c["x0"]) or nx > float(c["x1"]):
 		on_curve_idx = -1
-		velocity = _surface_tangent * velocity.x + Vector2(0, -120.0)
+		velocity = _surface_tangent * velocity.x + Vector2(0.0, -140.0)
+		_curve_surf_boost = 0.0
 		return
 	var ys := geometry._eval_curve_y_and_slope(c, nx)
 	_surface_tangent = Vector2(1.0, ys.y).normalized()
@@ -1020,11 +1081,12 @@ func _step_curve_movement(dt: float, dir_x: float) -> void:
 	if _jump_buf_timer > 0.0:
 		_jump_buf_timer = 0.0
 		on_curve_idx = -1
-		velocity = _surface_tangent * velocity.x + _surface_normal * 820.0
+		velocity = _surface_tangent * velocity.x + _surface_normal * 830.0
+		_curve_surf_boost = 0.0
 		if _rig:
 			_rig.trigger_jump_impulse(false)
 		hero_jumped.emit(global_position, false, velocity)
-		hero_sfx.emit("jump", -3.8, 0.96, 1.05, 0.25)
+		hero_sfx.emit("jump", -4.2, 0.96, 1.05, 0.25)
 
 
 func _step_polar_movement(dt: float, dir_x: float) -> void:
@@ -1040,32 +1102,39 @@ func _step_polar_movement(dt: float, dir_x: float) -> void:
 	_coyote_timer = COYOTE_TIME
 	var center: Vector2 = pr["center"]
 	var r: float = float(pr["radius"])
-	var spd: float = dir_x * MOVE_SPEED * 1.05 * (0.25 if (is_aiming_hold or is_vector_aiming) else 1.0)
+	var slow_m: float = 0.25 if (is_aiming_hold or is_vector_aiming) else 1.0
+	var target_spd: float = dir_x * MOVE_SPEED * 1.12 * slow_m
+	var acc_rate: float = GROUND_ACCEL if absf(dir_x) > 0.08 else (GROUND_DECEL * 0.72)
+	_polar_orbit_speed = move_toward(_polar_orbit_speed, target_spd, acc_rate * dt)
 	if absf(dir_x) > 0.1:
 		facing = 1 if dir_x > 0.0 else -1
-	var ang_vel: float = spd / maxf(r, 40.0)
+	var ang_vel: float = _polar_orbit_speed / maxf(r, 40.0)
 	polar_angle = wrapf(polar_angle + ang_vel * dt, 0.0, TAU)
 	_surface_normal = Vector2(cos(polar_angle), sin(polar_angle))
 	_surface_tangent = Vector2(-_surface_normal.y, _surface_normal.x)
 	global_position = center + _surface_normal * r
-	velocity = _surface_tangent * spd
+	velocity = _surface_tangent * _polar_orbit_speed
 	pr["glow"] = maxf(float(pr["glow"]), 0.85)
 
+	# Sortie propre de gap sans aucun blocage vertical
 	if geometry.is_polar_angle_in_gap(on_polar_idx, polar_angle):
 		on_polar_idx = -1
-		_polar_reattach_cd = 0.22
-		velocity += _surface_normal * 160.0
+		_polar_reattach_cd = 0.28
+		global_position += _surface_normal * 12.0
+		velocity = _surface_tangent * _polar_orbit_speed + _surface_normal * 185.0
 		return
 
+	# Saut orbital propulsé proprement selon tangente + normale sortante
 	if _jump_buf_timer > 0.0:
 		_jump_buf_timer = 0.0
 		on_polar_idx = -1
-		_polar_reattach_cd = 0.24
-		velocity = _surface_tangent * (spd * 0.72) + _surface_normal * 780.0
+		_polar_reattach_cd = 0.28
+		global_position += _surface_normal * 10.0
+		velocity = _surface_tangent * (_polar_orbit_speed * 0.92) + _surface_normal * 790.0
 		if _rig:
 			_rig.trigger_jump_impulse(false)
 		hero_jumped.emit(global_position, false, velocity)
-		hero_sfx.emit("jump", -3.8, 0.96, 1.05, 0.25)
+		hero_sfx.emit("jump", -4.2, 0.96, 1.05, 0.25)
 
 
 func _compute_aim_direction() -> Vector2:
@@ -1131,7 +1200,7 @@ func _step_rig(dt: float, disp: Vector2, airborne: bool) -> void:
 
 
 func _on_rig_foot_planted(_foot_world_pos: Vector2, speed_ratio: float) -> void:
-	hero_sfx.emit("foot", lerpf(-19.0, -13.5, speed_ratio), 0.88, 1.12, 0.04 + speed_ratio * 0.04)
+	hero_sfx.emit("foot", lerpf(-24.0, -18.5, speed_ratio), 0.88, 1.12, 0.04 + speed_ratio * 0.04)
 
 
 func get_rig_node() -> AstrolabeHeroRig:

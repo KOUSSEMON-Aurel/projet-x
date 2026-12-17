@@ -22,8 +22,20 @@ var discovered_domains: Array[String] = ["origin"]
 var encountered_enemies: Array[String] = []
 var encountered_bosses: Array[String] = []
 var solved_puzzles: Array[String] = []
+var lit_beacons: Array[String] = ["beacon_origin"]
+var active_beacon_id: String = "beacon_origin"
+var free_mode_unlocked: bool = false
 
-# Tous les pouvoirs de base sont utilisables dès le départ en RC1 (Latent -> Éveillé après Boss).
+# Progression Metroidvania 1.0 : les 5 pouvoirs de Repère Local sont verrouillés au départ (sauf Mode Libre).
+var unlocked_powers: Dictionary = {
+	"j_flip": false,
+	"vector": false,
+	"k_shift": false,
+	"complex_rot": false,
+	"w_slice": false,
+}
+
+# Pouvoirs éveillés (amélioration post-Boss).
 var awakened_powers: Dictionary = {
 	"operator": false,
 	"j_flip": false,
@@ -54,6 +66,10 @@ func reset_new_game() -> void:
 	encountered_enemies.clear()
 	encountered_bosses.clear()
 	solved_puzzles.clear()
+	lit_beacons = ["beacon_origin"]
+	active_beacon_id = "beacon_origin"
+	for k in unlocked_powers.keys():
+		unlocked_powers[k] = false
 	for k in awakened_powers.keys():
 		awakened_powers[k] = false
 	play_time_sec = 0.0
@@ -128,9 +144,44 @@ func mark_boss(btype: String) -> void:
 		encountered_bosses.append(btype)
 
 
-func mark_puzzle(pid: String) -> void:
-	if not pid.is_empty() and not solved_puzzles.has(pid):
-		solved_puzzles.append(pid)
+func mark_puzzle(pid: String) -> bool:
+	if pid.is_empty() or solved_puzzles.has(pid):
+		return false
+	solved_puzzles.append(pid)
+	return true
+
+
+func is_puzzle_solved(pid: String) -> bool:
+	return solved_puzzles.has(pid)
+
+
+func is_power_unlocked(key: String) -> bool:
+	if key == "operator":
+		return true
+	if free_mode_unlocked:
+		return true
+	return bool(unlocked_powers.get(key, false))
+
+
+func unlock_power(key: String) -> bool:
+	if not unlocked_powers.has(key) or bool(unlocked_powers[key]):
+		return false
+	unlocked_powers[key] = true
+	return true
+
+
+func light_beacon(bid: String, pos: Vector2, k: int) -> bool:
+	var is_new: bool = not lit_beacons.has(bid)
+	if is_new and not bid.is_empty():
+		lit_beacons.append(bid)
+	active_beacon_id = bid
+	spawn_pos = pos
+	spawn_k = clampi(k, -1, 1)
+	return is_new
+
+
+func is_beacon_lit(bid: String) -> bool:
+	return lit_beacons.has(bid)
 
 
 func is_power_awakened(key: String) -> bool:
@@ -155,6 +206,10 @@ func to_dict() -> Dictionary:
 		"encountered_enemies": encountered_enemies.duplicate(),
 		"encountered_bosses": encountered_bosses.duplicate(),
 		"solved_puzzles": solved_puzzles.duplicate(),
+		"lit_beacons": lit_beacons.duplicate(),
+		"active_beacon_id": active_beacon_id,
+		"free_mode_unlocked": free_mode_unlocked,
+		"unlocked_powers": unlocked_powers.duplicate(),
 		"awakened_powers": awakened_powers.duplicate(),
 		"play_time_sec": play_time_sec,
 		"parry_count": parry_count,
@@ -183,6 +238,16 @@ func from_dict(d: Dictionary) -> bool:
 	_copy_str_arr(d.get("encountered_enemies", []), encountered_enemies)
 	_copy_str_arr(d.get("encountered_bosses", []), encountered_bosses)
 	_copy_str_arr(d.get("solved_puzzles", []), solved_puzzles)
+	if d.has("lit_beacons"):
+		_copy_str_arr(d.get("lit_beacons", []), lit_beacons)
+		if not lit_beacons.has("beacon_origin"):
+			lit_beacons.append("beacon_origin")
+	active_beacon_id = str(d.get("active_beacon_id", "beacon_origin"))
+	free_mode_unlocked = bool(d.get("free_mode_unlocked", false))
+	var up: Variant = d.get("unlocked_powers", {})
+	if typeof(up) == TYPE_DICTIONARY:
+		for k in unlocked_powers.keys():
+			unlocked_powers[k] = bool((up as Dictionary).get(k, false))
 	var ap: Variant = d.get("awakened_powers", {})
 	if typeof(ap) == TYPE_DICTIONARY:
 		for k in awakened_powers.keys():

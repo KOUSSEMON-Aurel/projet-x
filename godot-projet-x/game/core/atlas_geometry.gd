@@ -797,6 +797,97 @@ func is_on_drop_through_surface(pos: Vector2, k: int) -> bool:
 	return false
 
 
+func find_segment_by_id(sid: String) -> int:
+	for i in range(segments.size()):
+		if str(segments[i]["id"]) == sid:
+			return i
+	return -1
+
+
+func is_segment_pivoted_90(sid: String) -> bool:
+	var idx: int = find_segment_by_id(sid)
+	if idx < 0:
+		return false
+	return absf(sin(float(segments[idx]["pivot_angle"]))) > 0.65
+
+
+func set_segment_target_pivot(sid: String, ang: float, snap: bool = false) -> void:
+	var idx: int = find_segment_by_id(sid)
+	if idx < 0:
+		return
+	var s: Dictionary = segments[idx]
+	s["target_pivot"] = ang
+	if snap:
+		s["pivot_angle"] = ang
+		var body_p: StaticBody2D = s["body"] as StaticBody2D
+		if is_instance_valid(body_p):
+			body_p.rotation = ang
+		var cs_p: CollisionShape2D = s["cs"] as CollisionShape2D
+		if is_instance_valid(cs_p):
+			cs_p.one_way_collision = absf(sin(ang)) < 0.35
+	s["glow"] = 1.0
+	mark_plane_dirty(int(s["k"]))
+
+
+func get_segment_center(sid: String) -> Vector2:
+	var idx: int = find_segment_by_id(sid)
+	if idx < 0:
+		return Vector2.ZERO
+	return segments[idx]["center"] as Vector2
+
+
+func bump_eq_group_bias(seg_idx: int, delta_bias: float) -> bool:
+	if seg_idx < 0 or seg_idx >= segments.size():
+		return false
+	var grp: String = str(segments[seg_idx]["linked_eq_group"])
+	if grp.is_empty() or not _eq_groups.has(grp):
+		return false
+	var pair: Array = _eq_groups[grp]
+	if pair.is_empty():
+		return false
+	var sa: Dictionary = segments[int(pair[0])]
+	sa["eq_bias"] = clampf(float(sa["eq_bias"]) + delta_bias, -110.0, 110.0)
+	sa["glow"] = 1.0
+	mark_plane_dirty(int(sa["k"]))
+	return true
+
+
+func is_eq_group_tilted(grp: String, thresh: float = 48.0) -> bool:
+	if not _eq_groups.has(grp):
+		return false
+	var pair: Array = _eq_groups[grp]
+	if pair.is_empty():
+		return false
+	var sa: Dictionary = segments[int(pair[0])]
+	return absf(float(sa["eq_offset"])) >= thresh or absf(float(sa["eq_bias"])) >= thresh
+
+
+func is_segment_expanded(sid: String) -> bool:
+	var idx: int = find_segment_by_id(sid)
+	if idx < 0:
+		return false
+	return float(segments[idx]["expand_mult"]) > 1.4 or float(segments[idx]["expand_timer"]) > 0.0
+
+
+func is_curve_inverted(cid: String) -> bool:
+	var idx: int = find_curve_by_id(cid)
+	if idx < 0:
+		return false
+	return float(curves[idx]["target_sign"]) < 0.0
+
+
+func both_slices_active(id_a: String, id_b: String) -> bool:
+	var a_on := false
+	var b_on := false
+	for hs in hyper_slices:
+		var hid: String = str(hs["id"])
+		if hid == id_a and bool(hs["active"]):
+			a_on = true
+		elif hid == id_b and bool(hs["active"]):
+			b_on = true
+	return a_on and b_on
+
+
 func find_curve_by_id(cid: String) -> int:
 	for i in range(curves.size()):
 		if str(curves[i]["id"]) == cid:

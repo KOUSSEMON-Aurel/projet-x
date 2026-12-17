@@ -2,10 +2,10 @@
   "schema_version": "1.0",
   "project": "Projet X — L'Atlas de l'Astrolabe",
   "world_bounds": {
-    "min_x": -4400,
-    "max_x": 4500,
-    "min_y": -1900,
-    "max_y": 1850
+    "min_x": -3500,
+    "max_x": 3500,
+    "min_y": -1600,
+    "max_y": 1400
   },
   "void_background": "#030408",
   "hero_spawn": {
@@ -19,82 +19,243 @@
       "domain": "origin",
       "x": 0,
       "y": -80,
-      "radius": 900,
+      "radius": 820,
       "accent": "#E6ECF5",
       "weights": {
-        "alg": 0.45,
-        "ana": 0.3,
-        "tri": 0.3,
-        "dim": 0.25,
-        "cplx": 0.25
+        "alg": 0.42,
+        "ana": 0.28,
+        "tri": 0.28,
+        "dim": 0.24,
+        "cplx": 0.24
       }
     },
     {
       "id": "algebra_west",
       "domain": "algebra",
-      "x": -2200,
+      "x": -1950,
       "y": -60,
-      "radius": 1550,
+      "radius": 1350,
       "accent": "#E6C67A",
       "weights": {
         "alg": 1.0,
-        "ana": 0.22,
+        "ana": 0.2,
         "tri": 0.14,
-        "dim": 0.18,
+        "dim": 0.16,
         "cplx": 0.14
       }
     },
     {
       "id": "analysis_north",
       "domain": "analysis",
-      "x": 120,
-      "y": -1080,
-      "radius": 1450,
+      "x": 80,
+      "y": -980,
+      "radius": 1300,
       "accent": "#6ED6A8",
       "weights": {
-        "alg": 0.24,
+        "alg": 0.22,
         "ana": 1.0,
-        "tri": 0.28,
+        "tri": 0.26,
         "dim": 0.16,
-        "cplx": 0.2
+        "cplx": 0.18
       }
     },
     {
       "id": "polar_east",
       "domain": "polar",
-      "x": 2300,
+      "x": 2000,
       "y": -100,
-      "radius": 1550,
+      "radius": 1350,
       "accent": "#6EC6E6",
       "weights": {
-        "alg": 0.18,
-        "ana": 0.28,
+        "alg": 0.16,
+        "ana": 0.26,
         "tri": 1.0,
-        "dim": 0.22,
-        "cplx": 0.32
+        "dim": 0.2,
+        "cplx": 0.34
       }
     },
     {
       "id": "dimensions_south",
       "domain": "dimensions",
       "x": 180,
-      "y": 980,
-      "radius": 1550,
+      "y": 820,
+      "radius": 1300,
       "accent": "#7B95D6",
       "weights": {
-        "alg": 0.18,
-        "ana": 0.16,
-        "tri": 0.2,
+        "alg": 0.16,
+        "ana": 0.14,
+        "tri": 0.18,
         "dim": 1.0,
-        "cplx": 0.85
+        "cplx": 0.88
       }
     }
   ],
+  "power_altars": [
+    {
+      "id": "altar_j_flip",
+      "power": "j_flip",
+      "name": "INVERSION j → −j",
+      "key_hint": "G",
+      "desc": "Inverse la verticale locale de ton repère pour atteindre les hauteurs.",
+      "domain": "algebra",
+      "x": -1180,
+      "y": 0,
+      "k": 0
+    },
+    {
+      "id": "altar_vector",
+      "power": "vector",
+      "name": "VECTEUR PROJECTION v",
+      "key_hint": "F",
+      "desc": "Maintiens pour projeter ton astrolabe, relâche pour traverser le vide.",
+      "domain": "analysis",
+      "x": -420,
+      "y": -480,
+      "k": 0
+    },
+    {
+      "id": "altar_complex_rot",
+      "power": "complex_rot",
+      "name": "ROTATION COMPLEXE ×i",
+      "key_hint": "X",
+      "desc": "Fait pivoter les miroirs de 90° et dévie les projectiles en vol.",
+      "domain": "polar",
+      "x": 1480,
+      "y": 0,
+      "k": 0
+    },
+    {
+      "id": "altar_k_shift",
+      "power": "k_shift",
+      "name": "GLISSEMENT PLAN k",
+      "key_hint": "C",
+      "desc": "Bascule entre les feuillets de profondeur k = −1, 0 et +1.",
+      "domain": "dimensions",
+      "x": 0,
+      "y": 250,
+      "k": 0
+    },
+    {
+      "id": "altar_w_slice",
+      "power": "w_slice",
+      "name": "CURSEUR 4D w",
+      "key_hint": "Molette / 1-2",
+      "desc": "Fait glisser la coupe 4D pour matérialiser les tranches invisibles.",
+      "domain": "dimensions",
+      "x": 460,
+      "y": 670,
+      "k": 0
+    }
+  ],
+  "anchor_beacons": [
+    {
+      "id": "beacon_origin",
+      "label": "Origine (0, 0)",
+      "domain": "origin",
+      "x": 0,
+      "y": 0,
+      "k": 0,
+      "starts_lit": true
+    },
+    {
+      "id": "beacon_west",
+      "label": "Seuil de l'Équation",
+      "domain": "algebra",
+      "x": -2260,
+      "y": -40,
+      "k": 0,
+      "starts_lit": false
+    },
+    {
+      "id": "beacon_north",
+      "label": "Crête de l'Intégrale",
+      "domain": "analysis",
+      "x": -320,
+      "y": -960,
+      "k": 0,
+      "starts_lit": false
+    },
+    {
+      "id": "beacon_hybrid_ne",
+      "label": "Carrefour Harmonique",
+      "domain": "polar",
+      "x": 1070,
+      "y": -640,
+      "k": 0,
+      "starts_lit": false
+    },
+    {
+      "id": "beacon_east",
+      "label": "Parvis du Compas",
+      "domain": "polar",
+      "x": 2400,
+      "y": 120,
+      "k": 0,
+      "starts_lit": false
+    },
+    {
+      "id": "beacon_south",
+      "label": "Abysse de Synthèse",
+      "domain": "dimensions",
+      "x": -280,
+      "y": 800,
+      "k": 0,
+      "starts_lit": false
+    }
+  ],
+  "axiom_gates": [
+    {
+      "id": "gate_west",
+      "puzzle_id": "puzzle_west_balance",
+      "domain": "algebra",
+      "x": -2100,
+      "y": -200,
+      "half_span": 220,
+      "horizontal": false,
+      "k": 0
+    },
+    {
+      "id": "gate_north",
+      "puzzle_id": "puzzle_north_curve",
+      "domain": "analysis",
+      "x": 80,
+      "y": -910,
+      "half_span": 420,
+      "horizontal": true,
+      "k": 0
+    },
+    {
+      "id": "gate_east",
+      "puzzle_id": "puzzle_east_optical",
+      "domain": "polar",
+      "x": 2220,
+      "y": -180,
+      "half_span": 290,
+      "horizontal": false,
+      "k": 0
+    },
+    {
+      "id": "gate_south",
+      "puzzle_id": "puzzle_south_4d",
+      "domain": "dimensions",
+      "x": 180,
+      "y": 950,
+      "half_span": 400,
+      "horizontal": true,
+      "k": 0
+    }
+  ],
+  "optical_puzzle": {
+    "puzzle_id": "puzzle_east_optical",
+    "emitter": [1680, -260],
+    "mirror_seg_id": "east_pivot_seg_1",
+    "receptor": [2030, -70]
+  },
   "elastic_axes": [
     {
       "id": "axis_origin_main",
-      "x0": -920,
-      "x1": 920,
+      "x0": -900,
+      "x1": 900,
       "y": 0,
       "k": 0,
       "ticks_step": 64,
@@ -102,8 +263,8 @@
     },
     {
       "id": "axis_algebra_bridge",
-      "x0": -2500,
-      "x1": -1150,
+      "x0": -2200,
+      "x1": -1080,
       "y": 0,
       "k": 0,
       "ticks_step": 64,
@@ -111,8 +272,8 @@
     },
     {
       "id": "axis_algebra_arena",
-      "x0": -3750,
-      "x1": -2650,
+      "x0": -3280,
+      "x1": -2200,
       "y": -40,
       "k": 0,
       "ticks_step": 64,
@@ -120,8 +281,8 @@
     },
     {
       "id": "axis_polar_entry",
-      "x0": 920,
-      "x1": 1620,
+      "x0": 900,
+      "x1": 1640,
       "y": 0,
       "k": 0,
       "ticks_step": 64,
@@ -129,9 +290,9 @@
     },
     {
       "id": "axis_south_core",
-      "x0": -360,
-      "x1": 760,
-      "y": 1260,
+      "x0": -340,
+      "x1": 700,
+      "y": 1200,
       "k": 0,
       "ticks_step": 64,
       "elastic": true
@@ -140,14 +301,14 @@
   "floating_segments": [
     {
       "id": "orig_seg_1",
-      "x0": -380,
-      "x1": -120,
+      "x0": -420,
+      "x1": -160,
       "y": -218,
       "k": 0
     },
     {
       "id": "orig_seg_2",
-      "x0": 140,
+      "x0": 160,
       "x1": 420,
       "y": -218,
       "k": 0
@@ -155,181 +316,230 @@
     {
       "id": "orig_seg_latent_k",
       "x0": -140,
-      "x1": 160,
-      "y": -390,
+      "x1": 140,
+      "y": -410,
       "k": -1,
       "note": "Segment latent prouvant k dès l'Origine"
     },
     {
+      "id": "orig_north_step",
+      "x0": -560,
+      "x1": -280,
+      "y": -480,
+      "k": 0
+    },
+    {
+      "id": "orig_east_step",
+      "x0": 280,
+      "x1": 560,
+      "y": -480,
+      "k": 0
+    },
+    {
       "id": "alg_gap_expandable",
-      "x0": -1110,
-      "x1": -960,
-      "y": -40,
+      "x0": -1055,
+      "x1": -925,
+      "y": -28,
       "k": 0,
       "tag": "expandable_x2"
     },
     {
       "id": "alg_high_j_flip",
-      "x0": -1680,
-      "x1": -1320,
-      "y": -340,
+      "x0": -1620,
+      "x1": -1280,
+      "y": -330,
       "k": 0,
       "tag": "reach_by_j_flip_or_v"
     },
     {
       "id": "alg_balance_left",
-      "x0": -2150,
-      "x1": -1860,
-      "y": -210,
+      "x0": -2020,
+      "x1": -1760,
+      "y": -212,
       "k": 0,
       "linked_eq_group": "eq_puzzle_1"
     },
     {
       "id": "alg_balance_right",
-      "x0": -1760,
-      "x1": -1470,
-      "y": -210,
+      "x0": -1680,
+      "x1": -1420,
+      "y": -212,
       "k": 0,
       "linked_eq_group": "eq_puzzle_1"
     },
     {
       "id": "alg_arena_high_l",
-      "x0": -3520,
-      "x1": -3240,
-      "y": -265,
+      "x0": -3060,
+      "x1": -2800,
+      "y": -260,
       "k": 0
     },
     {
       "id": "alg_arena_high_r",
-      "x0": -3140,
-      "x1": -2860,
-      "y": -265,
+      "x0": -2720,
+      "x1": -2460,
+      "y": -260,
+      "k": 0
+    },
+    {
+      "id": "ana_beacon_seg",
+      "x0": -460,
+      "x1": -180,
+      "y": -960,
+      "k": 0
+    },
+    {
+      "id": "ana_mid_step",
+      "x0": -80,
+      "x1": 280,
+      "y": -990,
+      "k": 0
+    },
+    {
+      "id": "ne_cross_seg",
+      "x0": 920,
+      "x1": 1220,
+      "y": -640,
+      "k": 0
+    },
+    {
+      "id": "east_mirror_step",
+      "x0": 1720,
+      "x1": 2140,
+      "y": -28,
       "k": 0
     },
     {
       "id": "east_pivot_seg_1",
-      "x0": 2380,
-      "x1": 2660,
-      "y": -240,
+      "x0": 1920,
+      "x1": 2140,
+      "y": -260,
       "k": 0,
       "pivotable_i": true
     },
     {
       "id": "east_arena_seg_l",
-      "x0": 2860,
-      "x1": 3120,
-      "y": 140,
+      "x0": 2300,
+      "x1": 2580,
+      "y": 120,
       "k": 0
     },
     {
       "id": "east_arena_seg_r",
-      "x0": 3480,
-      "x1": 3740,
-      "y": 140,
+      "x0": 3060,
+      "x1": 3320,
+      "y": 120,
       "k": 0
     },
     {
       "id": "south_k0_step_1",
-      "x0": -220,
-      "x1": 80,
-      "y": 290,
+      "x0": -200,
+      "x1": 140,
+      "y": 250,
       "k": 0
     },
     {
       "id": "south_km1_step_2",
-      "x0": 40,
+      "x0": 80,
       "x1": 420,
-      "y": 480,
+      "y": 450,
       "k": -1
     },
     {
       "id": "south_k0_step_3",
-      "x0": 340,
-      "x1": 740,
+      "x0": 300,
+      "x1": 680,
       "y": 670,
       "k": 0
     },
     {
+      "id": "south_beacon_seg",
+      "x0": -420,
+      "x1": -120,
+      "y": 800,
+      "k": 0
+    },
+    {
       "id": "south_kp1_step_4",
-      "x0": -120,
-      "x1": 360,
-      "y": 870,
+      "x0": -100,
+      "x1": 340,
+      "y": 790,
       "k": 1
     },
     {
       "id": "south_km1_bridge",
-      "x0": -520,
+      "x0": -480,
       "x1": -80,
-      "y": 1080,
+      "y": 930,
       "k": -1
     },
     {
       "id": "south_arena_km1",
-      "x0": -260,
-      "x1": 640,
-      "y": 1030,
+      "x0": -240,
+      "x1": 580,
+      "y": 1000,
       "k": -1
     },
     {
       "id": "south_arena_kp1",
       "x0": -120,
-      "x1": 480,
-      "y": 820,
+      "x1": 460,
+      "y": 810,
       "k": 1
     }
   ],
   "curve_rails_analysis": [
     {
       "id": "curve_north_ascent",
-      "x0": -640,
-      "x1": 740,
-      "base_y": -560,
+      "x0": -580,
+      "x1": 680,
+      "base_y": -680,
       "type": "sine",
-      "amp": 140.0,
-      "freq": 0.0046,
+      "amp": 105.0,
+      "freq": 0.0052,
       "invertible": true,
       "k": 0
     },
     {
       "id": "curve_west_hybrid",
-      "x0": -2100,
-      "x1": -740,
-      "base_y": -640,
+      "x0": -1820,
+      "x1": -640,
+      "base_y": -620,
       "type": "parabola",
-      "amp": -190.0,
+      "amp": -150.0,
       "invertible": true,
       "k": 0
     },
     {
       "id": "curve_north_west_high",
-      "x0": -980,
+      "x0": -880,
       "x1": -260,
-      "base_y": -980,
+      "base_y": -850,
       "type": "sine",
-      "amp": 110.0,
+      "amp": 85.0,
       "freq": 0.0072,
       "invertible": true,
       "k": 0
     },
     {
       "id": "curve_north_arena",
-      "x0": -480,
-      "x1": 720,
-      "base_y": -1280,
+      "x0": -440,
+      "x1": 600,
+      "base_y": -1200,
       "type": "sine",
-      "amp": 95.0,
-      "freq": 0.0052,
+      "amp": 75.0,
+      "freq": 0.0056,
       "invertible": true,
       "k": 0
     },
     {
       "id": "curve_east_hybrid",
-      "x0": 780,
-      "x1": 1680,
-      "base_y": -760,
+      "x0": 700,
+      "x1": 1520,
+      "base_y": -660,
       "type": "sine",
-      "amp": 125.0,
-      "freq": 0.0058,
+      "amp": 95.0,
+      "freq": 0.0062,
       "invertible": true,
       "k": 0
     }
@@ -337,9 +547,9 @@
   "polar_rings": [
     {
       "id": "polar_ring_entry",
-      "cx": 1960,
+      "cx": 1840,
       "cy": -140,
-      "radius": 210,
+      "radius": 180,
       "k": 0,
       "gap_angles_deg": [
         250,
@@ -348,9 +558,9 @@
     },
     {
       "id": "polar_ring_upper",
-      "cx": 2520,
+      "cx": 2160,
       "cy": -420,
-      "radius": 185,
+      "radius": 155,
       "k": 0,
       "gap_angles_deg": [
         70,
@@ -359,17 +569,17 @@
     },
     {
       "id": "polar_ring_k_echo",
-      "cx": 2520,
+      "cx": 2160,
       "cy": -420,
-      "radius": 245,
+      "radius": 210,
       "k": -1,
       "gap_angles_deg": []
     },
     {
       "id": "polar_arena_ring",
-      "cx": 3300,
-      "cy": -140,
-      "radius": 285,
+      "cx": 2820,
+      "cy": -120,
+      "radius": 260,
       "k": 0,
       "gap_angles_deg": []
     }
@@ -377,20 +587,20 @@
   "matrix_zones": [
     {
       "id": "mat_shear_south",
-      "cx": -680,
-      "cy": 720,
-      "w": 520,
-      "h": 300,
+      "cx": -620,
+      "cy": 640,
+      "w": 460,
+      "h": 260,
       "shear_x": 0.28,
       "scale_x": 1.18,
       "stabilizable": true
     },
     {
       "id": "mat_stretch_east",
-      "cx": 1280,
-      "cy": 540,
-      "w": 460,
-      "h": 280,
+      "cx": 1140,
+      "cy": 480,
+      "w": 420,
+      "h": 250,
       "shear_x": -0.22,
       "scale_x": 1.25,
       "stabilizable": true
@@ -400,37 +610,37 @@
     {
       "id": "slice4d_origin_secret",
       "cx": 0,
-      "cy": -490,
-      "base_width": 220,
+      "cy": -520,
+      "base_width": 200,
       "w_center": 0.5,
       "w_half_span": 0.45,
       "k": 0
     },
     {
       "id": "slice4d_south_1",
-      "cx": 180,
-      "cy": 1060,
-      "base_width": 280,
-      "w_center": -0.45,
+      "cx": 120,
+      "cy": 880,
+      "base_width": 260,
+      "w_center": 0.0,
       "w_half_span": 0.45,
       "k": 0
     },
     {
       "id": "slice4d_south_2",
-      "cx": 580,
-      "cy": 960,
-      "base_width": 260,
-      "w_center": 0.55,
+      "cx": 440,
+      "cy": 840,
+      "base_width": 240,
+      "w_center": 0.45,
       "w_half_span": 0.45,
       "k": 0
     },
     {
       "id": "slice4d_south_bridge",
-      "cx": -340,
-      "cy": 1150,
-      "base_width": 240,
+      "cx": -260,
+      "cy": 1020,
+      "base_width": 220,
       "w_center": 0.0,
-      "w_half_span": 0.4,
+      "w_half_span": 0.45,
       "k": 0
     }
   ],
@@ -438,7 +648,7 @@
     {
       "id": "op_origin_minus",
       "kind": "minus",
-      "x": 150,
+      "x": 170,
       "y": -28,
       "k": 0
     },
@@ -450,58 +660,65 @@
       "k": 0
     },
     {
+      "id": "op_alg_plus",
+      "kind": "plus",
+      "x": -1360,
+      "y": -28,
+      "k": 0
+    },
+    {
       "id": "op_alg_minus",
       "kind": "minus",
-      "x": -1820,
+      "x": -1720,
       "y": -28,
       "k": 0
     },
     {
       "id": "op_alg_eq",
       "kind": "equal",
-      "x": -2360,
+      "x": -2020,
       "y": -28,
       "k": 0
     },
     {
       "id": "op_alg_boss_minus",
       "kind": "minus",
-      "x": -3200,
+      "x": -2760,
       "y": -68,
       "k": 0
     },
     {
       "id": "op_ana_minus_1",
       "kind": "minus",
-      "x": -260,
-      "y": -590,
+      "x": -340,
+      "y": -508,
       "k": 0
     },
     {
       "id": "op_ana_boss_minus",
       "kind": "minus",
-      "x": 120,
-      "y": -1310,
+      "x": 80,
+      "y": -1230,
       "k": 0
     },
     {
       "id": "op_east_div2",
       "kind": "div2",
-      "x": 1460,
+      "x": 1300,
       "y": -28,
       "k": 0
     },
     {
       "id": "op_east_boss_minus",
       "kind": "minus",
-      "x": 3300,
-      "y": -140,
+      "x": 2820,
+      "y": -120,
       "k": 0
     },
     {
       "id": "op_south_div2",
       "kind": "div2",
-      "x": 460,
+      "x": 380,
       "y": 640,
       "k": 0
     },
@@ -509,7 +726,7 @@
       "id": "op_south_minus",
       "kind": "minus",
       "x": 180,
-      "y": 1230,
+      "y": 1170,
       "k": 0
     }
   ],
@@ -518,72 +735,115 @@
       "id": "mob_alg_reaper_1",
       "type": "circle_reaper",
       "x": -1420,
-      "y": -125,
+      "y": -120,
       "k": 0
     },
     {
       "id": "mob_alg_lancer_1",
       "type": "vector_lancer",
-      "x": -2120,
+      "x": -1860,
       "y": -110,
+      "k": 0
+    },
+    {
+      "id": "mob_alg_reaper_2",
+      "type": "circle_reaper",
+      "x": -1560,
+      "y": -410,
       "k": 0
     },
     {
       "id": "mob_ana_reaper_1",
       "type": "circle_reaper",
-      "x": 440,
-      "y": -740,
+      "x": 340,
+      "y": -770,
       "k": 0
     },
     {
       "id": "mob_ana_lancer_1",
       "type": "vector_lancer",
-      "x": -520,
-      "y": -1080,
+      "x": -480,
+      "y": -940,
+      "k": 0
+    },
+    {
+      "id": "mob_ana_prism_1",
+      "type": "prism_mirror",
+      "x": 820,
+      "y": -740,
+      "k": 0
+    },
+    {
+      "id": "mob_ana_reaper_2",
+      "type": "circle_reaper",
+      "x": -1240,
+      "y": -700,
       "k": 0
     },
     {
       "id": "mob_east_prism_1",
       "type": "prism_mirror",
-      "x": 2220,
-      "y": -240,
+      "x": 1940,
+      "y": -180,
       "k": 0
     },
     {
       "id": "mob_east_reaper_k",
       "type": "circle_reaper",
-      "x": 2520,
+      "x": 2160,
       "y": -420,
       "k": -1
     },
     {
+      "id": "mob_east_lancer_1",
+      "type": "vector_lancer",
+      "x": 1560,
+      "y": -180,
+      "k": 0
+    },
+    {
+      "id": "mob_east_seq_1",
+      "type": "sequence_link",
+      "x": 2360,
+      "y": -340,
+      "k": 0
+    },
+    {
       "id": "mob_south_seq_1",
       "type": "sequence_link",
-      "x": 540,
+      "x": 560,
       "y": 610,
       "k": 0
     },
     {
       "id": "mob_south_prism_k",
       "type": "prism_mirror",
-      "x": 220,
-      "y": 420,
+      "x": 240,
+      "y": 390,
       "k": -1
     },
     {
       "id": "mob_south_tess_1",
       "type": "tesseract_sentinel",
-      "x": 200,
-      "y": 1160,
+      "x": 180,
+      "y": 1100,
       "k": 0,
       "w_center": 0.4
     },
     {
       "id": "mob_south_seq_2",
       "type": "sequence_link",
-      "x": -260,
-      "y": 1180,
+      "x": -220,
+      "y": 1120,
       "k": -1
+    },
+    {
+      "id": "mob_south_tess_2",
+      "type": "tesseract_sentinel",
+      "x": -120,
+      "y": 730,
+      "k": 1,
+      "w_center": -0.2
     }
   ],
   "bosses": [
@@ -591,36 +851,36 @@
       "id": "boss_algebra",
       "type": "sovereign_equation",
       "seal_id": "algebra",
-      "x": -3200,
-      "y": -160,
-      "arena_radius": 580,
+      "x": -2760,
+      "y": -140,
+      "arena_radius": 460,
       "k": 0
     },
     {
       "id": "boss_analysis",
       "type": "integral_scythe",
       "seal_id": "analysis",
-      "x": 120,
-      "y": -1400,
-      "arena_radius": 620,
+      "x": 80,
+      "y": -1320,
+      "arena_radius": 440,
       "k": 0
     },
     {
       "id": "boss_polar",
       "type": "harmonic_compass",
       "seal_id": "polar",
-      "x": 3300,
-      "y": -140,
-      "arena_radius": 580,
+      "x": 2820,
+      "y": -120,
+      "arena_radius": 460,
       "k": 0
     },
     {
       "id": "boss_dimensions_trial",
       "type": "south_synthesis_trial",
       "seal_id": "dimensions",
-      "x": 200,
-      "y": 1140,
-      "arena_radius": 620,
+      "x": 180,
+      "y": 1080,
+      "arena_radius": 440,
       "k": 0,
       "note": "Épreuve de synthèse multi-plans k + tranche 4D w ouvrant le 4e Sceau"
     },
@@ -630,7 +890,7 @@
       "seal_id": "origin_final",
       "x": 0,
       "y": -240,
-      "arena_radius": 720,
+      "arena_radius": 640,
       "k": 0,
       "requires_seals": [
         "algebra",
@@ -643,29 +903,29 @@
   "superposition_nodes": [
     {
       "id": "sup_alg_ana",
-      "x": -1280,
-      "y": -640,
+      "x": -1180,
+      "y": -600,
       "requires_domain": "analysis",
       "reward": "max_hp_plus_1"
     },
     {
       "id": "sup_ana_tri",
-      "x": 1240,
-      "y": -820,
+      "x": 1120,
+      "y": -780,
       "requires_domain": "polar",
       "reward": "resonance_boost"
     },
     {
       "id": "sup_tri_dim",
-      "x": 1680,
-      "y": 480,
+      "x": 1320,
+      "y": 420,
       "requires_domain": "dimensions",
       "reward": "vector_range_boost"
     },
     {
       "id": "sup_dim_alg",
-      "x": -1180,
-      "y": 620,
+      "x": -980,
+      "y": 560,
       "requires_domain": "algebra",
       "reward": "max_hp_plus_1"
     }

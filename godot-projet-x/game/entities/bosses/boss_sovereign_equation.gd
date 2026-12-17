@@ -19,6 +19,7 @@ var _tele_u: float = 0.0
 func _apply_config(_cfg: Dictionary) -> void:
 	enemy_type = "sovereign_equation"
 	boss_name = "L'ÉQUATION SOUVERAINE"
+	boss_subtitle = "Gardien de l'Équilibre"
 	max_hp = 420
 	radius = 120.0
 	target_zoom = 0.62
@@ -69,6 +70,8 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 	global_position = arena_center + Vector2(sin(time_acc * 0.7) * 28.0, cos(time_acc * 1.1) * 14.0)
 	if not engaged or not is_instance_valid(hero_ref):
 		return
+	if _tick_intro(dt):
+		return
 
 	match state:
 		"patrol":
@@ -96,11 +99,20 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 				if hub:
 					var origin := global_position + Vector2(float(_tele_side) * 155.0, sin(_tilt) * float(_tele_side) * 90.0)
 					var to_h := (hero_ref.get_center_global_position() - origin).normalized()
-					for sp in [-0.14, 0.0, 0.14]:
+					# Salve asymétrique quand la balance penche
+					var spreads: Array = [-0.14, 0.0, 0.14]
+					if absf(_tilt) > 0.14:
+						spreads = [-0.24, -0.09, 0.0, 0.13] if _tilt > 0.0 else [-0.13, 0.0, 0.09, 0.24]
+					for sp in spreads:
 						var d := to_h.rotated(float(sp))
-						hub.call("spawn_projectile", origin, d * (660.0 if phase == 2 else 560.0), 0, false, 30.0)
+						hub.call("spawn_projectile", origin, d * (660.0 if phase == 2 else 550.0), 0, false, 30.0)
+					# Onde propagée sur l'axe-corde (à sauter)
+					var shock_dir: float = signf(hero_ref.global_position.x - arena_center.x)
+					if shock_dir == 0.0:
+						shock_dir = 1.0
+					hub.call("spawn_projectile", Vector2(arena_center.x + float(_tele_side) * 150.0, -56.0), Vector2(shock_dir * 510.0, 0.0), 0, false, 42.0)
 					if geometry_ref:
-						geometry_ref.pluck_at(Vector2(arena_center.x + float(_tele_side) * 180.0, -40.0), 0, 320.0, 95.0)
+						geometry_ref.pluck_at(Vector2(arena_center.x + float(_tele_side) * 180.0, -40.0), 0, 360.0, 110.0)
 					hub.call("play_sfx", "fire", -2.8)
 				state = "patrol"
 				cooldown = 1.05 if phase == 2 else 1.45
@@ -142,6 +154,21 @@ func _draw() -> void:
 	_push(_fg_pts, _fg_col, -dir * 96.0 + nrm * 11.0, dir * 96.0 + nrm * 11.0, gcol)
 	_push(_thin_pts, _thin_col, -dir * 155.0, dir * 155.0, Color(gcol.r, gcol.g, gcol.b, 0.36))
 
+	# Arcs de transposition visibles en Phase 2 quand '+' et '−' sautent par-dessus '='
+	if _transpose_t > 0.0 or phase == 2:
+		var ta: float = 0.72 if _transpose_t > 0.0 else 0.18
+		for arc_d in [[105.0, -PI + 0.15, -0.15, Color(gcol.r, gcol.g, gcol.b, ta)], [85.0, 0.15, PI - 0.15, Color(col.r, col.g, col.b, ta)]]:
+			var ry: float = float(arc_d[0])
+			var a0: float = float(arc_d[1])
+			var a1: float = float(arc_d[2])
+			var ac: Color = arc_d[3]
+			var prev := Vector2(cos(a0) * 155.0, sin(a0) * ry)
+			for i in range(1, 17):
+				var aa: float = lerpf(a0, a1, float(i) / 16.0)
+				var cur := Vector2(cos(aa) * 155.0, sin(aa) * ry)
+				_push(_thin_pts, _thin_col, prev, cur, ac)
+				prev = cur
+
 	# Membres '+' et '−' (glyphes toujours droits à l'endroit !)
 	var p_plus := _get_term_pos(true)
 	var p_minus := _get_term_pos(false)
@@ -167,4 +194,4 @@ func _draw() -> void:
 		var a1: float = float(i + 1) * (TAU / 6.0) - 0.1
 		_arc(_thin_pts, _thin_col, Vector2.ZERO, 62.0, a0, a1, 6, gcol if i < lit else COL_SCAR)
 
-	_flush_batch(2.6)
+	_flush_batch(2.25)

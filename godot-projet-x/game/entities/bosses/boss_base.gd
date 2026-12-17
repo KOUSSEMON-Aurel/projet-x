@@ -3,7 +3,10 @@ extends EnemyBase
 
 ## Classe mère des 4 Boss majeurs + Épreuve de Synthèse Sud (arènes ouvertes sans murs).
 
+const INTRO_DURATION := 1.10
+
 var boss_name: String = ""
+var boss_subtitle: String = ""
 var seal_id: String = ""
 var arena_center := Vector2.ZERO
 var arena_radius: float = 580.0
@@ -12,6 +15,8 @@ var requires_seals: Array[String] = []
 var engaged: bool = false
 var defeated_permanently: bool = false
 var phase: int = 1
+var intro_timer: float = 0.0
+var intro_seen: bool = false
 var accent_color: Color = COL_AMBER
 var geometry_ref: AtlasGeometry = null
 
@@ -46,6 +51,7 @@ func can_unlock(gs: GameState) -> bool:
 func reset_entity() -> void:
 	engaged = false
 	phase = 1
+	intro_timer = 0.0
 	super.reset_entity()
 	cooldown = 1.0
 
@@ -55,9 +61,24 @@ func engage() -> void:
 		return
 	engaged = true
 	phase = 1
-	cooldown = 0.9
+	intro_timer = INTRO_DURATION if not intro_seen else 0.0
+	intro_seen = true
+	cooldown = 0.75
 	if hub:
 		hub.call("on_boss_engaged", self)
+
+
+func _tick_intro(dt: float) -> bool:
+	if intro_timer > 0.0:
+		intro_timer = maxf(0.0, intro_timer - dt)
+		return true
+	return false
+
+
+func get_intro_progress() -> float:
+	if intro_timer <= 0.0:
+		return 1.0
+	return clampf(1.0 - (intro_timer / INTRO_DURATION), 0.0, 1.0)
 
 
 func get_hp_ratio() -> float:

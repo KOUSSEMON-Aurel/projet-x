@@ -92,7 +92,7 @@ func _physics_process(delta: float) -> void:
 
 	var target_z: float = MODE_ZOOMS[mode_idx] + tactical_focus * 0.06
 	if title_mode:
-		target_z = 1.15
+		target_z = 1.16
 	elif ending_mode:
 		target_z = 0.44
 	elif boss_focus_active and not _user_overrode_boss_zoom:
@@ -109,7 +109,7 @@ func _physics_process(delta: float) -> void:
 
 	var desired := global_position
 	if title_mode:
-		desired = Vector2(0.0, -125.0)
+		desired = Vector2(0.0, -162.0)
 	elif ending_mode:
 		desired = Vector2(0.0, -160.0)
 	elif is_instance_valid(target):

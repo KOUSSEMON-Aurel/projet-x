@@ -27,7 +27,10 @@ static func build_world(
 	operators_out: Array[MathOperatorPiece],
 	enemies_out: Array[EnemyBase],
 	bosses_out: Array[BossBase],
-	puzzle_nodes_out: Array[MathPuzzleNode]
+	puzzle_nodes_out: Array[MathPuzzleNode],
+	altars_out: Array[PowerAltarNode] = [],
+	beacons_out: Array[AnchorBeacon] = [],
+	gates_out: Array[AxiomGate] = []
 ) -> void:
 	math_field.configure_from_manifest(manifest)
 
@@ -44,7 +47,7 @@ static func build_world(
 	for d in manifest.get("hyper_slices_4d", []):
 		geometry.add_hyper_slice(d)
 
-	# Opérateurs manipulables
+	# Opérateurs manipulables (à l'Origine : UNIQUEMENT [−] depuis le manifeste ; [+] et [=] sont en Algèbre ; [=] final apparaît après les 4 Sceaux)
 	for d in manifest.get("operators", []):
 		var op := MathOperatorPiece.new()
 		op.name = "Op_" + str(d.get("id", "op"))
@@ -52,18 +55,29 @@ static func build_world(
 		op.setup(str(d.get("id", "")), str(d.get("kind", "minus")), Vector2(float(d.get("x", 0.0)), float(d.get("y", -28.0))), int(d.get("k", 0)))
 		operators_out.append(op)
 
-	# Ajoute 1 opérateur [ + ] discret à l'Origine Ouest et 1 [ = ] près de l'arène Finale pour couvrir les 5 opérateurs
-	var op_plus := MathOperatorPiece.new()
-	op_plus.name = "Op_origin_plus"
-	actors_root.add_child(op_plus)
-	op_plus.setup("op_origin_plus", "plus", Vector2(-340.0, -28.0), 0)
-	operators_out.append(op_plus)
+	# 5 Autels d'Éveil physiques (progression Metroidvania 1.0)
+	for d in manifest.get("power_altars", []):
+		var al := PowerAltarNode.new()
+		al.name = "Altar_" + str(d.get("id", "a"))
+		actors_root.add_child(al)
+		al.setup(d)
+		altars_out.append(al)
 
-	var op_final_eq := MathOperatorPiece.new()
-	op_final_eq.name = "Op_origin_equal"
-	actors_root.add_child(op_final_eq)
-	op_final_eq.setup("op_origin_equal", "equal", Vector2(-180.0, -246.0), 0)
-	operators_out.append(op_final_eq)
+	# 6 Balises-Sanctuaires d'Ancrage (checkpoint + voyage rapide)
+	for d in manifest.get("anchor_beacons", []):
+		var bc := AnchorBeacon.new()
+		bc.name = "Beacon_" + str(d.get("id", "b"))
+		actors_root.add_child(bc)
+		bc.setup(d)
+		beacons_out.append(bc)
+
+	# 4 Barrières d'Axiome (dissoutes par les 4 puzzles actifs)
+	for d in manifest.get("axiom_gates", []):
+		var gt := AxiomGate.new()
+		gt.name = "Gate_" + str(d.get("id", "g"))
+		actors_root.add_child(gt)
+		gt.setup(d)
+		gates_out.append(gt)
 
 	# Bestiaire (5 archétypes diégétiques)
 	for d in manifest.get("enemies", []):

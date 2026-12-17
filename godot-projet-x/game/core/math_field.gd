@@ -97,16 +97,16 @@ func configure_from_manifest(manifest: Dictionary) -> void:
 
 func _build_geodesics() -> void:
 	geodesics.clear()
-	# 4 grandes géodésiques principales depuis l'Origine (0,0) vers chaque pôle + arcs hybrides
-	geodesics.append({"domain": "algebra", "color": COL_ALG, "p0": Vector2(0, 0), "c": Vector2(-1600, -140), "p1": Vector2(-3200, -160)})
-	geodesics.append({"domain": "analysis", "color": COL_ANA, "p0": Vector2(0, -120), "c": Vector2(-120, -760), "p1": Vector2(120, -1400)})
-	geodesics.append({"domain": "polar", "color": COL_TRI, "p0": Vector2(0, 0), "c": Vector2(1650, -180), "p1": Vector2(3300, -140)})
-	geodesics.append({"domain": "dimensions", "color": COL_DIM, "p0": Vector2(0, 40), "c": Vector2(110, 620), "p1": Vector2(200, 1140)})
+	# 4 grandes géodésiques principales depuis l'Origine (0,0) vers chaque pôle + arcs hybrides (ressérées 1.0)
+	geodesics.append({"domain": "algebra", "color": COL_ALG, "p0": Vector2(0, 0), "c": Vector2(-1380, -120), "p1": Vector2(-2760, -140)})
+	geodesics.append({"domain": "analysis", "color": COL_ANA, "p0": Vector2(0, -120), "c": Vector2(-100, -720), "p1": Vector2(80, -1320)})
+	geodesics.append({"domain": "polar", "color": COL_TRI, "p0": Vector2(0, 0), "c": Vector2(1420, -160), "p1": Vector2(2820, -120)})
+	geodesics.append({"domain": "dimensions", "color": COL_DIM, "p0": Vector2(0, 40), "c": Vector2(100, 560), "p1": Vector2(180, 1080)})
 	# 4 arcs hybrides reliant les pôles entre eux en boucle ouverte
-	geodesics.append({"domain": "hybrid_wa", "color": COL_ALG.lerp(COL_ANA, 0.5), "p0": Vector2(-3200, -160), "c": Vector2(-1750, -1120), "p1": Vector2(120, -1400)})
-	geodesics.append({"domain": "hybrid_ae", "color": COL_ANA.lerp(COL_TRI, 0.5), "p0": Vector2(120, -1400), "c": Vector2(1820, -1080), "p1": Vector2(3300, -140)})
-	geodesics.append({"domain": "hybrid_es", "color": COL_TRI.lerp(COL_DIM, 0.5), "p0": Vector2(3300, -140), "c": Vector2(2150, 960), "p1": Vector2(200, 1140)})
-	geodesics.append({"domain": "hybrid_sw", "color": COL_DIM.lerp(COL_ALG, 0.5), "p0": Vector2(200, 1140), "c": Vector2(-1850, 940), "p1": Vector2(-3200, -160)})
+	geodesics.append({"domain": "hybrid_wa", "color": COL_ALG.lerp(COL_ANA, 0.5), "p0": Vector2(-2760, -140), "c": Vector2(-1500, -1040), "p1": Vector2(80, -1320)})
+	geodesics.append({"domain": "hybrid_ae", "color": COL_ANA.lerp(COL_TRI, 0.5), "p0": Vector2(80, -1320), "c": Vector2(1560, -1000), "p1": Vector2(2820, -120)})
+	geodesics.append({"domain": "hybrid_es", "color": COL_TRI.lerp(COL_DIM, 0.5), "p0": Vector2(2820, -120), "c": Vector2(1820, 860), "p1": Vector2(180, 1080)})
+	geodesics.append({"domain": "hybrid_sw", "color": COL_DIM.lerp(COL_ALG, 0.5), "p0": Vector2(180, 1080), "c": Vector2(-1560, 840), "p1": Vector2(-2760, -140)})
 
 
 func sample_into(pos: Vector2) -> void:

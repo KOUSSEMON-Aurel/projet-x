@@ -18,6 +18,7 @@ var _sweep_hit_done: bool = false
 func _apply_config(_cfg: Dictionary) -> void:
 	enemy_type = "hyper_sovereign"
 	boss_name = "L'HYPER-SOUVERAIN"
+	boss_subtitle = "L'Équation Totale"
 	max_hp = 650
 	radius = 112.0
 	target_zoom = 0.50
@@ -76,6 +77,8 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 		current_w = sin(time_acc * 0.6) * 0.75
 	if not engaged or not is_instance_valid(hero_ref):
 		return
+	if _tick_intro(dt):
+		return
 
 	if _sweep_tele_t > 0.0:
 		_sweep_tele_t = maxf(0.0, _sweep_tele_t - dt)
@@ -118,11 +121,17 @@ func append_arena_extra_lines(pts: PackedVector2Array, cols: PackedColorArray) -
 	if _sweep_tele_t > 0.0 or _sweep_fire_t > 0.0:
 		var firing := _sweep_fire_t > 0.0
 		var c := COL_AMBER if (_sweep_k == 0) else COL_CPLX
-		c.a = 0.92 if firing else (0.28 + 0.35 * sin(time_acc * 22.0))
-		for gy in [-220.0, -110.0, 0.0, 100.0]:
+		c.a = 0.96 if firing else (0.36 + 0.42 * sin(time_acc * 24.0))
+		for gy in [-260.0, -195.0, -130.0, -65.0, 0.0, 65.0, 125.0]:
 			pts.append(Vector2(arena_center.x - 760.0, float(gy)))
 			pts.append(Vector2(arena_center.x + 760.0, float(gy)))
 			cols.append(c)
+		# Crochets d'alerte latéraux plein-plan k
+		var bc := COL_GOLD if firing else c
+		for sx in [-720.0, 720.0]:
+			pts.append(Vector2(arena_center.x + float(sx), -260.0))
+			pts.append(Vector2(arena_center.x + float(sx), 125.0))
+			cols.append(bc)
 
 
 func _draw() -> void:
@@ -157,5 +166,26 @@ func _draw() -> void:
 
 	if phase == 3 and w_locked:
 		_arc(_fg_pts, _fg_col, Vector2.ZERO, 162.0, 0.0, TAU, 32, COL_GOLD)
+		_arc(_thin_pts, _thin_col, Vector2.ZERO, 184.0, 0.0, TAU, 32, COL_WHITE)
+	elif phase == 3:
+		# Vrai tesseract filaire 4D oscillant autour du cœur en Phase 3
+		var aw: float = time_acc * 0.95 + current_w * 1.4
+		var cw := cos(aw); var sw := sin(aw)
+		var tv := PackedVector2Array()
+		tv.resize(16)
+		for i in range(16):
+			var x: float = -1.0 if (i & 1) == 0 else 1.0
+			var y: float = -1.0 if (i & 2) == 0 else 1.0
+			var z: float = -1.0 if (i & 4) == 0 else 1.0
+			var w: float = -1.0 if (i & 8) == 0 else 1.0
+			var nx: float = x * cw - w * sw
+			var nw: float = x * sw + w * cw
+			var k4: float = 2.2 / (3.0 - nw)
+			tv[i] = Vector2((nx + z * 0.28) * k4 * 82.0, (y - z * 0.22) * k4 * 82.0)
+		for i in range(16):
+			for bit in range(4):
+				var j: int = i | (1 << bit)
+				if j != i:
+					_push(_thin_pts, _thin_col, tv[i], tv[j], Color(COL_CPLX.r, COL_CPLX.g, COL_CPLX.b, 0.58 if bit == 3 else 0.36))
 
-	_flush_batch(2.8)
+	_flush_batch(2.25)
