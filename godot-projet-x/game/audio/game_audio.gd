@@ -7,6 +7,9 @@ extends Node
 
 const POOL_SIZE := 16
 const SFX_COOLDOWN_MSEC := 60
+const ENEMY_ATK_COOLDOWN_MSEC := 140
+const SPATIAL_FULL_RADIUS := 240.0
+const SPATIAL_MUTE_RADIUS := 760.0
 
 const AMB_PATHS := {
 	"origin": "res://game/audio/assets/amb_origin_void.ogg",
@@ -56,6 +59,7 @@ var _amb_gains: Dictionary = {}
 var _sfx_streams: Dictionary = {}
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_last_msec: Dictionary = {}
+var _enemy_atk_last_msec: Dictionary = {}
 var _cursor: int = 0
 
 var start_muted: bool = false
@@ -123,6 +127,41 @@ func set_slowmo_scale(scale_val: float) -> void:
 
 func trigger_breath_silence(sec: float = 0.45) -> void:
 	_silence_timer = maxf(_silence_timer, sec)
+
+
+static func compute_spatial_attenuation_db(dist: float) -> float:
+	if dist <= SPATIAL_FULL_RADIUS:
+		return 0.0
+	if dist > SPATIAL_MUTE_RADIUS:
+		return -100.0
+	return lerpf(0.0, -24.0, (dist - SPATIAL_FULL_RADIUS) / (SPATIAL_MUTE_RADIUS - SPATIAL_FULL_RADIUS))
+
+
+func play_world_sfx(key: String, world_pos: Vector2, listener_pos: Vector2, base_db: float, pmin: float = 0.96, pmax: float = 1.04, is_standard_enemy: bool = true) -> void:
+	if _muted or not _sfx_streams.has(key) or _sfx_pool.is_empty():
+		return
+	var dist: float = world_pos.distance_to(listener_pos)
+	var atten_db: float = compute_spatial_attenuation_db(dist)
+	if atten_db <= -90.0:
+		return
+	var final_db: float = base_db + atten_db
+	if is_standard_enemy and (key == "telegraph" or key == "fire"):
+		var now: int = Time.get_ticks_msec()
+		var prev_e: int = int(_enemy_atk_last_msec.get(key, -9999))
+		if now - prev_e < ENEMY_ATK_COOLDOWN_MSEC:
+			return
+		_enemy_atk_last_msec[key] = now
+		final_db -= 3.5
+		# Émet directement dans le pool après contrôle 140 ms dédié
+		_sfx_last_msec[key] = now
+		var sp: AudioStreamPlayer = _sfx_pool[_cursor]
+		_cursor = (_cursor + 1) % _sfx_pool.size()
+		sp.stream = _sfx_streams[key]
+		sp.volume_db = final_db
+		sp.pitch_scale = _rng.randf_range(pmin, pmax)
+		sp.play()
+		return
+	play_sfx(key, final_db, pmin, pmax)
 
 
 func play_sfx(key: String, db: float = -3.5, pmin: float = 0.96, pmax: float = 1.04) -> void:

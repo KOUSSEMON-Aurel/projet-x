@@ -21,6 +21,7 @@ var hyper_slices: Array[Dictionary] = []
 
 var w_value: float = 0.0
 var dirty_planes: Array[bool] = [true, true, true] # index 0: k=-1, 1: k=0, 2: k=+1
+var axes_dirty: Array[bool] = [true, true, true]
 var curves_dirty: Array[bool] = [true, true, true]
 
 var _phys_root: Node2D = null
@@ -58,10 +59,15 @@ func clear_all() -> void:
 	hyper_slices.clear()
 	_eq_groups.clear()
 	dirty_planes = [true, true, true]
+	axes_dirty = [true, true, true]
 
 
 func mark_plane_dirty(k: int) -> void:
 	dirty_planes[k_to_idx(k)] = true
+
+
+func mark_axis_dirty(k: int) -> void:
+	axes_dirty[k_to_idx(k)] = true
 
 
 func add_elastic_axis(d: Dictionary) -> void:
@@ -451,7 +457,7 @@ func step_simulation(delta: float, hero_pos: Vector2, hero_vel: Vector2, hero_k:
 				ya.fill(0.0)
 				vya.fill(0.0)
 				ax["energy"] = 0.0
-			mark_plane_dirty(ak)
+			mark_axis_dirty(ak)
 
 	# 2. Segments flottants + balances '=' + expansion ×2 + pivot ×i
 	for grp_id in _eq_groups.keys():
@@ -524,13 +530,18 @@ func step_simulation(delta: float, hero_pos: Vector2, hero_vel: Vector2, hero_k:
 		var fvy: float = float(s["flex_vy"])
 		var target_rest: float = 2.6 if hero_on else 0.0
 		if hero_on or absf(fy) > 0.03 or absf(fvy) > 0.08:
+			var old_cu: float = float(s["contact_u"])
+			var new_cu: float = old_cu
 			if hero_on:
-				s["contact_u"] = lerpf(float(s["contact_u"]), clampf((hero_pos.x - c.x) / maxf(cur_hw, 1.0), -0.82, 0.82), 1.0 - exp(-16.0 * dt))
+				new_cu = lerpf(old_cu, clampf((hero_pos.x - c.x) / maxf(cur_hw, 1.0), -0.82, 0.82), 1.0 - exp(-16.0 * dt))
+				s["contact_u"] = new_cu
+			var prev_fy: float = fy
 			fvy += (520.0 * (target_rest - fy) - 17.5 * fvy) * dt
 			fy = clampf(fy + fvy * dt, -10.0, 12.5)
 			s["flex_y"] = fy
 			s["flex_vy"] = fvy
-			changed = true
+			if absf(fy - prev_fy) > 0.012 or absf(new_cu - old_cu) > 0.012:
+				changed = true
 		var gl: float = float(s["glow"])
 		var ngl: float = minf(1.0, gl + dt * 3.0) if hero_on else maxf(0.0, gl - dt * 2.0)
 		if absf(ngl - gl) > 0.005:
@@ -596,7 +607,7 @@ func pluck_at(pos: Vector2, k: int, impulse_vy: float, spread_px: float = 46.0) 
 				var dx: float = (x0 + float(i) * AXIS_DX) - pos.x
 				vya[i] = clampf(vya[i] + impulse_vy * exp(-(dx * dx) * inv_s2), -520.0, 520.0)
 			ax["energy"] = maxf(float(ax["energy"]), 1.0)
-			mark_plane_dirty(k)
+			mark_axis_dirty(k)
 			return
 	for s in segments:
 		if int(s["k"]) != k:
@@ -632,6 +643,90 @@ func sample_surface_deflection(world_x: float, hero_y: float, k: int) -> float:
 			var u: float = clampf((world_x - c.x) / maxf(hw, 1.0), -1.0, 1.0)
 			return float(s["flex_y"]) * (1.0 - u * u) * (1.0 + 0.36 * float(s["contact_u"]) * u)
 	return 0.0
+
+
+func query_inverted_ceiling(pos: Vector2, prev_y: float, k: int, hero_height: float = 88.0, snap_tol: float = 24.0) -> bool:
+	## Détection analytique propre d'appui plafond quand gravity_sign < 0.0 (sans bloquer les sauts montants normaux).
+	q_hit = false
+	var best_dy: float = 1e9
+	var foot_y: float = pos.y - hero_height
+	var prev_foot_y: float = prev_y - hero_height
+	for s in segments:
+		if int(s["k"]) != k or absf(sin(float(s["pivot_angle"]))) > 0.35:
+			continue
+		var c: Vector2 = s["center"]
+		var hw: float = float(s["hw"])
+		if absf(pos.x - c.x) > hw + 6.0:
+			continue
+		var ceil_y: float = c.y + 3.0
+		var dy: float = ceil_y - foot_y # positif si les pieds ont légèrement pénétré au-dessus de la face inférieure
+		if prev_foot_y >= ceil_y - 22.0 and dy >= -14.0 and dy <= snap_tol and absf(dy) < best_dy:
+			best_dy = absf(dy)
+			q_hit = true
+			q_pos = Vector2(pos.x, ceil_y + hero_height)
+			s["glow"] = maxf(float(s["glow"]), 0.78)
+	for ax in axes:
+		if int(ax["k"]) != k:
+			continue
+		var x0: float = float(ax["x0"])
+		var x1: float = float(ax["x1"])
+		if pos.x < x0 or pos.x > x1:
+			continue
+		var ceil_y: float = float(ax["y"]) + 4.0
+		var dy: float = ceil_y - foot_y
+		if prev_foot_y >= ceil_y - 22.0 and dy >= -14.0 and dy <= snap_tol and absf(dy) < best_dy:
+			best_dy = absf(dy)
+			q_hit = true
+			q_pos = Vector2(pos.x, ceil_y + hero_height)
+	for hs in hyper_slices:
+		if int(hs["k"]) != k or not bool(hs["active"]):
+			continue
+		var hw: float = float(hs["cur_width"]) * 0.5
+		if absf(pos.x - float(hs["cx"])) > hw + 6.0:
+			continue
+		var ceil_y: float = float(hs["cy"]) + 3.0
+		var dy: float = ceil_y - foot_y
+		if prev_foot_y >= ceil_y - 22.0 and dy >= -14.0 and dy <= snap_tol and absf(dy) < best_dy:
+			best_dy = absf(dy)
+			q_hit = true
+			q_pos = Vector2(pos.x, ceil_y + hero_height)
+	return q_hit
+
+
+static func _point_to_seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab: Vector2 = b - a
+	var l2: float = ab.length_squared()
+	if l2 < 0.0001:
+		return p.distance_to(a)
+	var t: float = clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+func compute_min_polar_segment_clearance() -> float:
+	## Vérifie qu'aucun segment plat (0° ou pivoté 90°) ni axe n'intersecte un anneau polaire sur le même plan k.
+	## Retourne la marge minimale (en px) entre tout segment/axe et la circonférence d'un anneau (< 0 si intersection).
+	var min_clear: float = 1e9
+	for pr in polar_rings:
+		var pk: int = int(pr["k"])
+		var pc: Vector2 = pr["center"]
+		var r: float = float(pr["radius"])
+		for s in segments:
+			if int(s["k"]) != pk:
+				continue
+			var c: Vector2 = s["center"]
+			var hw: float = float(s["base_hw"])
+			var d0: float = _point_to_seg_dist(pc, c - Vector2(hw, 0.0), c + Vector2(hw, 0.0)) - r
+			min_clear = minf(min_clear, d0)
+			if bool(s["pivotable_i"]):
+				var d90: float = _point_to_seg_dist(pc, c - Vector2(0.0, hw), c + Vector2(0.0, hw)) - r
+				min_clear = minf(min_clear, d90)
+		for ax in axes:
+			if int(ax["k"]) != pk:
+				continue
+			var ay: float = float(ax["y"])
+			var da: float = _point_to_seg_dist(pc, Vector2(float(ax["x0"]), ay), Vector2(float(ax["x1"]), ay)) - r
+			min_clear = minf(min_clear, da)
+	return min_clear
 
 
 func query_curve_ground(pos: Vector2, prev_y: float, k: int, snap_tol: float = 22.0) -> bool:

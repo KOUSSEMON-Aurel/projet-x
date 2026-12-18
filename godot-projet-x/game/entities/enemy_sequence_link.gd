@@ -32,7 +32,7 @@ func apply_operator(kind: String, dir: Vector2, hit_pos: Vector2) -> bool:
 		apply_stun(1.5)
 		take_damage(45, dir, true, true)
 		if hub:
-			hub.call("play_sfx", "invert", -2.8)
+			hub.call("play_world_sfx", "invert", global_position, -2.8)
 			hub.call("spawn_fx_ring", global_position, 14.0, 96.0, COL_TRI, 0.36)
 		return true
 	return super.apply_operator(kind, dir, hit_pos)
@@ -53,7 +53,7 @@ func _step_ai(dt: float, same_k: bool) -> void:
 			if hub:
 				var d := to_h.normalized()
 				hub.call("spawn_projectile", global_position + d * 24.0, d * 560.0, k_plane, false, 20.0)
-				hub.call("play_sfx", "fire", -5.2)
+				hub.call("play_world_sfx", "fire", global_position, -5.2)
 		return
 	cooldown -= dt
 	if cooldown <= 0.0:
@@ -62,7 +62,7 @@ func _step_ai(dt: float, same_k: bool) -> void:
 		_burst_cd = 0.42
 		cooldown = 2.1
 		if hub:
-			hub.call("play_sfx", "telegraph", -5.0)
+			hub.call("play_world_sfx", "telegraph", global_position, -5.0)
 
 
 func _draw() -> void:

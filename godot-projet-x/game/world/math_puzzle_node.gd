@@ -16,6 +16,7 @@ var reward: String = ""
 var accent: Color = COL_GOLD
 var activated: bool = false
 var unlocked: bool = false
+var central_batched: bool = true
 var _time: float = 0.0
 
 var _vbatch = VEC_BATCH_SCRIPT.new()
@@ -33,17 +34,17 @@ func setup(nid: String, pos: Vector2, req: String, rew: String) -> void:
 	reward = rew
 	accent = MathField.domain_color(req)
 	z_index = 4
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 
 
 func step_node(delta: float, gs: GameState) -> void:
 	_time += delta
 	unlocked = requires_domain.is_empty() or (gs != null and gs.has_seal(requires_domain))
 	activated = gs != null and gs.activated_superpositions.has(id)
-	queue_redraw()
 
 
-func _draw() -> void:
+func build_lines() -> void:
 	_thin_pts.clear()
 	_thin_col.clear()
 	_fg_pts.clear()
@@ -64,6 +65,12 @@ func _draw() -> void:
 			var p0 := Vector2.from_angle(-a + float(i) * PI * 0.5) * r2
 			var p1 := Vector2.from_angle(-a + float(i + 1) * PI * 0.5) * r2
 			_thin_pts.append(p0); _thin_pts.append(p1); _thin_col.append(Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.65))
+
+
+func _draw() -> void:
+	if central_batched:
+		return
+	build_lines()
 	if AtlasRenderer.fill_line_mesh(_im_thin, _thin_pts, _thin_col):
 		draw_mesh(_im_thin, null)
 	_vbatch.begin()

@@ -94,6 +94,7 @@ var polar_angle: float = -PI * 0.5
 var _polar_reattach_cd: float = 0.0
 var _polar_orbit_speed: float = 0.0
 var _curve_surf_boost: float = 0.0
+var _on_inv_ceiling: bool = false
 var ending_ascend_active: bool = false
 var ending_ascend_target := Vector2(0.0, -240.0)
 
@@ -174,12 +175,12 @@ func _ready() -> void:
 
 	_rig_pivot = Node2D.new()
 	_rig_pivot.name = "RigPivot"
-	_rig_pivot.position = Vector2(0.0, -38.0)
+	_rig_pivot.position = Vector2(0.0, -44.0)
 	add_child(_rig_pivot)
 
 	_rig = RIG_SCENE.instantiate() as AstrolabeHeroRig
 	_rig.name = "AstrolabeHeroRig"
-	_rig.position = Vector2(0.0, 38.0)
+	_rig.position = Vector2(0.0, 44.0)
 	_rig.compass_enabled = true
 	_rig.foot_planted.connect(_on_rig_foot_planted)
 	_rig_pivot.add_child(_rig)
@@ -205,6 +206,7 @@ func reset_to(pos: Vector2, pk: int = 0) -> void:
 	_polar_reattach_cd = 0.0
 	_polar_orbit_speed = 0.0
 	_curve_surf_boost = 0.0
+	_on_inv_ceiling = false
 	ending_ascend_active = false
 	is_recalling = false
 	is_aiming_hold = false
@@ -267,11 +269,14 @@ func get_front_tip_global_position() -> Vector2:
 
 
 func get_center_global_position() -> Vector2:
-	return global_position + _surface_normal * 40.0
+	if on_polar_idx >= 0 or on_curve_idx >= 0:
+		return global_position + _surface_normal * 44.0
+	return global_position + Vector2(0.0, -44.0)
 
 
 func is_grounded() -> bool:
-	return is_on_floor() or on_curve_idx >= 0 or on_polar_idx >= 0
+	var std_ground: bool = is_on_floor() if gravity_sign > 0.0 else (is_on_ceiling() or _on_inv_ceiling)
+	return std_ground or on_curve_idx >= 0 or on_polar_idx >= 0
 
 
 func trigger_hitstop(sec: float) -> void:
@@ -321,7 +326,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("jump"):
-		if Input.is_action_pressed("move_down") and is_on_floor() and geometry and geometry.is_on_drop_through_surface(global_position, k_plane):
+		if gravity_sign > 0.0 and Input.is_action_pressed("move_down") and is_on_floor() and geometry and geometry.is_on_drop_through_surface(global_position, k_plane):
 			_drop_through_timer = 0.22
 			collision_mask = 0
 			global_position.y += 6.0
@@ -375,6 +380,7 @@ func trigger_j_flip(force: bool = false) -> bool:
 	if not force and gravity_sign > 0.0 and game_state != null and not game_state.is_power_unlocked("j_flip"):
 		return false
 	gravity_sign = -gravity_sign
+	_on_inv_ceiling = false
 	on_curve_idx = -1
 	on_polar_idx = -1
 	var awakened: bool = game_state != null and game_state.is_power_awakened("j_flip")
@@ -452,6 +458,7 @@ func execute_vector_projection() -> bool:
 	_invuln_timer = maxf(_invuln_timer, 0.22)
 	on_curve_idx = -1
 	on_polar_idx = -1
+	_on_inv_ceiling = false
 	_polar_reattach_cd = 0.14
 	facing = 1 if (vector_target.x - global_position.x) >= 0.0 else -1
 	velocity = (vector_target - global_position).normalized() * 240.0
@@ -487,6 +494,7 @@ func set_k_plane(new_k: int) -> int:
 		collision_mask = AtlasGeometry.k_to_layer(k_plane)
 	on_curve_idx = -1
 	on_polar_idx = -1
+	_on_inv_ceiling = false
 	_k_hover_timer = 0.15
 	_coyote_timer = maxf(_coyote_timer, 0.12)
 	if velocity.y * gravity_sign > 0.0:
@@ -826,9 +834,10 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 		if _vec_hold_timer >= MAX_VEC_HOLD:
 			execute_vector_projection()
 
-	# Sécurité inversion j -> -j dans le vide ouvert
+	# Sécurité inversion j -> -j dans le vide ouvert (ralentie quand ancré sous un plafond)
 	if gravity_sign < 0.0:
-		_j_flip_timer -= dt
+		var j_decay: float = (0.40 if is_grounded() else 1.0) * dt
+		_j_flip_timer -= j_decay
 		if _j_flip_timer <= 0.0 or global_position.y < last_safe_pos.y - 520.0:
 			trigger_j_flip(true)
 
@@ -908,9 +917,11 @@ func _tick_timers(dt: float) -> void:
 
 
 func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void:
-	var on_fl: bool = is_on_floor() and gravity_sign > 0.0
+	if gravity_sign > 0.0:
+		_on_inv_ceiling = false
+	var on_fl: bool = is_on_floor() if gravity_sign > 0.0 else (is_on_ceiling() or _on_inv_ceiling)
 	if on_fl:
-		_surface_normal = Vector2.UP
+		_surface_normal = Vector2(0.0, -gravity_sign)
 		_surface_tangent = Vector2.RIGHT
 		_air_jumps_left = 1
 		_coyote_timer = COYOTE_TIME
@@ -919,9 +930,10 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 			if _rig:
 				_rig.trigger_landing_compression(imp)
 			if geometry:
-				geometry.pluck_at(global_position, k_plane, clampf(imp * 0.34, 80.0, 260.0), 48.0)
-			hero_landed.emit(global_position, imp, k_plane)
-			hero_sfx.emit("land", -3.2, 0.94, 1.05, clampf(imp / 880.0, 0.25, 0.65))
+				var contact_y: float = global_position.y if gravity_sign > 0.0 else (global_position.y - 88.0)
+				geometry.pluck_at(Vector2(global_position.x, contact_y), k_plane, clampf(imp * 0.34, 80.0, 260.0) * gravity_sign, 48.0)
+			hero_landed.emit(Vector2(global_position.x, global_position.y if gravity_sign > 0.0 else global_position.y - 88.0), imp, k_plane)
+			hero_sfx.emit("land", -4.2, 0.94, 1.05, clampf(imp / 880.0, 0.25, 0.65))
 	else:
 		_surface_normal = Vector2(0.0, -gravity_sign)
 		_surface_tangent = Vector2.RIGHT
@@ -960,13 +972,15 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 		if _coyote_timer > 0.0:
 			_jump_buf_timer = 0.0
 			_coyote_timer = 0.0
+			_on_inv_ceiling = false
 			floor_snap_length = 0.0
 			velocity.y = JUMP_VELOCITY * gravity_sign
 			velocity.x += mat_shear * 240.0
 			if _rig:
 				_rig.trigger_jump_impulse(false)
 			if geometry:
-				geometry.pluck_at(global_position, k_plane, -140.0, 42.0)
+				var j_y: float = global_position.y if gravity_sign > 0.0 else (global_position.y - 88.0)
+				geometry.pluck_at(Vector2(global_position.x, j_y), k_plane, -140.0 * gravity_sign, 42.0)
 			hero_jumped.emit(global_position, false, velocity)
 			hero_sfx.emit("jump", -3.8, 0.96, 1.05, 0.25)
 		elif _air_jumps_left > 0 and not on_fl:
@@ -1006,6 +1020,17 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 	velocity *= ms
 	move_and_slide()
 	velocity /= ms
+
+	# Appui plafond analytique propre quand gravity_sign < 0.0 (segments one-way traversables en montant normal, solides sous les pieds en j -> -j)
+	if geometry and gravity_sign < 0.0:
+		if velocity.y <= 40.0 and geometry.query_inverted_ceiling(global_position, prev_y, k_plane, 88.0, 24.0):
+			_on_inv_ceiling = true
+			global_position = geometry.q_pos
+			velocity.y = 0.0
+			_air_jumps_left = 1
+			_coyote_timer = COYOTE_TIME
+		else:
+			_on_inv_ceiling = false
 
 	# Attachement analytique sur CurveRail (Analyse)
 	if geometry and gravity_sign > 0.0 and _drop_through_timer <= 0.0 and velocity.y >= -40.0:
@@ -1160,7 +1185,8 @@ func _step_rig(dt: float, disp: Vector2, airborne: bool) -> void:
 		target_rot = _surface_normal.angle() + PI * 0.5
 	elif gravity_sign < 0.0:
 		target_rot = PI
-	_pivot_rot = lerp_angle(_pivot_rot, target_rot, 1.0 - exp(-18.0 * maxf(dt, 0.001)))
+	var rot_rate: float = 26.0 if (gravity_sign < 0.0 or absf(angle_difference(_pivot_rot, target_rot)) > 0.45) else 18.0
+	_pivot_rot = lerp_angle(_pivot_rot, target_rot, 1.0 - exp(-rot_rate * maxf(dt, 0.001)))
 	_rig_pivot.rotation = _pivot_rot
 	var vis_facing: int = -facing if (gravity_sign < 0.0 and on_polar_idx < 0 and on_curve_idx < 0) else facing
 
@@ -1182,8 +1208,9 @@ func _step_rig(dt: float, disp: Vector2, airborne: bool) -> void:
 	var dy_f: float = 0.0
 	var dy_b: float = 0.0
 	if not airborne and on_curve_idx < 0 and on_polar_idx < 0 and geometry:
-		dy_f = geometry.sample_surface_deflection(global_position.x + float(facing) * 9.0, global_position.y, k_plane)
-		dy_b = geometry.sample_surface_deflection(global_position.x - float(facing) * 9.0, global_position.y, k_plane)
+		var surf_y: float = global_position.y if gravity_sign > 0.0 else (global_position.y - 88.0)
+		dy_f = geometry.sample_surface_deflection(global_position.x + float(facing) * 9.0, surf_y, k_plane) * gravity_sign
+		dy_b = geometry.sample_surface_deflection(global_position.x - float(facing) * 9.0, surf_y, k_plane) * gravity_sign
 
 	_rig.step_procedural_physics(
 		maxf(dt, 0.001),

@@ -31,7 +31,7 @@ func apply_operator(kind: String, dir: Vector2, hit_pos: Vector2) -> bool:
 		apply_stun(1.45)
 		take_damage(45, dir, true, true)
 		if hub:
-			hub.call("play_sfx", "invert", -2.8)
+			hub.call("play_world_sfx", "invert", global_position, -2.8)
 			hub.call("spawn_fx_ring", global_position, 14.0, 92.0, COL_GOLD, 0.36)
 		return true
 	return super.apply_operator(kind, dir, hit_pos)
@@ -58,7 +58,7 @@ func _step_ai(dt: float, same_k: bool) -> void:
 					state_timer = 0.45
 					_tangent = to_h.normalized()
 					if hub:
-						hub.call("play_sfx", "telegraph", -5.0)
+						hub.call("play_world_sfx", "telegraph", global_position, -5.0)
 		"telegraph":
 			state_timer -= dt
 			_tele_u = 1.0 - clampf(state_timer / 0.45, 0.0, 1.0)
@@ -67,7 +67,7 @@ func _step_ai(dt: float, same_k: bool) -> void:
 			if state_timer <= 0.0:
 				if hub:
 					hub.call("spawn_projectile", global_position + _tangent * 40.0, _tangent * 680.0, k_plane, false, 28.0)
-					hub.call("play_sfx", "fire", -3.8)
+					hub.call("play_world_sfx", "fire", global_position, -3.8)
 				state = "recover"
 				state_timer = 0.65
 		"recover":

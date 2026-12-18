@@ -20,6 +20,7 @@ var domain: String = "origin"
 var k_plane: int = 0
 var accent: Color = COL_GOLD
 var claimed: bool = false
+var central_batched: bool = true
 
 var _time: float = 0.0
 var _claim_flash: float = 0.0
@@ -42,13 +43,15 @@ func setup(d: Dictionary) -> void:
 	global_position = Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
 	accent = MathField.domain_color(domain)
 	z_index = 4
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 
 
 func trigger_claim_fx() -> void:
 	claimed = true
 	_claim_flash = 1.0
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 
 
 func step_altar(delta: float, is_claimed: bool) -> void:
@@ -85,7 +88,7 @@ func _arrow(a: Vector2, b: Vector2, c: Color, h: float = 6.5) -> void:
 	_push(_fg_pts, _fg_col, b - nd * h - np * (h * 0.55), b, c)
 
 
-func _draw() -> void:
+func build_lines() -> void:
 	_thin_pts.clear()
 	_thin_col.clear()
 	_fg_pts.clear()
@@ -176,6 +179,11 @@ func _draw() -> void:
 			for sg in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 				_push(_thin_pts, _thin_col, center + sg * s1, center + sg * s2, base_c)
 
+
+func _draw() -> void:
+	if central_batched:
+		return
+	build_lines()
 	if AtlasRenderer.fill_line_mesh(_im_thin, _thin_pts, _thin_col):
 		draw_mesh(_im_thin, null)
 	if not _fg_pts.is_empty():

@@ -19,6 +19,7 @@ var _hp: int = 4
 var _max_hp: int = 4
 var _resonance: float = 0.0
 var _k_plane: int = 0
+var _show_k: bool = false
 var _w_value: float = 0.0
 var _show_w: bool = false
 var _held_symbol: String = ""
@@ -39,6 +40,8 @@ var _boss_active: bool = false
 var _boss_name: String = ""
 var _boss_ratio: float = 1.0
 var _boss_label: Label = null
+var _last_dom_col := Color(-1.0, -1.0, -1.0, -1.0)
+var _hud_vec_initialized: bool = false
 
 var _boss_intro_box: VBoxContainer = null
 var _boss_intro_title: Label = null
@@ -80,7 +83,8 @@ func _ready() -> void:
 	_domain_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_domain_label.add_theme_font_override("font", FONT_MATH)
 	_domain_label.add_theme_font_size_override("font_size", 13)
-	_domain_label.add_theme_color_override("font_color", Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.72))
+	_domain_label.add_theme_color_override("font_color", Color.WHITE)
+	_domain_label.modulate = Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.72)
 	add_child(_domain_label)
 
 	_slowmo_label = Label.new()
@@ -200,41 +204,64 @@ func _ready() -> void:
 	add_child(_boss_intro_box)
 
 
-func update_stats(hp: int, max_hp: int, res: float, k_p: int, w_v: float, show_w: bool, sym: String, zoom_lbl: String, dom_lbl: String, dom_col: Color, seals: int) -> void:
+func update_stats(hp: int, max_hp: int, res: float, k_p: int, show_k: bool, w_v: float, show_w: bool, sym: String, zoom_lbl: String, dom_lbl: String, dom_col: Color, seals: int) -> void:
+	var vec_changed: bool = (not _hud_vec_initialized) or (hp != _hp) or (max_hp != _max_hp) or (absf(res - _resonance) > 0.25)
+	_hud_vec_initialized = true
 	_hp = hp
 	_max_hp = max_hp
 	_resonance = res
 	_k_plane = k_p
+	_show_k = show_k
 	_w_value = w_v
 	_show_w = show_w
 	_held_symbol = sym
 	_seals_count = seals
 
-	var parts := PackedStringArray(["k = %d" % _k_plane])
+	var parts := PackedStringArray()
+	if _show_k:
+		parts.append("k = %d" % _k_plane)
 	if _show_w:
 		parts.append("w = %+.2f" % _w_value)
 	parts.append(zoom_lbl)
 	if not _held_symbol.is_empty():
 		parts.append("[ %s ]" % _held_symbol)
-	_meta_label.text = "  ·  ".join(parts)
-	_domain_label.text = "%s  ·  %d/4" % [dom_lbl, _seals_count]
-	_domain_label.add_theme_color_override("font_color", Color(dom_col.r, dom_col.g, dom_col.b, 0.80))
-	_draw_node.queue_redraw()
+	var new_meta: String = "  ·  ".join(parts)
+	if _meta_label.text != new_meta:
+		_meta_label.text = new_meta
+	var new_dom: String = "%s  ·  %d/4" % [dom_lbl, _seals_count]
+	if _domain_label.text != new_dom:
+		_domain_label.text = new_dom
+	var want_col := Color(dom_col.r, dom_col.g, dom_col.b, 0.80)
+	if absf(want_col.r - _last_dom_col.r) + absf(want_col.g - _last_dom_col.g) + absf(want_col.b - _last_dom_col.b) > 0.015:
+		_last_dom_col = want_col
+		_domain_label.modulate = want_col
+	if vec_changed:
+		_draw_node.queue_redraw()
+
+
+func get_meta_text() -> String:
+	return _meta_label.text if _meta_label else ""
 
 
 func set_boss_bar(active: bool, bname: String = "", ratio: float = 1.0) -> void:
+	if not active and not _boss_active:
+		return
+	var nr: float = clampf(ratio, 0.0, 1.0)
+	var changed: bool = (active != _boss_active) or (active and absf(nr - _boss_ratio) > 0.002)
 	_boss_active = active
 	_boss_name = bname
-	_boss_ratio = clampf(ratio, 0.0, 1.0)
+	_boss_ratio = nr
 	_boss_label.visible = active and _boss_intro_t <= 0.35
 	if active:
-		_boss_label.text = bname
+		if _boss_label.text != bname:
+			_boss_label.text = bname
 		_hint_label.visible = false
 	else:
 		_boss_intro_t = 0.0
 		if _boss_intro_box:
 			_boss_intro_box.visible = false
-	_draw_node.queue_redraw()
+	if changed:
+		_draw_node.queue_redraw()
 
 
 func show_boss_intro(bname: String, subtitle: String, col: Color = COL_GOLD) -> void:

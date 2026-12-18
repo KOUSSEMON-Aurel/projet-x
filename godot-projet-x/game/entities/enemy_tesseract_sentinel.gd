@@ -50,7 +50,7 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 			for ang in [0.0, PI * 0.5, PI, PI * 1.5]:
 				var d := Vector2(cos(ang), sin(ang))
 				hub.call("spawn_projectile", global_position + d * 34.0, d * 500.0, target_k, false, 22.0)
-			hub.call("play_sfx", "fire", -4.2)
+			hub.call("play_world_sfx", "fire", global_position, -4.2)
 
 
 func _draw() -> void:

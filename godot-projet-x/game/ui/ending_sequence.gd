@@ -23,14 +23,15 @@ func _ready() -> void:
 	modulate.a = 0.0
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	panel.offset_left = -360; panel.offset_right = 360
-	panel.offset_top = -258; panel.offset_bottom = -42
+	panel.offset_left = -380; panel.offset_right = 380
+	panel.offset_top = -262; panel.offset_bottom = -38
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.012, 0.016, 0.032, 0.78)
-	sb.border_color = Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.55)
-	sb.border_width_top = 1
-	sb.border_width_bottom = 1
-	sb.set_content_margin_all(18)
+	sb.bg_color = Color(0.012, 0.016, 0.031, 0.80)
+	sb.set_border_width_all(0)
+	sb.set_corner_radius_all(22)
+	sb.shadow_color = Color(0.012, 0.016, 0.031, 0.72)
+	sb.shadow_size = 38
+	sb.set_content_margin_all(20)
 	panel.add_theme_stylebox_override("panel", sb)
 	add_child(panel)
 

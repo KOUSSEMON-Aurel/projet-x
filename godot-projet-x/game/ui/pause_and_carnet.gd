@@ -7,6 +7,7 @@ signal resume_requested()
 signal return_origin_requested()
 signal volume_changed(vol: float)
 signal free_mode_toggled(enabled: bool)
+signal fullscreen_toggled()
 signal fast_travel_requested(beacon_id: String, pos: Vector2, k: int)
 signal open_labo_requested()
 signal quit_requested()
@@ -34,6 +35,7 @@ var _laws_label: RichTextLabel = null
 var _vol_label: Label = null
 var _vol_slider: HSlider = null
 var _free_mode_btn: Button = null
+var _fullscreen_btn: Button = null
 var _beacon_hit_spots: Array[Dictionary] = []
 
 
@@ -53,8 +55,8 @@ func _build_ui() -> void:
 	# --- 1. PAUSE ---
 	_pause_box = VBoxContainer.new()
 	_pause_box.set_anchors_preset(Control.PRESET_CENTER)
-	_pause_box.offset_left = -210; _pause_box.offset_right = 210
-	_pause_box.offset_top = -195; _pause_box.offset_bottom = 195
+	_pause_box.offset_left = -220; _pause_box.offset_right = 220
+	_pause_box.offset_top = -225; _pause_box.offset_bottom = 225
 	_pause_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_pause_box.add_theme_constant_override("separation", 12)
 	add_child(_pause_box)
@@ -76,6 +78,10 @@ func _build_ui() -> void:
 			var nv: bool = not game_state.free_mode_unlocked
 			free_mode_toggled.emit(nv)
 			_sync_free_mode_btn()
+	)
+	_fullscreen_btn = _add_btn(_pause_box, "Plein Écran [F11]", func() -> void:
+		fullscreen_toggled.emit()
+		sync_fullscreen_btn()
 	)
 
 	var vrow := HBoxContainer.new()
@@ -104,7 +110,7 @@ func _build_ui() -> void:
 	_controls_box = VBoxContainer.new()
 	_controls_box.set_anchors_preset(Control.PRESET_CENTER)
 	_controls_box.offset_left = -360; _controls_box.offset_right = 360
-	_controls_box.offset_top = -230; _controls_box.offset_bottom = 230
+	_controls_box.offset_top = -245; _controls_box.offset_bottom = 245
 	_controls_box.add_theme_constant_override("separation", 10)
 	add_child(_controls_box)
 
@@ -133,6 +139,7 @@ func _build_ui() -> void:
 		+ "Soin Résonance         :  H                         |  R3\n"
 		+ "Zoom Caméra (3 modes)  :  V / Clic Molette          |  LB / L1\n"
 		+ "Carnet / Atlas         :  Tab                       |  Select\n"
+		+ "Plein Écran            :  F11 (ou menu Pause)       |  —\n"
 		+ "Debug Perf / Ralenti   :  F3 / F4 · R Reset · F1 Aide"
 	)
 	cl.add_theme_font_size_override("font_size", 14)
@@ -205,6 +212,7 @@ func open_mode(new_mode: String, h_pos: Vector2 = Vector2.ZERO) -> void:
 		_vol_slider.set_value_no_signal(game_state.master_volume * 100.0)
 		_vol_label.text = "Volume %d %%" % int(game_state.master_volume * 100.0)
 		_sync_free_mode_btn()
+		sync_fullscreen_btn()
 	elif mode == "carnet":
 		_refresh_laws_text()
 		_atlas_map.queue_redraw()
@@ -214,6 +222,14 @@ func _sync_free_mode_btn() -> void:
 	if _free_mode_btn == null or game_state == null:
 		return
 	_free_mode_btn.text = "Mode Libre (Tout débloqué) : %s" % ("ON" if game_state.free_mode_unlocked else "OFF")
+
+
+func sync_fullscreen_btn() -> void:
+	if _fullscreen_btn == null:
+		return
+	var cur := DisplayServer.window_get_mode()
+	var is_fs: bool = (cur == DisplayServer.WINDOW_MODE_FULLSCREEN or cur == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+	_fullscreen_btn.text = "Plein Écran [F11] : %s" % ("ON" if is_fs else "OFF")
 
 
 func _on_atlas_map_input(event: InputEvent) -> void:
@@ -349,7 +365,7 @@ func _draw_atlas_schematic() -> void:
 		["L'ORIGINE", Vector2(0, -240), COL_WHITE, game_state != null and game_state.final_boss_defeated, 26.0],
 		["ALGÈBRE · =", Vector2(-2760, -140), MathField.COL_ALG, game_state != null and game_state.has_seal("algebra"), 30.0],
 		["ANALYSE · ∫", Vector2(80, -1320), MathField.COL_ANA, game_state != null and game_state.has_seal("analysis"), -22.0],
-		["POLAIRE · (r,θ)", Vector2(2820, -120), MathField.COL_TRI, game_state != null and game_state.has_seal("polar"), 38.0],
+		["POLAIRE · (r,θ)", Vector2(2860, -120), MathField.COL_TRI, game_state != null and game_state.has_seal("polar"), 38.0],
 		["3D k / 4D w", Vector2(180, 1080), MathField.COL_DIM, game_state != null and game_state.has_seal("dimensions"), 28.0],
 	]
 	for lb in labels:

@@ -51,6 +51,7 @@ var link_timer: float = 0.0
 
 var hub: Node = null
 var hero_ref: GameHero = null
+var central_batched: bool = false
 
 var _vbatch = VEC_BATCH_SCRIPT.new()
 var _im_thin := ImmediateMesh.new()
@@ -67,6 +68,7 @@ func setup_entity(eid: String, pos: Vector2, pk: int, cfg: Dictionary) -> void:
 	k_plane = clampi(pk, -1, 1)
 	z_index = 5
 	_apply_config(cfg)
+	central_batched = not is_boss
 	reset_entity()
 
 
@@ -91,7 +93,8 @@ func reset_entity() -> void:
 	link_timer = 0.0
 	armor_mult = 1.0
 	reset_physics_interpolation()
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 
 
 func is_alive() -> bool:
@@ -129,7 +132,8 @@ func take_damage(raw_dmg: int, from_dir: Vector2, is_math: bool = false, bypass_
 
 	if hp <= 0:
 		_on_defeated()
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 	return dmg
 
 
@@ -142,7 +146,10 @@ func apply_operator(kind: String, dir: Vector2, _hit_pos: Vector2) -> bool:
 			stun_timer = maxf(stun_timer, 1.1)
 			take_damage(42, dir, true, true)
 			if hub:
-				hub.call("play_sfx", "invert", -3.0)
+				if is_boss:
+					hub.call("play_sfx", "invert", -3.0)
+				else:
+					hub.call("play_world_sfx", "invert", global_position, -3.0)
 			return true
 		"mul2":
 			armor_mult = 1.35
@@ -172,7 +179,8 @@ func apply_stun(sec: float) -> void:
 	stun_timer = maxf(stun_timer, sec)
 	state = "stunned"
 	state_timer = stun_timer
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 
 
 func _on_defeated() -> void:
@@ -219,7 +227,7 @@ func step_entity(sim_delta: float, hero_k: int, w_val: float, redraw_ok: bool) -
 	else:
 		_step_ai(sim_delta, same_k)
 
-	if redraw_ok:
+	if redraw_ok and not central_batched:
 		queue_redraw()
 
 
@@ -243,6 +251,8 @@ func _arc(pts: PackedVector2Array, cols: PackedColorArray, c: Vector2, r: float,
 
 
 func _flush_batch(fg_w: float = 2.15) -> void:
+	if central_batched:
+		return
 	if AtlasRenderer.fill_line_mesh(_im_thin, _thin_pts, _thin_col):
 		draw_mesh(_im_thin, null)
 	_vbatch.begin()

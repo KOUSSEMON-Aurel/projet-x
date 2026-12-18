@@ -16,6 +16,7 @@ var domain: String = "origin"
 var k_plane: int = 0
 var is_lit: bool = false
 var is_active: bool = false
+var central_batched: bool = true
 
 var _time: float = 0.0
 var _ignite_flash: float = 0.0
@@ -35,13 +36,15 @@ func setup(d: Dictionary) -> void:
 	is_lit = bool(d.get("starts_lit", false))
 	global_position = Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
 	z_index = 3
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 
 
 func trigger_ignite_fx() -> void:
 	is_lit = true
 	_ignite_flash = 1.0
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 
 
 func step_beacon(delta: float, lit: bool, active: bool) -> void:
@@ -67,7 +70,7 @@ func _arc(pts: PackedVector2Array, cols: PackedColorArray, center: Vector2, r: f
 		prev = cur
 
 
-func _draw() -> void:
+func build_lines() -> void:
 	_thin_pts.clear()
 	_thin_col.clear()
 	_fg_pts.clear()
@@ -116,6 +119,11 @@ func _draw() -> void:
 		_arc(_fg_pts, _fg_col, core, lerpf(10.0, 96.0, fu), 22, fc)
 		_push(_thin_pts, _thin_col, Vector2(0, 0), Vector2(0, -260.0), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, _ignite_flash * 0.65))
 
+
+func _draw() -> void:
+	if central_batched:
+		return
+	build_lines()
 	if AtlasRenderer.fill_line_mesh(_im_thin, _thin_pts, _thin_col):
 		draw_mesh(_im_thin, null)
 	if not _fg_pts.is_empty():

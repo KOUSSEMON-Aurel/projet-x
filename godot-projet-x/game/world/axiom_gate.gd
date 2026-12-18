@@ -17,6 +17,7 @@ var half_span: float = 220.0
 var horizontal: bool = false
 var k_plane: int = 0
 var is_open: bool = false
+var central_batched: bool = true
 
 var _time: float = 0.0
 var _open_blend: float = 0.0 # 0 = fermé, 1 = dissous
@@ -52,7 +53,8 @@ func setup(d: Dictionary) -> void:
 	_cs.shape = sh
 	_body.add_child(_cs)
 	add_child(_body)
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 
 
 func open_gate(instant: bool = false) -> void:
@@ -64,7 +66,8 @@ func open_gate(instant: bool = false) -> void:
 		_cs.disabled = true
 	if instant:
 		_open_blend = 1.0
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 
 
 func close_gate() -> void:
@@ -72,7 +75,8 @@ func close_gate() -> void:
 	_open_blend = 0.0
 	if is_instance_valid(_cs):
 		_cs.disabled = false
-	queue_redraw()
+	if not central_batched:
+		queue_redraw()
 
 
 func step_gate(delta: float) -> void:
@@ -87,7 +91,7 @@ func _push(pts: PackedVector2Array, cols: PackedColorArray, a: Vector2, b: Vecto
 	cols.append(c)
 
 
-func _draw() -> void:
+func build_lines() -> void:
 	_thin_pts.clear()
 	_thin_col.clear()
 	_fg_pts.clear()
@@ -138,6 +142,11 @@ func _draw() -> void:
 		_push(_fg_pts, _fg_col, Vector2(0, r), Vector2(-r, 0), cc)
 		_push(_fg_pts, _fg_col, Vector2(-r, 0), Vector2(0, -r), cc)
 
+
+func _draw() -> void:
+	if central_batched:
+		return
+	build_lines()
 	if AtlasRenderer.fill_line_mesh(_im_thin, _thin_pts, _thin_col):
 		draw_mesh(_im_thin, null)
 	if not _fg_pts.is_empty():

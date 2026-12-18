@@ -68,7 +68,7 @@ func _step_ai(dt: float, same_k: bool) -> void:
 					state = "telegraph"
 					state_timer = 0.48
 					if hub:
-						hub.call("play_sfx", "telegraph", -4.8)
+						hub.call("play_world_sfx", "telegraph", global_position, -4.8)
 		"telegraph":
 			state_timer -= dt
 			_tele_u = 1.0 - clampf(state_timer / 0.48, 0.0, 1.0)
@@ -76,7 +76,7 @@ func _step_ai(dt: float, same_k: bool) -> void:
 				if hub:
 					var d := shield_dir.normalized()
 					hub.call("spawn_projectile", global_position + d * 36.0, d * 640.0, k_plane, false, 30.0)
-					hub.call("play_sfx", "fire", -3.8)
+					hub.call("play_world_sfx", "fire", global_position, -3.8)
 				state = "patrol"
 				cooldown = 1.65
 

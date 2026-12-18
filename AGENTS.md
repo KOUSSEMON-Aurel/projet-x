@@ -28,3 +28,7 @@ Version finie `1.0` jouable de bout en bout (**`res://game/MainGame.tscn`**) bâ
 - **Scène témoin :** `res://labo/Labo_Slice02.tscn`
 - **Lancement :** `/home/aurel/.local/bin/godot --path /home/aurel/GAME/godot-projet-x res://game/MainGame.tscn`
 - **Audit CLI :** `/home/aurel/.local/bin/godot --headless --path /home/aurel/GAME/godot-projet-x --script res://game/tools/run_fullgame_audit.gd`
+
+## `v1.0.0` Gold Master
+- Secteur Est dégagé (≥ 40 px d'air, audit `AUDIT_EAST_GEOMETRY`), marche/saut au plafond `j → −j` (pivot torse), SFX ennemis spatialisés (`≤ 240 px` 0 dB → muet `> 760 px`, anti-mitraillette 140 ms), HUD progressif anti-spoil, plein écran `F11`.
+- Rendu : acteurs/marqueurs batchés centralement, culling par secteur, bench `441 FPS` exploration / `377 FPS` boss (VSync OFF, batterie).

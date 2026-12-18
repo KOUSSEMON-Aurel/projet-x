@@ -56,3 +56,7 @@ DISPLAY=:0 /home/aurel/.local/bin/godot --path /home/aurel/GAME/godot-projet-x -
 - **`world/`** : `AtlasWorldBuilder` (`atlas_world_manifest.json`), `PowerAltarNode`, `AnchorBeacon`, `AxiomGate`, `MathPuzzleNode`.
 - **`audio/`** : `GameAudio` (crossfade `MathField` + couche Boss P2/P3 + pool 16 SFX, 22 `.ogg` 48 kHz générés hors-ligne par `tools/generate_fullgame_audio.py`).
 - **`ui/`** : `TitleOverlay`, `HudOverlay` (bandeaux Autel / Intro Boss / ligne 2 px), `PauseAndCarnet` (voyage rapide + Mode Libre), `EndingSequence`.
+
+## `v1.0.0` Gold Master
+- Secteur Est dégagé (≥ 40 px d'air, audit `AUDIT_EAST_GEOMETRY`), marche/saut au plafond `j → −j` (pivot torse), SFX ennemis spatialisés (`≤ 240 px` 0 dB → muet `> 760 px`, anti-mitraillette 140 ms), HUD progressif anti-spoil, plein écran `F11`.
+- Rendu : acteurs/marqueurs batchés centralement, culling par secteur, bench `441 FPS` exploration / `377 FPS` boss (VSync OFF, batterie).

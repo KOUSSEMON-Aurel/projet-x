@@ -7,7 +7,7 @@ extends BossBase
 ## Phase 2 (50→0 %)   : dédouble un axe-miroir + attaque simultanée avec reflet + ondes expansives.
 ## Contre Maths : ×i (90°) pivote l'axe-miroir et renvoie le reflet sur le vrai Compas (90 dmg + stun) !
 
-const RING_R := 260.0
+const RING_R := 250.0
 var _arm_a: float = 0.0
 var _arm_b: float = 1.4
 var _mirror_angle: float = 0.0

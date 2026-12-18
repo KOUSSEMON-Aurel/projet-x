@@ -57,7 +57,7 @@ func _step_ai(dt: float, same_k: bool) -> void:
 					state_timer = 0.48
 					_aim_dir = to_h.normalized()
 					if hub:
-						hub.call("play_sfx", "telegraph", -4.8)
+						hub.call("play_world_sfx", "telegraph", global_position, -4.8)
 		"telegraph":
 			state_timer -= dt
 			_tele_u = 1.0 - clampf(state_timer / 0.48, 0.0, 1.0)
@@ -69,7 +69,7 @@ func _step_ai(dt: float, same_k: bool) -> void:
 				_charge_hit_done = false
 				velocity = _aim_dir * CHARGE_SPEED
 				if hub:
-					hub.call("play_sfx", "fire", -3.4)
+					hub.call("play_world_sfx", "fire", global_position, -3.4)
 		"charge":
 			state_timer -= dt
 			global_position += velocity * dt

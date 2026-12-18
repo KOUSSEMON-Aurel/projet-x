@@ -188,8 +188,8 @@
       "id": "beacon_east",
       "label": "Parvis du Compas",
       "domain": "polar",
-      "x": 2400,
-      "y": 120,
+      "x": 2420,
+      "y": 130,
       "k": 0,
       "starts_lit": false
     },
@@ -228,9 +228,9 @@
       "id": "gate_east",
       "puzzle_id": "puzzle_east_optical",
       "domain": "polar",
-      "x": 2220,
-      "y": -180,
-      "half_span": 290,
+      "x": 2280,
+      "y": -150,
+      "half_span": 220,
       "horizontal": false,
       "k": 0
     },
@@ -247,9 +247,9 @@
   ],
   "optical_puzzle": {
     "puzzle_id": "puzzle_east_optical",
-    "emitter": [1680, -260],
+    "emitter": [1900, -250],
     "mirror_seg_id": "east_pivot_seg_1",
-    "receptor": [2030, -70]
+    "receptor": [2070, -70]
   },
   "elastic_axes": [
     {
@@ -282,7 +282,7 @@
     {
       "id": "axis_polar_entry",
       "x0": 900,
-      "x1": 1640,
+      "x1": 1620,
       "y": 0,
       "k": 0,
       "ticks_step": 64,
@@ -404,31 +404,31 @@
     },
     {
       "id": "east_mirror_step",
-      "x0": 1720,
-      "x1": 2140,
-      "y": -28,
+      "x0": 1920,
+      "x1": 2220,
+      "y": -20,
       "k": 0
     },
     {
       "id": "east_pivot_seg_1",
-      "x0": 1920,
-      "x1": 2140,
-      "y": -260,
+      "x0": 1970,
+      "x1": 2170,
+      "y": -250,
       "k": 0,
       "pivotable_i": true
     },
     {
       "id": "east_arena_seg_l",
-      "x0": 2300,
+      "x0": 2340,
       "x1": 2580,
-      "y": 120,
+      "y": 130,
       "k": 0
     },
     {
       "id": "east_arena_seg_r",
-      "x0": 3060,
-      "x1": 3320,
-      "y": 120,
+      "x0": 3140,
+      "x1": 3380,
+      "y": 130,
       "k": 0
     },
     {
@@ -535,7 +535,7 @@
     {
       "id": "curve_east_hybrid",
       "x0": 700,
-      "x1": 1520,
+      "x1": 1460,
       "base_y": -660,
       "type": "sine",
       "amp": 95.0,
@@ -547,20 +547,20 @@
   "polar_rings": [
     {
       "id": "polar_ring_entry",
-      "cx": 1840,
-      "cy": -140,
-      "radius": 180,
+      "cx": 1680,
+      "cy": -260,
+      "radius": 165,
       "k": 0,
       "gap_angles_deg": [
-        250,
-        290
+        245,
+        295
       ]
     },
     {
       "id": "polar_ring_upper",
-      "cx": 2160,
-      "cy": -420,
-      "radius": 155,
+      "cx": 2090,
+      "cy": -545,
+      "radius": 135,
       "k": 0,
       "gap_angles_deg": [
         70,
@@ -569,17 +569,17 @@
     },
     {
       "id": "polar_ring_k_echo",
-      "cx": 2160,
-      "cy": -420,
-      "radius": 210,
+      "cx": 2090,
+      "cy": -545,
+      "radius": 190,
       "k": -1,
       "gap_angles_deg": []
     },
     {
       "id": "polar_arena_ring",
-      "cx": 2820,
+      "cx": 2860,
       "cy": -120,
-      "radius": 260,
+      "radius": 250,
       "k": 0,
       "gap_angles_deg": []
     }
@@ -711,7 +711,7 @@
     {
       "id": "op_east_boss_minus",
       "kind": "minus",
-      "x": 2820,
+      "x": 2860,
       "y": -120,
       "k": 0
     },
@@ -783,29 +783,29 @@
     {
       "id": "mob_east_prism_1",
       "type": "prism_mirror",
-      "x": 1940,
-      "y": -180,
+      "x": 2020,
+      "y": -135,
       "k": 0
     },
     {
       "id": "mob_east_reaper_k",
       "type": "circle_reaper",
-      "x": 2160,
-      "y": -420,
+      "x": 2090,
+      "y": -545,
       "k": -1
     },
     {
       "id": "mob_east_lancer_1",
       "type": "vector_lancer",
-      "x": 1560,
+      "x": 1450,
       "y": -180,
       "k": 0
     },
     {
       "id": "mob_east_seq_1",
       "type": "sequence_link",
-      "x": 2360,
-      "y": -340,
+      "x": 2440,
+      "y": -300,
       "k": 0
     },
     {
@@ -869,7 +869,7 @@
       "id": "boss_polar",
       "type": "harmonic_compass",
       "seal_id": "polar",
-      "x": 2820,
+      "x": 2860,
       "y": -120,
       "arena_radius": 460,
       "k": 0
