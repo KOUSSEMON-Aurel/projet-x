@@ -169,15 +169,17 @@ func build_lines() -> void:
 			var sc: float = 0.55 + 0.45 * absf(sin(_time * 1.8))
 			var s1: float = 11.0
 			var s2: float = 11.0 * sc
-			for sq in [[s1, ic], [s2, ica]]:
-				var r: float = float(sq[0])
-				var sc_c: Color = sq[1]
+			for sq_i in range(2):
+				var r: float = s1 if sq_i == 0 else s2
+				var sc_c: Color = ic if sq_i == 0 else ica
 				_push(_thin_pts, _thin_col, center + Vector2(-r, -r), center + Vector2(r, -r), sc_c)
 				_push(_thin_pts, _thin_col, center + Vector2(r, -r), center + Vector2(r, r), sc_c)
 				_push(_thin_pts, _thin_col, center + Vector2(r, r), center + Vector2(-r, r), sc_c)
 				_push(_thin_pts, _thin_col, center + Vector2(-r, r), center + Vector2(-r, -r), sc_c)
-			for sg in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				_push(_thin_pts, _thin_col, center + sg * s1, center + sg * s2, base_c)
+			_push(_thin_pts, _thin_col, center + Vector2(-s1, -s1), center + Vector2(-s2, -s2), base_c)
+			_push(_thin_pts, _thin_col, center + Vector2(s1, -s1), center + Vector2(s2, -s2), base_c)
+			_push(_thin_pts, _thin_col, center + Vector2(s1, s1), center + Vector2(s2, s2), base_c)
+			_push(_thin_pts, _thin_col, center + Vector2(-s1, s1), center + Vector2(-s2, s2), base_c)
 
 
 func _draw() -> void:

@@ -13,6 +13,7 @@ const COL_SLATE := Color(0.361, 0.451, 0.580, 0.68)
 var id: String = ""
 var label: String = ""
 var domain: String = "origin"
+var accent: Color = COL_GOLD
 var k_plane: int = 0
 var is_lit: bool = false
 var is_active: bool = false
@@ -32,6 +33,7 @@ func setup(d: Dictionary) -> void:
 	id = str(d.get("id", ""))
 	label = str(d.get("label", id))
 	domain = str(d.get("domain", "origin"))
+	accent = MathField.domain_color(domain)
 	k_plane = clampi(int(d.get("k", 0)), -1, 1)
 	is_lit = bool(d.get("starts_lit", false))
 	global_position = Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0)))
@@ -108,10 +110,11 @@ func build_lines() -> void:
 
 	if is_lit:
 		var u: float = fmod(_time * 0.52, 1.0)
-		var wc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, (1.0 - u) * (0.45 if is_active else 0.28))
+		var ring_base: Color = COL_GOLD if is_orig else COL_GOLD.lerp(accent, 0.36)
+		var wc := Color(ring_base.r, ring_base.g, ring_base.b, (1.0 - u) * (0.48 if is_active else 0.30))
 		_arc(_thin_pts, _thin_col, core, lerpf(cr + 3.0, 26.0, u), 16, wc)
 		if is_active:
-			_push(_thin_pts, _thin_col, core + Vector2(0, -cr - 4.0), core + Vector2(0, -34.0), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.26))
+			_push(_thin_pts, _thin_col, core + Vector2(0, -cr - 4.0), core + Vector2(0, -34.0), Color(ring_base.r, ring_base.g, ring_base.b, 0.30))
 
 	if _ignite_flash > 0.0:
 		var fu: float = 1.0 - _ignite_flash

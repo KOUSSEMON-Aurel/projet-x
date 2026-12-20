@@ -17,6 +17,7 @@ const COL_SLATE := Color(0.361, 0.451, 0.580, 0.78)
 const COL_ANA := Color(0.431, 0.839, 0.659, 0.94)
 const COL_TRI := Color(0.431, 0.776, 0.902, 0.94)
 const COL_CPLX := Color(0.784, 0.659, 0.941, 0.96)
+const COL_TOPO := Color(0.490, 0.910, 0.847, 0.96)
 
 # Vecteur v visée
 var vector_aim_active: bool = false
@@ -24,6 +25,7 @@ var vector_origin := Vector2.ZERO
 var vector_target := Vector2.ZERO
 var vector_ratio: float = 0.0
 var ghost_pose := PackedVector2Array()
+var _has_ghost_pose: bool = false
 var ghost_facing: float = 1.0
 
 # Traînée de projection v (0.18 s)
@@ -46,10 +48,15 @@ var _rot_i_t: float = 0.0
 var _rot_i_pos := Vector2.ZERO
 var _rot_i_radius: float = 190.0
 
-# Épure attaque verticale (pogo / haut)
+# Épure attaque verticale (pogo / haut) + rebond Pogo + portail Möbius
 var _vert_atk_t: float = 0.0
 var _vert_atk_pos := Vector2.ZERO
 var _vert_atk_dir: float = 1.0 # +1 bas (pogo), -1 haut
+var _pogo_reb_t: float = 0.0
+var _pogo_reb_pos := Vector2.ZERO
+var _portal_fx_t: float = 0.0
+var _portal_src := Vector2.ZERO
+var _portal_dst := Vector2.ZERO
 
 # Repère de Frenet (T, N) actif sur courbe/polaire
 var frenet_active: bool = false
@@ -64,7 +71,6 @@ var w_value: float = 0.0
 var w_anchor := Vector2.ZERO
 
 var _vbatch = VEC_BATCH_SCRIPT.new()
-var _im_thin := ImmediateMesh.new()
 var _thin_pts := PackedVector2Array()
 var _thin_col := PackedColorArray()
 var _fg_pts := PackedVector2Array()
@@ -74,6 +80,39 @@ var _fg_col := PackedColorArray()
 func _ready() -> void:
 	z_index = 9
 	top_level = true
+	ghost_pose.resize(16)
+	_has_ghost_pose = false
+
+
+func set_ghost_pose(src_pose: PackedVector2Array, facing_val: float, pivot_rot: float = 0.0) -> void:
+	ghost_facing = facing_val
+	if src_pose.size() < 16:
+		_has_ghost_pose = false
+		return
+	if ghost_pose.size() != 16:
+		ghost_pose.resize(16)
+	var use_rot: bool = absf(pivot_rot) > 0.02
+	var cr: float = cos(pivot_rot) if use_rot else 1.0
+	var sr: float = sin(pivot_rot) if use_rot else 0.0
+	for i in range(16):
+		var p: Vector2 = src_pose[i]
+		if use_rot:
+			var rel := p - Vector2(0.0, -44.0)
+			ghost_pose[i] = Vector2(rel.x * cr - rel.y * sr, rel.x * sr + rel.y * cr - 44.0)
+		else:
+			ghost_pose[i] = p
+	_has_ghost_pose = true
+
+
+func trigger_pogo_rebound(pos: Vector2) -> void:
+	_pogo_reb_pos = pos
+	_pogo_reb_t = 0.20
+
+
+func trigger_portal_flash(src_pos: Vector2, dst_pos: Vector2) -> void:
+	_portal_src = src_pos
+	_portal_dst = dst_pos
+	_portal_fx_t = 0.26
 
 
 func trigger_vector_streak(a: Vector2, b: Vector2) -> void:
@@ -129,6 +168,12 @@ func step_visuals(delta: float, hero_pos: Vector2) -> void:
 		dirty = true
 	if _vert_atk_t > 0.0:
 		_vert_atk_t = maxf(0.0, _vert_atk_t - delta)
+		dirty = true
+	if _pogo_reb_t > 0.0:
+		_pogo_reb_t = maxf(0.0, _pogo_reb_t - delta)
+		dirty = true
+	if _portal_fx_t > 0.0:
+		_portal_fx_t = maxf(0.0, _portal_fx_t - delta)
 		dirty = true
 	if w_gauge_timer > 0.0:
 		w_gauge_timer = maxf(0.0, w_gauge_timer - delta)
@@ -200,7 +245,7 @@ func _draw_ghost_astrolabe(origin: Vector2, col: Color) -> void:
 	var c_back := Color(col.r, col.g, col.b, 0.48)
 	var c_gold := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.72)
 	var head_c: Vector2
-	if ghost_pose.size() >= 16:
+	if _has_ghost_pose and ghost_pose.size() >= 16:
 		# Membres arrière (plus fins/sombres)
 		_ghost_half_limb(origin + ghost_pose[13], origin + ghost_pose[14], c_back, false)
 		_ghost_half_limb(origin + ghost_pose[14], origin + ghost_pose[15], c_back, false)
@@ -255,9 +300,13 @@ func _draw() -> void:
 
 	# 1. Repère de Frenet (T, N)
 	if frenet_active:
-		_arrow(frenet_pos, frenet_pos + frenet_t * 36.0, frenet_col, 6.5)
-		_arrow(frenet_pos, frenet_pos + frenet_n * 36.0, COL_GOLD, 6.5)
-		# Petit carré d'angle droit
+		_arrow(frenet_pos, frenet_pos + frenet_t * 38.0, frenet_col, 6.5)
+		_arrow(frenet_pos, frenet_pos + frenet_n * 38.0, COL_GOLD, 6.5)
+		# Graduations mi-vecteur + petit carré d'angle droit
+		var t_mid := frenet_pos + frenet_t * 19.0
+		var n_mid := frenet_pos + frenet_n * 19.0
+		_push(_thin_pts, _thin_col, t_mid - frenet_n * 2.5, t_mid + frenet_n * 2.5, Color(frenet_col.r, frenet_col.g, frenet_col.b, 0.72))
+		_push(_thin_pts, _thin_col, n_mid - frenet_t * 2.5, n_mid + frenet_t * 2.5, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.72))
 		var sq: float = 7.0
 		var c0 := frenet_pos + frenet_t * sq
 		var c1 := c0 + frenet_n * sq
@@ -270,13 +319,23 @@ func _draw() -> void:
 		var o := vector_origin
 		var t := vector_target
 		var corner := Vector2(t.x, o.y)
-		# Mini-repère local (O', i, j)
-		_arrow(o, o + Vector2(30.0, 0.0), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.75), 5.5)
-		_arrow(o, o + Vector2(0.0, -30.0), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.75), 5.5)
-		# Triangle rectangle pointillé (Δx, Δy)
+		# Mini-repère local (O', i, j) + losange origine net
+		_arrow(o, o + Vector2(30.0, 0.0), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.78), 5.5)
+		_arrow(o, o + Vector2(0.0, -30.0), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.78), 5.5)
+		_push(_fg_pts, _fg_col, o + Vector2(0.0, -3.5), o + Vector2(3.5, 0.0), COL_GOLD)
+		_push(_fg_pts, _fg_col, o + Vector2(3.5, 0.0), o + Vector2(0.0, 3.5), COL_GOLD)
+		_push(_fg_pts, _fg_col, o + Vector2(0.0, 3.5), o + Vector2(-3.5, 0.0), COL_GOLD)
+		_push(_fg_pts, _fg_col, o + Vector2(-3.5, 0.0), o + Vector2(0.0, -3.5), COL_GOLD)
+		# Triangle rectangle pointillé (Δx, Δy) + tirets de mesure médians
 		var dc := Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.85)
 		_dashed(o, corner, 6.0, 5.0, dc)
 		_dashed(corner, t, 6.0, 5.0, dc)
+		if absf(t.x - o.x) > 36.0:
+			var mx: float = (o.x + corner.x) * 0.5
+			_push(_thin_pts, _thin_col, Vector2(mx, o.y - 3.5), Vector2(mx, o.y + 3.5), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.65))
+		if absf(t.y - o.y) > 36.0:
+			var my: float = (corner.y + t.y) * 0.5
+			_push(_thin_pts, _thin_col, Vector2(corner.x - 3.5, my), Vector2(corner.x + 3.5, my), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.65))
 		# Petit carré d'angle droit au sommet (t.x, o.y)
 		if absf(t.x - o.x) > 14.0 and absf(t.y - o.y) > 14.0:
 			var sx: float = -signf(t.x - o.x) * 8.0
@@ -296,29 +355,47 @@ func _draw() -> void:
 		var u: float = 1.0 - (_streak_t / 0.18)
 		var start_p: Vector2 = _streak_a.lerp(_streak_b, u * u)
 		var c := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, (1.0 - u) * 0.96)
+		var cw := Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, (1.0 - u) * 0.82)
+		var sd: Vector2 = _streak_b - _streak_a
+		var sn: Vector2 = Vector2(-sd.y, sd.x).normalized() if sd.length_squared() > 4.0 else Vector2.UP
 		_push(_fg_pts, _fg_col, start_p, _streak_b, c)
-		_arc(_thin_pts, _thin_col, _streak_b, lerpf(6.0, 26.0, u), 0.0, TAU, 14, c)
+		_push(_thin_pts, _thin_col, start_p + sn * 3.0, _streak_b + sn * 3.0, cw)
+		_push(_thin_pts, _thin_col, start_p - sn * 3.0, _streak_b - sn * 3.0, cw)
+		_arc(_thin_pts, _thin_col, _streak_b, lerpf(6.0, 28.0, u), 0.0, TAU, 14, c)
 
-	# 4. Épure j -> -j (flèche courbe 180°)
+	# 4. Épure j -> -j (flèche courbe 180° animée)
 	if _j_flip_t > 0.0:
 		var u: float = 1.0 - (_j_flip_t / 0.30)
 		var fade: float = 1.0 - u
+		var sweep_u: float = 1.0 - pow(1.0 - minf(1.0, u * 1.8), 2.0)
 		var c := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, fade * 0.95)
 		_arrow(_j_flip_pos, _j_flip_pos + Vector2(28, 0), Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, fade * 0.7), 5.0)
 		_arrow(_j_flip_pos, _j_flip_pos + Vector2(0, _j_flip_sign * 34.0), c, 6.5)
-		_arc(_fg_pts, _fg_col, _j_flip_pos, 26.0, -PI * 0.5, PI * 0.5, 14, c)
-		_push(_fg_pts, _fg_col, _j_flip_pos + Vector2(-4, _j_flip_sign * 26 - 4), _j_flip_pos + Vector2(0, _j_flip_sign * 26), c)
+		var a_start: float = -PI * 0.5 if _j_flip_sign > 0.0 else PI * 0.5
+		var a_end: float = lerpf(a_start, a_start + PI * _j_flip_sign, sweep_u)
+		_arc(_fg_pts, _fg_col, _j_flip_pos, 26.0, a_start, a_end, 14, c)
+		var tip_a: Vector2 = _j_flip_pos + Vector2(cos(a_end), sin(a_end)) * 26.0
+		var tang_a: Vector2 = Vector2(-sin(a_end), cos(a_end)) * signf(_j_flip_sign)
+		var rad_a := Vector2(cos(a_end), sin(a_end))
+		_push(_fg_pts, _fg_col, tip_a, tip_a - tang_a * 6.5 + rad_a * 3.5, c)
+		_push(_fg_pts, _fg_col, tip_a, tip_a - tang_a * 6.5 - rad_a * 3.5, c)
 
-	# 5. Épure glissement k ∈ {-1, 0, +1}
+	# 5. Épure glissement k ∈ {-1, 0, +1} + ligne de fuite orthogonale
 	if _k_shift_t > 0.0:
 		var u: float = 1.0 - (_k_shift_t / 0.26)
 		var fade: float = 1.0 - u
-		var c := Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, fade * 0.9).lerp(COL_WHITE, fade * 0.5)
+		var c := Color(COL_TRI.r, COL_TRI.g, COL_TRI.b, fade * 0.92).lerp(COL_WHITE, fade * 0.42)
 		var r0: float = lerpf(16.0, 38.0, u) if _k_shift_dir > 0 else lerpf(38.0, 16.0, u)
-		_arc(_fg_pts, _fg_col, _k_shift_pos + Vector2(0, -40), r0, 0.0, TAU, 16, c)
-		_arrow(_k_shift_pos + Vector2(-18, -28), _k_shift_pos + Vector2(float(_k_shift_dir) * 24.0, -52), COL_GOLD * Color(1, 1, 1, fade), 6.0)
+		var k_ctr: Vector2 = _k_shift_pos + Vector2(0.0, -42.0)
+		_arc(_fg_pts, _fg_col, k_ctr, r0, 0.0, TAU, 16, c)
+		var vdir := Vector2(float(_k_shift_dir) * 26.0, -16.0)
+		_push(_thin_pts, _thin_col, k_ctr - vdir, k_ctr + vdir, Color(COL_TRI.r, COL_TRI.g, COL_TRI.b, fade * 0.52))
+		for ki in [-1, 0, 1]:
+			var kp: Vector2 = k_ctr + vdir * (float(ki) * 0.65)
+			_push(_thin_pts, _thin_col, kp + Vector2(0.0, -4.0), kp + Vector2(0.0, 4.0), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, fade * (0.95 if ki == _k_shift_dir else 0.45)))
+		_arrow(k_ctr - Vector2(float(_k_shift_dir) * 16.0, -10.0), k_ctr + Vector2(float(_k_shift_dir) * 24.0, -14.0), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, fade), 6.0)
 
-	# 6. Épure rotation complexe ×i (arc gradué 90° + symbole ×i + onde 190 px)
+	# 6. Épure rotation complexe ×i (arc gradué 90° + angle droit + onde 190 px)
 	if _rot_i_t > 0.0:
 		var u: float = 1.0 - (_rot_i_t / 0.28)
 		var fade: float = 1.0 - u
@@ -330,14 +407,48 @@ func _draw() -> void:
 		_arrow(_rot_i_pos, _rot_i_pos + Vector2(44, 0), cg, 6.0)
 		_arrow(_rot_i_pos, _rot_i_pos + Vector2(0, -44), cg, 6.0)
 		_arc(_fg_pts, _fg_col, _rot_i_pos, 24.0, 0.0, -PI * 0.5, 10, cg)
+		_push(_thin_pts, _thin_col, _rot_i_pos + Vector2(9.0, 0.0), _rot_i_pos + Vector2(9.0, -9.0), cg)
+		_push(_thin_pts, _thin_col, _rot_i_pos + Vector2(9.0, -9.0), _rot_i_pos + Vector2(0.0, -9.0), cg)
+		for ti in [1, 2, 3]:
+			var ta: float = -PI * 0.5 * (float(ti) / 4.0)
+			var td := Vector2(cos(ta), sin(ta))
+			_push(_thin_pts, _thin_col, _rot_i_pos + td * 21.0, _rot_i_pos + td * 27.5, cg)
 
-	# 7. Arc d'attaque verticale (pogo bas / haut)
+	# 7. Arc d'attaque verticale (pogo bas + chevron doré 'v' / haut)
 	if _vert_atk_t > 0.0:
 		var u: float = 1.0 - (_vert_atk_t / 0.18)
 		var fade: float = 1.0 - u
 		var base_a: float = PI * 0.5 if _vert_atk_dir > 0.0 else -PI * 0.5
-		_arc(_fg_pts, _fg_col, _vert_atk_pos, 34.0, base_a - 1.15, base_a + 1.15, 12, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, fade * 0.95))
-		_arc(_thin_pts, _thin_col, _vert_atk_pos, 28.0, base_a - 1.0, base_a + 1.0, 10, Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, fade * 0.90))
+		var c_g := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, fade * 0.96)
+		var c_w := Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, fade * 0.90)
+		_arc(_fg_pts, _fg_col, _vert_atk_pos, 34.0, base_a - 1.15, base_a + 1.15, 12, c_g)
+		_arc(_thin_pts, _thin_col, _vert_atk_pos, 28.0, base_a - 1.0, base_a + 1.0, 10, c_w)
+		if _vert_atk_dir > 0.0:
+			var tip_v := _vert_atk_pos + Vector2(0.0, 24.0 + u * 6.0)
+			_push(_fg_pts, _fg_col, tip_v + Vector2(-15.0, -14.0), tip_v, c_g)
+			_push(_fg_pts, _fg_col, tip_v + Vector2(15.0, -14.0), tip_v, c_g)
+
+	# 7b. Rebond Pogo doré + onde de ressort
+	if _pogo_reb_t > 0.0:
+		var u: float = 1.0 - (_pogo_reb_t / 0.20)
+		var fade: float = 1.0 - u * u
+		var c_g := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, fade * 0.95)
+		var sp: float = lerpf(14.0, 32.0, u)
+		var vt := _pogo_reb_pos + Vector2(0.0, 12.0 + u * 8.0)
+		_push(_fg_pts, _fg_col, vt + Vector2(-sp, -12.0), vt, c_g)
+		_push(_fg_pts, _fg_col, vt + Vector2(sp, -12.0), vt, c_g)
+		_arc(_thin_pts, _thin_col, _pogo_reb_pos + Vector2(0.0, 4.0), lerpf(8.0, 36.0, u), 0.0, TAU, 14, Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, fade * 0.72))
+
+	# 7c. Épure de traversée Portail de Möbius (turquoise)
+	if _portal_fx_t > 0.0:
+		var u: float = 1.0 - (_portal_fx_t / 0.26)
+		var fade: float = 1.0 - u
+		var ct := Color(COL_TOPO.r, COL_TOPO.g, COL_TOPO.b, fade * 0.92)
+		var ctw := Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, fade * 0.70)
+		_arc(_fg_pts, _fg_col, _portal_dst, lerpf(14.0, 56.0, 1.0 - pow(1.0 - u, 2.2)), 0.0, TAU, 18, ct)
+		_arc(_thin_pts, _thin_col, _portal_dst, lerpf(28.0, 10.0, u), 0.0, TAU, 14, ctw)
+		if _portal_src.distance_squared_to(_portal_dst) < 1600000.0:
+			_arc(_thin_pts, _thin_col, _portal_src, lerpf(38.0, 8.0, u), 0.0, TAU, 14, Color(COL_TOPO.r, COL_TOPO.g, COL_TOPO.b, fade * 0.55))
 
 	# 8. Micro-réglette 4D w ∈ [-1, +1]
 	if w_gauge_timer > 0.0:
@@ -357,8 +468,7 @@ func _draw() -> void:
 		_push(_fg_pts, _fg_col, Vector2(cur_x, y + 6.0), Vector2(cur_x - 4.0, y), gc)
 		_push(_fg_pts, _fg_col, Vector2(cur_x - 4.0, y), Vector2(cur_x, y - 6.0), gc)
 
-	if AtlasRenderer.fill_line_mesh(_im_thin, _thin_pts, _thin_col):
-		draw_mesh(_im_thin, null)
 	_vbatch.begin()
+	_vbatch.add_lines(_thin_pts, _thin_col, 1.0, 0.70)
 	_vbatch.add_lines(_fg_pts, _fg_col, 2.0, 0.95)
 	_vbatch.end_and_draw(self)

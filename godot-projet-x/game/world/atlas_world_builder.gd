@@ -30,7 +30,8 @@ static func build_world(
 	puzzle_nodes_out: Array[MathPuzzleNode],
 	altars_out: Array[PowerAltarNode] = [],
 	beacons_out: Array[AnchorBeacon] = [],
-	gates_out: Array[AxiomGate] = []
+	gates_out: Array[AxiomGate] = [],
+	shards_out: Array[TheoremShard] = []
 ) -> void:
 	math_field.configure_from_manifest(manifest)
 
@@ -46,8 +47,14 @@ static func build_world(
 		geometry.add_matrix_zone(d)
 	for d in manifest.get("hyper_slices_4d", []):
 		geometry.add_hyper_slice(d)
+	for d in manifest.get("fractal_steps", []):
+		geometry.add_fractal_step(d)
+	for d in manifest.get("topology_portals", []):
+		geometry.add_topology_portal(d)
+	for d in manifest.get("stochastic_segments", []):
+		geometry.add_stochastic_segment(d)
 
-	# Opérateurs manipulables (à l'Origine : UNIQUEMENT [−] depuis le manifeste ; [+] et [=] sont en Algèbre ; [=] final apparaît après les 4 Sceaux)
+	# Opérateurs manipulables (à l'Origine : UNIQUEMENT [−] depuis le manifeste ; [+] et [=] sont en Algèbre ; [=] final apparaît après les 5 Sceaux)
 	for d in manifest.get("operators", []):
 		var op := MathOperatorPiece.new()
 		op.name = "Op_" + str(d.get("id", "op"))
@@ -63,7 +70,7 @@ static func build_world(
 		al.setup(d)
 		altars_out.append(al)
 
-	# 6 Balises-Sanctuaires d'Ancrage (checkpoint + voyage rapide)
+	# 10 Balises-Sanctuaires d'Ancrage (checkpoint + voyage rapide)
 	for d in manifest.get("anchor_beacons", []):
 		var bc := AnchorBeacon.new()
 		bc.name = "Beacon_" + str(d.get("id", "b"))
@@ -71,7 +78,7 @@ static func build_world(
 		bc.setup(d)
 		beacons_out.append(bc)
 
-	# 4 Barrières d'Axiome (dissoutes par les 4 puzzles actifs)
+	# 6 Barrières d'Axiome (dissoutes par les 6 puzzles actifs)
 	for d in manifest.get("axiom_gates", []):
 		var gt := AxiomGate.new()
 		gt.name = "Gate_" + str(d.get("id", "g"))
@@ -79,7 +86,15 @@ static func build_world(
 		gt.setup(d)
 		gates_out.append(gt)
 
-	# Bestiaire (5 archétypes diégétiques)
+	# 12 Fragments de Théorème (secrets & paliers 3/6/9/12)
+	for d in manifest.get("theorem_shards", []):
+		var sh := TheoremShard.new()
+		sh.name = "Shard_" + str(d.get("id", "sh"))
+		actors_root.add_child(sh)
+		sh.setup(d)
+		shards_out.append(sh)
+
+	# Bestiaire (7 archétypes diégétiques v2.0)
 	for d in manifest.get("enemies", []):
 		var etype: String = str(d.get("type", "circle_reaper"))
 		var e: EnemyBase = null
@@ -89,6 +104,8 @@ static func build_world(
 			"prism_mirror": e = EnemyPrismMirror.new()
 			"sequence_link": e = EnemySequenceLink.new()
 			"tesseract_sentinel": e = EnemyTesseractSentinel.new()
+			"fractal_echo": e = EnemyFractalEcho.new()
+			"chaos_attractor": e = EnemyChaosAttractor.new()
 			_: e = EnemyCircleReaper.new()
 		e.name = "Mob_" + str(d.get("id", "m"))
 		e.hub = hub
@@ -97,7 +114,7 @@ static func build_world(
 		e.setup_entity(str(d.get("id", "")), Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0))), int(d.get("k", 0)), d)
 		enemies_out.append(e)
 
-	# 4 Boss majeurs + Épreuve de Synthèse Sud (4e Sceau)
+	# 6 Boss de Domaines + Boss Final L'Hyper-Souverain
 	for d in manifest.get("bosses", []):
 		var btype: String = str(d.get("type", ""))
 		var b: BossBase = null
@@ -105,7 +122,10 @@ static func build_world(
 			"sovereign_equation": b = AtlasBossSovereignEquation.new()
 			"integral_scythe": b = BossIntegralScythe.new()
 			"harmonic_compass": b = BossHarmonicCompass.new()
-			"south_synthesis_trial": b = BossSouthTrial.new()
+			"tesseract_colossus": b = BossTesseractColossus.new()
+			"recurrence_sigma": b = BossRecurrenceSigma.new()
+			"asymptote_guardian": b = BossAsymptote.new()
+			"south_synthesis_trial": b = BossTesseractColossus.new()
 			"hyper_sovereign": b = BossHyperSovereign.new()
 			_: continue
 		b.name = "Boss_" + str(d.get("id", "b"))

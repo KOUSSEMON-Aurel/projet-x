@@ -26,6 +26,8 @@ signal hero_healed(pos: Vector2)
 signal hero_died()
 signal hero_asymptote_started()
 signal hero_first_moved()
+signal hero_surface_wave(pos: Vector2, col: Color, k: int)
+signal hero_action_wind(pos: Vector2, dir: Vector2, strength: float)
 
 const RIG_SCENE: PackedScene = preload("res://labo/hero/AstrolabeHeroRig.tscn")
 
@@ -150,6 +152,12 @@ var _surface_normal := Vector2.UP
 var _surface_tangent := Vector2.RIGHT
 var _last_mouse_msec: int = -99999
 var _has_moved_once: bool = false
+var _pogo_chain_count: int = 0
+var _heal_channel_timer: float = 0.0
+var _portal_cd: float = 0.0
+var _current_surface_kind: String = "axis"
+var _air_vec_charges: int = 1
+var _last_surface_col: Color = Color(0.949, 0.965, 0.988, 0.92)
 
 var _rig_pivot: Node2D = null
 var _rig: AstrolabeHeroRig = null
@@ -219,6 +227,11 @@ func reset_to(pos: Vector2, pk: int = 0) -> void:
 	_vec_dash_timer = 0.0
 	_vec_cd = 0.0
 	_rot_i_cd = 0.0
+	_pogo_chain_count = 0
+	_heal_channel_timer = 0.0
+	_portal_cd = 0.0
+	_current_surface_kind = "axis"
+	_air_vec_charges = 2 if (game_state and game_state.double_vector_unlocked) else 1
 	_dash_timer = 0.0
 	_dash_cd = 0.0
 	_invuln_timer = 0.0
@@ -299,17 +312,68 @@ func add_resonance(amount: float) -> void:
 	hero_resonance_changed.emit(resonance)
 
 
+func get_combo_step() -> int:
+	return _combo_step
+
+
+func _interrupt_heal_channel() -> void:
+	if _heal_channel_timer > 0.0:
+		_heal_channel_timer = 0.0
+		if _rig:
+			_rig.stop_heal_channel()
+
+
+func _get_visual_facing() -> int:
+	return -facing if (cos(_pivot_rot) < 0.0 and on_polar_idx < 0 and on_curve_idx < 0) else facing
+
+
+func _world_dir_to_rig_local(wdir: Vector2) -> Vector2:
+	var nd: Vector2 = wdir.normalized() if wdir.length_squared() > 0.001 else Vector2.RIGHT
+	var rdir: Vector2 = nd.rotated(-_pivot_rot)
+	var vf: float = float(_get_visual_facing())
+	return Vector2(rdir.x * vf, rdir.y).normalized()
+
+
 func on_pogo_success() -> void:
 	velocity.y = POGO_VELOCITY * gravity_sign
 	_air_jumps_left = 1
+	_attack_cd = minf(_attack_cd, 0.14)
+	_pogo_chain_count = mini(_pogo_chain_count + 1, 12)
+	if game_state and game_state.double_vector_unlocked:
+		_vec_cd = 0.0
+		_air_vec_charges = 2
 	_coyote_timer = 0.0
 	if _rig:
-		_rig.trigger_jump_impulse(false)
-	hero_sfx.emit("pogo", -3.0, 0.96, 1.06, 0.35)
+		_rig.trigger_pogo_rebound()
+	if local_frame:
+		local_frame.trigger_pogo_rebound(global_position)
+	var note_idx: int = mini(_pogo_chain_count - 1, 4)
+	hero_sfx.emit("note_%d" % note_idx, -3.5, 0.98, 1.02, 0.35)
+	hero_sfx.emit("pogo", -4.2, 0.96, 1.06, 0.30)
+	hero_action_wind.emit(global_position, Vector2(0.0, 1.0), 1.05)
+
+
+func trigger_altar_awake(dur: float = 0.35) -> void:
+	_interrupt_heal_channel()
+	if _rig:
+		_rig.trigger_altar_awake(dur)
+	hero_surface_wave.emit(global_position, MathField.COL_GOLD, k_plane)
+	hero_action_wind.emit(get_center_global_position(), Vector2.UP, 1.35)
+
+
+func set_look_target(active: bool, world_pos: Vector2) -> void:
+	if _rig:
+		_rig.set_look_target(active, world_pos)
+
+
+func set_harmony_aura(active: bool, col: Color = MathField.COL_GOLD) -> void:
+	if _rig:
+		_rig.set_harmony_aura(active, col)
 
 
 func on_kill_bonus() -> void:
 	_vec_cd = 0.0
+	_air_vec_charges = 2 if (game_state and game_state.double_vector_unlocked) else 1
 	add_resonance(20.0)
 
 
@@ -379,6 +443,7 @@ func trigger_j_flip(force: bool = false) -> bool:
 		return false
 	if not force and gravity_sign > 0.0 and game_state != null and not game_state.is_power_unlocked("j_flip"):
 		return false
+	_interrupt_heal_channel()
 	gravity_sign = -gravity_sign
 	_on_inv_ceiling = false
 	on_curve_idx = -1
@@ -388,8 +453,11 @@ func trigger_j_flip(force: bool = false) -> bool:
 	_j_flip_timer = (4.2 if (awakened or high_field) else J_FLIP_DURATION) if gravity_sign < 0.0 else 0.0
 	velocity.y = clampf(velocity.y * 0.35 + gravity_sign * 190.0, -480.0, 480.0)
 	_air_jumps_left = 1
+	if _rig:
+		_rig.clear_motion_trail()
 	if local_frame:
 		local_frame.trigger_j_flip(get_center_global_position(), gravity_sign)
+	hero_action_wind.emit(get_center_global_position(), Vector2(0.0, gravity_sign), 0.95)
 	hero_sfx.emit("gravity_flip", -3.0, 0.96, 1.04, 0.45)
 	return true
 
@@ -410,6 +478,7 @@ func begin_vector_aim() -> bool:
 		return false
 	if _vec_cd > 0.0 or _hurt_timer > 0.0 or is_recalling or _vec_dash_timer > 0.0:
 		return false
+	_interrupt_heal_channel()
 	if is_aiming_hold:
 		release_and_throw_piece()
 	is_vector_aiming = true
@@ -438,8 +507,7 @@ func _update_vector_target() -> void:
 		local_frame.vector_target = vector_target
 		local_frame.vector_ratio = clampf(_vec_hold_timer / MAX_VEC_HOLD, 0.0, 1.0)
 		if _rig:
-			local_frame.ghost_pose = _rig._p.duplicate()
-			local_frame.ghost_facing = float(facing)
+			local_frame.set_ghost_pose(_rig._p, float(facing), _pivot_rot)
 
 
 func execute_vector_projection() -> bool:
@@ -454,7 +522,12 @@ func execute_vector_projection() -> bool:
 	_vec_dash_start = global_position
 	_vec_dash_end = vector_target
 	_vec_dash_timer = VEC_DASH_DUR
-	_vec_cd = VEC_COOLDOWN * (0.78 if (game_state and game_state.is_power_awakened("vector")) else 1.0)
+	var has_dbl: bool = game_state != null and game_state.double_vector_unlocked
+	if not is_grounded() and has_dbl and _air_vec_charges > 1:
+		_air_vec_charges -= 1
+		_vec_cd = 0.14
+	else:
+		_vec_cd = VEC_COOLDOWN * (0.78 if (game_state and game_state.is_power_awakened("vector")) else 1.0)
 	_invuln_timer = maxf(_invuln_timer, 0.22)
 	on_curve_idx = -1
 	on_polar_idx = -1
@@ -464,6 +537,7 @@ func execute_vector_projection() -> bool:
 	velocity = (vector_target - global_position).normalized() * 240.0
 	if _rig:
 		_rig.trigger_dodge_fx()
+	hero_action_wind.emit(global_position, (vector_target - global_position).normalized(), 1.3)
 	hero_sfx.emit("vector_tp", -2.8, 0.96, 1.05, 0.55)
 	return true
 
@@ -488,6 +562,7 @@ func set_k_plane(new_k: int) -> int:
 	var clamped: int = clampi(new_k, -1, 1)
 	if clamped == k_plane:
 		return k_plane
+	_interrupt_heal_channel()
 	var diff: int = clamped - k_plane
 	k_plane = clamped
 	if _drop_through_timer <= 0.0:
@@ -501,6 +576,9 @@ func set_k_plane(new_k: int) -> int:
 		velocity.y *= 0.2
 	if local_frame:
 		local_frame.trigger_k_shift(global_position, 1 if diff > 0 else -1)
+	if _rig:
+		_rig.trigger_k_shift_fx(1 if diff > 0 else -1)
+	hero_action_wind.emit(get_center_global_position(), Vector2(0.0, -1.0 if diff > 0 else 1.0), 0.9)
 	hero_k_changed.emit(k_plane)
 	hero_sfx.emit("k_shift", -3.2, 0.94, 1.06, 0.35)
 	return k_plane
@@ -511,6 +589,7 @@ func trigger_complex_rotation() -> bool:
 		return false
 	if _rot_i_cd > 0.0 or is_recalling:
 		return false
+	_interrupt_heal_channel()
 	var awakened: bool = game_state != null and game_state.is_power_awakened("complex_rot")
 	var rad: float = 230.0 if awakened else 190.0
 	_rot_i_cd = ROT_I_COOLDOWN * (0.80 if awakened else 1.0)
@@ -529,6 +608,9 @@ func trigger_complex_rotation() -> bool:
 		geometry.stabilize_matrix_zones_near(center, rad)
 	if local_frame:
 		local_frame.trigger_complex_rot(center, rad)
+	if _rig:
+		_rig.trigger_rot_i_fx()
+	hero_action_wind.emit(center, Vector2(0.0, -1.0), 1.15)
 	hero_complex_rot_triggered.emit(center, rad)
 	hero_sfx.emit("complex_rot", -2.8, 0.96, 1.04, 0.55)
 	return true
@@ -551,6 +633,7 @@ func try_grab_piece(p: MathOperatorPiece) -> bool:
 	if is_aiming_hold or is_vector_aiming or is_recalling:
 		return false
 	if is_instance_valid(p) and p.is_pickupable() and p.global_position.distance_to(get_center_global_position()) <= 165.0:
+		_interrupt_heal_channel()
 		held_piece = p
 		is_aiming_hold = true
 		_aim_hold_timer = 0.0
@@ -558,7 +641,7 @@ func try_grab_piece(p: MathOperatorPiece) -> bool:
 		facing = 1 if aim_direction.x >= 0.0 else -1
 		p.grab(self, aim_direction)
 		if _rig:
-			_rig.set_aim_context(true, Vector2(aim_direction.x * float(facing), aim_direction.y).normalized(), 0.0)
+			_rig.set_aim_context(true, _world_dir_to_rig_local(aim_direction), 0.0)
 		hero_holding_changed.emit(true, p.get_symbol())
 		hero_slowmo_requested.emit(true, 0.18)
 		hero_sfx.emit("grab", -4.0, 0.98, 1.04, 0.25)
@@ -581,7 +664,8 @@ func release_and_throw_piece() -> bool:
 		facing = 1 if aim_direction.x >= 0.0 else -1
 		p.launch(get_front_tip_global_position() + aim_direction * 22.0, aim_direction, k_plane)
 		if _rig:
-			_rig.trigger_throw_recoil(Vector2(aim_direction.x * float(facing), aim_direction.y).normalized())
+			_rig.trigger_throw_recoil(_world_dir_to_rig_local(aim_direction))
+		hero_action_wind.emit(get_front_tip_global_position(), aim_direction, 0.90)
 		hero_holding_changed.emit(false, "")
 		hero_operator_launched.emit(p)
 		hero_sfx.emit("throw", -3.0, 0.96, 1.04, 0.35)
@@ -604,6 +688,7 @@ func _cancel_aim_and_drop() -> void:
 func try_dodge() -> bool:
 	if _dash_cd > 0.0 or _hurt_timer > 0.0 or is_recalling:
 		return false
+	_interrupt_heal_channel()
 	if is_aiming_hold:
 		release_and_throw_piece()
 	if is_vector_aiming:
@@ -621,6 +706,7 @@ func try_dodge() -> bool:
 	velocity = _surface_tangent * (float(facing) * DODGE_SPEED)
 	if _rig:
 		_rig.trigger_dodge_fx()
+	hero_action_wind.emit(get_center_global_position(), _surface_tangent * float(facing), 1.25)
 	hero_sfx.emit("dodge", -3.5, 0.96, 1.05, 0.25)
 	return true
 
@@ -628,6 +714,7 @@ func try_dodge() -> bool:
 func try_attack_or_parry() -> bool:
 	if _attack_cd > 0.0 or _hurt_timer > 0.0 or is_recalling:
 		return false
+	_interrupt_heal_channel()
 	_attack_timer = ATTACK_DURATION
 	_attack_cd = ATTACK_COOLDOWN
 	_parry_window = PARRY_WINDOW
@@ -638,13 +725,22 @@ func try_attack_or_parry() -> bool:
 	var is_up: bool = (dy < -0.55)
 	var atk_dir: Vector2 = Vector2(0, 1) if is_pogo else (Vector2(0, -1) if is_up else Vector2(float(facing), 0))
 	var origin: Vector2 = get_center_global_position() + atk_dir * 42.0
-	var dmg: int = 28 if _combo_step == 3 else 22
+	var dmg: int = 30 if _combo_step == 3 else (24 if _combo_step == 2 else 22)
 	if _rig:
-		_rig.trigger_strike_fx(false, _combo_step)
+		if is_pogo:
+			_rig.trigger_pogo_fx()
+		else:
+			_rig.trigger_strike_fx(false, _combo_step)
 	if local_frame and (is_pogo or is_up):
 		local_frame.trigger_vertical_attack(origin, 1.0 if is_pogo else -1.0)
-	hero_sfx.emit("strike", -3.0, 0.95 + float(_combo_step) * 0.04, 1.03 + float(_combo_step) * 0.04, 0.22)
-	hero_melee_swing.emit(origin, atk_dir, 96.0, dmg, is_pogo, true)
+	if _combo_step == 3 and not is_pogo and is_grounded():
+		var wave_p := Vector2(global_position.x + float(facing) * 26.0, global_position.y if gravity_sign > 0.0 else global_position.y - 88.0)
+		if geometry and on_curve_idx < 0 and on_polar_idx < 0:
+			geometry.pluck_at(wave_p, k_plane, 135.0 * gravity_sign, 54.0)
+		hero_surface_wave.emit(wave_p, MathField.COL_GOLD, k_plane)
+	hero_action_wind.emit(origin, atk_dir, 0.85 if _combo_step < 3 else 1.30)
+	hero_sfx.emit("strike_%d" % _combo_step, -3.0, 0.97, 1.03, 0.22 + (0.08 if _combo_step == 3 else 0.0))
+	hero_melee_swing.emit(origin, atk_dir, 108.0 if _combo_step == 3 else 96.0, dmg, is_pogo, true)
 	return true
 
 
@@ -668,24 +764,44 @@ func try_parry_incoming(proj_pos: Vector2, proj_k: int) -> bool:
 	return true
 
 
-func try_heal_resonance() -> bool:
+func try_heal_resonance(instant: bool = false) -> bool:
 	if resonance < 100.0 or hp >= max_hp or is_recalling:
 		return false
+	if instant:
+		_complete_heal_resonance()
+		return true
+	if _heal_channel_timer > 0.0:
+		return false
+	_heal_channel_timer = 0.45
+	if _rig:
+		_rig.trigger_heal_channel(0.45)
+	hero_sfx.emit("heal_channel", -3.5, 0.98, 1.02, 0.35)
+	return true
+
+
+func _complete_heal_resonance() -> void:
+	_heal_channel_timer = 0.0
+	if resonance < 100.0 or hp >= max_hp:
+		return
 	resonance = 0.0
 	hp = mini(max_hp, hp + 1)
 	if game_state:
 		game_state.hp = hp
 		game_state.resonance = 0.0
+	if _rig:
+		_rig.trigger_heal_complete_fx()
 	hero_hp_changed.emit(hp, max_hp)
 	hero_resonance_changed.emit(resonance)
 	hero_healed.emit(get_center_global_position())
+	hero_surface_wave.emit(global_position, MathField.COL_GOLD, k_plane)
+	hero_action_wind.emit(get_center_global_position(), Vector2.UP, 1.0)
 	hero_sfx.emit("heal_resonance", -3.0, 0.98, 1.02, 0.55)
-	return true
 
 
 func receive_damage(dmg: int, knockback: Vector2, source_k: int) -> bool:
 	if _invuln_timer > 0.0 or is_recalling or source_k != k_plane or _vec_dash_timer > 0.0:
 		return false
+	_interrupt_heal_channel()
 	if is_aiming_hold:
 		_cancel_aim_and_drop()
 	if is_vector_aiming:
@@ -729,6 +845,7 @@ func start_ending_ascension(target_pos: Vector2) -> void:
 func start_asymptotic_recall(target_pos: Vector2, target_k: int) -> void:
 	if is_recalling:
 		return
+	_interrupt_heal_channel()
 	is_recalling = true
 	_recall_timer = 0.0
 	_recall_p0 = global_position
@@ -788,7 +905,10 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 		_recall_timer += real_dt
 		var u: float = clampf(_recall_timer / RECALL_DURATION, 0.0, 1.0)
 		var eu: float = 1.0 - pow(1.0 - u, 3.0)
+		var tang: Vector2 = 2.0 * (1.0 - eu) * (_recall_ctrl - _recall_p0) + 2.0 * eu * (_recall_p1 - _recall_ctrl)
 		global_position = (1.0 - eu) * (1.0 - eu) * _recall_p0 + 2.0 * (1.0 - eu) * eu * _recall_ctrl + eu * eu * _recall_p1
+		if _rig:
+			_rig.set_recall_tangent(true, tang)
 		if u >= 1.0:
 			is_recalling = false
 			global_position = _recall_p1
@@ -797,6 +917,7 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 			collision_mask = AtlasGeometry.k_to_layer(k_plane)
 			hero_k_changed.emit(k_plane)
 			if _rig:
+				_rig.set_recall_tangent(false, Vector2.RIGHT)
 				_rig.clear_motion_trail()
 		_step_rig(real_dt, Vector2.ZERO, false)
 		return
@@ -817,6 +938,11 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 	dt = clampf(dt, 0.0, 0.033)
 	_tick_timers(real_dt * debug_scale)
 
+	if _heal_channel_timer > 0.0:
+		_heal_channel_timer = maxf(0.0, _heal_channel_timer - real_dt * debug_scale)
+		if _heal_channel_timer <= 0.0:
+			_complete_heal_resonance()
+
 	# Maintien visée opérateur [ ] ou Vecteur v
 	if is_aiming_hold:
 		_aim_hold_timer += real_dt * debug_scale
@@ -825,7 +951,7 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 		if is_instance_valid(held_piece):
 			held_piece.sync_locked(aim_direction)
 		if _rig:
-			_rig.set_aim_context(true, Vector2(aim_direction.x * float(facing), aim_direction.y).normalized(), _aim_hold_timer / MAX_AIM_HOLD)
+			_rig.set_aim_context(true, _world_dir_to_rig_local(aim_direction), _aim_hold_timer / MAX_AIM_HOLD)
 		if _aim_hold_timer >= MAX_AIM_HOLD:
 			release_and_throw_piece()
 	elif is_vector_aiming:
@@ -847,6 +973,8 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 	var dir_x: float = 0.0
 	if input_enabled or scripted_active:
 		dir_x = scripted_dir if scripted_active else Input.get_axis("move_left", "move_right")
+	if _heal_channel_timer > 0.0 and (absf(dir_x) > 0.35 or _jump_buf_timer > 0.0):
+		_interrupt_heal_channel()
 	if not _has_moved_once and absf(dir_x) > 0.2:
 		_has_moved_once = true
 		hero_first_moved.emit()
@@ -858,10 +986,65 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 	else:
 		_step_standard_movement(dt, dir_x, debug_scale)
 
-	# Enregistrement du dernier point sûr
-	if is_grounded() and gravity_sign > 0.0:
-		last_safe_pos = global_position
-		last_safe_k = k_plane
+	# Enregistrement du dernier point sûr + détection type de surface (sol ET plafond j -> -j)
+	if is_grounded():
+		if gravity_sign > 0.0:
+			last_safe_pos = global_position
+			last_safe_k = k_plane
+			_air_vec_charges = 2 if (game_state and game_state.double_vector_unlocked) else 1
+		if on_polar_idx >= 0:
+			_current_surface_kind = "polar"
+			_last_surface_col = MathField.COL_TRI
+		elif on_curve_idx >= 0:
+			_current_surface_kind = "curve"
+			_last_surface_col = MathField.COL_ANA
+		else:
+			var surf_probe := global_position if gravity_sign > 0.0 else (global_position + Vector2(0.0, -88.0))
+			if geometry and geometry.has_method("is_on_4d_or_stochastic_surface") and bool(geometry.call("is_on_4d_or_stochastic_surface", surf_probe, k_plane)):
+				_current_surface_kind = "4d"
+				_last_surface_col = MathField.COL_DIM
+			else:
+				_current_surface_kind = "axis"
+				_last_surface_col = Color(0.949, 0.965, 0.988, 0.92)
+
+	# Traversée éventuelle d'un Portail de Topologie (Möbius / Asymptote NE)
+	if geometry and _portal_cd <= 0.0 and geometry.has_method("query_topology_portal"):
+		var src_center := get_center_global_position()
+		var tp: Dictionary = geometry.call("query_topology_portal", src_center, k_plane)
+		if not tp.is_empty():
+			_interrupt_heal_channel()
+			_portal_cd = 0.35
+			var dst: Vector2 = tp["exit_pos"]
+			var dst_k: int = int(tp["exit_k"])
+			var exit_dir: Vector2 = tp["exit_dir"]
+			var exit_vel: Vector2 = exit_dir * maxf(velocity.length(), 420.0)
+			if bool(tp.get("flip_x", false)):
+				facing = -facing
+			global_position = dst
+			_prev_pos = dst
+			velocity = exit_vel
+			_prev_vx = velocity.x
+			on_curve_idx = -1
+			on_polar_idx = -1
+			_on_inv_ceiling = false
+			_air_jumps_left = 1
+			_coyote_timer = maxf(_coyote_timer, 0.08)
+			if dst_k != k_plane:
+				k_plane = dst_k
+				collision_mask = AtlasGeometry.k_to_layer(k_plane)
+				hero_k_changed.emit(k_plane)
+			if is_instance_valid(held_piece):
+				held_piece.k_plane = k_plane
+				held_piece.sync_locked(aim_direction)
+				held_piece.reset_physics_interpolation()
+			if _rig:
+				_rig.clear_motion_trail()
+			if local_frame:
+				local_frame.trigger_portal_flash(src_center, dst + Vector2(0.0, -44.0))
+			hero_surface_wave.emit(dst, Color(0.490, 0.910, 0.847, 0.95), k_plane)
+			hero_action_wind.emit(dst, exit_dir, 1.35)
+			hero_sfx.emit("portal_whoosh", -2.5, 0.94, 1.06, 0.55)
+			reset_physics_interpolation()
 
 	# Vérification Rappel Asymptotique (hors bornes ou chute > 540 px sous toute surface)
 	if not is_grounded() and math_field != null and geometry != null:
@@ -897,6 +1080,7 @@ func _tick_timers(dt: float) -> void:
 	_jump_buf_timer = maxf(0.0, _jump_buf_timer - dt)
 	_k_hover_timer = maxf(0.0, _k_hover_timer - dt)
 	_polar_reattach_cd = maxf(0.0, _polar_reattach_cd - dt)
+	_portal_cd = maxf(0.0, _portal_cd - dt)
 	_skid_sfx_cd = maxf(0.0, _skid_sfx_cd - dt)
 	_dash_timer = maxf(0.0, _dash_timer - dt)
 	_dash_cd = maxf(0.0, _dash_cd - dt)
@@ -933,6 +1117,8 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 				var contact_y: float = global_position.y if gravity_sign > 0.0 else (global_position.y - 88.0)
 				geometry.pluck_at(Vector2(global_position.x, contact_y), k_plane, clampf(imp * 0.34, 80.0, 260.0) * gravity_sign, 48.0)
 			hero_landed.emit(Vector2(global_position.x, global_position.y if gravity_sign > 0.0 else global_position.y - 88.0), imp, k_plane)
+			hero_surface_wave.emit(Vector2(global_position.x, global_position.y if gravity_sign > 0.0 else global_position.y - 88.0), _last_surface_col, k_plane)
+			_pogo_chain_count = 0
 			hero_sfx.emit("land", -4.2, 0.94, 1.05, clampf(imp / 880.0, 0.25, 0.65))
 	else:
 		_surface_normal = Vector2(0.0, -gravity_sign)
@@ -961,15 +1147,16 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 				facing = 1 if dir_x > 0.0 else -1
 				velocity.x = float(facing) * 185.0
 		else:
-			if absf(dir_x) > 0.10 and not is_aiming_hold:
+			if absf(dir_x) > 0.10 and not is_aiming_hold and _heal_channel_timer <= 0.0:
 				facing = 1 if dir_x > 0.0 else -1
-			var target_vx: float = dir_x * MOVE_SPEED * mat_scale * slow_mult
+			var target_vx: float = 0.0 if _heal_channel_timer > 0.0 else (dir_x * MOVE_SPEED * mat_scale * slow_mult)
 			var rate: float = (GROUND_ACCEL if absf(dir_x) > 0.08 else GROUND_DECEL) if on_fl else (AIR_ACCEL if absf(dir_x) > 0.08 else AIR_DECEL)
 			velocity.x = move_toward(velocity.x, target_vx, rate * dt)
 
 	# Saut / Double-saut vectoriel '^'
 	if _jump_buf_timer > 0.0:
 		if _coyote_timer > 0.0:
+			_interrupt_heal_channel()
 			_jump_buf_timer = 0.0
 			_coyote_timer = 0.0
 			_on_inv_ceiling = false
@@ -981,9 +1168,11 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 			if geometry:
 				var j_y: float = global_position.y if gravity_sign > 0.0 else (global_position.y - 88.0)
 				geometry.pluck_at(Vector2(global_position.x, j_y), k_plane, -140.0 * gravity_sign, 42.0)
+			hero_action_wind.emit(global_position, Vector2(0.0, gravity_sign), 0.72)
 			hero_jumped.emit(global_position, false, velocity)
 			hero_sfx.emit("jump", -3.8, 0.96, 1.05, 0.25)
 		elif _air_jumps_left > 0 and not on_fl:
+			_interrupt_heal_channel()
 			_jump_buf_timer = 0.0
 			_air_jumps_left -= 1
 			if absf(dir_x) > 0.12:
@@ -992,6 +1181,7 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 			velocity.y = DOUBLE_JUMP_VELOCITY * gravity_sign
 			if _rig:
 				_rig.trigger_jump_impulse(true)
+			hero_action_wind.emit(global_position, Vector2(0.0, gravity_sign), 1.05)
 			hero_jumped.emit(global_position, true, velocity)
 			hero_sfx.emit("double_jump", -2.8, 0.97, 1.04, 0.36)
 	elif on_fl:
@@ -1035,6 +1225,7 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 	# Attachement analytique sur CurveRail (Analyse)
 	if geometry and gravity_sign > 0.0 and _drop_through_timer <= 0.0 and velocity.y >= -40.0:
 		if geometry.query_curve_ground(global_position, prev_y, k_plane, 22.0):
+			var imp_c: float = maxf(200.0, absf(_last_vy))
 			on_curve_idx = geometry.q_index
 			global_position = geometry.q_pos
 			_surface_normal = geometry.q_normal
@@ -1042,9 +1233,14 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 			velocity.y = 0.0
 			_air_jumps_left = 1
 			_coyote_timer = COYOTE_TIME
+			_pogo_chain_count = 0
+			_current_surface_kind = "curve"
+			_last_surface_col = MathField.COL_ANA
 			if _rig:
-				_rig.trigger_landing_compression(maxf(200.0, _last_vy))
-			hero_landed.emit(global_position, _last_vy, k_plane)
+				_rig.trigger_landing_compression(imp_c)
+			hero_landed.emit(global_position, imp_c, k_plane)
+			hero_surface_wave.emit(global_position, MathField.COL_ANA, k_plane)
+			hero_sfx.emit("land", -4.4, 0.98, 1.08, clampf(imp_c / 880.0, 0.22, 0.55))
 			return
 
 	# Attachement analytique magnétique & souple sur PolarRing (Trigo / Polaire)
@@ -1059,9 +1255,14 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 				_polar_orbit_speed = clampf(velocity.dot(_surface_tangent), -MOVE_SPEED * 1.25, MOVE_SPEED * 1.25)
 				_air_jumps_left = 1
 				_coyote_timer = COYOTE_TIME
+				_pogo_chain_count = 0
+				_current_surface_kind = "polar"
+				_last_surface_col = MathField.COL_TRI
 				if _rig:
 					_rig.trigger_landing_compression(220.0)
 				hero_landed.emit(global_position, 220.0, k_plane)
+				hero_surface_wave.emit(global_position, MathField.COL_TRI, k_plane)
+				hero_sfx.emit("land", -4.6, 1.02, 1.12, 0.28)
 
 
 func _step_curve_movement(dt: float, dir_x: float) -> void:
@@ -1077,7 +1278,7 @@ func _step_curve_movement(dt: float, dir_x: float) -> void:
 	_was_grounded = true
 	_air_jumps_left = 1
 	_coyote_timer = COYOTE_TIME
-	if absf(dir_x) > 0.1:
+	if absf(dir_x) > 0.1 and _dash_timer <= 0.0:
 		facing = 1 if dir_x > 0.0 else -1
 	# Élan de pente réel (+28 % max en descente d'onde -> sensation de surf/glisse mathématique)
 	var ys_cur := geometry._eval_curve_y_and_slope(c, global_position.x)
@@ -1088,9 +1289,12 @@ func _step_curve_movement(dt: float, dir_x: float) -> void:
 		_curve_surf_boost = maxf(0.0, _curve_surf_boost - 0.42 * dt)
 	else:
 		_curve_surf_boost = maxf(0.0, _curve_surf_boost - 0.35 * dt)
-	var slow_m: float = 0.25 if (is_aiming_hold or is_vector_aiming) else 1.0
-	var target_vx: float = dir_x * MOVE_SPEED * (1.0 + _curve_surf_boost) * slow_m
-	velocity.x = move_toward(velocity.x, target_vx, GROUND_ACCEL * dt)
+	if _dash_timer > 0.0:
+		velocity.x = float(facing) * DODGE_SPEED * clampf(absf(_surface_tangent.x), 0.72, 1.0)
+	else:
+		var slow_m: float = 0.25 if (is_aiming_hold or is_vector_aiming) else 1.0
+		var target_vx: float = 0.0 if _heal_channel_timer > 0.0 else (dir_x * MOVE_SPEED * (1.0 + _curve_surf_boost) * slow_m)
+		velocity.x = move_toward(velocity.x, target_vx, GROUND_ACCEL * dt)
 	var nx: float = global_position.x + velocity.x * dt
 	if nx < float(c["x0"]) or nx > float(c["x1"]):
 		on_curve_idx = -1
@@ -1104,12 +1308,15 @@ func _step_curve_movement(dt: float, dir_x: float) -> void:
 	velocity.y = velocity.x * ys.y
 	c["glow"] = maxf(float(c["glow"]), 0.72)
 	if _jump_buf_timer > 0.0:
+		_interrupt_heal_channel()
 		_jump_buf_timer = 0.0
 		on_curve_idx = -1
 		velocity = _surface_tangent * velocity.x + _surface_normal * 830.0
 		_curve_surf_boost = 0.0
 		if _rig:
 			_rig.trigger_jump_impulse(false)
+		hero_surface_wave.emit(global_position, MathField.COL_ANA, k_plane)
+		hero_action_wind.emit(global_position, -_surface_normal, 0.85)
 		hero_jumped.emit(global_position, false, velocity)
 		hero_sfx.emit("jump", -4.2, 0.96, 1.05, 0.25)
 
@@ -1128,7 +1335,7 @@ func _step_polar_movement(dt: float, dir_x: float) -> void:
 	var center: Vector2 = pr["center"]
 	var r: float = float(pr["radius"])
 	var slow_m: float = 0.25 if (is_aiming_hold or is_vector_aiming) else 1.0
-	var target_spd: float = dir_x * MOVE_SPEED * 1.12 * slow_m
+	var target_spd: float = 0.0 if _heal_channel_timer > 0.0 else (dir_x * MOVE_SPEED * 1.12 * slow_m)
 	var acc_rate: float = GROUND_ACCEL if absf(dir_x) > 0.08 else (GROUND_DECEL * 0.72)
 	_polar_orbit_speed = move_toward(_polar_orbit_speed, target_spd, acc_rate * dt)
 	if absf(dir_x) > 0.1:
@@ -1151,6 +1358,7 @@ func _step_polar_movement(dt: float, dir_x: float) -> void:
 
 	# Saut orbital propulsé proprement selon tangente + normale sortante
 	if _jump_buf_timer > 0.0:
+		_interrupt_heal_channel()
 		_jump_buf_timer = 0.0
 		on_polar_idx = -1
 		_polar_reattach_cd = 0.28
@@ -1158,6 +1366,8 @@ func _step_polar_movement(dt: float, dir_x: float) -> void:
 		velocity = _surface_tangent * (_polar_orbit_speed * 0.92) + _surface_normal * 790.0
 		if _rig:
 			_rig.trigger_jump_impulse(false)
+		hero_surface_wave.emit(global_position, MathField.COL_TRI, k_plane)
+		hero_action_wind.emit(global_position, _surface_normal, 0.95)
 		hero_jumped.emit(global_position, false, velocity)
 		hero_sfx.emit("jump", -4.2, 0.96, 1.05, 0.25)
 
@@ -1188,7 +1398,7 @@ func _step_rig(dt: float, disp: Vector2, airborne: bool) -> void:
 	var rot_rate: float = 26.0 if (gravity_sign < 0.0 or absf(angle_difference(_pivot_rot, target_rot)) > 0.45) else 18.0
 	_pivot_rot = lerp_angle(_pivot_rot, target_rot, 1.0 - exp(-rot_rate * maxf(dt, 0.001)))
 	_rig_pivot.rotation = _pivot_rot
-	var vis_facing: int = -facing if (gravity_sign < 0.0 and on_polar_idx < 0 and on_curve_idx < 0) else facing
+	var vis_facing: int = _get_visual_facing()
 
 	var tint := Color.WHITE
 	if _dash_timer > 0.0 or _vec_dash_timer > 0.0:
@@ -1226,8 +1436,10 @@ func _step_rig(dt: float, disp: Vector2, airborne: bool) -> void:
 	)
 
 
-func _on_rig_foot_planted(_foot_world_pos: Vector2, speed_ratio: float) -> void:
-	hero_sfx.emit("foot", lerpf(-24.0, -18.5, speed_ratio), 0.88, 1.12, 0.04 + speed_ratio * 0.04)
+func _on_rig_foot_planted(foot_world_pos: Vector2, speed_ratio: float) -> void:
+	hero_sfx.emit("foot_" + _current_surface_kind, lerpf(-24.0, -18.5, speed_ratio), 0.90, 1.10, 0.04 + speed_ratio * 0.04)
+	if speed_ratio > 0.65:
+		hero_action_wind.emit(foot_world_pos, _surface_tangent * float(facing), 0.32 * speed_ratio)
 
 
 func get_rig_node() -> AstrolabeHeroRig:

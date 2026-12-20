@@ -7,7 +7,10 @@ extends RefCounted
 ## - CurveRail       : courbe analytique y = f(x) (sine/parabola), inversible [−], Frenet (T, N)
 ## - PolarRing       : anneau orbital (r, θ) à gravité radiale
 ## - MatrixZone      : zone métrique cisaillement/étirement stabilisable par ×i ou ÷2
-## - HyperSlice4D    : coupe paramétrique 4D w ∈ [-1, +1] dilatant/apparaissant en temps réel
+## - HyperSlice4D      : coupe paramétrique 4D w ∈ [-1, +1] dilatant/apparaissant en temps réel
+## - FractalStep       : marches Fibonacci (1, 1, 2, 3, 5) s'allumant en cascade musicale 5.0 s
+## - TopologyPortal    : portails couplés de Möbius (A <-> B) conservant l'élan
+## - StochasticSegment : segments probabilistes figés en solide 3.5 s par observation (F / [ ] / ralenti)
 
 const AXIS_DX := 32.0
 const CURVE_SAMPLES := 44
@@ -18,6 +21,10 @@ var curves: Array[Dictionary] = []
 var polar_rings: Array[Dictionary] = []
 var matrix_zones: Array[Dictionary] = []
 var hyper_slices: Array[Dictionary] = []
+var fractal_steps: Array[Dictionary] = []
+var topology_portals: Array[Dictionary] = []
+var stochastic_segments: Array[Dictionary] = []
+var newly_lit_fractal_events: Array[Dictionary] = []
 
 var w_value: float = 0.0
 var dirty_planes: Array[bool] = [true, true, true] # index 0: k=-1, 1: k=0, 2: k=+1
@@ -57,9 +64,15 @@ func clear_all() -> void:
 	polar_rings.clear()
 	matrix_zones.clear()
 	hyper_slices.clear()
+	fractal_steps.clear()
+	topology_portals.clear()
+	stochastic_segments.clear()
+	newly_lit_fractal_events.clear()
 	_eq_groups.clear()
+	w_value = 0.0
 	dirty_planes = [true, true, true]
 	axes_dirty = [true, true, true]
+	curves_dirty = [true, true, true]
 
 
 func mark_plane_dirty(k: int) -> void:
@@ -264,6 +277,177 @@ func add_hyper_slice(d: Dictionary) -> void:
 	_update_hyper_slice(hs, w_value, true)
 	hyper_slices.append(hs)
 	mark_plane_dirty(k)
+
+
+func add_fractal_step(d: Dictionary) -> void:
+	var cx: float = float(d.get("cx", 0.0))
+	var cy: float = float(d.get("cy", 0.0))
+	var hw: float = maxf(36.0, float(d.get("width", 120.0)) * 0.5)
+	var k: int = clampi(int(d.get("k", 0)), -1, 1)
+	var order: int = int(d.get("order", 0))
+	var starts_lit: bool = bool(d.get("always_lit", order == 0))
+
+	var body := StaticBody2D.new()
+	body.name = "Frac_" + str(d.get("id", "f"))
+	body.position = Vector2(cx, cy)
+	body.collision_layer = k_to_layer(k)
+	body.collision_mask = 0
+	var cs := CollisionShape2D.new()
+	var sh := RectangleShape2D.new()
+	sh.size = Vector2(hw * 2.0, 10.0)
+	cs.shape = sh
+	cs.position = Vector2(0.0, 5.0)
+	cs.one_way_collision = true
+	cs.one_way_collision_margin = 14.0
+	cs.disabled = not starts_lit
+	body.add_child(cs)
+	if _phys_root:
+		_phys_root.add_child(body)
+
+	fractal_steps.append({
+		"id": str(d.get("id", "")),
+		"group": str(d.get("group", "fib_1")),
+		"order": order,
+		"fib_val": int(d.get("fib_val", 1)),
+		"note_idx": order % 5,
+		"cx": cx, "cy": cy, "hw": hw, "k": k,
+		"always_lit": starts_lit,
+		"lit_timer": 0.0,
+		"pending_delay": -1.0,
+		"lit": starts_lit,
+		"glow": 1.0 if starts_lit else 0.0,
+		"body": body, "cs": cs, "shape": sh,
+	})
+	mark_plane_dirty(k)
+
+
+func add_topology_portal(d: Dictionary) -> void:
+	var ed := Vector2(float(d.get("exit_dx", 1.0)), float(d.get("exit_dy", 0.0)))
+	if ed.length_squared() < 0.001:
+		ed = Vector2.RIGHT
+	topology_portals.append({
+		"id": str(d.get("id", "")),
+		"pair_id": str(d.get("pair_id", "")),
+		"pos": Vector2(float(d.get("x", 0.0)), float(d.get("y", 0.0))),
+		"radius": maxf(34.0, float(d.get("radius", 48.0))),
+		"k": clampi(int(d.get("k", 0)), -1, 1),
+		"exit_dir": ed.normalized(),
+		"flip_x": bool(d.get("flip_x", false)),
+		"pulse": 0.0,
+	})
+
+
+func add_stochastic_segment(d: Dictionary) -> void:
+	var cx: float = float(d.get("cx", 0.0))
+	var cy: float = float(d.get("cy", 0.0))
+	var hw: float = maxf(36.0, float(d.get("width", 180.0)) * 0.5)
+	var k: int = clampi(int(d.get("k", 0)), -1, 1)
+
+	var body := StaticBody2D.new()
+	body.name = "Stoch_" + str(d.get("id", "st"))
+	body.position = Vector2(cx, cy)
+	body.collision_layer = k_to_layer(k)
+	body.collision_mask = 0
+	var cs := CollisionShape2D.new()
+	var sh := RectangleShape2D.new()
+	sh.size = Vector2(hw * 2.0, 10.0)
+	cs.shape = sh
+	cs.position = Vector2(0.0, 5.0)
+	cs.one_way_collision = true
+	cs.one_way_collision_margin = 14.0
+	cs.disabled = true
+	body.add_child(cs)
+	if _phys_root:
+		_phys_root.add_child(body)
+
+	stochastic_segments.append({
+		"id": str(d.get("id", "")),
+		"cx": cx, "cy": cy, "hw": hw, "k": k,
+		"lock_timer": 0.0,
+		"locked": false,
+		"jitter_phase": float(str(d.get("id", "st")).hash() & 255) * 0.05,
+		"body": body, "cs": cs, "shape": sh,
+	})
+	mark_plane_dirty(k)
+
+
+func trigger_fractal_cascade(group_id: String, dur: float = 5.0) -> int:
+	var count := 0
+	for fs in fractal_steps:
+		if str(fs["group"]) != group_id:
+			continue
+		var ord: int = int(fs["order"])
+		if ord == 0:
+			fs["lit_timer"] = maxf(float(fs["lit_timer"]), dur)
+			fs["glow"] = 1.0
+			newly_lit_fractal_events.append({"pos": Vector2(float(fs["cx"]), float(fs["cy"])), "note_idx": int(fs["note_idx"])})
+		else:
+			if not bool(fs["lit"]):
+				if float(fs["pending_delay"]) < 0.0:
+					fs["pending_delay"] = float(ord) * 0.14
+			else:
+				fs["lit_timer"] = maxf(float(fs["lit_timer"]), dur)
+				fs["glow"] = maxf(float(fs["glow"]), 0.85)
+		count += 1
+	return count
+
+
+func trigger_fractal_near(pos: Vector2, radius: float = 160.0, dur: float = 5.0) -> int:
+	var grp_hit: String = ""
+	for fs in fractal_steps:
+		var fc := Vector2(float(fs["cx"]), float(fs["cy"]))
+		if fc.distance_to(pos) <= radius + float(fs["hw"]) * 0.6:
+			grp_hit = str(fs["group"])
+			break
+	if not grp_hit.is_empty():
+		return trigger_fractal_cascade(grp_hit, dur)
+	return 0
+
+
+func collapse_stochastic_near(pos: Vector2, radius: float = 340.0, dur: float = 3.5) -> int:
+	var cnt := 0
+	for st in stochastic_segments:
+		var sc := Vector2(float(st["cx"]), float(st["cy"]))
+		if sc.distance_to(pos) <= radius + float(st["hw"]):
+			var was_locked: bool = bool(st["locked"])
+			st["lock_timer"] = maxf(float(st["lock_timer"]), dur)
+			st["locked"] = true
+			var cs: CollisionShape2D = st["cs"] as CollisionShape2D
+			if is_instance_valid(cs):
+				cs.disabled = false
+			mark_plane_dirty(int(st["k"]))
+			if not was_locked:
+				cnt += 1
+	return cnt
+
+
+func query_topology_portal(pos: Vector2, k: int) -> Dictionary:
+	for tp in topology_portals:
+		if int(tp["k"]) != k:
+			continue
+		if (tp["pos"] as Vector2).distance_to(pos) <= float(tp["radius"]):
+			var pid: String = str(tp["pair_id"])
+			for dst in topology_portals:
+				if str(dst["id"]) == pid:
+					tp["pulse"] = 1.0
+					dst["pulse"] = 1.0
+					return {
+						"exit_pos": (dst["pos"] as Vector2) + (dst["exit_dir"] as Vector2) * (float(dst["radius"]) * 0.55) + Vector2(0.0, 44.0),
+						"exit_dir": dst["exit_dir"],
+						"exit_k": int(dst["k"]),
+						"flip_x": bool(dst["flip_x"]),
+					}
+	return {}
+
+
+func is_on_4d_or_stochastic_surface(pos: Vector2, k: int) -> bool:
+	for hs in hyper_slices:
+		if int(hs["k"]) == k and bool(hs["active"]) and absf(pos.y - float(hs["cy"])) <= 22.0 and absf(pos.x - float(hs["cx"])) <= float(hs["cur_width"]) * 0.5 + 10.0:
+			return true
+	for st in stochastic_segments:
+		if int(st["k"]) == k and bool(st["locked"]) and absf(pos.y - float(st["cy"])) <= 22.0 and absf(pos.x - float(st["cx"])) <= float(st["hw"]) + 10.0:
+			return true
+	return false
 
 
 func set_w_value(new_w: float) -> void:
@@ -588,6 +772,56 @@ func step_simulation(delta: float, hero_pos: Vector2, hero_vel: Vector2, hero_k:
 		if gl > 0.0:
 			pr["glow"] = maxf(0.0, gl - dt * 1.8)
 
+	# 6. Marches fractales Fibonacci (cascade 5.0 s)
+	for fs in fractal_steps:
+		var pd: float = float(fs["pending_delay"])
+		if pd >= 0.0:
+			pd -= dt
+			fs["pending_delay"] = pd
+			if pd <= 0.0:
+				fs["pending_delay"] = -1.0
+				fs["lit"] = true
+				fs["lit_timer"] = 5.0
+				fs["glow"] = 1.0
+				var cs_f: CollisionShape2D = fs["cs"] as CollisionShape2D
+				if is_instance_valid(cs_f):
+					cs_f.disabled = false
+				newly_lit_fractal_events.append({"pos": Vector2(float(fs["cx"]), float(fs["cy"])), "note_idx": int(fs["note_idx"])})
+				mark_plane_dirty(int(fs["k"]))
+		var lt: float = float(fs["lit_timer"])
+		if lt > 0.0:
+			lt = maxf(0.0, lt - dt)
+			fs["lit_timer"] = lt
+			if lt <= 0.0 and not bool(fs["always_lit"]):
+				fs["lit"] = false
+				var cs_off: CollisionShape2D = fs["cs"] as CollisionShape2D
+				if is_instance_valid(cs_off):
+					cs_off.disabled = true
+				mark_plane_dirty(int(fs["k"]))
+		var hero_on_fs: bool = hero_grounded and hero_k == int(fs["k"]) and bool(fs["lit"]) and absf(hero_pos.y - float(fs["cy"])) <= 22.0 and absf(hero_pos.x - float(fs["cx"])) <= float(fs["hw"]) + 10.0
+		if hero_on_fs and bool(fs["always_lit"]) and float(fs["lit_timer"]) <= 0.1:
+			trigger_fractal_cascade(str(fs["group"]), 5.0)
+		if float(fs["glow"]) > 0.0:
+			fs["glow"] = maxf(0.0, float(fs["glow"]) - dt * 1.4)
+
+	# 7. Segments stochastiques (retour progressif au flou probabiliste après 3.5 s)
+	for st in stochastic_segments:
+		var slt: float = float(st["lock_timer"])
+		if slt > 0.0:
+			slt = maxf(0.0, slt - dt)
+			st["lock_timer"] = slt
+			if slt <= 0.0 and bool(st["locked"]):
+				st["locked"] = false
+				var cs_s: CollisionShape2D = st["cs"] as CollisionShape2D
+				if is_instance_valid(cs_s):
+					cs_s.disabled = true
+				mark_plane_dirty(int(st["k"]))
+
+	# 8. Pulse des portails de topologie
+	for tp in topology_portals:
+		if float(tp["pulse"]) > 0.0:
+			tp["pulse"] = maxf(0.0, float(tp["pulse"]) - dt * 2.4)
+
 
 func pluck_at(pos: Vector2, k: int, impulse_vy: float, spread_px: float = 46.0) -> void:
 	for ax in axes:
@@ -690,6 +924,29 @@ func query_inverted_ceiling(pos: Vector2, prev_y: float, k: int, hero_height: fl
 			best_dy = absf(dy)
 			q_hit = true
 			q_pos = Vector2(pos.x, ceil_y + hero_height)
+	for fs in fractal_steps:
+		if int(fs["k"]) != k or not bool(fs["lit"]):
+			continue
+		if absf(pos.x - float(fs["cx"])) > float(fs["hw"]) + 6.0:
+			continue
+		var ceil_y: float = float(fs["cy"]) + 3.0
+		var dy: float = ceil_y - foot_y
+		if prev_foot_y >= ceil_y - 22.0 and dy >= -14.0 and dy <= snap_tol and absf(dy) < best_dy:
+			best_dy = absf(dy)
+			q_hit = true
+			q_pos = Vector2(pos.x, ceil_y + hero_height)
+			fs["glow"] = maxf(float(fs["glow"]), 0.78)
+	for st in stochastic_segments:
+		if int(st["k"]) != k or not bool(st["locked"]):
+			continue
+		if absf(pos.x - float(st["cx"])) > float(st["hw"]) + 6.0:
+			continue
+		var ceil_y: float = float(st["cy"]) + 3.0
+		var dy: float = ceil_y - foot_y
+		if prev_foot_y >= ceil_y - 22.0 and dy >= -14.0 and dy <= snap_tol and absf(dy) < best_dy:
+			best_dy = absf(dy)
+			q_hit = true
+			q_pos = Vector2(pos.x, ceil_y + hero_height)
 	return q_hit
 
 
@@ -726,7 +983,49 @@ func compute_min_polar_segment_clearance() -> float:
 			var ay: float = float(ax["y"])
 			var da: float = _point_to_seg_dist(pc, Vector2(float(ax["x0"]), ay), Vector2(float(ax["x1"]), ay)) - r
 			min_clear = minf(min_clear, da)
+		for st in stochastic_segments:
+			if int(st["k"]) != pk:
+				continue
+			var sc := Vector2(float(st["cx"]), float(st["cy"]))
+			var shw: float = float(st["hw"])
+			min_clear = minf(min_clear, _point_to_seg_dist(pc, sc - Vector2(shw, 0.0), sc + Vector2(shw, 0.0)) - r)
+		for fs in fractal_steps:
+			if int(fs["k"]) != pk:
+				continue
+			var fc := Vector2(float(fs["cx"]), float(fs["cy"]))
+			var fhw: float = float(fs["hw"])
+			min_clear = minf(min_clear, _point_to_seg_dist(pc, fc - Vector2(fhw, 0.0), fc + Vector2(fhw, 0.0)) - r)
+		for hs in hyper_slices:
+			if int(hs["k"]) != pk:
+				continue
+			var hc := Vector2(float(hs["base_cx"]), float(hs["cy"]))
+			var hhw: float = float(hs["base_width"]) * 0.5
+			min_clear = minf(min_clear, _point_to_seg_dist(pc, hc - Vector2(hhw, 0.0), hc + Vector2(hhw, 0.0)) - r)
 	return min_clear
+
+
+func compute_min_suspended_clearance() -> float:
+	## Vérifie le dégagement vertical libre (>= 200 px) sous tout segment suspendu directement au-dessus d'un axe élastique (même plan k).
+	var min_h: float = 1e9
+	for s in segments:
+		if bool(s["pivotable_i"]) or not str(s["linked_eq_group"]).is_empty():
+			continue
+		var sk: int = int(s["k"])
+		var c: Vector2 = s["center"]
+		var hw: float = float(s["base_hw"])
+		for ax in axes:
+			if int(ax["k"]) != sk:
+				continue
+			var ay: float = float(ax["y"])
+			if c.y >= ay - 4.0 or c.y < ay - 360.0:
+				continue
+			var overlap_x: bool = (c.x + hw > float(ax["x0"]) + 20.0) and (c.x - hw < float(ax["x1"]) - 20.0)
+			if overlap_x:
+				# Exclut les ponts quasi au ras du sol (ex. alg_gap_expandable y=-28 dans un fossé)
+				var gap_h: float = ay - c.y
+				if gap_h >= 60.0:
+					min_h = minf(min_h, gap_h)
+	return min_h
 
 
 func query_curve_ground(pos: Vector2, prev_y: float, k: int, snap_tol: float = 22.0) -> bool:
@@ -851,6 +1150,12 @@ func snap_vector_arrival(pos: Vector2, k: int, tol: float = 18.0) -> Vector2:
 	for hs in hyper_slices:
 		if int(hs["k"]) == k and bool(hs["active"]) and absf(pos.x - float(hs["cx"])) <= float(hs["cur_width"]) * 0.5 + 6.0 and absf(pos.y - float(hs["cy"])) <= tol:
 			return Vector2(pos.x, float(hs["cy"]))
+	for fs in fractal_steps:
+		if int(fs["k"]) == k and bool(fs["lit"]) and absf(pos.x - float(fs["cx"])) <= float(fs["hw"]) + 6.0 and absf(pos.y - float(fs["cy"])) <= tol:
+			return Vector2(pos.x, float(fs["cy"]))
+	for st in stochastic_segments:
+		if int(st["k"]) == k and bool(st["locked"]) and absf(pos.x - float(st["cx"])) <= float(st["hw"]) + 6.0 and absf(pos.y - float(st["cy"])) <= tol:
+			return Vector2(pos.x, float(st["cy"]))
 	if query_curve_ground(pos, pos.y - tol, k, tol):
 		return q_pos
 	if query_polar_ring_attach(pos, k, tol + 10.0):
@@ -879,6 +1184,12 @@ func has_any_surface_below(pos: Vector2, max_drop: float = 680.0) -> bool:
 	for hs in hyper_slices:
 		if float(hs["cy"]) >= pos.y - 40.0 and float(hs["cy"]) <= y_max and absf(pos.x - float(hs["cx"])) <= float(hs["base_width"]) * 0.5 + 240.0:
 			return true
+	for fs in fractal_steps:
+		if float(fs["cy"]) >= pos.y - 40.0 and float(fs["cy"]) <= y_max and absf(pos.x - float(fs["cx"])) <= float(fs["hw"]) + 260.0:
+			return true
+	for st in stochastic_segments:
+		if float(st["cy"]) >= pos.y - 40.0 and float(st["cy"]) <= y_max and absf(pos.x - float(st["cx"])) <= float(st["hw"]) + 260.0:
+			return true
 	return false
 
 
@@ -888,6 +1199,15 @@ func is_on_drop_through_surface(pos: Vector2, k: int) -> bool:
 			return true
 	for ax in axes:
 		if int(ax["k"]) == k and bool(ax["allow_drop_through"]) and absf(pos.y - float(ax["y"])) <= 18.0 and absf(pos.x) <= 220.0:
+			return true
+	for hs in hyper_slices:
+		if int(hs["k"]) == k and bool(hs["active"]) and absf(pos.y - float(hs["cy"])) <= 18.0 and absf(pos.x - float(hs["cx"])) <= float(hs["cur_width"]) * 0.5 + 6.0:
+			return true
+	for fs in fractal_steps:
+		if int(fs["k"]) == k and bool(fs["lit"]) and absf(pos.y - float(fs["cy"])) <= 18.0 and absf(pos.x - float(fs["cx"])) <= float(fs["hw"]) + 6.0:
+			return true
+	for st in stochastic_segments:
+		if int(st["k"]) == k and bool(st["locked"]) and absf(pos.y - float(st["cy"])) <= 18.0 and absf(pos.x - float(st["cx"])) <= float(st["hw"]) + 6.0:
 			return true
 	return false
 

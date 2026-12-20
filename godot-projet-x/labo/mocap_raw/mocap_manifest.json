@@ -48,7 +48,10 @@
       "crossfade_u": 0.14,
       "align_gait_contact": true,
       "cycle_dist_override": 170.0,
-      "yaw_offset_deg": 8.0
+      "yaw_offset_deg": 8.0,
+      "arm_swing_gain": 1.35,
+      "extra_lean_deg": 5.0,
+      "rear_push_gain": 1.15
     },
     "jump_rise": {
       "file": "jump_rise.bvh",
@@ -92,12 +95,13 @@
     },
     "dodge": {
       "file": "dodge.bvh",
-      "source_label": "CMU 127_29",
+      "source_label": "CMU 127_29 (v2 Aerodynamic Skim)",
       "loop": false,
       "fps": 50,
       "duration": 0.26,
       "heading": "velocity",
       "grounded": true,
+      "stylized_aerodynamic_skim": true,
       "remap": [
         [
           0.0,

@@ -13,6 +13,7 @@ enum PieceState {
 
 const VEC_BATCH_SCRIPT := preload("res://labo/slice02_vector_batch.gd")
 const THROW_SPEED := 1040.0
+const TRAIL_MAX := 12
 
 const COL_WHITE := Color(0.955, 0.975, 1.00, 0.98)
 const COL_SLATE := Color(0.361, 0.451, 0.580, 0.78)
@@ -33,13 +34,18 @@ var _carrier: Node2D = null
 var _aim_dir: Vector2 = Vector2.RIGHT
 var _throw_timer: float = 0.0
 var _away_timer: float = 0.0
+var _return_timer: float = 0.0
 var _spin_angle: float = 0.0
 var _show_grab_brackets: bool = false
+var _grab_blend: float = 0.0
+var _grab_snap_t: float = 0.0
+var _settle_pulse: float = 0.0
 var _time: float = 0.0
-var _trail_pts := PackedVector2Array()
+var _trail_buf := PackedVector2Array()
+var _trail_head: int = 0
+var _trail_count: int = 0
 
 var _vbatch = VEC_BATCH_SCRIPT.new()
-var _im_thin := ImmediateMesh.new()
 var _pts_thin := PackedVector2Array()
 var _col_thin := PackedColorArray()
 var _pts_fg := PackedVector2Array()
@@ -54,6 +60,8 @@ func setup(pid: String, pkind: String, pos: Vector2, pk: int) -> void:
 	home_anchor = pos
 	anchor_pos = pos
 	z_index = 11
+	if _trail_buf.size() != TRAIL_MAX:
+		_trail_buf.resize(TRAIL_MAX)
 	reset_to_home()
 
 
@@ -77,6 +85,19 @@ func get_accent() -> Color:
 		_: return COL_WHITE
 
 
+func _clear_trail() -> void:
+	_trail_head = 0
+	_trail_count = 0
+
+
+func _push_trail(pt: Vector2) -> void:
+	if _trail_buf.size() != TRAIL_MAX:
+		_trail_buf.resize(TRAIL_MAX)
+	_trail_buf[_trail_head] = pt
+	_trail_head = (_trail_head + 1) % TRAIL_MAX
+	_trail_count = mini(TRAIL_MAX, _trail_count + 1)
+
+
 func reset_to_home() -> void:
 	anchor_pos = home_anchor
 	global_position = home_anchor
@@ -85,9 +106,13 @@ func reset_to_home() -> void:
 	_carrier = null
 	_aim_dir = Vector2.RIGHT
 	_show_grab_brackets = false
+	_grab_blend = 0.0
+	_grab_snap_t = 0.0
+	_settle_pulse = 0.0
 	_spin_angle = 0.0
 	_away_timer = 0.0
-	_trail_pts.clear()
+	_return_timer = 0.0
+	_clear_trail()
 	reset_physics_interpolation()
 	queue_redraw()
 
@@ -108,9 +133,13 @@ func grab(carrier: Node2D, aim_dir: Vector2) -> void:
 	piece_state = PieceState.HELD_AIMING
 	velocity_vec = Vector2.ZERO
 	_show_grab_brackets = false
+	_grab_blend = 0.0
+	_grab_snap_t = 1.0
+	_settle_pulse = 0.0
 	_spin_angle = 0.0
 	_away_timer = 0.0
-	_trail_pts.clear()
+	_return_timer = 0.0
+	_clear_trail()
 	sync_locked(aim_dir)
 	reset_physics_interpolation()
 	queue_redraw()
@@ -130,10 +159,13 @@ func launch(origin: Vector2, dir: Vector2, pk: int) -> void:
 	velocity_vec = nd * THROW_SPEED
 	piece_state = PieceState.THROWN
 	_show_grab_brackets = false
+	_grab_blend = 0.0
+	_grab_snap_t = 0.0
 	_throw_timer = 1.25
 	_away_timer = 0.0
-	_trail_pts.clear()
-	_trail_pts.append(origin)
+	_return_timer = 0.0
+	_clear_trail()
+	_push_trail(origin)
 	reset_physics_interpolation()
 	queue_redraw()
 
@@ -143,8 +175,11 @@ func bounce_or_drop(from_pos: Vector2, impulse_x: float = 0.0) -> void:
 	global_position = from_pos
 	piece_state = PieceState.RETURNING
 	_show_grab_brackets = false
+	_grab_blend = 0.0
+	_grab_snap_t = 0.0
+	_return_timer = 0.0
 	velocity_vec = Vector2(impulse_x, -210.0)
-	_trail_pts.clear()
+	_clear_trail()
 	queue_redraw()
 
 
@@ -152,36 +187,60 @@ func step_simulation(sim_delta: float, real_delta: float, hero_k: int, geo: Atla
 	_time += real_delta
 	var same_k: bool = (k_plane == hero_k) or (piece_state == PieceState.HELD_AIMING)
 	modulate.a = 1.0 if same_k else 0.34
+	var needs_redraw: bool = false
+	if _settle_pulse > 0.0:
+		_settle_pulse = maxf(0.0, _settle_pulse - real_delta * 4.2)
+		needs_redraw = true
+	if _grab_snap_t > 0.0:
+		_grab_snap_t = maxf(0.0, _grab_snap_t - real_delta * 7.5)
+		needs_redraw = true
 
 	match piece_state:
 		PieceState.GROUNDED:
 			global_position.y = anchor_pos.y + sin(_time * 2.3 + home_anchor.x * 0.01) * 2.4
+			var tgt_gb: float = 1.0 if _show_grab_brackets else 0.0
+			if absf(_grab_blend - tgt_gb) > 0.005:
+				_grab_blend = lerpf(_grab_blend, tgt_gb, 1.0 - exp(-18.0 * real_delta))
+				if _grab_blend < 0.01 and tgt_gb == 0.0:
+					_grab_blend = 0.0
+				needs_redraw = true
+			elif _show_grab_brackets:
+				needs_redraw = true
 			if absf(_spin_angle) > 0.002:
 				_spin_angle = lerpf(_spin_angle, 0.0, 1.0 - exp(-10.0 * real_delta))
-				queue_redraw()
-			elif _show_grab_brackets:
-				queue_redraw()
+				needs_redraw = true
 			if anchor_pos.distance_squared_to(home_anchor) > 400.0:
 				_away_timer += sim_delta
+				if _away_timer >= 6.8:
+					needs_redraw = true
 				if _away_timer >= 8.0:
 					reset_to_home()
+					_settle_pulse = 1.0
+					return
+			if needs_redraw:
+				queue_redraw()
 		PieceState.HELD_AIMING:
 			_show_grab_brackets = false
+			_grab_blend = 0.0
 			_spin_angle = 0.0
+			if not is_instance_valid(_carrier):
+				bounce_or_drop(global_position, 0.0)
+				return
 			queue_redraw()
 		PieceState.THROWN:
 			_show_grab_brackets = false
+			_grab_blend = 0.0
 			_throw_timer -= sim_delta
 			global_position += velocity_vec * sim_delta
 			_spin_angle += sim_delta * 12.5
-			_trail_pts.append(global_position)
-			if _trail_pts.size() > 10:
-				_trail_pts.remove_at(0)
+			_push_trail(global_position)
 			if _throw_timer <= 0.0:
 				bounce_or_drop(global_position, signf(velocity_vec.x) * 110.0)
 			queue_redraw()
 		PieceState.RETURNING:
-			_show_grab_brackets = false
+			_return_timer += sim_delta
+			var tgt_gb_r: float = 1.0 if _show_grab_brackets else 0.0
+			_grab_blend = lerpf(_grab_blend, tgt_gb_r, 1.0 - exp(-18.0 * real_delta))
 			velocity_vec.y = minf(velocity_vec.y + 820.0 * sim_delta, 560.0)
 			velocity_vec.x = move_toward(velocity_vec.x, 0.0, 380.0 * sim_delta)
 			var prev_y: float = global_position.y
@@ -198,17 +257,17 @@ func step_simulation(sim_delta: float, real_delta: float, hero_k: int, geo: Atla
 					if absf(snapped.y - (global_position.y + 26.0)) <= 16.0 and snapped != global_position + Vector2(0, 26):
 						anchor_pos = snapped + Vector2(0, -28)
 						settled = true
-			if not settled and global_position.distance_to(home_anchor) > 950.0:
+			if not settled and (_return_timer >= 4.5 or global_position.distance_to(home_anchor) > 950.0 or global_position.y > home_anchor.y + 380.0):
 				reset_to_home()
-				return
-			if not settled and global_position.y > home_anchor.y + 380.0:
-				reset_to_home()
+				_settle_pulse = 1.0
 				return
 			if settled:
 				global_position = anchor_pos
 				velocity_vec = Vector2.ZERO
 				piece_state = PieceState.GROUNDED
 				_away_timer = 0.0
+				_return_timer = 0.0
+				_settle_pulse = 0.85
 			queue_redraw()
 
 
@@ -218,37 +277,39 @@ func _push(pts: PackedVector2Array, cols: PackedColorArray, a: Vector2, b: Vecto
 	cols.append(c)
 
 
+func _rot_v(vx: float, vy: float, scale_m: float, ca: float, sa: float) -> Vector2:
+	return Vector2((vx * ca - vy * sa) * scale_m, (vx * sa + vy * ca) * scale_m)
+
+
 func _draw_glyph(scale_m: float, ca: float, sa: float, col: Color) -> void:
-	var rot := func(v: Vector2) -> Vector2:
-		return Vector2((v.x * ca - v.y * sa) * scale_m, (v.x * sa + v.y * ca) * scale_m)
 	match kind:
 		"minus":
-			_push(_pts_fg, _col_fg, rot.call(Vector2(-6.0, 0)), rot.call(Vector2(6.0, 0)), col)
+			_push(_pts_fg, _col_fg, _rot_v(-6.0, 0.0, scale_m, ca, sa), _rot_v(6.0, 0.0, scale_m, ca, sa), col)
 		"plus":
-			_push(_pts_fg, _col_fg, rot.call(Vector2(-5.5, 0)), rot.call(Vector2(5.5, 0)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(0, -5.5)), rot.call(Vector2(0, 5.5)), col)
+			_push(_pts_fg, _col_fg, _rot_v(-5.5, 0.0, scale_m, ca, sa), _rot_v(5.5, 0.0, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(0.0, -5.5, scale_m, ca, sa), _rot_v(0.0, 5.5, scale_m, ca, sa), col)
 		"equal":
-			_push(_pts_fg, _col_fg, rot.call(Vector2(-5.8, -2.6)), rot.call(Vector2(5.8, -2.6)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(-5.8, 2.6)), rot.call(Vector2(5.8, 2.6)), col)
+			_push(_pts_fg, _col_fg, _rot_v(-5.8, -2.6, scale_m, ca, sa), _rot_v(5.8, -2.6, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(-5.8, 2.6, scale_m, ca, sa), _rot_v(5.8, 2.6, scale_m, ca, sa), col)
 		"mul2":
 			# '×' à gauche + '2' à droite
-			_push(_pts_fg, _col_fg, rot.call(Vector2(-6.8, -3.2)), rot.call(Vector2(-1.6, 3.2)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(-6.8, 3.2)), rot.call(Vector2(-1.6, -3.2)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(1.2, -3.4)), rot.call(Vector2(6.2, -3.4)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(6.2, -3.4)), rot.call(Vector2(6.2, 0.0)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(6.2, 0.0)), rot.call(Vector2(1.2, 0.0)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(1.2, 0.0)), rot.call(Vector2(1.2, 3.4)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(1.2, 3.4)), rot.call(Vector2(6.2, 3.4)), col)
+			_push(_pts_fg, _col_fg, _rot_v(-6.8, -3.2, scale_m, ca, sa), _rot_v(-1.6, 3.2, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(-6.8, 3.2, scale_m, ca, sa), _rot_v(-1.6, -3.2, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(1.2, -3.4, scale_m, ca, sa), _rot_v(6.2, -3.4, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(6.2, -3.4, scale_m, ca, sa), _rot_v(6.2, 0.0, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(6.2, 0.0, scale_m, ca, sa), _rot_v(1.2, 0.0, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(1.2, 0.0, scale_m, ca, sa), _rot_v(1.2, 3.4, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(1.2, 3.4, scale_m, ca, sa), _rot_v(6.2, 3.4, scale_m, ca, sa), col)
 		"div2":
 			# '÷' barre + 2 points + '2'
-			_push(_pts_fg, _col_fg, rot.call(Vector2(-7.0, 0.0)), rot.call(Vector2(-1.4, 0.0)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(-4.2, -3.6)), rot.call(Vector2(-4.2, -2.4)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(-4.2, 2.4)), rot.call(Vector2(-4.2, 3.6)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(1.2, -3.4)), rot.call(Vector2(6.2, -3.4)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(6.2, -3.4)), rot.call(Vector2(6.2, 0.0)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(6.2, 0.0)), rot.call(Vector2(1.2, 0.0)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(1.2, 0.0)), rot.call(Vector2(1.2, 3.4)), col)
-			_push(_pts_fg, _col_fg, rot.call(Vector2(1.2, 3.4)), rot.call(Vector2(6.2, 3.4)), col)
+			_push(_pts_fg, _col_fg, _rot_v(-7.0, 0.0, scale_m, ca, sa), _rot_v(-1.4, 0.0, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(-4.2, -3.6, scale_m, ca, sa), _rot_v(-4.2, -2.4, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(-4.2, 2.4, scale_m, ca, sa), _rot_v(-4.2, 3.6, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(1.2, -3.4, scale_m, ca, sa), _rot_v(6.2, -3.4, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(6.2, -3.4, scale_m, ca, sa), _rot_v(6.2, 0.0, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(6.2, 0.0, scale_m, ca, sa), _rot_v(1.2, 0.0, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(1.2, 0.0, scale_m, ca, sa), _rot_v(1.2, 3.4, scale_m, ca, sa), col)
+			_push(_pts_fg, _col_fg, _rot_v(1.2, 3.4, scale_m, ca, sa), _rot_v(6.2, 3.4, scale_m, ca, sa), col)
 
 
 func _draw() -> void:
@@ -257,15 +318,23 @@ func _draw() -> void:
 	_pts_fg.clear()
 	_col_fg.clear()
 
-	# Traînée en vol
-	if piece_state == PieceState.THROWN and _trail_pts.size() >= 2:
-		var acc := get_accent()
-		for i in range(_trail_pts.size() - 1):
-			var u: float = float(i + 1) / float(_trail_pts.size())
-			_push(_pts_thin, _col_thin, _trail_pts[i] - global_position, _trail_pts[i + 1] - global_position, Color(acc.r, acc.g, acc.b, u * 0.72))
+	var acc_c := get_accent()
+	# Traînée bicouche en vol (ring-buffer zéro allocation)
+	if piece_state == PieceState.THROWN and _trail_count >= 2:
+		var start_idx: int = (_trail_head - _trail_count + TRAIL_MAX) % TRAIL_MAX
+		for i in range(_trail_count - 1):
+			var i0: int = (start_idx + i) % TRAIL_MAX
+			var i1: int = (start_idx + i + 1) % TRAIL_MAX
+			var u: float = float(i + 1) / float(_trail_count)
+			var p0: Vector2 = _trail_buf[i0] - global_position
+			var p1: Vector2 = _trail_buf[i1] - global_position
+			_push(_pts_thin, _col_thin, p0, p1, Color(acc_c.r, acc_c.g, acc_c.b, u * 0.78))
+			if i >= _trail_count - 5:
+				_push(_pts_fg, _col_fg, p0, p1, Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, u * 0.50))
 
-	var is_held := (piece_state == PieceState.HELD_AIMING)
-	var sm: float = 0.78 if is_held else 0.94
+	var is_held: bool = (piece_state == PieceState.HELD_AIMING)
+	var snap_scale: float = 1.0 + _grab_snap_t * 0.14
+	var sm: float = (0.78 * snap_scale) if is_held else (0.94 + _settle_pulse * 0.08)
 	var r: float = 16.5 * sm
 	var ca: float = cos(_spin_angle)
 	var sa: float = sin(_spin_angle)
@@ -275,36 +344,62 @@ func _draw() -> void:
 	_poly[3] = Vector2(-r * 0.84 * ca, -r * 0.84 * sa)
 	draw_colored_polygon(_poly, COL_DARK)
 
-	var acc_c := get_accent()
+	var edge_col: Color = acc_c.lerp(COL_GOLD, _settle_pulse * 0.75)
 	var echo_off := Vector2(-2.0, 1.3)
 	for i in range(4):
 		var a: Vector2 = _poly[i]
 		var b: Vector2 = _poly[(i + 1) % 4]
 		_push(_pts_thin, _col_thin, a + echo_off, b + echo_off, COL_SLATE)
-		_push(_pts_fg, _col_fg, a.lerp(b, 0.14), a.lerp(b, 0.86), acc_c)
+		_push(_pts_fg, _col_fg, a.lerp(b, 0.14), a.lerp(b, 0.86), edge_col)
 
 	_draw_glyph(sm, ca, sa, COL_WHITE)
 
-	if _show_grab_brackets and piece_state != PieceState.THROWN:
-		var bx: float = 22.0 + sin(_time * 4.5) * 1.6
-		var by: float = 15.5
-		for sv in [-1.0, 1.0]:
-			var s: float = float(sv)
-			_push(_pts_thin, _col_thin, Vector2(s * (bx - 5.0), -by), Vector2(s * bx, -by), COL_WHITE)
-			_push(_pts_thin, _col_thin, Vector2(s * bx, -by), Vector2(s * bx, by), COL_WHITE)
-			_push(_pts_thin, _col_thin, Vector2(s * bx, by), Vector2(s * (bx - 5.0), by), COL_WHITE)
-	elif is_held:
-		var dir: Vector2 = _aim_dir.normalized()
-		var perp := Vector2(-dir.y, dir.x)
-		for sv in [-1.0, 1.0]:
-			var s: float = float(sv)
-			var edge: Vector2 = dir * (s * 16.0)
-			_push(_pts_thin, _col_thin, edge - dir * (s * 4.2) - perp * 12.0, edge - perp * 12.0, COL_GOLD)
-			_push(_pts_thin, _col_thin, edge - perp * 12.0, edge + perp * 12.0, COL_GOLD)
-			_push(_pts_thin, _col_thin, edge + perp * 12.0, edge - dir * (s * 4.2) + perp * 12.0, COL_GOLD)
+	# Impulsion d'ancrage au retour sur une surface ou au foyer
+	if _settle_pulse > 0.02:
+		var sr: float = lerpf(16.0, 29.0, 1.0 - _settle_pulse)
+		var sc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, _settle_pulse * 0.78)
+		_push(_pts_thin, _col_thin, Vector2(0.0, -sr), Vector2(sr * 0.84, 0.0), sc)
+		_push(_pts_thin, _col_thin, Vector2(sr * 0.84, 0.0), Vector2(0.0, sr), sc)
+		_push(_pts_thin, _col_thin, Vector2(0.0, sr), Vector2(-sr * 0.84, 0.0), sc)
+		_push(_pts_thin, _col_thin, Vector2(-sr * 0.84, 0.0), Vector2(0.0, -sr), sc)
 
-	if AtlasRenderer.fill_line_mesh(_im_thin, _pts_thin, _col_thin):
-		draw_mesh(_im_thin, null)
+	# Crochets d'alignement [ ] strictement liés aux états GROUNDED / RETURNING (zéro crochet orphelin)
+	if _grab_blend > 0.02 and (piece_state == PieceState.GROUNDED or piece_state == PieceState.RETURNING):
+		var bx: float = lerpf(27.5, 21.5, _grab_blend) + sin(_time * 4.5) * 1.3 * _grab_blend
+		var by: float = 15.5
+		var bc := Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.94 * _grab_blend)
+		var bg := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.76 * _grab_blend)
+		for sv in [-1.0, 1.0]:
+			var s: float = float(sv)
+			_push(_pts_thin, _col_thin, Vector2(s * (bx - 5.2), -by), Vector2(s * bx, -by), bc)
+			_push(_pts_thin, _col_thin, Vector2(s * bx, -by), Vector2(s * bx, by), bc)
+			_push(_pts_thin, _col_thin, Vector2(s * bx, by), Vector2(s * (bx - 5.2), by), bc)
+			# Micro-graduation dorée médiane d'alignement
+			_push(_pts_thin, _col_thin, Vector2(s * bx, 0.0), Vector2(s * (bx + 3.2), 0.0), bg)
+	elif is_held:
+		var dir: Vector2 = _aim_dir.normalized() if _aim_dir.length_squared() > 0.001 else Vector2.RIGHT
+		var perp := Vector2(-dir.y, dir.x)
+		var b_span: float = 15.8 + _grab_snap_t * 4.5
+		var b_half_h: float = 12.2
+		var gc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.96)
+		var wc := Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.72)
+		for sv in [-1.0, 1.0]:
+			var s: float = float(sv)
+			var edge: Vector2 = dir * (s * b_span)
+			_push(_pts_thin, _col_thin, edge - dir * (s * 4.4) - perp * b_half_h, edge - perp * b_half_h, gc)
+			_push(_pts_thin, _col_thin, edge - perp * b_half_h, edge + perp * b_half_h, gc)
+			_push(_pts_thin, _col_thin, edge + perp * b_half_h, edge - dir * (s * 4.4) + perp * b_half_h, gc)
+		# Petit chevron directionnel devant le crochet avant
+		var fwd_tip: Vector2 = dir * (b_span + 5.0)
+		_push(_pts_thin, _col_thin, dir * (b_span + 1.0) - perp * 3.4, fwd_tip, wc)
+		_push(_pts_thin, _col_thin, dir * (b_span + 1.0) + perp * 3.4, fwd_tip, wc)
+		# 4 graduations orbitales subtiles en rotation lente autour de la pièce tenue
+		for ti in range(4):
+			var oa: float = _time * 1.45 + float(ti) * (PI * 0.5)
+			var od := Vector2(cos(oa), sin(oa))
+			_push(_pts_thin, _col_thin, od * 20.0, od * 23.6, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.52))
+
 	_vbatch.begin()
+	_vbatch.add_lines(_pts_thin, _col_thin, 1.0, 0.70)
 	_vbatch.add_lines(_pts_fg, _col_fg, 2.0, 0.90)
 	_vbatch.end_and_draw(self)

@@ -13,6 +13,7 @@ const COL_WHITE := Color(0.955, 0.975, 1.00, 0.94)
 var id: String = ""
 var puzzle_id: String = ""
 var domain: String = "origin"
+var accent: Color = COL_AMBER
 var half_span: float = 220.0
 var horizontal: bool = false
 var k_plane: int = 0
@@ -36,6 +37,7 @@ func setup(d: Dictionary) -> void:
 	id = str(d.get("id", ""))
 	puzzle_id = str(d.get("puzzle_id", ""))
 	domain = str(d.get("domain", "origin"))
+	accent = MathField.domain_color(domain)
 	half_span = maxf(60.0, float(d.get("half_span", 220.0)))
 	horizontal = bool(d.get("horizontal", false))
 	k_plane = clampi(int(d.get("k", 0)), -1, 1)
@@ -105,12 +107,13 @@ func build_lines() -> void:
 	var cur_span: float = half_span * (1.0 - _open_blend * 0.25)
 	var gap_mid: float = half_span * _open_blend * 0.92
 	var pulse: float = 0.5 + 0.5 * sin(_time * 4.2)
-	var col_main: Color = COL_AMBER.lerp(COL_GOLD, pulse * 0.55)
-	col_main.a = 0.92 * alpha
-	var col_side := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.42 * alpha)
+	var col_main: Color = COL_AMBER.lerp(accent, 0.42).lerp(COL_GOLD, pulse * 0.45)
+	col_main.a = 0.94 * alpha
+	var col_side := Color(accent.r, accent.g, accent.b, 0.48 * alpha)
 
 	# 2 bornes ouvertes aux extrémités
-	for sgn in [-1.0, 1.0]:
+	for sgn_i in range(2):
+		var sgn: float = -1.0 if sgn_i == 0 else 1.0
 		var ep: Vector2 = dir * (sgn * half_span)
 		_push(_fg_pts, _fg_col, ep - nrm * 12.0, ep + nrm * 12.0, col_main)
 		_push(_thin_pts, _thin_col, ep - nrm * 12.0, ep - nrm * 12.0 - dir * (sgn * 8.0), col_side)

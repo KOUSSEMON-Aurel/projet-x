@@ -25,6 +25,8 @@ const COL_SHADOW := Color(0.231, 0.310, 0.431, 1.0)      # #3B4F6E ombre cinéti
 const COL_GOLD := Color(0.949, 0.824, 0.608, 1.0)        # #F2D29B
 const COL_GOLD_DIM := Color(0.90, 0.77, 0.54, 0.74)
 const COL_VOID_INNER := Color(0.012, 0.016, 0.031, 0.96) # #030408
+const COL_CYAN_K := Color(0.48, 0.86, 0.98, 1.0)
+const COL_CPLX_I := Color(0.784, 0.659, 0.941, 1.0)
 
 # Motifs de tirets variés signature de ref_hero_astrolabe.png / commit 830c18e (1 long trait + espace + 1 micro-tiret)
 const DASH_PATTERNS := [
@@ -86,6 +88,12 @@ enum AnimState {
 	PARRY = 8,
 	AIM_HOLD = 9,
 	THROW = 10,
+	POGO = 11,
+	HEAL = 12,
+	ALTAR_AWAKE = 13,
+	ROT_I = 14,
+	K_SHIFT = 15,
+	RECALL = 16,
 }
 
 const CARDINAL_ANGLES := [0.0, PI * 0.5, PI, PI * 1.5]
@@ -178,6 +186,34 @@ var _throw_smear_fired: bool = false
 var _djump_timer: float = 0.0
 var _djump_dur: float = 0.26
 
+# --- États & FX additionnels v2.0 (strictement additifs, 100 % compatible Labo_Slice02) ---
+var _pogo_timer: float = 0.0
+var _pogo_dur: float = 0.20
+var _heal_timer: float = 0.0
+var _heal_dur: float = 0.45
+var _altar_timer: float = 0.0
+var _altar_dur: float = 0.35
+var _rot_i_timer: float = 0.0
+var _rot_i_dur: float = 0.24
+var _k_shift_timer: float = 0.0
+var _k_shift_dur: float = 0.20
+var _k_shift_dir: int = 1
+var _combo3_lance_t: float = 0.0
+var _combo3_lance_dur: float = 0.125
+var _combo3_antic_t: float = 0.0
+var _combo3_lunge_fired: bool = false
+var _pogo_rebound_fx_t: float = 0.0
+var _heal_complete_fx_t: float = 0.0
+var _idle_calm_time: float = 0.0
+var _look_active: bool = false
+var _look_world_pos := Vector2.ZERO
+var _gaze_offset := Vector2.ZERO
+var _recall_active: bool = false
+var _recall_dir_world := Vector2.RIGHT
+var _harmony_aura: bool = false
+var _harmony_col: Color = COL_GOLD
+var _dodge_arc_t: float = 0.0
+
 # --- Solveurs Dynamiques du 2nd Ordre (*t3ssel8r*) : y'' = (x + k3*x' - y - k1*y') / k2 ---
 var _d_hip_xp := Vector2.ZERO
 var _d_hip_y := Vector2.ZERO
@@ -226,10 +262,11 @@ var _shadow_alpha: float = 0.0
 var _override_world_pos := Vector2.ZERO
 var _use_override_world_pos: bool = false
 
-# Pool d'effets calligraphiques (smear arcs 0.09 s + ondes d'atterrissage)
+# Pool d'effets calligraphiques (smear arcs 0.09 s + ondes d'atterrissage pré-allouées)
 var _smear_pool: Array[Dictionary] = []
 var _smear_cursor: int = 0
 var _landing_rings: Array[Dictionary] = []
+var _landing_ring_cursor: int = 0
 var _showcase_parabola: bool = false
 
 var ghost_opacity: float = 1.0
@@ -247,7 +284,7 @@ var _dot_colors := PackedColorArray()
 const _HALO_JOINTS := [J_HEAD, J_TIP_F, J_TIP_B, J_FT_F, J_FT_B, J_HIP]
 const _DOT_JOINTS := [J_HEAD, J_TIP_F, J_TIP_B, J_FT_F, J_FT_B, J_HIP, J_KN_F, J_KN_B, J_EL_F, J_EL_B, J_NECK]
 
-# Buffers pré-alloués pour Slice02VectorBatch (intact, 0 allocation heap)
+# Buffers pré-alloués pour Slice02VectorBatch (1 seul ImmediateMesh / draw call, 0 allocation heap)
 var _vbatch = VEC_BATCH_SCRIPT.new()
 var _thin_pts := PackedVector2Array()
 var _thin_col := PackedColorArray()
@@ -281,6 +318,11 @@ func _ready() -> void:
 			"active": false, "age": 0.0, "dur": 0.09,
 			"p0": Vector2.ZERO, "ctrl": Vector2.ZERO, "p1": Vector2.ZERO,
 			"col": COL_WHITE_FG,
+		})
+	for _i in range(4):
+		_landing_rings.append({
+			"active": false, "x": 0.0, "age": 0.0, "dur": 0.36,
+			"max_rx": 30.0, "col": COL_GOLD,
 		})
 
 	_build_sprites()
@@ -436,6 +478,21 @@ func reset_procedural_state() -> void:
 	_throw_timer = 0.0
 	_throw_smear_fired = false
 	_djump_timer = 0.0
+	_pogo_timer = 0.0
+	_heal_timer = 0.0
+	_altar_timer = 0.0
+	_rot_i_timer = 0.0
+	_k_shift_timer = 0.0
+	_combo3_lance_t = 0.0
+	_combo3_antic_t = 0.0
+	_combo3_lunge_fired = false
+	_pogo_rebound_fx_t = 0.0
+	_heal_complete_fx_t = 0.0
+	_idle_calm_time = 0.0
+	_look_active = false
+	_gaze_offset = Vector2.ZERO
+	_recall_active = false
+	_dodge_arc_t = 0.0
 	_showcase_parabola = false
 	_land_squash_bias = 0.0
 	_lean_rad = 0.0
@@ -451,7 +508,8 @@ func reset_procedural_state() -> void:
 	_clear_trail()
 	for sm in _smear_pool:
 		sm["active"] = false
-	_landing_rings.clear()
+	for lr in _landing_rings:
+		lr["active"] = false
 	_sync_skeleton_and_sprites()
 
 
@@ -591,7 +649,7 @@ func step_procedural_physics(
 ) -> void:
 	if delta <= 0.00001:
 		return
-	var dt: float = minf(delta, 0.033)
+	var dt: float = clampf(delta, 0.0005, 0.033)
 	var new_f: int = 1 if facing_dir >= 0 else -1
 	_just_flipped = false
 	if new_f != _prev_facing:
@@ -626,8 +684,23 @@ func step_procedural_physics(
 
 	if _strike_timer > 0.0:
 		_strike_timer = maxf(0.0, _strike_timer - dt)
-	if _strike_fx_timer > 0.0:
-		_strike_fx_timer = maxf(0.0, _strike_fx_timer - dt)
+	if _combo3_antic_t > 0.0:
+		_combo3_antic_t = maxf(0.0, _combo3_antic_t - dt)
+		if _combo3_antic_t <= 0.0 and not _combo3_lunge_fired:
+			_combo3_lunge_fired = true
+			_d_hip_yd += Vector2(fs * 88.0, 8.0)
+			_d_nk_yd.x += fs * 54.0
+			_d_tpf_yd.x += fs * 96.0
+			_d_sy_yd -= 1.2
+			_strike_smear_fired = true
+			_emit_dynamic_arm_smear(_p[J_SH_F] - Vector2(fs * 6.0, 2.0), _p[J_TIP_F] + Vector2(fs * 24.0, -1.0), COL_GOLD, 0.11, true)
+			if not _airborne:
+				_spawn_landing_ring(fs * 18.0, 0.30, 38.0, COL_GOLD)
+	else:
+		if _strike_fx_timer > 0.0:
+			_strike_fx_timer = maxf(0.0, _strike_fx_timer - dt)
+		if _combo3_lance_t > 0.0:
+			_combo3_lance_t = maxf(0.0, _combo3_lance_t - dt)
 	if _dodge_timer > 0.0:
 		_dodge_timer = maxf(0.0, _dodge_timer - dt)
 	if _land_timer > 0.0:
@@ -636,16 +709,49 @@ func step_procedural_physics(
 		_throw_timer = maxf(0.0, _throw_timer - dt)
 	if _djump_timer > 0.0:
 		_djump_timer = maxf(0.0, _djump_timer - dt)
+	if _pogo_timer > 0.0:
+		_pogo_timer = maxf(0.0, _pogo_timer - dt)
+	if _pogo_rebound_fx_t > 0.0:
+		_pogo_rebound_fx_t = maxf(0.0, _pogo_rebound_fx_t - dt)
+	if _heal_timer > 0.0:
+		_heal_timer = maxf(0.0, _heal_timer - dt)
+	if _heal_complete_fx_t > 0.0:
+		_heal_complete_fx_t = maxf(0.0, _heal_complete_fx_t - dt)
+	if _altar_timer > 0.0:
+		_altar_timer = maxf(0.0, _altar_timer - dt)
+	if _rot_i_timer > 0.0:
+		_rot_i_timer = maxf(0.0, _rot_i_timer - dt)
+	if _k_shift_timer > 0.0:
+		_k_shift_timer = maxf(0.0, _k_shift_timer - dt)
+	if _dodge_arc_t > 0.0:
+		_dodge_arc_t = maxf(0.0, _dodge_arc_t - dt)
+
+	if not _airborne and absf(world_vel.x) < 28.0 and _dodge_timer <= 0.0 and _strike_timer <= 0.0 and _heal_timer <= 0.0 and _altar_timer <= 0.0 and _rot_i_timer <= 0.0 and _k_shift_timer <= 0.0 and _pogo_timer <= 0.0 and not _recall_active and not _aim_active:
+		_idle_calm_time += dt
+	else:
+		_idle_calm_time = 0.0
 
 	# 1. Sélection d'état prioritaire avec crossfades fluides
-	if _dodge_timer > 0.0:
+	if _recall_active:
+		_enter_state(AnimState.RECALL, 0.05)
+	elif _dodge_timer > 0.0:
 		_enter_state(AnimState.DODGE, 0.07)
+	elif _pogo_timer > 0.0:
+		_enter_state(AnimState.POGO, 0.05)
 	elif _strike_timer > 0.0:
 		_enter_state(AnimState.PARRY if _strike_is_parry else AnimState.STRIKE, 0.06)
+	elif _rot_i_timer > 0.0:
+		_enter_state(AnimState.ROT_I, 0.05)
+	elif _altar_timer > 0.0:
+		_enter_state(AnimState.ALTAR_AWAKE, 0.07)
+	elif _heal_timer > 0.0:
+		_enter_state(AnimState.HEAL, 0.08)
 	elif _aim_active:
 		_enter_state(AnimState.AIM_HOLD, 0.08)
 	elif _throw_timer > 0.0:
 		_enter_state(AnimState.THROW, 0.07)
+	elif _k_shift_timer > 0.0:
+		_enter_state(AnimState.K_SHIFT, 0.05)
 	elif _airborne:
 		if _djump_timer > 0.0:
 			_enter_state(AnimState.DOUBLE_JUMP, 0.06)
@@ -694,7 +800,7 @@ func step_procedural_physics(
 	# 5. Enveloppe temporelle des ombres cinétiques (0 % Idle/Walk, <= 14 % Run, <= 24 % Explosif)
 	var tgt_ttl: float = 0.0
 	var tgt_alpha: float = 0.0
-	var explosive: bool = _dodge_timer > 0.0 or _djump_timer > 0.0 or _strike_timer > 0.0 or _throw_timer > 0.0
+	var explosive: bool = _dodge_timer > 0.0 or _djump_timer > 0.0 or _strike_timer > 0.0 or _throw_timer > 0.0 or _pogo_timer > 0.0 or _recall_active or _rot_i_timer > 0.0
 	if explosive:
 		tgt_ttl = 0.088
 		tgt_alpha = 0.22
@@ -714,32 +820,73 @@ func step_procedural_physics(
 		_shadow_ttl = 0.0
 
 	# 6. Smear arcs calligraphiques brefs (0.09 s) synchronisés sur le pic d'impulsion
-	if _strike_timer > 0.0 and not _strike_smear_fired:
+	if _strike_timer > 0.0 and not _strike_smear_fired and (_strike_is_parry or _strike_combo_idx != 3):
 		var su: float = 1.0 - (_strike_timer / maxf(_strike_dur, 0.01))
-		if su >= (0.20 if _strike_is_parry else 0.24):
+		if su >= (0.18 if _strike_is_parry else 0.22):
 			_strike_smear_fired = true
-			_emit_dynamic_arm_smear(_prev_tip_f_local, _p[J_TIP_F], COL_GOLD if _strike_is_parry else COL_WHITE_FG, 0.09, true)
+			if not _strike_is_parry and _strike_combo_idx == 2:
+				var p2_0: Vector2 = _p[J_SH_F] + Vector2(fs * 12.0, 18.0)
+				var p2_c: Vector2 = _p[J_SH_F] + Vector2(fs * 44.0, -8.0)
+				var p2_1: Vector2 = _p[J_HEAD] + Vector2(fs * 22.0, -24.0)
+				_spawn_smear(p2_0, p2_c, p2_1, COL_WHITE_FG, 0.105)
+				_spawn_smear(p2_0 + Vector2(-fs * 5.0, 4.0), p2_c + Vector2(-fs * 6.0, 3.0), p2_1 + Vector2(-fs * 4.0, 4.0), COL_GOLD, 0.095)
+			else:
+				_emit_dynamic_arm_smear(_prev_tip_f_local, _p[J_TIP_F], COL_GOLD if _strike_is_parry else COL_WHITE_FG, 0.09, true)
 	if _throw_timer > 0.0 and not _throw_smear_fired:
 		var tu: float = 1.0 - (_throw_timer / maxf(_throw_dur, 0.01))
 		if tu >= 0.22:
 			_throw_smear_fired = true
 			_emit_dynamic_arm_smear(_prev_tip_f_local, _p[J_TIP_F] + Vector2(_aim_local_dir.x * fs, _aim_local_dir.y) * 18.0, COL_GOLD, 0.085, false)
 
-	# 7. Anneaux Astrolabe + pools FX
-	var spin_mult: float = 1.70 if (_sprint_blend > 0.35 or _dodge_timer > 0.0) else (0.50 if _aim_active else 1.0)
-	_head_ring_inner += dt * 0.64 * spin_mult
-	_head_ring_outer -= dt * 0.46 * spin_mult
-	_head_tighten = lerpf(_head_tighten, 1.0 if (_aim_active or _dodge_timer > 0.0) else 0.0, 1.0 - exp(-14.0 * dt))
+	# 7. Anneaux Astrolabe + regard subtil + pools FX (0 allocation)
+	var spin_in: float = 1.0
+	var spin_out: float = 1.0
+	if _heal_timer > 0.0:
+		var hu_sp: float = 1.0 - clampf(_heal_timer / maxf(_heal_dur, 0.01), 0.0, 1.0)
+		var hm: float = lerpf(1.8, 4.4, hu_sp)
+		spin_in = hm
+		spin_out = hm * 1.15
+	elif _altar_timer > 0.0:
+		spin_in = 3.1
+		spin_out = 2.8
+	elif _sprint_blend > 0.35 or _dodge_timer > 0.0 or _recall_active:
+		spin_in = 1.75
+		spin_out = 1.75
+	elif _aim_active:
+		spin_in = 0.50
+		spin_out = 0.50
+	elif _idle_calm_time > 3.5:
+		var ml_sp: float = clampf((_idle_calm_time - 3.5) / 1.5, 0.0, 1.0)
+		spin_in = 1.0 + 0.32 * sin(_time * 0.73) * ml_sp
+		spin_out = 1.0 + 0.38 * cos(_time * 1.18) * ml_sp
+	_head_ring_inner += dt * 0.64 * spin_in
+	_head_ring_outer -= dt * 0.46 * spin_out
+	_head_tighten = lerpf(_head_tighten, 1.0 if (_aim_active or _dodge_timer > 0.0 or _heal_timer > 0.0) else 0.0, 1.0 - exp(-14.0 * dt))
+
+	var target_gaze := Vector2.ZERO
+	if _aim_active:
+		target_gaze = Vector2(_aim_local_dir.x * fs, _aim_local_dir.y).normalized() * 2.5
+	elif _look_active:
+		var look_loc: Vector2 = to_local(_look_world_pos) - _p[J_HEAD]
+		if look_loc.is_finite() and look_loc.length_squared() > 16.0:
+			target_gaze = look_loc.normalized() * 2.7
+	elif _idle_calm_time > 3.5:
+		var ml_g: float = clampf((_idle_calm_time - 3.5) / 1.4, 0.0, 1.0)
+		target_gaze = Vector2(sin(_time * 0.89) * 1.9, cos(_time * 0.55) * 1.1) * ml_g
+	_gaze_offset = _gaze_offset.lerp(target_gaze, 1.0 - exp(-11.0 * dt))
+	if not _gaze_offset.is_finite():
+		_gaze_offset = Vector2.ZERO
 
 	for sm in _smear_pool:
 		if bool(sm["active"]):
 			sm["age"] = float(sm["age"]) + dt
 			if float(sm["age"]) >= float(sm["dur"]):
 				sm["active"] = false
-	for i in range(_landing_rings.size() - 1, -1, -1):
-		_landing_rings[i]["age"] = float(_landing_rings[i]["age"]) + dt
-		if float(_landing_rings[i]["age"]) >= float(_landing_rings[i]["dur"]):
-			_landing_rings.remove_at(i)
+	for lr in _landing_rings:
+		if bool(lr["active"]):
+			lr["age"] = float(lr["age"]) + dt
+			if float(lr["age"]) >= float(lr["dur"]):
+				lr["active"] = false
 
 	# 8. Capture horodatée pour interpolation continue des ombres cinétiques (indépendant du FPS)
 	var cur_world: Vector2 = _override_world_pos if _use_override_world_pos else global_position
@@ -770,6 +917,20 @@ func _sample_state_target() -> void:
 					_sample_clip(ClipId.RUN, _gait_cycle, _pose_tmp_a)
 					_lerp_vec_pose(_pose_loco, _pose_tmp_a, _sprint_blend, _pose_loco)
 				_lerp_vec_pose(_pose_target, _pose_loco, _move_blend, _pose_target)
+			elif _idle_calm_time > 3.5:
+				# Micro-vie discrète en repos prolongé (rapport harmonique doré non mécanique + léger transfert de poids)
+				var ml_u: float = clampf((_idle_calm_time - 3.5) / 1.4, 0.0, 1.0)
+				var shift: float = sin(_time * 0.71) * ml_u
+				var scan: float = (sin(_time * 1.15) * 0.65 + sin(_time * 0.43 + 1.1) * 0.35) * ml_u
+				_pose_target[J_HIP].x += shift * 1.45
+				_pose_target[J_SPINE].x += shift * 1.25
+				_pose_target[J_NECK].x += shift * 1.15
+				_pose_target[J_KN_F].x += shift * 0.95
+				_pose_target[J_KN_B].x += shift * 0.75
+				_pose_target[J_HEAD].x += scan * 2.1 + shift * 0.9
+				_pose_target[J_HEAD].y += cos(_time * 0.89) * 0.95 * ml_u
+				_pose_target[J_TIP_F].y += sin(_time * 1.55) * 1.45 * ml_u
+				_pose_target[J_TIP_B].x -= scan * 1.2
 		AnimState.SKID:
 			var su: float = clampf(_state_time / _shared_durations[ClipId.SKID], 0.0, 0.72)
 			_sample_clip(ClipId.SKID, su, _pose_target)
@@ -788,17 +949,179 @@ func _sample_state_target() -> void:
 		AnimState.DODGE:
 			var du: float = 1.0 - clampf(_dodge_timer / maxf(_dodge_dur, 0.01), 0.0, 1.0)
 			_sample_clip(ClipId.DODGE, du, _pose_target)
+			# Affinage silhouette rasante tendue sur le plateau (0.14..0.72), sortie fluide sur les 30 % finaux
+			var skim_env: float = smoothstep(0.06, 0.20, du) * (1.0 - smoothstep(0.66, 0.92, du))
+			if skim_env > 0.01:
+				_pose_target[J_HEAD].x += 2.2 * skim_env
+				_pose_target[J_HEAD].y += 1.0 * skim_env
+				_pose_target[J_EL_B] = _pose_target[J_EL_B].lerp(_pose_target[J_SH_B] + Vector2(-15.5, 2.5), 0.55 * skim_env)
+				_pose_target[J_TIP_B] = _pose_target[J_TIP_B].lerp(_pose_target[J_EL_B] + Vector2(-15.0, 1.5), 0.65 * skim_env)
 		AnimState.STRIKE:
 			var ku: float = 1.0 - clampf(_strike_timer / maxf(_strike_dur, 0.01), 0.0, 1.0)
 			_sample_clip(ClipId.STRIKE, ku, _pose_target)
-			if _strike_combo_idx == 2:
-				var w2: float = sin(clampf(ku, 0.0, 1.0) * PI)
-				_pose_target[J_EL_F] += Vector2(-2.0, -7.0) * w2
-				_pose_target[J_TIP_F] += Vector2(2.0, -13.0) * w2
+			if _strike_combo_idx == 1:
+				# Coup 1 : tranche horizontale sèche et engagée
+				var w1: float = sin(pow(clampf(ku, 0.0, 1.0), 0.72) * PI)
+				_pose_target[J_HIP].x += 2.6 * w1
+				_pose_target[J_NECK].x += 3.2 * w1
+				_pose_target[J_HEAD].x += 2.4 * w1
+				_pose_target[J_EL_F] += Vector2(4.5, -2.0) * w1
+				_pose_target[J_TIP_F] += Vector2(10.5, -1.5) * w1
+				_pose_target[J_TIP_B] += Vector2(-6.0, 2.5) * w1
+			elif _strike_combo_idx == 2:
+				# Coup 2 : torsion basse puis grand revers ascendant + relève de tête Astrolabe
+				if ku < 0.20:
+					var w2_in: float = sin((ku / 0.20) * PI * 0.5)
+					_pose_target[J_HIP].y += 2.4 * w2_in
+					_pose_target[J_EL_F] += Vector2(-3.0, 6.0) * w2_in
+					_pose_target[J_TIP_F] += Vector2(-4.0, 11.5) * w2_in
+				else:
+					var u2: float = clampf((ku - 0.20) / 0.80, 0.0, 1.0)
+					var w2: float = sin(pow(u2, 0.68) * PI)
+					_pose_target[J_HIP].y -= 1.8 * w2
+					_pose_target[J_NECK] += Vector2(2.0, -3.0) * w2
+					_pose_target[J_HEAD] += Vector2(-1.2, -5.2) * w2
+					_pose_target[J_EL_F] = _pose_target[J_EL_F].lerp(_pose_target[J_SH_F] + Vector2(12.5, -10.5), 0.85 * w2)
+					_pose_target[J_TIP_F] = _pose_target[J_TIP_F].lerp(_pose_target[J_EL_F] + Vector2(9.5, -14.0), 0.92 * w2)
+					_pose_target[J_EL_B] += Vector2(-4.5, 4.5) * w2
+					_pose_target[J_TIP_B] += Vector2(-8.5, 8.5) * w2
 			elif _strike_combo_idx == 3:
-				var w3: float = sin(clampf(ku, 0.0, 1.0) * PI)
-				_pose_target[J_TIP_F].x += 5.0 * w3
-				_pose_target[J_HIP].x += 3.5 * w3
+				# Coup 3 : anticipation bandée 0.035 s -> estoc profond + lance dorée 64 px -> suivi amorti
+				if ku < 0.16:
+					var wa: float = sin((ku / 0.16) * PI * 0.5)
+					_pose_target[J_HIP] += Vector2(-6.8, 3.2) * wa
+					_pose_target[J_NECK] += Vector2(-8.0, 2.6) * wa
+					_pose_target[J_HEAD] += Vector2(-6.5, 2.0) * wa
+					_pose_target[J_SH_F] += Vector2(-6.8, 2.2) * wa
+					_pose_target[J_EL_F] += Vector2(-12.5, 3.0) * wa
+					_pose_target[J_TIP_F] += Vector2(-17.5, 1.5) * wa
+					_pose_target[J_TIP_B] += Vector2(6.0, -2.5) * wa
+				elif ku < 0.76:
+					var u3: float = clampf((ku - 0.16) / 0.60, 0.0, 1.0)
+					var w3: float = sin(pow(u3, 0.56) * PI)
+					_pose_target[J_HIP] += Vector2(8.0, 2.6) * w3
+					_pose_target[J_NECK] += Vector2(11.0, 1.8) * w3
+					_pose_target[J_HEAD] += Vector2(11.5, 0.8) * w3
+					_pose_target[J_SH_F] += Vector2(10.5, 1.4) * w3
+					var ext_el: Vector2 = _pose_target[J_SH_F] + Vector2(17.5, -0.6)
+					var ext_tp: Vector2 = ext_el + Vector2(17.5, -0.4)
+					_pose_target[J_EL_F] = _pose_target[J_EL_F].lerp(ext_el, 0.90 * w3)
+					_pose_target[J_TIP_F] = _pose_target[J_TIP_F].lerp(ext_tp, 0.95 * w3)
+					_pose_target[J_EL_B] += Vector2(-7.5, -1.5) * w3
+					_pose_target[J_TIP_B] += Vector2(-13.5, -2.5) * w3
+					_pose_target[J_FT_B].x -= 6.0 * w3
+				else:
+					# Suivi amorti sobre (recul contrôlé)
+					var rf: float = sin(((ku - 0.76) / 0.24) * PI)
+					_pose_target[J_HIP].x -= 2.2 * rf
+					_pose_target[J_NECK].x -= 3.0 * rf
+					_pose_target[J_HEAD].x -= 3.2 * rf
+		AnimState.POGO:
+			_sample_clip(ClipId.DOUBLE_JUMP, 0.35, _pose_target)
+			var pgu: float = 1.0 - clampf(_pogo_timer / maxf(_pogo_dur, 0.01), 0.0, 1.0)
+			var tuck: float = 1.0 - smoothstep(0.0, 0.15, pgu)
+			var drive: float = smoothstep(0.10, 0.30, pgu) * (1.0 - smoothstep(0.75, 1.0, pgu) * 0.35)
+			var hip_p: Vector2 = _pose_target[J_HIP] + Vector2(0.0, -4.0 * tuck + 3.5 * drive)
+			_pose_target[J_HIP] = hip_p
+			_pose_target[J_NECK] = hip_p + Vector2(2.5 * drive, -19.5)
+			_pose_target[J_HEAD] = _pose_target[J_NECK] + Vector2(1.5 * drive, -10.8)
+			_pose_target[J_SH_F] = _pose_target[J_NECK] + Vector2(2.8, 1.5)
+			_pose_target[J_SH_B] = _pose_target[J_NECK] + Vector2(-3.0, 1.5)
+			_pose_target[J_TH_F] = hip_p + Vector2(2.0, 1.0)
+			_pose_target[J_TH_B] = hip_p + Vector2(-2.0, 1.0)
+			_pose_target[J_KN_F] = hip_p + Vector2(10.0 * tuck + 5.5 * drive, 12.0 * tuck + 19.0 * drive)
+			_pose_target[J_KN_B] = hip_p + Vector2(-8.0 * tuck - 4.5 * drive, 13.0 * tuck + 20.0 * drive)
+			_pose_target[J_FT_F] = _pose_target[J_KN_F] + Vector2(-4.0 * tuck - 2.5 * drive, 13.0 * tuck + 21.0 * drive)
+			_pose_target[J_FT_B] = _pose_target[J_KN_B] + Vector2(-3.0 * tuck + 1.5 * drive, 12.0 * tuck + 19.5 * drive)
+			_pose_target[J_EL_F] = _pose_target[J_SH_F] + Vector2(5.5, 14.5 + 2.0 * drive)
+			_pose_target[J_TIP_F] = _pose_target[J_EL_F] + Vector2(-2.5, 15.5 + 2.5 * drive)
+			_pose_target[J_EL_B] = _pose_target[J_SH_B] + Vector2(-11.5, -4.5)
+			_pose_target[J_TIP_B] = _pose_target[J_EL_B] + Vector2(-10.5, -9.0)
+		AnimState.HEAL:
+			_sample_clip(ClipId.IDLE, 0.1, _pose_target)
+			var hu: float = 1.0 - clampf(_heal_timer / maxf(_heal_dur, 0.01), 0.0, 1.0)
+			var hw: float = smoothstep(0.0, 0.22, hu) * (1.0 - smoothstep(0.86, 1.0, hu) * 0.25)
+			var lift: float = -10.5 * hw + sin(_time * 4.2) * 0.9 * hw
+			for ji in range(J_COUNT):
+				_pose_target[ji].y += lift
+			# Silhouette sereine, bras ouverts symétriquement, pieds rassemblés en apesanteur
+			_pose_target[J_HIP].x = 0.0
+			_pose_target[J_NECK] = _pose_target[J_HIP] + Vector2(0.0, -20.5)
+			_pose_target[J_HEAD] = _pose_target[J_NECK] + Vector2(0.0, -11.5 - 1.5 * hw)
+			_pose_target[J_SH_F] = _pose_target[J_NECK] + Vector2(3.2, 1.2)
+			_pose_target[J_SH_B] = _pose_target[J_NECK] + Vector2(-3.2, 1.2)
+			_pose_target[J_EL_F] = _pose_target[J_SH_F] + Vector2(13.0 + 3.0 * hw, 5.5 - 5.0 * hw)
+			_pose_target[J_TIP_F] = _pose_target[J_EL_F] + Vector2(11.5 + 2.5 * hw, -6.5 * hw)
+			_pose_target[J_EL_B] = _pose_target[J_SH_B] + Vector2(-13.0 - 3.0 * hw, 5.5 - 5.0 * hw)
+			_pose_target[J_TIP_B] = _pose_target[J_EL_B] + Vector2(-11.5 - 2.5 * hw, -6.5 * hw)
+			_pose_target[J_KN_F] = _pose_target[J_HIP] + Vector2(4.5, 21.0)
+			_pose_target[J_FT_F] = _pose_target[J_KN_F] + Vector2(-1.0, 21.5)
+			_pose_target[J_KN_B] = _pose_target[J_HIP] + Vector2(-4.5, 21.0)
+			_pose_target[J_FT_B] = _pose_target[J_KN_B] + Vector2(1.0, 21.5)
+		AnimState.ALTAR_AWAKE:
+			_sample_clip(ClipId.IDLE, 0.0, _pose_target)
+			var alu: float = 1.0 - clampf(_altar_timer / maxf(_altar_dur, 0.01), 0.0, 1.0)
+			var alw: float = sin(clampf(alu, 0.0, 1.0) * PI)
+			var lift_a: float = -5.5 * alw
+			for ji in range(J_COUNT):
+				_pose_target[ji].y += lift_a
+			_pose_target[J_NECK] = _pose_target[J_HIP] + Vector2(0.0, -21.0)
+			_pose_target[J_HEAD] = _pose_target[J_NECK] + Vector2(0.0, -12.5 - 2.0 * alw)
+			_pose_target[J_SH_F] = _pose_target[J_NECK] + Vector2(3.2, 1.2)
+			_pose_target[J_SH_B] = _pose_target[J_NECK] + Vector2(-3.2, 1.2)
+			_pose_target[J_EL_F] = _pose_target[J_SH_F] + Vector2(14.5, -5.0 * alw)
+			_pose_target[J_TIP_F] = _pose_target[J_EL_F] + Vector2(11.0, -12.5 * alw)
+			_pose_target[J_EL_B] = _pose_target[J_SH_B] + Vector2(-14.5, -5.0 * alw)
+			_pose_target[J_TIP_B] = _pose_target[J_EL_B] + Vector2(-11.0, -12.5 * alw)
+		AnimState.ROT_I:
+			_sample_clip(ClipId.PARRY, 0.45, _pose_target)
+			var ru: float = 1.0 - clampf(_rot_i_timer / maxf(_rot_i_dur, 0.01), 0.0, 1.0)
+			var sweep: float = 1.0 - pow(1.0 - ru, 2.2)
+			# Vrille optique nette : le bras avant trace un quart de cercle 90° exact (0 -> -PI/2)
+			var arm_a: float = lerpf(0.18, -PI * 0.5 + 0.08, sweep)
+			var arm_d := Vector2(cos(arm_a), sin(arm_a))
+			var arm_n := Vector2(-arm_d.y, arm_d.x)
+			_pose_target[J_HEAD].y -= 2.2 * sin(ru * PI)
+			_pose_target[J_EL_F] = _pose_target[J_SH_F] + arm_d * 16.5 + arm_n * 2.5
+			_pose_target[J_TIP_F] = _pose_target[J_EL_F] + arm_d * 16.5 - arm_n * 1.5
+			_pose_target[J_EL_B] = _pose_target[J_SH_B] + Vector2(-12.5, 6.0)
+			_pose_target[J_TIP_B] = _pose_target[J_EL_B] + Vector2(-12.0, 4.5)
+		AnimState.K_SHIFT:
+			_sample_clip(ClipId.IDLE, 0.0, _pose_target)
+			var ku2: float = 1.0 - clampf(_k_shift_timer / maxf(_k_shift_dur, 0.01), 0.0, 1.0)
+			var kw2: float = sin(ku2 * PI) * float(_k_shift_dir)
+			_pose_target[J_HIP].y += 2.8 * absf(kw2)
+			_pose_target[J_NECK].x += 3.4 * kw2
+			_pose_target[J_HEAD].x += 4.2 * kw2
+			_pose_target[J_EL_F] = _pose_target[J_SH_F] + Vector2(6.5 + 4.5 * kw2, 11.0)
+			_pose_target[J_TIP_F] = _pose_target[J_EL_F] + Vector2(6.0 + 5.0 * kw2, 8.0)
+		AnimState.RECALL:
+			_sample_clip(ClipId.JUMP_RISE, 0.45, _pose_target)
+			var fs_r: float = 1.0 if facing_sign >= 0.0 else -1.0
+			var loc_rec: Vector2 = _recall_dir_world.rotated(-global_rotation)
+			var ld := Vector2(loc_rec.x * fs_r, loc_rec.y)
+			if not ld.is_finite() or ld.length_squared() < 0.0001:
+				ld = Vector2.RIGHT
+			else:
+				ld = ld.normalized()
+			var pn := Vector2(-ld.y, ld.x)
+			var c_mid := Vector2(0.0, -46.0)
+			_pose_target[J_HIP] = c_mid - ld * 8.0
+			_pose_target[J_SPINE] = c_mid + ld * 2.5
+			_pose_target[J_NECK] = c_mid + ld * 13.0
+			_pose_target[J_HEAD] = _pose_target[J_NECK] + ld * 11.5
+			_pose_target[J_SH_F] = _pose_target[J_NECK] + pn * 2.5
+			_pose_target[J_EL_F] = _pose_target[J_SH_F] + ld * 10.5 + pn * 2.2
+			_pose_target[J_TIP_F] = _pose_target[J_EL_F] + ld * 13.5 - pn * 0.8
+			_pose_target[J_SH_B] = _pose_target[J_NECK] - pn * 2.5
+			_pose_target[J_EL_B] = _pose_target[J_SH_B] - ld * 11.0 - pn * 2.0
+			_pose_target[J_TIP_B] = _pose_target[J_EL_B] - ld * 14.0
+			_pose_target[J_TH_F] = _pose_target[J_HIP] + pn * 2.0
+			_pose_target[J_KN_F] = _pose_target[J_TH_F] - ld * 17.0 + pn * 2.6
+			_pose_target[J_FT_F] = _pose_target[J_KN_F] - ld * 19.0
+			_pose_target[J_TH_B] = _pose_target[J_HIP] - pn * 2.0
+			_pose_target[J_KN_B] = _pose_target[J_TH_B] - ld * 19.0 - pn * 2.6
+			_pose_target[J_FT_B] = _pose_target[J_KN_B] - ld * 20.0
 		AnimState.PARRY:
 			var pu: float = 1.0 - clampf(_strike_timer / maxf(_strike_dur, 0.01), 0.0, 1.0)
 			_sample_clip(ClipId.PARRY, pu, _pose_target)
@@ -858,14 +1181,17 @@ func _apply_dynamics_and_squash(dt: float, fs: float, world_ax: float) -> void:
 	_d_sy_xp = target_sy
 	_d_sy_y = _d_sy_y + _d_sy_yd * dt
 	_d_sy_yd = _d_sy_yd + dt * (target_sy + k3_s * xd_s - _d_sy_y - k1_s * _d_sy_yd) / k2_ss
-	var sy: float = clampf(_d_sy_y, 0.875, 1.14)
+	var max_sy: float = 1.155 if _pogo_rebound_fx_t > 0.0 else 1.14
+	var sy: float = clampf(_d_sy_y, 0.875, max_sy)
 	var squash_amount: float = maxf(0.0, 1.0 - sy)
 
-	# 2. Inclinaison d'élan sobre et franche en sprint (jamais de cambrure en « S »)
+	# 2. Inclinaison d'élan sobre et franche en sprint / esquive (jamais de cambrure en « S »)
 	var target_lean: float = 0.0
 	if _state == AnimState.LOCO and _move_blend > 0.05:
 		target_lean = fs * (_sprint_blend * 0.13 + clampf((world_ax * fs) / 38000.0, -0.07, 0.08))
-	elif _airborne:
+	elif _dodge_timer > 0.0:
+		target_lean = fs * 0.10
+	elif _airborne and _pogo_timer <= 0.0 and not _recall_active:
 		target_lean = clampf(_world_vel.x / 1900.0, -0.12, 0.12)
 	_lean_vel += (140.0 * (target_lean - _lean_rad) - 18.0 * _lean_vel) * dt
 	_lean_rad = clampf(_lean_rad + _lean_vel * dt, -0.20, 0.20)
@@ -876,10 +1202,15 @@ func _apply_dynamics_and_squash(dt: float, fs: float, world_ax: float) -> void:
 	var hip_drop_y: float = 0.0 if _airborne else (hip_raw_y * (sy - 1.0)) # Positif = bassin descend vers le sol
 	var torso_sy: float = lerpf(1.0, sy, 0.25)
 	var sx_body: float = 1.0 / sqrt(lerpf(1.0, sy, 0.35))
+	var k_comp_x: float = 1.0
+	if _k_shift_timer > 0.0:
+		var k_el: float = _k_shift_dur - _k_shift_timer
+		if k_el < 0.09:
+			k_comp_x = 1.0 - 0.30 * sin((k_el / 0.09) * PI)
 
 	for i in range(J_COUNT):
 		var v: Vector2 = _pose_blend[i]
-		var wx: float = v.x * fs
+		var wx: float = v.x * fs * k_comp_x
 		var wy: float = v.y
 		var is_upper: bool = (i >= J_SPINE and i <= J_TIP_B)
 		if is_upper:
@@ -915,6 +1246,10 @@ func _apply_dynamics_and_squash(dt: float, fs: float, world_ax: float) -> void:
 	_d_nk_yd = Vector2(r_nk.z, r_nk.w)
 
 	var aim_bias := Vector2(_aim_local_dir.x * fs, _aim_local_dir.y) * 2.0 if _aim_active else Vector2.ZERO
+	if _look_active and not _aim_active:
+		var look_d: Vector2 = to_local(_look_world_pos) - _pose_tmp_b[J_HEAD]
+		if look_d.is_finite() and look_d.length_squared() > 16.0:
+			aim_bias += look_d.normalized() * 2.2
 	var t_hd: Vector2 = (_pose_tmp_b[J_HEAD] - _pose_tmp_b[J_NECK]) + Vector2(clampf(-world_ax * 0.00040, -2.4, 2.4), clampf(-_world_vel.y * 0.0014, -1.8, 1.8)) + aim_bias
 	var r_hd := _step_sod_v2(t_hd, _d_hd_xp, _d_hd_y, _d_hd_yd, 4.8, 0.62, 0.8, dt)
 	_d_hd_xp = t_hd
@@ -925,19 +1260,22 @@ func _apply_dynamics_and_squash(dt: float, fs: float, world_ax: float) -> void:
 	elif _d_hd_y.length() > 15.5:
 		_d_hd_y = _d_hd_y.normalized() * 15.5
 
+	var sym_arm: bool = _heal_timer > 0.0 or _altar_timer > 0.0 or _pogo_timer > 0.0 or _recall_active or _dodge_timer > 0.0
+	var ba_f: float = 10.5 if sym_arm else 5.5
+	var ba_z: float = 0.78 if sym_arm else 0.68
 	var t_elb: Vector2 = _pose_tmp_b[J_EL_B] - _pose_tmp_b[J_SH_B]
-	var r_elb := _step_sod_v2(t_elb, _d_elb_xp, _d_elb_y, _d_elb_yd, 5.5, 0.68, 1.1, dt)
+	var r_elb := _step_sod_v2(t_elb, _d_elb_xp, _d_elb_y, _d_elb_yd, ba_f, ba_z, 1.1, dt)
 	_d_elb_xp = t_elb
 	_d_elb_y = Vector2(r_elb.x, r_elb.y)
 	_d_elb_yd = Vector2(r_elb.z, r_elb.w)
 
 	var t_tpb: Vector2 = _pose_tmp_b[J_TIP_B] - _pose_tmp_b[J_EL_B]
-	var r_tpb := _step_sod_v2(t_tpb, _d_tpb_xp, _d_tpb_y, _d_tpb_yd, 5.5, 0.68, 1.1, dt)
+	var r_tpb := _step_sod_v2(t_tpb, _d_tpb_xp, _d_tpb_y, _d_tpb_yd, ba_f, ba_z, 1.1, dt)
 	_d_tpb_xp = t_tpb
 	_d_tpb_y = Vector2(r_tpb.x, r_tpb.y)
 	_d_tpb_yd = Vector2(r_tpb.z, r_tpb.w)
 
-	var action_arm: bool = _aim_active or _strike_timer > 0.0 or _throw_timer > 0.0
+	var action_arm: bool = _aim_active or _strike_timer > 0.0 or _throw_timer > 0.0 or _pogo_timer > 0.0 or _rot_i_timer > 0.0 or _heal_timer > 0.0 or _altar_timer > 0.0 or _recall_active
 	var fa_f: float = 13.5 if action_arm else 6.4
 	var fa_z: float = 0.80 if action_arm else 0.70
 	var fa_r: float = 1.40 if action_arm else 1.08
@@ -995,6 +1333,17 @@ func _apply_dynamics_and_squash(dt: float, fs: float, world_ax: float) -> void:
 		_p[J_FT_F].y = minf(_p[J_FT_F].y, _floor_y_f + 0.5)
 		_p[J_FT_B].y = minf(_p[J_FT_B].y, _floor_y_b + 0.5)
 
+	# Garde-fou anti-NaN strict sur l'ensemble des 16 articulations
+	if not is_finite(_d_sy_y) or not is_finite(_lean_rad):
+		_lean_rad = 0.0
+		_lean_vel = 0.0
+		_snap_pose_and_dynamics_to_current()
+		return
+	for ji in range(J_COUNT):
+		if not _p[ji].is_finite():
+			_snap_pose_and_dynamics_to_current()
+			return
+
 
 func _sync_skeleton_and_sprites() -> void:
 	if not is_instance_valid(_b_hip):
@@ -1036,11 +1385,17 @@ func _draw_additive_halos(canvas: Node2D) -> void:
 		return
 	var ga2: float = ghost_opacity * ghost_opacity
 	var tex_sz: Vector2 = TEX_GOLD_HALO.get_size()
+	var head_boost: float = 1.28 if (_heal_timer > 0.0 or _altar_timer > 0.0) else 1.0
+	var tip_boost: float = 1.32 if (_combo3_lance_t > 0.0 and _combo3_antic_t <= 0.0) else 1.0
 	for i in range(_halo_scales.size()):
 		var sc: float = (0.27 if (i == 1 and _aim_active) else _halo_scales[i])
+		if i == 0:
+			sc *= head_boost
+		elif i == 1:
+			sc *= tip_boost
 		var sz: Vector2 = tex_sz * sc
 		var c: Color = _halo_colors[i]
-		c.a *= ga2
+		c.a = minf(1.0, c.a * ga2 * (1.25 if (i == 0 and head_boost > 1.0) else 1.0))
 		canvas.draw_texture_rect(TEX_GOLD_HALO, Rect2(_p[int(_HALO_JOINTS[i])] - sz * 0.5, sz), false, c)
 
 
@@ -1053,7 +1408,10 @@ func _draw_focal_dots(canvas: Node2D) -> void:
 		var sz: Vector2 = tex_sz * _dot_scales[i]
 		var c: Color = _dot_colors[i]
 		c.a *= ga
-		canvas.draw_texture_rect(TEX_GOLD_DOT, Rect2(_p[int(_DOT_JOINTS[i])] - sz * 0.5, sz), false, c)
+		var pos: Vector2 = _p[int(_DOT_JOINTS[i])]
+		if i == 0:
+			pos += _gaze_offset
+		canvas.draw_texture_rect(TEX_GOLD_DOT, Rect2(pos - sz * 0.5, sz), false, c)
 
 
 # ------------------------------------------------------------------------------
@@ -1104,6 +1462,19 @@ func trigger_jump_impulse(is_double_jump: bool) -> void:
 		_spawn_smear(Vector2(-9.0 * fs, 2.0), Vector2(5.0 * fs, -26.0), Vector2(12.0 * fs, -48.0), Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, 0.88), 0.085)
 
 
+func _spawn_landing_ring(x_local: float, dur: float, max_rx: float, col: Color = COL_GOLD) -> void:
+	if _landing_rings.is_empty():
+		return
+	var lr: Dictionary = _landing_rings[_landing_ring_cursor]
+	_landing_ring_cursor = (_landing_ring_cursor + 1) % _landing_rings.size()
+	lr["active"] = true
+	lr["x"] = x_local
+	lr["age"] = 0.0
+	lr["dur"] = maxf(0.08, dur)
+	lr["max_rx"] = max_rx
+	lr["col"] = col
+
+
 func trigger_landing_compression(impact_speed: float) -> void:
 	var strength: float = clampf(impact_speed / 820.0, 0.35, 1.0)
 	# Squash global maîtrisé (-10 % à -12 %), absorbé par la flexion des genoux et le bassin (jamais le dos !)
@@ -1115,22 +1486,18 @@ func trigger_landing_compression(impact_speed: float) -> void:
 	_land_dur = _shared_durations[ClipId.LAND]
 	_land_timer = _land_dur
 	_force_restart_state(AnimState.LAND, 0.06)
-	_landing_rings.append({
-		"x": 0.0, "age": 0.0, "dur": 0.36,
-		"max_rx": lerpf(18.0, 42.0, strength),
-	})
-	if _landing_rings.size() > 3:
-		_landing_rings.remove_at(0)
+	_spawn_landing_ring(0.0, 0.36, lerpf(18.0, 42.0, strength), COL_GOLD)
 
 
 func trigger_dodge_fx() -> void:
 	var fs: float = 1.0 if facing_sign >= 0.0 else -1.0
 	_dodge_dur = _shared_durations[ClipId.DODGE]
 	_dodge_timer = _dodge_dur
-	_force_restart_state(AnimState.DODGE, 0.05)
+	_dodge_arc_t = 0.24
+	_force_restart_state(AnimState.DODGE, 0.045)
 	_d_sy_yd -= 1.8
-	_d_hip_yd.x += fs * 52.0
-	_spawn_smear(Vector2(-38.0 * fs, -30.0), Vector2(-10.0 * fs, -40.0), Vector2(20.0 * fs, -28.0), COL_WHITE_FG, 0.09)
+	_d_hip_yd.x += fs * 58.0
+	_spawn_smear(Vector2(-46.0 * fs, -24.0), Vector2(-4.0 * fs, -46.0), Vector2(32.0 * fs, -26.0), COL_WHITE_FG, 0.115)
 
 
 func trigger_strike_fx(is_parry: bool, combo_idx: int) -> void:
@@ -1140,13 +1507,114 @@ func trigger_strike_fx(is_parry: bool, combo_idx: int) -> void:
 	_strike_dur = _shared_durations[cid]
 	_strike_timer = _strike_dur
 	_strike_smear_fired = false
-	_strike_fx_dur = 0.16 if is_parry else 0.12
+	_strike_fx_dur = 0.16 if is_parry else (0.15 if combo_idx == 3 else (0.14 if combo_idx == 2 else 0.12))
 	_strike_fx_timer = _strike_fx_dur
-	_force_restart_state(AnimState.PARRY if is_parry else AnimState.STRIKE, 0.05)
+	_force_restart_state(AnimState.PARRY if is_parry else AnimState.STRIKE, 0.045)
 	var fs: float = 1.0 if facing_sign >= 0.0 else -1.0
-	_d_hip_yd += Vector2(fs * (40.0 if is_parry else 58.0), 12.0)
-	_d_nk_yd.x += fs * 32.0
-	_d_sy_yd -= 1.2
+	if not is_parry and combo_idx == 3:
+		_combo3_antic_t = 0.035
+		_combo3_lance_dur = 0.125
+		_combo3_lance_t = _combo3_lance_dur
+		_combo3_lunge_fired = false
+		# Impulsion initiale bandée en arrière (0.035 s) avant l'estoc fulgurant
+		_d_hip_yd += Vector2(-fs * 36.0, 10.0)
+		_d_nk_yd.x -= fs * 24.0
+		_d_sy_yd -= 1.5
+	elif not is_parry and combo_idx == 2:
+		_combo3_antic_t = 0.0
+		_combo3_lance_t = 0.0
+		_d_hip_yd += Vector2(fs * 52.0, -14.0)
+		_d_nk_yd += Vector2(fs * 26.0, -20.0)
+		_d_hd_yd.y -= 18.0
+		_d_sy_yd += 1.2
+	else:
+		_combo3_antic_t = 0.0
+		_combo3_lance_t = 0.0
+		_d_hip_yd += Vector2(fs * (40.0 if is_parry else 62.0), 12.0)
+		_d_nk_yd.x += fs * 36.0
+		_d_sy_yd -= 1.2
+
+
+func trigger_pogo_fx() -> void:
+	var fs: float = 1.0 if facing_sign >= 0.0 else -1.0
+	_pogo_dur = 0.20
+	_pogo_timer = _pogo_dur
+	_force_restart_state(AnimState.POGO, 0.04)
+	_d_hip_yd.y -= 36.0
+	_d_sy_yd -= 1.6
+	_spawn_smear(Vector2(-22.0 * fs, -6.0), Vector2(0.0, 26.0), Vector2(22.0 * fs, -6.0), COL_GOLD, 0.11)
+
+
+func trigger_pogo_rebound() -> void:
+	_pogo_timer = 0.0
+	_pogo_rebound_fx_t = 0.16
+	_d_sy_y = 0.90
+	_d_sy_yd = 5.4
+	_d_hip_yd.y -= 88.0
+	_d_hd_yd.y += 22.0
+	_force_restart_state(AnimState.JUMP_RISE, 0.04)
+	_spawn_smear(Vector2(-22.0, 4.0), Vector2(0.0, 24.0), Vector2(22.0, 4.0), COL_GOLD, 0.12)
+
+
+func trigger_heal_channel(dur: float = 0.45) -> void:
+	_heal_dur = maxf(0.10, dur)
+	_heal_timer = _heal_dur
+	_force_restart_state(AnimState.HEAL, 0.07)
+
+
+func stop_heal_channel() -> void:
+	_heal_timer = 0.0
+
+
+func trigger_heal_complete_fx() -> void:
+	_heal_timer = 0.0
+	_heal_complete_fx_t = 0.28
+	_d_sy_yd += 2.2
+	_d_hd_yd.y -= 14.0
+	_spawn_landing_ring(0.0, 0.40, 48.0, COL_GOLD)
+
+
+func trigger_rot_i_fx() -> void:
+	var fs: float = 1.0 if facing_sign >= 0.0 else -1.0
+	_rot_i_dur = 0.24
+	_rot_i_timer = _rot_i_dur
+	_force_restart_state(AnimState.ROT_I, 0.045)
+	_head_ring_inner += 1.57
+	_head_ring_outer -= 1.57
+	_spawn_smear(Vector2(28.0 * fs, -54.0), Vector2(22.0 * fs, -82.0), Vector2(-6.0 * fs, -84.0), COL_CPLX_I, 0.14)
+
+
+func trigger_k_shift_fx(dir_k: int) -> void:
+	_k_shift_dir = 1 if dir_k >= 0 else -1
+	_k_shift_dur = 0.20
+	_k_shift_timer = _k_shift_dur
+	_d_sy_yd += float(_k_shift_dir) * 1.4
+	_force_restart_state(AnimState.K_SHIFT, 0.045)
+
+
+func trigger_altar_awake(dur: float = 0.35) -> void:
+	_altar_dur = maxf(0.15, dur)
+	_altar_timer = _altar_dur
+	_d_sy_yd += 2.4
+	_d_hd_yd.y -= 18.0
+	_force_restart_state(AnimState.ALTAR_AWAKE, 0.06)
+	_spawn_landing_ring(0.0, 0.44, 54.0, COL_GOLD)
+
+
+func set_look_target(active: bool, world_pos: Vector2) -> void:
+	_look_active = active
+	_look_world_pos = world_pos
+
+
+func set_recall_tangent(active: bool, dir_world: Vector2) -> void:
+	_recall_active = active
+	if dir_world.length_squared() > 0.001:
+		_recall_dir_world = dir_world.normalized()
+
+
+func set_harmony_aura(active: bool, col: Color = COL_GOLD) -> void:
+	_harmony_aura = active
+	_harmony_col = col
 
 
 func _emit_dynamic_arm_smear(tip_prev: Vector2, tip_cur: Vector2, col: Color, dur: float, wide: bool) -> void:
@@ -1212,6 +1680,23 @@ func copy_visual_state_from(src: AstrolabeHeroRig, opacity: float = 1.0, keep_sh
 	_strike_fx_dur = src._strike_fx_dur
 	_strike_is_parry = src._strike_is_parry
 	_strike_combo_idx = src._strike_combo_idx
+	_combo3_lance_t = src._combo3_lance_t
+	_combo3_lance_dur = src._combo3_lance_dur
+	_combo3_antic_t = src._combo3_antic_t
+	_dodge_arc_t = src._dodge_arc_t
+	_pogo_timer = src._pogo_timer
+	_pogo_rebound_fx_t = src._pogo_rebound_fx_t
+	_heal_timer = src._heal_timer
+	_heal_dur = src._heal_dur
+	_heal_complete_fx_t = src._heal_complete_fx_t
+	_altar_timer = src._altar_timer
+	_altar_dur = src._altar_dur
+	_rot_i_timer = src._rot_i_timer
+	_rot_i_dur = src._rot_i_dur
+	_k_shift_timer = src._k_shift_timer
+	_k_shift_dur = src._k_shift_dur
+	_k_shift_dir = src._k_shift_dir
+	_gaze_offset = src._gaze_offset
 	_shadow_ttl = src._shadow_ttl
 	_shadow_alpha = src._shadow_alpha
 	_trail_clock = src._trail_clock
@@ -1231,7 +1716,8 @@ func copy_visual_state_from(src: AstrolabeHeroRig, opacity: float = 1.0, keep_sh
 		var src_sm: Dictionary = src._smear_pool[i]
 		for k in src_sm:
 			dst_sm[k] = src_sm[k]
-	_landing_rings.clear()
+	for lr in _landing_rings:
+		lr["active"] = false
 	_sync_skeleton_and_sprites()
 	queue_redraw()
 
@@ -1247,11 +1733,12 @@ func clear_motion_trail() -> void:
 
 
 func get_rig_health_snapshot() -> Dictionary:
-	var has_nan := false
-	for i in range(J_COUNT):
-		if not _p[i].is_finite():
-			has_nan = true
-			break
+	var has_nan: bool = not is_finite(_d_sy_y) or not is_finite(_lean_rad)
+	if not has_nan:
+		for i in range(J_COUNT):
+			if not _p[i].is_finite():
+				has_nan = true
+				break
 	var lowest_y: float = maxf(_p[J_FT_F].y, _p[J_FT_B].y)
 	var visual_h: float = (lowest_y - _p[J_HEAD].y) + 10.5
 	return {
@@ -1476,13 +1963,16 @@ func _draw() -> void:
 
 	# 0. Ondes d'appui & parabole discrète de saut
 	for ring in _landing_rings:
+		if not bool(ring["active"]):
+			continue
 		var u: float = clampf(float(ring["age"]) / float(ring["dur"]), 0.0, 1.0)
 		var ease_u: float = 1.0 - pow(1.0 - u, 2.2)
 		var rx: float = lerpf(5.0, float(ring["max_rx"]), ease_u)
 		var ry: float = rx * 0.22
 		var c := Vector2(float(ring["x"]), _floor_y_f)
 		var a: float = (1.0 - u) * 0.74 * ga
-		_append_elliptical_arc(_thin_pts, _thin_col, c, rx, ry, 0.0, 0.0, TAU, 12, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, a * 0.68))
+		var rc: Color = ring["col"]
+		_append_elliptical_arc(_thin_pts, _thin_col, c, rx, ry, 0.0, 0.0, TAU, 12, Color(rc.r, rc.g, rc.b, a * 0.68))
 		_append_elliptical_arc(_mid_pts, _mid_col, c, rx * 0.62, ry * 0.62, 0.0, 0.0, TAU, 10, Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, a * 0.82))
 
 	if (_airborne or _showcase_parabola) and ga >= 0.85:
@@ -1553,13 +2043,21 @@ func _draw() -> void:
 	var sp_vec: Vector2 = _p[J_NECK] - _p[J_HIP]
 	var sp_ang: float = atan2(sp_vec.x, -sp_vec.y) if sp_vec.length_squared() > 1.0 else 0.0
 	var tilt_a: float = clampf(sp_ang * 0.36 + (_aim_local_dir.y * 0.25 if _aim_active else 0.0), -0.28, 0.28)
-	_append_elliptical_arc(_fg_pts, _fg_col, hc, 6.8 * sc, 7.0 * sc, tilt_a, _head_ring_inner + 0.42, _head_ring_inner + 2.28, 6, w_fg)
-	_append_elliptical_arc(_fg_pts, _fg_col, hc, 6.8 * sc, 7.0 * sc, tilt_a, _head_ring_inner + 3.58, _head_ring_inner + 5.22, 6, w_fg)
+	var heal_align: float = 0.0
+	if _heal_timer > 0.0:
+		heal_align = smoothstep(0.15, 0.92, 1.0 - clampf(_heal_timer / maxf(_heal_dur, 0.01), 0.0, 1.0))
+	var r_in_x: float = lerpf(6.8, 8.6, heal_align) * sc
+	var r_in_y: float = lerpf(7.0, 8.6, heal_align) * sc
+	var r_out_x: float = lerpf(10.2, 9.2, heal_align) * sc
+	var r_out_y: float = lerpf(9.9, 9.2, heal_align) * sc
+	var in_col: Color = w_fg.lerp(COL_GOLD, heal_align * 0.85)
+	_append_elliptical_arc(_fg_pts, _fg_col, hc, r_in_x, r_in_y, tilt_a * (1.0 - heal_align), _head_ring_inner + 0.42, _head_ring_inner + lerpf(2.28, 3.35, heal_align), 6, in_col)
+	_append_elliptical_arc(_fg_pts, _fg_col, hc, r_in_x, r_in_y, tilt_a * (1.0 - heal_align), _head_ring_inner + 3.58, _head_ring_inner + lerpf(5.22, 6.55, heal_align), 6, in_col)
 
 	var g_col := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.94 * ga)
-	_append_elliptical_arc(_mid_pts, _mid_col, hc, 10.2 * sc, 9.9 * sc, -tilt_a * 0.5, _head_ring_outer - 0.65, _head_ring_outer + 0.95, 5, g_col)
-	_append_elliptical_arc(_mid_pts, _mid_col, hc, 10.2 * sc, 9.9 * sc, -tilt_a * 0.5, _head_ring_outer + 1.70, _head_ring_outer + 3.30, 5, g_col)
-	_append_elliptical_arc(_thin_pts, _thin_col, hc, 10.2 * sc, 9.9 * sc, -tilt_a * 0.5, _head_ring_outer + 4.05, _head_ring_outer + 5.10, 4, g_col)
+	_append_elliptical_arc(_mid_pts, _mid_col, hc, r_out_x, r_out_y, -tilt_a * 0.5 * (1.0 - heal_align), _head_ring_outer - 0.65, _head_ring_outer + lerpf(0.95, 1.65, heal_align), 5, g_col)
+	_append_elliptical_arc(_mid_pts, _mid_col, hc, r_out_x, r_out_y, -tilt_a * 0.5 * (1.0 - heal_align), _head_ring_outer + 1.70, _head_ring_outer + lerpf(3.30, 3.95, heal_align), 5, g_col)
+	_append_elliptical_arc(_thin_pts, _thin_col, hc, r_out_x, r_out_y, -tilt_a * 0.5 * (1.0 - heal_align), _head_ring_outer + 4.05, _head_ring_outer + lerpf(5.10, 5.55, heal_align), 4, g_col)
 
 	for i in range(4):
 		var ca: float = float(CARDINAL_ANGLES[i]) + tilt_a * 0.65
@@ -1578,19 +2076,194 @@ func _draw() -> void:
 		_push_seg(_mid_pts, _mid_col, base_l, tip, cc)
 		_push_seg(_mid_pts, _mid_col, base_r, tip, cc)
 
-	# 7. Arc géométrique de Frappe / Parade
-	if _strike_fx_timer > 0.0:
+	# 7. Arcs géométriques distincts Combo 1 / 2 / 3 + Parade + FX v2.0 (symétrie miroir exacte gauche/droite)
+	if _combo3_antic_t > 0.0 and ga >= 0.50:
+		# Micro-convergence dorée bandée (0.035 s) à la pointe avant avant l'estoc
+		var au3: float = 1.0 - clampf(_combo3_antic_t / 0.035, 0.0, 1.0)
+		var r_a: float = lerpf(16.0, 5.0, au3)
+		var tip_a: Vector2 = _p[J_TIP_F]
+		var ac := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, (0.55 + 0.45 * au3) * ga)
+		_push_seg(_mid_pts, _mid_col, tip_a + Vector2(-r_a, 0.0), tip_a + Vector2(r_a, 0.0), ac)
+		_push_seg(_mid_pts, _mid_col, tip_a + Vector2(0.0, -r_a), tip_a + Vector2(0.0, r_a), ac)
+		_append_elliptical_arc(_thin_pts, _thin_col, tip_a, r_a * 0.85, r_a * 0.85, 0.0, 0.0, TAU, 10, ac)
+
+	if _strike_fx_timer > 0.0 and _combo3_antic_t <= 0.0:
 		var u: float = 1.0 - clampf(_strike_fx_timer / maxf(_strike_fx_dur, 0.01), 0.0, 1.0)
 		var alpha: float = sin(clampf(1.0 - u, 0.0, 1.0) * PI * 0.5) * ga
 		var arc_c: Vector2 = _p[J_TIP_F] - Vector2(12.0 * fs, 0.0)
-		var r_out: float = 40.0 if _strike_is_parry else (36.0 if _strike_combo_idx == 3 else 30.0)
-		var base_dir_a: float = 0.0 if fs > 0.0 else PI
-		var a0: float = base_dir_a - (1.42 if _strike_is_parry else 1.04)
-		var a1: float = base_dir_a + (1.42 if _strike_is_parry else 0.76)
-		var gc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, alpha * 0.94)
-		var wc := Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, alpha * 0.92)
+		var r_out: float = 42.0 if _strike_is_parry else (38.0 if _strike_combo_idx == 3 else (36.0 if _strike_combo_idx == 2 else 31.0))
+		var ra0: float
+		var ra1: float
+		if _strike_is_parry:
+			ra0 = -1.48; ra1 = 1.48
+		elif _strike_combo_idx == 2:
+			# Grand revers ascendant : de bas-avant (+0.52) vers haut-tête (-1.52)
+			arc_c = _p[J_SH_F] + Vector2(6.0 * fs, -4.0)
+			ra0 = -1.52; ra1 = 0.52
+		elif _strike_combo_idx == 3:
+			ra0 = -0.82; ra1 = 0.82
+		else:
+			# Coup 1 : tranche horizontale sèche
+			ra0 = -0.78; ra1 = 0.62
+		var a0: float = ra0 if fs > 0.0 else (PI - ra1)
+		var a1: float = ra1 if fs > 0.0 else (PI - ra0)
+		var gc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, alpha * 0.96)
+		var wc := Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, alpha * 0.94)
 		_append_elliptical_arc(_opt_pts, _opt_col, arc_c, r_out, r_out, 0.0, a0, a1, 12, gc)
-		_append_elliptical_arc(_fg_pts, _fg_col, arc_c, r_out - 5.2, r_out - 5.2, 0.0, a0 + 0.16, a1 - 0.16, 10, wc)
+		_append_elliptical_arc(_fg_pts, _fg_col, arc_c, r_out - 5.2, r_out - 5.2, 0.0, a0 + 0.14, a1 - 0.14, 10, wc)
+		if not _strike_is_parry and _strike_combo_idx == 1:
+			var h_p0: Vector2 = _p[J_SH_F] + Vector2(fs * 6.0, 2.0)
+			var h_p1: Vector2 = _p[J_TIP_F] + Vector2(fs * 28.0, 0.0)
+			_push_seg(_mid_pts, _mid_col, h_p0, h_p1, Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, alpha * 0.72))
+		elif not _strike_is_parry and _strike_combo_idx == 2:
+			_append_elliptical_arc(_thin_pts, _thin_col, arc_c, r_out + 5.5, r_out + 5.5, 0.0, a0 + 0.10, a1 - 0.20, 10, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, alpha * 0.62))
+
+	if _combo3_lance_t > 0.0 and _combo3_antic_t <= 0.0 and ga >= 0.55:
+		var lu: float = 1.0 - clampf(_combo3_lance_t / maxf(_combo3_lance_dur, 0.01), 0.0, 1.0)
+		var la: float = (1.0 - lu * lu) * ga
+		var tip0: Vector2 = _p[J_TIP_F]
+		var lance_len: float = 64.0 * (0.76 + 0.24 * sin(minf(1.0, lu * 2.2) * PI * 0.5))
+		var tip1: Vector2 = tip0 + Vector2(fs * lance_len, 0.0)
+		var guard_p: Vector2 = tip0 + Vector2(fs * 11.0, 0.0)
+		var l_col := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, la * 0.98)
+		var w_col := Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, la * 0.96)
+		var t_col := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, la * 0.65)
+		# Cœur aiguille blanc-or + double tranchant géométrique 64 px + garde croisée nette
+		_push_seg(_opt_pts, _opt_col, tip0 - Vector2(fs * 6.0, 0.0), tip1, l_col)
+		_push_seg(_fg_pts, _fg_col, tip0, tip1, w_col)
+		_push_seg(_fg_pts, _fg_col, tip0 + Vector2(0.0, -6.5), tip1, l_col)
+		_push_seg(_fg_pts, _fg_col, tip0 + Vector2(0.0, 6.5), tip1, l_col)
+		_push_seg(_mid_pts, _mid_col, guard_p + Vector2(-fs * 4.0, -10.5), guard_p + Vector2(fs * 3.0, 0.0), w_col)
+		_push_seg(_mid_pts, _mid_col, guard_p + Vector2(-fs * 4.0, 10.5), guard_p + Vector2(fs * 3.0, 0.0), w_col)
+		_push_seg(_thin_pts, _thin_col, tip0 + Vector2(-fs * 18.0, -3.5), tip0 + Vector2(fs * 34.0, -3.5), t_col)
+		_push_seg(_thin_pts, _thin_col, tip0 + Vector2(-fs * 14.0, 3.5), tip0 + Vector2(fs * 34.0, 3.5), t_col)
+
+	if _dodge_arc_t > 0.0 and ga >= 0.50:
+		# Arc de vitesse aérodynamique doré-blanc + étincelles subtiles rasant l'axe
+		var du: float = clampf(_dodge_arc_t / 0.24, 0.0, 1.0) * ga
+		var dc_w := Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, 0.84 * du)
+		var dc_g := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.72 * du)
+		var arc_p0: Vector2 = _p[J_FT_B] + Vector2(-fs * 22.0, -10.0)
+		var arc_c: Vector2 = _p[J_HIP] + Vector2(-fs * 6.0, -30.0)
+		var arc_p1: Vector2 = _p[J_HEAD] + Vector2(fs * 16.0, -5.0)
+		var prev_d: Vector2 = arc_p0
+		for k in range(1, 8):
+			var cur_d: Vector2 = _eval_quad(arc_p0, arc_c, arc_p1, float(k) / 7.0)
+			_push_seg(_mid_pts, _mid_col, prev_d, cur_d, dc_w)
+			_push_seg(_thin_pts, _thin_col, prev_d + Vector2(-fs * 4.0, 3.5), cur_d + Vector2(-fs * 4.0, 3.5), dc_g)
+			prev_d = cur_d
+		_push_seg(_thin_pts, _thin_col, _p[J_HIP] + Vector2(-fs * 58.0, -4.0), _p[J_HIP] + Vector2(-fs * 10.0, -4.0), Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, 0.48 * du))
+		var gy: float = _floor_y_f - 1.5
+		_push_seg(_thin_pts, _thin_col, Vector2(-fs * 42.0, gy), Vector2(-fs * 14.0, gy - 2.0), dc_g)
+		_push_seg(_thin_pts, _thin_col, Vector2(-fs * 24.0, gy - 4.0), Vector2(-fs * 4.0, gy - 5.5), dc_w)
+		_push_seg(_thin_pts, _thin_col, Vector2(-fs * 54.0, gy - 1.0), Vector2(-fs * 36.0, gy - 1.5), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.42 * du))
+
+	if (_pogo_timer > 0.0 or _pogo_rebound_fx_t > 0.0) and ga >= 0.50:
+		# Chevron doré inversé 'v' lumineux sous les appuis en Pogo / rebond
+		var pg_a: float = 0.0
+		var pg_spread: float = 16.0
+		var pg_tip_y: float = maxf(_p[J_FT_F].y, _p[J_FT_B].y) + 14.0
+		if _pogo_timer > 0.0:
+			var pgu2: float = 1.0 - clampf(_pogo_timer / maxf(_pogo_dur, 0.01), 0.0, 1.0)
+			pg_a = sin(clampf(pgu2, 0.0, 1.0) * PI) * ga
+			pg_spread = lerpf(13.0, 19.0, pgu2)
+		else:
+			var rbu: float = 1.0 - clampf(_pogo_rebound_fx_t / 0.16, 0.0, 1.0)
+			pg_a = (1.0 - rbu * rbu) * ga
+			pg_spread = lerpf(18.0, 32.0, rbu)
+			pg_tip_y += rbu * 10.0
+		var pg_cx: float = (_p[J_FT_F].x + _p[J_FT_B].x) * 0.5
+		var v_tip := Vector2(pg_cx, pg_tip_y)
+		var v_l := Vector2(pg_cx - pg_spread, pg_tip_y - 13.0)
+		var v_r := Vector2(pg_cx + pg_spread, pg_tip_y - 13.0)
+		var pg_gc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, pg_a * 0.96)
+		var pg_wc := Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, pg_a * 0.92)
+		_push_seg(_opt_pts, _opt_col, v_l, v_tip, pg_gc)
+		_push_seg(_opt_pts, _opt_col, v_r, v_tip, pg_gc)
+		_push_seg(_fg_pts, _fg_col, v_l + Vector2(3.5, -3.0), v_tip + Vector2(0.0, -4.5), pg_wc)
+		_push_seg(_fg_pts, _fg_col, v_r + Vector2(-3.5, -3.0), v_tip + Vector2(0.0, -4.5), pg_wc)
+
+	if _heal_timer > 0.0 and ga >= 0.50:
+		# Deux anneaux dorés convergents + micro-filaments ascendants pendant la canalisation 0.45 s
+		var hu: float = 1.0 - clampf(_heal_timer / maxf(_heal_dur, 0.01), 0.0, 1.0)
+		var h_env: float = sin(clampf(hu, 0.0, 1.0) * PI) * ga
+		var h_ctr: Vector2 = _p[J_HIP].lerp(_p[J_HEAD], 0.52)
+		var r_h1: float = lerpf(46.0, 14.0, hu)
+		var r_h2: float = lerpf(32.0, 10.0, clampf(hu * 1.15, 0.0, 1.0))
+		var hcol := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, h_env * 0.94)
+		var hwcol := Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, h_env * 0.72)
+		_append_elliptical_arc(_mid_pts, _mid_col, h_ctr, r_h1, r_h1 * 0.88, 0.0, _time * 3.2, _time * 3.2 + 2.35, 9, hcol)
+		_append_elliptical_arc(_mid_pts, _mid_col, h_ctr, r_h1, r_h1 * 0.88, 0.0, _time * 3.2 + PI, _time * 3.2 + PI + 2.35, 9, hcol)
+		_append_elliptical_arc(_thin_pts, _thin_col, _p[J_HEAD], r_h2, r_h2, 0.0, -_time * 4.4, -_time * 4.4 + 2.1, 8, hwcol)
+		_append_elliptical_arc(_thin_pts, _thin_col, _p[J_HEAD], r_h2, r_h2, 0.0, -_time * 4.4 + PI, -_time * 4.4 + PI + 2.1, 8, hwcol)
+		for ti in range(4):
+			var tx: float = lerpf(-22.0, 22.0, float(ti) / 3.0)
+			var ty: float = -6.0 - fposmod(_time * 48.0 + float(ti) * 19.0, 68.0)
+			_push_seg(_thin_pts, _thin_col, Vector2(tx, ty), Vector2(tx, ty - 7.0), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, h_env * 0.55))
+
+	if _heal_complete_fx_t > 0.0 and ga >= 0.50:
+		var cu: float = 1.0 - clampf(_heal_complete_fx_t / 0.28, 0.0, 1.0)
+		var ca_h: float = (1.0 - cu) * ga
+		var rr: float = lerpf(12.0, 56.0, 1.0 - pow(1.0 - cu, 2.2))
+		_append_elliptical_arc(_mid_pts, _mid_col, _p[J_HEAD], rr, rr, 0.0, 0.0, TAU, 18, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, ca_h * 0.88))
+
+	if _altar_timer > 0.0 and ga >= 0.50:
+		# Absorption de l'anneau doré de l'Autel dans la tête Astrolabe
+		var alu2: float = 1.0 - clampf(_altar_timer / maxf(_altar_dur, 0.01), 0.0, 1.0)
+		var ala: float = sin(clampf(alu2, 0.0, 1.0) * PI) * ga
+		var r_al: float = lerpf(44.0, 10.5, alu2)
+		var acol := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, ala * 0.96)
+		_append_elliptical_arc(_opt_pts, _opt_col, hc, r_al, r_al, 0.0, 0.0, TAU, 16, acol)
+		for ci in range(4):
+			var c_a: float = float(CARDINAL_ANGLES[ci]) + alu2 * 1.2
+			var c_v := Vector2(cos(c_a), sin(c_a))
+			_push_seg(_thin_pts, _thin_col, hc + c_v * (r_al + 6.0), hc + c_v * maxf(10.0, r_al - 6.0), Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, ala * 0.80))
+
+	if _rot_i_timer > 0.0 and ga >= 0.50:
+		# Quart de cercle doré-violet 90° gradué centré sur l'épaule avant (miroir exact gauche/droite)
+		var ru: float = 1.0 - clampf(_rot_i_timer / maxf(_rot_i_dur, 0.01), 0.0, 1.0)
+		var ra: float = (1.0 - ru * ru) * ga
+		var r_ctr: Vector2 = _p[J_SH_F]
+		var r_rad: float = 34.0
+		var q0: float = -PI * 0.5 if fs > 0.0 else PI
+		var q1: float = 0.0 if fs > 0.0 else (PI * 1.5)
+		var rcol := Color(COL_CPLX_I.r, COL_CPLX_I.g, COL_CPLX_I.b, ra * 0.94)
+		var rgcol := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, ra * 0.92)
+		_append_elliptical_arc(_opt_pts, _opt_col, r_ctr, r_rad, r_rad, 0.0, q0, q1, 10, rgcol)
+		_append_elliptical_arc(_thin_pts, _thin_col, r_ctr, r_rad - 5.0, r_rad - 5.0, 0.0, q0, q1, 8, rcol)
+		for tk in range(3):
+			var ta: float = lerpf(q0, q1, float(tk) * 0.5)
+			var td := Vector2(cos(ta), sin(ta))
+			_push_seg(_thin_pts, _thin_col, r_ctr + td * (r_rad - 4.0), r_ctr + td * (r_rad + 4.5), rgcol)
+
+	if _k_shift_timer > 0.0 and ga >= 0.50:
+		# Dédoublement optique cyan/blanc le long d'une ligne de fuite orthogonale
+		var ku3: float = 1.0 - clampf(_k_shift_timer / maxf(_k_shift_dur, 0.01), 0.0, 1.0)
+		var ka: float = (1.0 - ku3) * ga
+		var k_off := Vector2(float(_k_shift_dir) * 15.0 * ka, -float(_k_shift_dir) * 9.0 * ka)
+		var kc := Color(COL_CYAN_K.r, COL_CYAN_K.g, COL_CYAN_K.b, ka * 0.78)
+		var kw := Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, ka * 0.52)
+		_push_seg(_mid_pts, _mid_col, _p[J_HIP] + k_off, _p[J_NECK] + k_off, kc)
+		_push_seg(_thin_pts, _thin_col, _p[J_HIP] - k_off * 0.6, _p[J_NECK] - k_off * 0.6, kw)
+		_append_elliptical_arc(_thin_pts, _thin_col, hc + k_off, 9.2 * sc, 9.2 * sc, 0.0, 0.0, TAU, 10, kc)
+		_push_seg(_thin_pts, _thin_col, hc - k_off, hc + k_off * 1.4, Color(COL_CYAN_K.r, COL_CYAN_K.g, COL_CYAN_K.b, ka * 0.45))
+
+	if _recall_active and ga >= 0.50:
+		var r_dir: Vector2 = _recall_dir_world.rotated(-global_rotation)
+		if r_dir.length_squared() > 0.001:
+			var rn: Vector2 = r_dir.normalized()
+			var rp := Vector2(-rn.y, rn.x)
+			var rc_g := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.74 * ga)
+			var rc_w := Color(COL_WHITE_FG.r, COL_WHITE_FG.g, COL_WHITE_FG.b, 0.58 * ga)
+			_push_seg(_thin_pts, _thin_col, hc + rp * 7.0, hc + rp * 7.0 - rn * 44.0, rc_g)
+			_push_seg(_thin_pts, _thin_col, hc - rp * 7.0, hc - rp * 7.0 - rn * 44.0, rc_w)
+
+	if _harmony_aura and ga >= 0.55:
+		var ha_c := Color(_harmony_col.r, _harmony_col.g, _harmony_col.b, (0.28 + 0.10 * sin(_time * 2.2)) * ga)
+		var h_ctr: Vector2 = _p[J_HIP] + Vector2(0.0, -10.0)
+		for qi in range(3):
+			var a_s: float = _time * 0.55 + float(qi) * (TAU / 3.0)
+			_append_elliptical_arc(_thin_pts, _thin_col, h_ctr, 42.0, 42.0, 0.0, a_s, a_s + 0.95, 7, ha_c)
 
 	# 8. Visée Tactique (jauge autour du point doré avant + rayon de visée doré)
 	if _aim_active and ga >= 0.60:
@@ -1606,9 +2279,8 @@ func _draw() -> void:
 			_push_seg(_mid_pts, _mid_col, _p[J_TIP_F] + dir * d_cur, _p[J_TIP_F] + dir * d_end, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.85 * fade * ga))
 			d_cur += 19.0
 
-	if _thin_pts.size() >= 2:
-		draw_multiline_colors(_thin_pts, _thin_col, 1.0, false)
 	_vbatch.begin()
+	_vbatch.add_lines(_thin_pts, _thin_col, 1.0, 0.70)
 	_vbatch.add_lines(_bg_pts, _bg_col, 1.38, 0.88)
 	_vbatch.add_lines(_mid_pts, _mid_col, 1.55, 0.90)
 	_vbatch.add_lines(_fg_pts, _fg_col, 2.05, 0.90)

@@ -584,6 +584,188 @@ def _pingpong_smooth(poses: Sequence[List[Vec2]]) -> List[List[Vec2]]:
     return list(poses) + list(reversed(poses[1:-1]))
 
 
+def _solve_2bone_ik(root: Vec2, target: Vec2, l1: float, l2: float, bend_fwd: bool) -> Tuple[Vec2, Vec2]:
+    dx = target[0] - root[0]
+    dy = target[1] - root[1]
+    d = math.hypot(dx, dy)
+    max_d = max(1e-3, l1 + l2 - 0.15)
+    min_d = max(1.0, abs(l1 - l2) + 0.15)
+    if d < 1e-4:
+        ux, uy = 0.0, 1.0
+        d = min_d
+    else:
+        ux, uy = dx / d, dy / d
+        d = max(min_d, min(max_d, d))
+    cos_a = max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d)))
+    sin_a = math.sqrt(max(0.0, 1.0 - cos_a * cos_a))
+    # Normale candidate 1 et 2
+    p1 = (root[0] + (ux * cos_a - uy * sin_a) * l1, root[1] + (uy * cos_a + ux * sin_a) * l1)
+    p2 = (root[0] + (ux * cos_a + uy * sin_a) * l1, root[1] + (uy * cos_a - ux * sin_a) * l1)
+    if bend_fwd:
+        mid = p1 if p1[0] >= p2[0] else p2
+    else:
+        # Coude : préfère vers l'arrière (-X) et le bas (+Y)
+        mid = p1 if (p1[0] * -1.0 + p1[1] * 0.55) >= (p2[0] * -1.0 + p2[1] * 0.55) else p2
+    end = (root[0] + ux * d, root[1] + uy * d)
+    return mid, end
+
+
+def _apply_run_polish(poses_2d: List[List[Vec2]], cfg: dict) -> List[List[Vec2]]:
+    arm_gain = float(cfg.get("arm_swing_gain", 1.0))
+    extra_lean = math.radians(float(cfg.get("extra_lean_deg", 0.0)))
+    rear_push = float(cfg.get("rear_push_gain", 1.0))
+    if abs(arm_gain - 1.0) < 1e-3 and abs(extra_lean) < 1e-4 and abs(rear_push - 1.0) < 1e-3:
+        return poses_2d
+    if not poses_2d:
+        return poses_2d
+
+    # Longueurs de référence par os (médiane pour zéro étirement)
+    def med_len(a: int, b: int) -> float:
+        ds = sorted(math.hypot(p[b][0] - p[a][0], p[b][1] - p[a][1]) for p in poses_2d)
+        return max(4.0, ds[len(ds) // 2])
+
+    l_ua_f, l_fa_f = med_len(4, 5), med_len(5, 6)
+    l_ua_b, l_fa_b = med_len(7, 8), med_len(8, 9)
+    l_th_f, l_sh_f = med_len(10, 11), med_len(11, 12)
+    l_th_b, l_sh_b = med_len(13, 14), med_len(14, 15)
+
+    # Angles moyens des bras autour des épaules pour amplifier le balancement sans décaler le repos
+    ang_f_mean = sum(math.atan2(p[5][1] - p[4][1], p[5][0] - p[4][0]) for p in poses_2d) / len(poses_2d)
+    ang_b_mean = sum(math.atan2(p[8][1] - p[7][1], p[8][0] - p[7][0]) for p in poses_2d) / len(poses_2d)
+    ca, sa = math.cos(extra_lean), math.sin(extra_lean)
+
+    out: List[List[Vec2]] = []
+    for p in poses_2d:
+        np = list(p)
+        # 1. Balancement athlétique des bras (+35 %, coude strictement bas/arrière)
+        if abs(arm_gain - 1.0) >= 1e-3:
+            for sh_i, el_i, hd_i, mean_a, lua, lfa in (
+                (4, 5, 6, ang_f_mean, l_ua_f, l_fa_f),
+                (7, 8, 9, ang_b_mean, l_ua_b, l_fa_b),
+            ):
+                sh = np[sh_i]
+                el_ang = math.atan2(np[el_i][1] - sh[1], np[el_i][0] - sh[0])
+                fa_ang = math.atan2(np[hd_i][1] - np[el_i][1], np[hd_i][0] - np[el_i][0])
+                diff = math.atan2(math.sin(el_ang - mean_a), math.cos(el_ang - mean_a))
+                new_el_a = mean_a + diff * arm_gain
+                # Empêche le coude de remonter au-dessus de l'épaule
+                el_x = sh[0] + math.cos(new_el_a) * lua
+                el_y = max(sh[1] + 2.5, sh[1] + math.sin(new_el_a) * lua)
+                el_dx, el_dy = el_x - sh[0], el_y - sh[1]
+                el_d = max(1e-3, math.hypot(el_dx, el_dy))
+                new_el = (sh[0] + (el_dx / el_d) * lua, sh[1] + (el_dy / el_d) * lua)
+                rel_fa = math.atan2(math.sin(fa_ang - el_ang), math.cos(fa_ang - el_ang))
+                # Garde l'avant-bras replié naturellement vers l'avant (+X) / haut modéré
+                rel_fa = max(-2.25, min(-0.22, rel_fa))
+                new_fa_a = math.atan2(new_el[1] - sh[1], new_el[0] - sh[0]) + rel_fa
+                new_hd = (new_el[0] + math.cos(new_fa_a) * lfa, new_el[1] + math.sin(new_fa_a) * lfa)
+                np[el_i] = new_el
+                np[hd_i] = new_hd
+
+        # 2. Inclinaison vers l'avant (+5° sur buste/tête/bras autour du bassin)
+        if abs(extra_lean) >= 1e-4:
+            hx, hy = np[0]
+            for ji in (1, 2, 3, 4, 5, 6, 7, 8, 9):
+                rx, ry = np[ji][0] - hx, np[ji][1] - hy
+                np[ji] = (hx + rx * ca - ry * sa, hy + rx * sa + ry * ca)
+
+        # 3. Poussée arrière amplifiée (+15 %) à longueurs de cuisse/tibia constantes
+        if abs(rear_push - 1.0) >= 1e-3:
+            hx = np[0][0]
+            for th_i, kn_i, ft_i, l1, l2 in (
+                (10, 11, 12, l_th_f, l_sh_f),
+                (13, 14, 15, l_th_b, l_sh_b),
+            ):
+                ft = np[ft_i]
+                if ft[0] < hx - 2.0:
+                    dx = ft[0] - hx
+                    tgt = (hx + dx * rear_push, ft[1])
+                    kn_n, ft_n = _solve_2bone_ik(np[th_i], tgt, l1, l2, True)
+                    np[kn_i] = kn_n
+                    np[ft_i] = ft_n
+        out.append(np)
+    return out
+
+
+def _synthesize_aerodynamic_skim(sampled: List[List[Vec2]]) -> List[List[Vec2]]:
+    """Remplace l'esquive recroquevillée CMU 127_29 par un glissé/plongeon profilé tendu à longueurs constantes."""
+    n = len(sampled)
+    if n < 4:
+        return sampled
+    ref = sampled[0]
+    def bl(a: int, b: int) -> float:
+        return max(4.0, math.hypot(ref[b][0] - ref[a][0], ref[b][1] - ref[a][1]))
+
+    l_sp = bl(0, 2)
+    l_hd = bl(2, 3)
+    l_ua_f, l_fa_f = bl(4, 5), bl(5, 6)
+    l_ua_b, l_fa_b = bl(7, 8), bl(8, 9)
+    l_th_f, l_sh_f = bl(10, 11), bl(11, 12)
+    l_th_b, l_sh_b = bl(13, 14), bl(14, 15)
+
+    # Pose clé d'esquive aérodynamique (corps incliné à ~52°, jambe arrière flèche tendue, bras balayés arrière)
+    def build_skim_pose(skim_w: float) -> List[Vec2]:
+        hip = (4.0 * skim_w, -31.0)
+        lean = math.radians(52.0)
+        neck = (hip[0] + math.sin(lean) * l_sp, hip[1] - math.cos(lean) * l_sp)
+        spine = ((hip[0] + neck[0]) * 0.5 - 0.6, (hip[1] + neck[1]) * 0.5)
+        hd_ang = math.radians(38.0)
+        head = (neck[0] + math.sin(hd_ang) * l_hd, neck[1] - math.cos(hd_ang) * l_hd)
+        sh_f = (neck[0] + 1.5, neck[1] + 2.0)
+        sh_b = (neck[0] - 2.5, neck[1] + 1.2)
+        # Bras avant replié / profilé le long du flanc, bras arrière lancé loin derrière
+        el_f, tip_f = _solve_2bone_ik(sh_f, (sh_f[0] - l_ua_f * 0.72 - l_fa_f * 0.55, sh_f[1] + 10.5), l_ua_f, l_fa_f, False)
+        el_b, tip_b = _solve_2bone_ik(sh_b, (sh_b[0] - (l_ua_b + l_fa_b) * 0.90, sh_b[1] + 4.0), l_ua_b, l_fa_b, False)
+        # Jambe avant d'attaque fléchie sous le buste, jambe arrière en flèche rasante
+        th_f = (hip[0] + 1.5, hip[1] + 1.0)
+        th_b = (hip[0] - 1.5, hip[1] + 1.0)
+        kn_f, ft_f = _solve_2bone_ik(th_f, (hip[0] + 16.5, -1.5), l_th_f, l_sh_f, True)
+        kn_b, ft_b = _solve_2bone_ik(th_b, (hip[0] - (l_th_b + l_sh_b) * 0.94, -4.5), l_th_b, l_sh_b, True)
+        return [hip, spine, neck, head, sh_f, el_f, tip_f, sh_b, el_b, tip_b, th_f, kn_f, ft_f, th_b, kn_b, ft_b]
+
+    # Pose de récupération sobre et dynamique (les derniers 30 %)
+    def build_recov_pose() -> List[Vec2]:
+        hip = (1.5, -42.5)
+        lean = math.radians(11.0)
+        neck = (hip[0] + math.sin(lean) * l_sp, hip[1] - math.cos(lean) * l_sp)
+        spine = ((hip[0] + neck[0]) * 0.5 - 0.5, (hip[1] + neck[1]) * 0.5)
+        head = (neck[0] + math.sin(lean * 0.6) * l_hd, neck[1] - math.cos(lean * 0.6) * l_hd)
+        sh_f = (neck[0] + 2.5, neck[1] + 2.0)
+        sh_b = (neck[0] - 2.5, neck[1] + 1.5)
+        el_f, tip_f = _solve_2bone_ik(sh_f, (sh_f[0] + 10.0, sh_f[1] + 22.0), l_ua_f, l_fa_f, False)
+        el_b, tip_b = _solve_2bone_ik(sh_b, (sh_b[0] - 11.0, sh_b[1] + 20.0), l_ua_b, l_fa_b, False)
+        th_f = (hip[0] + 1.8, hip[1] + 0.8)
+        th_b = (hip[0] - 1.8, hip[1] + 0.8)
+        kn_f, ft_f = _solve_2bone_ik(th_f, (hip[0] + 11.0, 0.0), l_th_f, l_sh_f, True)
+        kn_b, ft_b = _solve_2bone_ik(th_b, (hip[0] - 10.0, 0.0), l_th_b, l_sh_b, True)
+        return [hip, spine, neck, head, sh_f, el_f, tip_f, sh_b, el_b, tip_b, th_f, kn_f, ft_f, th_b, kn_b, ft_b]
+
+    skim_pose = build_skim_pose(1.0)
+    recov_pose = build_recov_pose()
+    entry_pose = build_recov_pose()
+    out: List[List[Vec2]] = []
+    for k in range(n):
+        u = k / float(max(1, n - 1))
+        if u < 0.16:
+            s = u / 0.16
+            t = 1.0 - (1.0 - s) * (1.0 - s)
+            a, b = entry_pose, skim_pose
+        elif u <= 0.70:
+            t = 0.0
+            a, b = skim_pose, skim_pose
+        else:
+            s = (u - 0.70) / 0.30
+            t = s * s * (3.0 - 2.0 * s)
+            a, b = skim_pose, recov_pose
+        pose = [(a[j][0] + (b[j][0] - a[j][0]) * t, a[j][1] + (b[j][1] - a[j][1]) * t) for j in range(16)]
+        # Alignement doux du pied bas près de y=0
+        low = max(pose[12][1], pose[15][1])
+        if low > 0.0:
+            pose = [(pt[0], pt[1] - low) for pt in pose]
+        out.append(pose)
+    return out
+
+
 def bake_single_clip(clip_name: str, src_path: str, cfg: dict) -> dict:
     if src_path.endswith(".mocap3d.json"):
         frames_3d, src_fps, anat_h = load_mocap3d_json(src_path)
@@ -678,6 +860,9 @@ def bake_single_clip(clip_name: str, src_path: str, cfg: dict) -> dict:
             sep_poses.append(np)
         poses_2d = sep_poses
 
+    # Polish v2 course (balancement bras +35 %, lean +5°, poussée arrière +15 %)
+    poses_2d = _apply_run_polish(poses_2d, cfg)
+
     # Recherche de boucle optimale pour walk / run / idle si demandée
     loop = bool(cfg.get("loop", False))
     cycle_dist_px = abs(root_fwds[-1] - root_fwds[0])
@@ -730,6 +915,9 @@ def bake_single_clip(clip_name: str, src_path: str, cfg: dict) -> dict:
             # Accentue la fente autour du pic u=0.45
             shift = math.sin(min(1.0, u * 1.15) * math.pi) * root_x_shift
             sampled[k] = [(pt[0] + shift, pt[1]) for pt in sampled[k]]
+
+    if bool(cfg.get("stylized_aerodynamic_skim", False)):
+        sampled = _synthesize_aerodynamic_skim(sampled)
 
     flat_frames: List[List[float]] = []
     for p in sampled:

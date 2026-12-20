@@ -7,8 +7,8 @@ extends Node2D
 ## - Pool central de 96 projectiles, résolution combat Dual-Victory, liens [=], Ondes d'Axiome.
 ## - Modes CLI : --audit-all, --bench-explore, --bench-boss, --captures, --video.
 
-const CAPTURE_DIR := "/home/aurel/GAME/captures-fullgame-rc1"
-const TMP_CAP_DIR := "/tmp/fg_caps"
+const CAPTURE_DIR := "/home/aurel/GAME/captures-v2"
+const TMP_CAP_DIR := "/tmp/v2_caps"
 const PROJ_POOL_SIZE := 96
 
 enum Mode { TITLE, PLAYING, PAUSED, CARNET, CONTROLS, ENDING }
@@ -43,6 +43,7 @@ var _puzzle_nodes: Array[MathPuzzleNode] = []
 var _altars: Array[PowerAltarNode] = []
 var _beacons: Array[AnchorBeacon] = []
 var _gates: Array[AxiomGate] = []
+var _shards: Array[TheoremShard] = []
 var _final_equal_op: MathOperatorPiece = null
 var _projectiles: Array[Dictionary] = []
 var _proj_cursor: int = 0
@@ -79,6 +80,7 @@ var _max_spike_ms: float = 0.0
 var _warmup_dropped: int = 0
 var _cap_step: int = 0
 var _cap_wait: int = 0
+var _cap_freeze_sim: bool = false
 var _vid_stage: int = -1
 var _last_domain: String = "origin"
 var _w_hud_timer: float = 0.0
@@ -94,17 +96,18 @@ func _ready() -> void:
 	AtlasWorldBuilder.build_world(
 		manifest, math_field, geometry, _actors_root, self, _hero,
 		_operators, _enemies, _bosses, _puzzle_nodes,
-		_altars, _beacons, _gates
+		_altars, _beacons, _gates, _shards
 	)
 	for b in _bosses:
 		b.geometry_ref = geometry
 	var opt_cfg: Dictionary = manifest.get("optical_puzzle", {})
 	if not opt_cfg.is_empty():
-		var em_a: Array = opt_cfg.get("emitter", [1680.0, -260.0])
-		var rc_a: Array = opt_cfg.get("receptor", [2030.0, -70.0])
+		var em_a: Array = opt_cfg.get("emitter", [2180.0, -240.0])
+		var rc_a: Array = opt_cfg.get("receptor", [2880.0, -60.0])
 		_renderer.optical_emitter = Vector2(float(em_a[0]), float(em_a[1]))
 		_renderer.optical_receptor = Vector2(float(rc_a[0]), float(rc_a[1]))
 		_renderer.optical_mirror_id = str(opt_cfg.get("mirror_seg_id", "east_pivot_seg_1"))
+		_renderer.optical_mirror_id_2 = str(opt_cfg.get("mirror_seg_id_2", "east_pivot_seg_2"))
 	_renderer.setup(math_field, geometry, game_state, _camera)
 	_renderer.projectiles_ref = _projectiles
 	_renderer.eq_links_ref = _eq_links_draw
@@ -139,8 +142,8 @@ func _ready() -> void:
 			_start_gameplay(false)
 			game_state.free_mode_unlocked = true
 			_hero.scripted_active = true
-			_hero.reset_to(Vector2(-2980.0, -40.0), 0)
-			_camera.snap_to(Vector2(-2760.0, -140.0), 0.62)
+			_hero.reset_to(Vector2(-4720.0, -40.0), 0)
+			_camera.snap_to(Vector2(-4500.0, -140.0), 0.62)
 			for b in _bosses:
 				if b.enemy_type == "sovereign_equation":
 					b.intro_seen = true
@@ -172,7 +175,7 @@ func _init_projectile_pool() -> void:
 	for _i in range(PROJ_POOL_SIZE):
 		_projectiles.append({
 			"active": false, "pos": Vector2.ZERO, "vel": Vector2.ZERO,
-			"k": 0, "friendly": false, "length": 26.0, "ttl": 0.0,
+			"k": 0, "friendly": false, "length": 26.0, "ttl": 0.0, "curve_rate": 0.0,
 		})
 
 
@@ -309,10 +312,16 @@ func _connect_signals() -> void:
 	_hero.hero_landed.connect(func(pos: Vector2, imp: float, _k: int) -> void:
 		_renderer.spawn_sparks(pos, mini(12, 4 + int(imp / 140.0)), AtlasRenderer.COL_GOLD, 180.0)
 	)
+	_hero.hero_surface_wave.connect(func(pos: Vector2, col: Color, pk: int) -> void:
+		_renderer.spawn_surface_wave(pos, col, pk)
+	)
+	_hero.hero_action_wind.connect(func(pos: Vector2, dir: Vector2, strength: float) -> void:
+		_renderer.apply_wind_impulse(pos, dir, strength)
+	)
 	_hero.hero_parried.connect(func(pos: Vector2) -> void:
 		_renderer.spawn_ring(pos, 10.0, 96.0, AtlasRenderer.COL_GOLD, 0.30)
 		_renderer.spawn_sparks(pos, 14, AtlasRenderer.COL_GOLD, 260.0)
-		_camera.add_shake(5.5)
+		_camera.trigger_parry_impact(pos - _hero.get_center_global_position())
 	)
 	_hero.hero_healed.connect(func(pos: Vector2) -> void:
 		_renderer.spawn_ring(pos, 12.0, 120.0, AtlasRenderer.COL_GOLD, 0.45)
@@ -345,7 +354,7 @@ func _enter_title_state() -> void:
 	_hud_ui.visible = false
 	_pause_ui.close_all()
 	_title_ui.show_title(GameState.save_exists())
-	_renderer.rebuild_central_actors(_enemies, _altars, _beacons, _gates, _puzzle_nodes)
+	_renderer.rebuild_central_actors(_enemies, _altars, _beacons, _gates, _puzzle_nodes, _shards)
 
 
 func _start_gameplay(load_save: bool) -> void:
@@ -391,15 +400,18 @@ func _sync_world_with_state() -> void:
 			gt.open_gate(true)
 		else:
 			gt.close_gate()
+	for sh in _shards:
+		sh.set_collected(game_state.has_shard(sh.id))
+	_hero.set_harmony_aura(game_state.harmony_aura_unlocked, MathField.COL_TOPO if game_state.topology_mastered else MathField.COL_GOLD)
 	_renderer.optical_solved = game_state.is_puzzle_solved("puzzle_east_optical")
 	_renderer.north_puzzle_solved = game_state.is_puzzle_solved("puzzle_north_curve")
 	_ensure_final_equal_operator()
 	_clear_projectiles()
-	_renderer.rebuild_central_actors(_enemies, _altars, _beacons, _gates, _puzzle_nodes)
+	_renderer.rebuild_central_actors(_enemies, _altars, _beacons, _gates, _puzzle_nodes, _shards)
 
 
 func _ensure_final_equal_operator() -> void:
-	var need: bool = game_state.all_four_seals_broken()
+	var need: bool = game_state.all_core_seals_broken()
 	if need and not is_instance_valid(_final_equal_op):
 		_final_equal_op = MathOperatorPiece.new()
 		_final_equal_op.name = "Op_origin_equal"
@@ -517,7 +529,7 @@ func _process(delta: float) -> void:
 				b.queue_redraw()
 	if _markers_redraw_dirty and (low_sync or (not _phys_ticked and not rebuild and not did_enemies)):
 		_markers_redraw_dirty = false
-		_renderer.rebuild_central_markers(_altars, _beacons, _gates, _puzzle_nodes)
+		_renderer.rebuild_central_markers(_altars, _beacons, _gates, _puzzle_nodes, _shards)
 	_phys_ticked = false
 
 
@@ -542,6 +554,9 @@ func _physics_process(delta: float) -> void:
 		"bench_boss": _step_bench_boss()
 		"captures": _step_captures()
 		"video": _step_video()
+
+	if _cap_freeze_sim:
+		return
 
 	if _global_hitstop > 0.0:
 		_global_hitstop = maxf(0.0, _global_hitstop - real_dt)
@@ -574,9 +589,10 @@ func _physics_process(delta: float) -> void:
 		_phys_tick_count += 1
 		_phys_ticked = true
 		_world_dirty = true
-		if _camera.zoom.x >= 0.56 or (_phys_tick_count & 1) == 0:
+		var is_cap_vid: bool = (_cli_mode == "captures" or _cli_mode == "video")
+		if is_cap_vid or (_phys_tick_count & 1) == 0:
 			_actors_redraw_dirty = true
-		if (_phys_tick_count % 3) == 0 or _cli_mode in ["captures", "video"]:
+		if is_cap_vid or (_phys_tick_count % 4) == 0:
 			_markers_redraw_dirty = true
 
 	var rv := _hero.get_recall_visual()
@@ -679,6 +695,13 @@ func _check_thrown_operator_hits(op: MathOperatorPiece) -> void:
 				_renderer.spawn_ring(pos, 10.0, 84.0, op.get_accent(), 0.34)
 				op.bounce_or_drop(pos, -dir.x * 110.0)
 				return
+	# 4b. Marches fractales Fibonacci ([+] ou [×2] lance la cascade musicale)
+	if op.kind == "plus" or op.kind == "mul2":
+		if geometry.trigger_fractal_near(pos, 110.0, 5.0) > 0:
+			_audio.play_sfx("note_0", -3.2)
+			_renderer.spawn_ring(pos, 12.0, 92.0, MathField.COL_SEQ, 0.36)
+			op.bounce_or_drop(pos, -dir.x * 110.0)
+			return
 	# 5. Zones matricielles ([÷2] stabilise)
 	if op.kind == "div2":
 		if geometry.stabilize_matrix_zones_near(pos, 90.0) > 0:
@@ -727,8 +750,6 @@ func _step_enemies_and_bosses(sim_dt: float, cam_p: Vector2, active_r: float) ->
 		b.visible = unlocked and b.global_position.distance_to(cam_p) <= active_r + 360.0
 		if not unlocked:
 			continue
-		if b is BossSouthTrial:
-			(b as BossSouthTrial).sync_trial_progress(_enemies)
 		var d_hero: float = _hero.global_position.distance_to(b.arena_center)
 		if not b.engaged and _mode == Mode.PLAYING and d_hero <= b.arena_radius * 0.88:
 			b.engage()
@@ -767,6 +788,9 @@ func _step_projectiles(sim_dt: float, cam_p: Vector2, active_r: float) -> void:
 			p["active"] = false
 			continue
 		p["ttl"] = ttl
+		var cr: float = float(p["curve_rate"])
+		if absf(cr) > 0.001:
+			p["vel"] = (p["vel"] as Vector2).rotated(cr * sim_dt)
 		var pos: Vector2 = (p["pos"] as Vector2) + (p["vel"] as Vector2) * sim_dt
 		p["pos"] = pos
 		if pos.distance_to(cam_p) > active_r + 350.0:
@@ -829,7 +853,7 @@ func _step_progression_and_gates(sim_dt: float, cam_p: Vector2, active_r: float)
 		if not already and _mode == Mode.PLAYING and al.k_plane == _hero.k_plane and al.global_position.distance_to(_hero.global_position) <= 68.0:
 			_awaken_altar(al)
 
-	# 2. 6 Balises-Sanctuaires d'Ancrage
+	# 2. 10 Balises-Sanctuaires d'Ancrage
 	for bc in _beacons:
 		var vis: bool = bc.global_position.distance_to(cam_p) <= active_r
 		bc.visible = vis
@@ -842,21 +866,57 @@ func _step_progression_and_gates(sim_dt: float, cam_p: Vector2, active_r: float)
 			if not lit or not is_act or _hero.hp < _hero.max_hp:
 				_activate_beacon(bc)
 
-	# 3. 4 Puzzles Actifs & Barrières d'Axiome
+	# 2b. Observation quantique des segments stochastiques (F / [ ] / ralenti)
+	if _hero.is_vector_aiming or _hero.is_aiming_hold or _tactical_slowmo:
+		var collapsed: int = geometry.collapse_stochastic_near(_hero.get_center_global_position(), 440.0, 3.5)
+		if collapsed > 0:
+			_audio.play_sfx("stochastic_lock", -3.8)
+			_renderer.spawn_ring(_hero.get_center_global_position(), 18.0, 120.0, MathField.COL_TOPO, 0.32)
+
+	# 2c. Événements musicaux de la cascade de Fibonacci
+	if not geometry.newly_lit_fractal_events.is_empty():
+		for fe in geometry.newly_lit_fractal_events:
+			_audio.play_sfx("note_%d" % int(fe["note_idx"]), -4.0)
+			_renderer.spawn_ring(fe["pos"], 10.0, 62.0, MathField.COL_SEQ, 0.34)
+		geometry.newly_lit_fractal_events.clear()
+
+	# 2d. 12 Fragments de Théorème (secrets & paliers 3/6/9/12)
+	var hc_sh := _hero.get_center_global_position()
+	for sh in _shards:
+		if sh.collected:
+			continue
+		sh.visible = sh.global_position.distance_to(cam_p) <= active_r
+		if _mode == Mode.PLAYING and sh.k_plane == _hero.k_plane and sh.global_position.distance_to(hc_sh) <= 58.0:
+			_collect_shard(sh)
+
+	# 3. 6 Puzzles Actifs & Barrières d'Axiome
 	if not game_state.is_puzzle_solved("puzzle_west_balance"):
-		if geometry.is_segment_expanded("alg_gap_expandable") or geometry.is_eq_group_tilted("eq_puzzle_1", 45.0):
-			_solve_active_puzzle("puzzle_west_balance", Vector2(-2100.0, -200.0))
+		if geometry.is_segment_expanded("alg_gap_expandable") or geometry.is_eq_group_tilted("eq_puzzle_1", 45.0) or geometry.is_eq_group_tilted("eq_puzzle_2", 45.0):
+			_solve_active_puzzle("puzzle_west_balance", Vector2(-3720.0, -200.0))
 	var north_inv: bool = geometry.is_curve_inverted("curve_north_ascent")
 	_renderer.north_puzzle_solved = north_inv or game_state.is_puzzle_solved("puzzle_north_curve")
 	if not game_state.is_puzzle_solved("puzzle_north_curve") and north_inv:
-		_solve_active_puzzle("puzzle_north_curve", Vector2(80.0, -910.0))
-	var east_rot: bool = geometry.is_segment_pivoted_90(_renderer.optical_mirror_id)
-	_renderer.optical_solved = east_rot or game_state.is_puzzle_solved("puzzle_east_optical")
-	if not game_state.is_puzzle_solved("puzzle_east_optical") and east_rot:
-		_solve_active_puzzle("puzzle_east_optical", Vector2(2280.0, -150.0))
+		_solve_active_puzzle("puzzle_north_curve", Vector2(80.0, -1380.0))
+	var east_rot_both: bool = geometry.is_segment_pivoted_90(_renderer.optical_mirror_id) and geometry.is_segment_pivoted_90(_renderer.optical_mirror_id_2)
+	_renderer.optical_solved = east_rot_both or game_state.is_puzzle_solved("puzzle_east_optical")
+	if not game_state.is_puzzle_solved("puzzle_east_optical") and east_rot_both:
+		_solve_active_puzzle("puzzle_east_optical", Vector2(3280.0, -180.0))
 	if not game_state.is_puzzle_solved("puzzle_south_4d"):
-		if geometry.both_slices_active("slice4d_south_1", "slice4d_south_2") and _hero.global_position.distance_to(Vector2(180.0, 950.0)) <= 880.0:
-			_solve_active_puzzle("puzzle_south_4d", Vector2(180.0, 950.0))
+		if geometry.both_slices_active("slice4d_south_1", "slice4d_south_2") and _hero.global_position.distance_to(Vector2(180.0, 1395.0)) <= 880.0:
+			_solve_active_puzzle("puzzle_south_4d", Vector2(180.0, 1395.0))
+	if not game_state.is_puzzle_solved("puzzle_fractal_fib"):
+		for fs in geometry.fractal_steps:
+			if str(fs["id"]) == "fib_5" and bool(fs["lit"]):
+				_solve_active_puzzle("puzzle_fractal_fib", Vector2(-3180.0, 1220.0))
+				break
+	if not game_state.is_puzzle_solved("puzzle_topo_mobius"):
+		if _hero._portal_cd > 0.0 and _hero.global_position.distance_to(Vector2(3000.0, -1480.0)) <= 1200.0:
+			_solve_active_puzzle("puzzle_topo_mobius", Vector2(3380.0, -1480.0))
+		else:
+			for st in geometry.stochastic_segments:
+				if str(st["id"]) == "stoch_ne_2" and bool(st["locked"]):
+					_solve_active_puzzle("puzzle_topo_mobius", Vector2(3380.0, -1480.0))
+					break
 
 	for gt in _gates:
 		var vis: bool = gt.global_position.distance_to(cam_p) <= active_r + gt.half_span
@@ -869,6 +929,7 @@ func _awaken_altar(al: PowerAltarNode) -> void:
 	if not game_state.unlock_power(al.power_key):
 		return
 	al.trigger_claim_fx()
+	_hero.trigger_altar_awake(0.35)
 	var fx_p := al.global_position + Vector2(0.0, -56.0)
 	_renderer.spawn_ring(fx_p, 16.0, 260.0, al.accent, 0.60)
 	_renderer.spawn_ring(fx_p, 12.0, 140.0, AtlasRenderer.COL_GOLD, 0.45)
@@ -897,6 +958,31 @@ func _activate_beacon(bc: AnchorBeacon) -> void:
 		game_state.save_to_disk()
 
 
+func _collect_shard(sh: TheoremShard) -> void:
+	if not game_state.collect_shard(sh.id):
+		return
+	sh.set_collected(true)
+	_hero.max_hp = game_state.max_hp
+	_hero.hp = mini(_hero.max_hp, game_state.hp)
+	_hero._air_vec_charges = 2 if game_state.double_vector_unlocked else 1
+	_hero.hero_hp_changed.emit(_hero.hp, _hero.max_hp)
+	_hero.set_harmony_aura(game_state.harmony_aura_unlocked, MathField.COL_TOPO if game_state.topology_mastered else MathField.COL_GOLD)
+	_renderer.spawn_ring(sh.global_position, 10.0, 145.0, AtlasRenderer.COL_GOLD, 0.48)
+	_renderer.spawn_sparks(sh.global_position, 20, AtlasRenderer.COL_GOLD, 240.0)
+	_renderer.apply_wind_impulse(sh.global_position, Vector2.UP, 1.1)
+	_audio.play_sfx("shard_collect", -2.2)
+	var cnt: int = game_state.collected_shards.size()
+	var perk: String = ""
+	if cnt == 3: perk = " · Palier 3 : +1 PV max !"
+	elif cnt == 6: perk = " · Palier 6 : Résonance +35 % & Vecteur +50 px !"
+	elif cnt == 9: perk = " · Palier 9 : Double-Projection Vectorielle !"
+	elif cnt == 12: perk = " · Palier 12 : +1 PV max & Aura d'Harmonie !"
+	_hud_ui.show_whisper("THÉORÈME (%d/12) — %s" % [cnt, sh.title.to_upper()], sh.formula + perk, AtlasRenderer.COL_GOLD, 3.6)
+	_markers_redraw_dirty = true
+	if _cli_mode == "":
+		game_state.save_to_disk()
+
+
 func _solve_active_puzzle(pid: String, pos: Vector2) -> void:
 	if not game_state.mark_puzzle(pid):
 		return
@@ -906,6 +992,7 @@ func _solve_active_puzzle(pid: String, pos: Vector2) -> void:
 			pos = gt.global_position
 	_renderer.spawn_ring(pos, 18.0, 290.0, AtlasRenderer.COL_GOLD, 0.56)
 	_renderer.spawn_sparks(pos, 22, AtlasRenderer.COL_GOLD, 260.0)
+	_renderer.apply_wind_impulse(pos, Vector2.UP, 1.25)
 	_audio.play_sfx("gate_open", -2.0, 1.0, 1.0)
 	_hud_ui.show_whisper("BARRIÈRE D'AXIOME DISSOUTE", "Passage vers le domaine ouvert", AtlasRenderer.COL_GOLD, 2.6)
 	if _cli_mode == "":
@@ -939,6 +1026,35 @@ func _update_compass_and_domain() -> void:
 				best_col = b.accent_color
 				found = true
 	_hero.set_compass_target(best_pos, found and best_d > 200.0, best_col)
+	# Regard subtil vers le Boss actif, un fragment, un autel, un ennemi proche ou l'opérateur ciblé
+	var look_found := false
+	var look_pos := Vector2.ZERO
+	if is_instance_valid(_active_boss):
+		look_pos = _active_boss.global_position
+		look_found = true
+	else:
+		var look_d := 360.0
+		var hp_pos := _hero.global_position
+		for sh in _shards:
+			if not sh.collected and sh.visible:
+				var ds := hp_pos.distance_to(sh.global_position)
+				if ds < look_d:
+					look_d = ds; look_pos = sh.global_position; look_found = true
+		for al in _altars:
+			if al.visible and not game_state.is_power_unlocked(al.power_key):
+				var da := hp_pos.distance_to(al.global_position)
+				if da < look_d:
+					look_d = da; look_pos = al.global_position; look_found = true
+		for e in _enemies:
+			if e.visible and e.is_alive():
+				var de := hp_pos.distance_to(e.global_position)
+				if de < look_d:
+					look_d = de; look_pos = e.global_position; look_found = true
+		if is_instance_valid(_hero._nearby_piece):
+			var dp := hp_pos.distance_to(_hero._nearby_piece.global_position)
+			if dp < minf(look_d, 220.0):
+				look_pos = _hero._nearby_piece.global_position; look_found = true
+	_hero.set_look_target(look_found, look_pos)
 
 
 func _refresh_hud() -> void:
@@ -950,14 +1066,15 @@ func _refresh_hud() -> void:
 		_hero.hp, _hero.max_hp, _hero.resonance,
 		_hero.k_plane, show_k, _hero.w_value, show_w, sym,
 		_camera.get_mode_label(), MathField.domain_label(math_field.out_dominant),
-		math_field.out_accent, game_state.broken_seals.size()
+		math_field.out_accent, game_state.broken_seals.size(), game_state.topology_mastered,
+		game_state.collected_shards.size()
 	)
 
 
 # ------------------------------------------------------------------------------
 # CALLBACKS HUB (APPELÉS PAR EnemyBase / BossBase / GameHero)
 # ------------------------------------------------------------------------------
-func spawn_projectile(pos: Vector2, vel: Vector2, pk: int, friendly: bool, length: float = 26.0) -> void:
+func spawn_projectile(pos: Vector2, vel: Vector2, pk: int, friendly: bool, length: float = 26.0, curve_rate: float = 0.0) -> void:
 	var slot: Dictionary = _projectiles[_proj_cursor]
 	_proj_cursor = (_proj_cursor + 1) % PROJ_POOL_SIZE
 	slot["active"] = true
@@ -967,6 +1084,7 @@ func spawn_projectile(pos: Vector2, vel: Vector2, pk: int, friendly: bool, lengt
 	slot["friendly"] = friendly
 	slot["length"] = length
 	slot["ttl"] = 2.6
+	slot["curve_rate"] = curve_rate
 
 
 func _clear_projectiles() -> void:
@@ -980,6 +1098,8 @@ func request_hitstop(sec: float) -> void:
 
 func play_sfx(key: String, db: float = -3.5) -> void:
 	_audio.play_sfx(key, db)
+	if key == "boss_phase" and is_instance_valid(_active_boss):
+		_camera.trigger_boss_phase_impact(_active_boss.global_position)
 
 
 func play_world_sfx(key: String, world_pos: Vector2, base_db: float = -4.0, pmin: float = 0.96, pmax: float = 1.04, is_standard_enemy: bool = true) -> void:
@@ -1023,12 +1143,14 @@ func on_enemy_defeated(e: EnemyBase) -> void:
 	_hero.on_kill_bonus()
 	_renderer.spawn_ring(e.global_position, 12.0, 120.0, AtlasRenderer.COL_AMBER, 0.40)
 	_renderer.spawn_sparks(e.global_position, 18, AtlasRenderer.COL_GOLD, 280.0)
+	_renderer.spawn_death_shards(e.global_position, AtlasRenderer.COL_AMBER, 12)
 	play_world_sfx("shatter", e.global_position, -2.2, 0.96, 1.04, not e.is_boss)
 
 
 func on_boss_engaged(b: BossBase) -> void:
 	game_state.mark_boss(b.enemy_type)
 	_renderer.spawn_ring(b.arena_center, 40.0, b.arena_radius, b.accent_color, 0.72)
+	_renderer.apply_wind_impulse(b.arena_center, Vector2.UP, 1.4)
 	_audio.play_sfx("boss_intro", -1.6, 1.0, 1.0)
 	if b.intro_timer > 0.0:
 		_hud_ui.show_boss_intro(b.boss_name, b.boss_subtitle, b.accent_color)
@@ -1040,13 +1162,17 @@ func on_boss_defeated(b: BossBase) -> void:
 	var is_final: bool = (b.seal_id == "origin_final")
 	_audio.trigger_breath_silence(0.60 if is_final else 0.45)
 	_renderer.spawn_sparks(b.global_position, 28, AtlasRenderer.COL_GOLD, 340.0)
+	_renderer.spawn_death_shards(b.global_position, b.accent_color, 20)
+	_renderer.apply_wind_impulse(b.global_position, Vector2.UP, 1.6)
+	_camera.trigger_boss_phase_impact(b.global_position)
 	if not is_final:
 		_pending_axiom_waves.append({"delay": 0.45, "pos": b.arena_center, "col": b.accent_color})
 	game_state.break_seal(b.seal_id)
+	_hero.set_harmony_aura(game_state.harmony_aura_unlocked, MathField.COL_TOPO if game_state.topology_mastered else MathField.COL_GOLD)
 	_ensure_final_equal_operator()
 	if _cli_mode == "":
 		game_state.save_to_disk()
-	# Débloque visuellement le Boss Final si les 4 Sceaux sont brisés
+	# Débloque visuellement le Boss Final si les 5 Sceaux sont brisés
 	for ob in _bosses:
 		if not ob.defeated_permanently:
 			ob.visible = ob.can_unlock(game_state)
@@ -1104,6 +1230,11 @@ func _on_hero_melee_swing(origin: Vector2, dir: Vector2, rad: float, dmg: int, i
 	if is_pogo and pogo_hit:
 		_hero.on_pogo_success()
 		_renderer.spawn_ring(origin, 8.0, 48.0, AtlasRenderer.COL_GOLD, 0.22)
+	elif not is_pogo and _hero.get_combo_step() == 3:
+		if pogo_hit:
+			_camera.trigger_combo3_impact(dir)
+		else:
+			_camera.trigger_impact_impulse(dir, 5.0, 0.014, 0.0)
 
 
 func _on_hero_complex_rot(center: Vector2, rad: float) -> void:
@@ -1175,13 +1306,19 @@ func _crossed(a: float, b: float, mark: float) -> bool:
 
 func _step_bench_explore() -> void:
 	var t := _elapsed
-	_hero.scripted_dir = 1.0 if int(t / 2.2) % 2 == 0 else -1.0
+	_hero.scripted_dir = 1.0 if int(t / 2.0) % 2 == 0 else -1.0
 	if _crossed(fmod(_prev_phys_time, 1.8), fmod(_phys_time, 1.8), 0.1):
 		_hero.scripted_jump_queued = true
-	if _crossed(_prev_phys_time, _phys_time, 5.0):
-		_hero.reset_to(Vector2(1680.0, -425.0), 0)
-		_camera.snap_to(Vector2(1900.0, -220.0), 1.0)
-	elif _crossed(_prev_phys_time, _phys_time, 10.0):
+	if _crossed(_prev_phys_time, _phys_time, 3.0):
+		_hero.reset_to(Vector2(-2400.0, 1280.0), 0)
+		_camera.snap_to(Vector2(-2650.0, 1140.0), 0.92)
+	elif _crossed(_prev_phys_time, _phys_time, 6.0):
+		_hero.reset_to(Vector2(2580.0, -1480.0), 0)
+		_camera.snap_to(Vector2(2650.0, -1380.0), 0.90)
+	elif _crossed(_prev_phys_time, _phys_time, 9.0):
+		_hero.reset_to(Vector2(1820.0, -455.0), 0)
+		_camera.snap_to(Vector2(2140.0, -240.0), 0.92)
+	elif _crossed(_prev_phys_time, _phys_time, 12.0):
 		_hero.reset_to(Vector2(0.0, 0.0), 0)
 		_camera.snap_to(Vector2(0.0, -160.0), 0.44)
 		_camera.set_zoom_mode(GameCamera.ZoomMode.WIDE)
@@ -1223,41 +1360,59 @@ func _finish_bench(tag: String) -> void:
 # ------------------------------------------------------------------------------
 # AUDITS FONCTIONNELS AUTOMATISÉS (--audit-all)
 # ------------------------------------------------------------------------------
+func _audit_rig_healthy(rig: AstrolabeHeroRig) -> bool:
+	if rig == null:
+		return false
+	var snap: Dictionary = rig.get_rig_health_snapshot()
+	return (not bool(snap["has_nan"])) and (int(snap["clips_loaded"]) == 13)
+
+
 func _run_all_audits_and_quit() -> void:
 	var ok_all := true
-	# 1. MathField (200 points + centres des pôles sur bornes resserrées 1.0)
+	# 1. MathField 7 composantes (200 points + 7 pôles >= 0.85)
 	var mf_min := 10.0; var mf_max := -10.0; var mf_ok := true
 	for i in range(200):
 		var u := float(i % 20) / 19.0
 		var v := float(i / 20) / 9.0
-		var p := Vector2(lerpf(-3400, 3400, u), lerpf(-1500, 1300, v))
+		var p := Vector2(lerpf(-5900, 6100, u), lerpf(-2100, 1900, v))
 		math_field.sample_into(p)
-		for wv in [math_field.out_alg, math_field.out_ana, math_field.out_tri, math_field.out_dim, math_field.out_cplx]:
+		for wv in [math_field.out_alg, math_field.out_ana, math_field.out_tri, math_field.out_dim, math_field.out_cplx, math_field.out_seq, math_field.out_topo]:
 			mf_min = minf(mf_min, float(wv)); mf_max = maxf(mf_max, float(wv))
-			if float(wv) < 0.079 or float(wv) > 1.001:
+			if float(wv) < 0.059 or float(wv) > 1.001:
 				mf_ok = false
 	for pole in math_field.poles:
 		var dom: String = str(pole["domain"])
 		if dom == "origin":
 			continue
 		math_field.sample_into(pole["pos"])
-		var val := math_field.out_alg if dom == "algebra" else (math_field.out_ana if dom == "analysis" else (math_field.out_tri if dom == "polar" else math_field.out_dim))
+		var val := 0.0
+		match dom:
+			"algebra": val = math_field.out_alg
+			"analysis": val = math_field.out_ana
+			"polar": val = math_field.out_tri
+			"dimensions": val = math_field.out_dim
+			"fractal": val = math_field.out_seq
+			"topology": val = math_field.out_topo
 		if val < 0.85:
 			mf_ok = false
-	math_field.sample_into(Vector2(180, 820))
+	math_field.sample_into(Vector2(180, 1180))
 	if math_field.out_cplx < 0.85:
 		mf_ok = false
+	mf_ok = mf_ok and math_field.poles.size() == 7
 	print("AUDIT_MATHFIELD_%s|min=%.3f|max=%.3f|poles=%d" % ["PASS" if mf_ok else "FAIL", mf_min, mf_max, math_field.poles.size()])
 	ok_all = ok_all and mf_ok
 
-	# 1b. Géométrie Est dégagée (0 intersection segment/anneau polaire, marge >= 40 px) + spatialisation audio
+	# 1b. Géométrie Est dégagée (>= 60 px) + dégagement vertical suspendu (>= 200 px) + audio spatialisé
 	var min_polar_clear: float = geometry.compute_min_polar_segment_clearance()
-	var east_geo_ok: bool = min_polar_clear >= 40.0
+	var min_susp_clear: float = geometry.compute_min_suspended_clearance()
+	var east_geo_ok: bool = min_polar_clear >= 60.0 and min_susp_clear >= 200.0
 	var aud_sp_ok: bool = is_equal_approx(GameAudio.compute_spatial_attenuation_db(180.0), 0.0) and is_equal_approx(GameAudio.compute_spatial_attenuation_db(500.0), -12.0) and GameAudio.compute_spatial_attenuation_db(800.0) <= -90.0
-	print("AUDIT_EAST_GEOMETRY_%s|min_clearance_px=%.1f|spatial_audio=%s" % ["PASS" if (east_geo_ok and aud_sp_ok) else "FAIL", min_polar_clear, aud_sp_ok])
-	ok_all = ok_all and east_geo_ok and aud_sp_ok
+	var rig_hp: Dictionary = _hero.get_rig_node().get_rig_health_snapshot()
+	var rig_ok: bool = int(rig_hp["clips_loaded"]) == 13 and not bool(rig_hp["has_nan"])
+	print("AUDIT_GEOMETRY_%s|polar_clear=%.1f|susp_clear=%.1f|spatial_audio=%s|rig_ok=%s" % ["PASS" if (east_geo_ok and aud_sp_ok and rig_ok) else "FAIL", min_polar_clear, min_susp_clear, aud_sp_ok, rig_ok])
+	ok_all = ok_all and east_geo_ok and aud_sp_ok and rig_ok
 
-	# 2. Progression Metroidvania 1.0 (verrouillée par défaut + HUD anti-spoil + Origine épurée + 5 Autels)
+	# 2. Progression Metroidvania (verrouillée par défaut + HUD anti-spoil + Origine épurée + 5 Autels)
 	_start_gameplay(false)
 	_hero.reset_to(Vector2(0, 0), 0)
 	_refresh_hud()
@@ -1284,13 +1439,13 @@ func _run_all_audits_and_quit() -> void:
 	print("AUDIT_PROGRESSION_%s|locked_default=%s|hud_antispoil=%s|origin_ops=%d|only_minus=%s|altars=%d/5" % ["PASS" if prog_ok else "FAIL", locked_ok, hud_clean0 and hud_unlocked_ok, origin_ops, origin_only_minus, _altars.size()])
 	ok_all = ok_all and prog_ok
 
-	# 3. 6 Balises-Sanctuaires + respawn sur Balise active (et NON (0, 0)) après mort sur Boss
-	var beacons_ok := (_beacons.size() == 6)
-	var west_bc_pos := Vector2(-2260.0, -40.0)
+	# 3. 10 Balises-Sanctuaires + respawn sur Balise active (et NON (0, 0))
+	var beacons_ok := (_beacons.size() == 10)
+	var west_bc_pos := Vector2(-3940.0, -40.0)
 	for bc in _beacons:
 		_hero.reset_to(bc.global_position, bc.k_plane)
 		_step_progression_and_gates(0.016, bc.global_position, 900.0)
-	beacons_ok = beacons_ok and (game_state.lit_beacons.size() == 6)
+	beacons_ok = beacons_ok and (game_state.lit_beacons.size() == 10)
 	for bc in _beacons:
 		if bc.id == "beacon_west":
 			west_bc_pos = bc.global_position
@@ -1303,39 +1458,51 @@ func _run_all_audits_and_quit() -> void:
 	_hero.receive_damage(5, Vector2.ZERO, _hero.k_plane)
 	var respawn_ok := _hero.global_position.distance_to(west_bc_pos) < 5.0 and _hero.global_position.distance_to(Vector2.ZERO) > 1000.0
 	beacons_ok = beacons_ok and respawn_ok
-	print("AUDIT_BEACONS_%s|lit=%d/6|respawn_on_west=%s" % ["PASS" if beacons_ok else "FAIL", game_state.lit_beacons.size(), respawn_ok])
+	print("AUDIT_BEACONS_%s|lit=%d/10|respawn_on_west=%s" % ["PASS" if beacons_ok else "FAIL", game_state.lit_beacons.size(), respawn_ok])
 	ok_all = ok_all and beacons_ok
 
-	# 4. 4 Puzzles Actifs + non-résolution à distance du Sud + dissolution des 4 Barrières d'Axiome
-	var gates_closed0 := (_gates.size() == 4)
+	# 4. 6 Puzzles Actifs + Barrières d'Axiome (incl. double miroir Est, Fibonacci SW, Möbius NE, garde Sud <= 880 px)
+	var gates_closed0 := (_gates.size() == 6)
 	for gt in _gates:
 		if gt.is_open:
 			gates_closed0 = false
-	# Puzzle 1 Ouest : dilatation ×2 du pont
-	var si_exp := geometry.find_segment_by_id("alg_gap_expandable")
-	geometry.expand_segment(si_exp, 2.0, 6.0)
-	# Puzzle 2 Nord : inversion curve_north_ascent
-	var ci_n := geometry.find_curve_by_id("curve_north_ascent")
-	geometry.invert_curve(ci_n)
-	# Puzzle 3 Est : pivot ×i miroir optique
+	geometry.expand_segment(geometry.find_segment_by_id("alg_gap_expandable"), 2.0, 6.0)
+	geometry.invert_curve(geometry.find_curve_by_id("curve_north_ascent"))
 	geometry.set_segment_target_pivot("east_pivot_seg_1", PI * 0.5, true)
-	# Puzzle 4 Sud : vérifier d'abord qu'ajuster w = 0.25 loin du Sud (à (0, 0)) NE résout PAS puzzle_south_4d
+	geometry.set_segment_target_pivot("east_pivot_seg_2", PI * 0.5, true)
+	# À w = 0.0 près du Sud, slice4d_south_2 doit être INACTIVE (zéro auto-résolution)
+	_hero.reset_to(Vector2(180.0, 1280.0), 0)
+	_step_progression_and_gates(0.016, Vector2(180.0, 1280.0), 900.0)
+	var no_w0_south: bool = not game_state.is_puzzle_solved("puzzle_south_4d")
+	# À w = 0.25 loin du Sud (Origine et à 895 px > 880 px), la garde empêche toute résolution à distance
 	_hero.reset_to(Vector2(0, 0), 0)
 	_hero.adjust_w_value(0.25)
 	_step_progression_and_gates(0.016, Vector2.ZERO, 900.0)
 	var no_remote_south: bool = not game_state.is_puzzle_solved("puzzle_south_4d")
-	# Puis se placer dans le secteur Sud (<= 880 px) -> puzzle_south_4d résolu & gate_south ouverte !
-	_hero.reset_to(Vector2(180.0, 880.0), 0)
-	_step_progression_and_gates(0.016, Vector2(180.0, 880.0), 900.0)
+	_hero.reset_to(Vector2(180.0, 500.0), 0)
+	_step_progression_and_gates(0.016, Vector2(180.0, 500.0), 900.0)
+	no_remote_south = no_remote_south and (not game_state.is_puzzle_solved("puzzle_south_4d"))
+	_hero.reset_to(Vector2(180.0, 1280.0), 0)
+	_step_progression_and_gates(0.016, Vector2(180.0, 1280.0), 900.0)
+	# Puzzle 5 SW Fibonacci cascade
+	geometry.trigger_fractal_cascade("fib_sw", 5.0)
+	for _i in range(45):
+		geometry.step_simulation(0.02, Vector2(-2560.0, 1240.0), Vector2.ZERO, 0, true, Vector2(-2700.0, 1100.0), 1400.0)
+	_step_progression_and_gates(0.016, Vector2(-2800.0, 1100.0), 1200.0)
+	# Puzzle 6 NE stochastique + portail
+	var tp_res := geometry.query_topology_portal(Vector2(1960.0, -1020.0), 0)
+	var portal_ok: bool = not tp_res.is_empty() and (tp_res["exit_pos"] as Vector2).distance_to(Vector2(2740.0, -1420.0)) < 120.0
+	geometry.collapse_stochastic_near(Vector2(2980.0, -1360.0), 200.0, 3.5)
+	_step_progression_and_gates(0.016, Vector2(2980.0, -1360.0), 1200.0)
 	var gates_open_cnt := 0
 	for gt in _gates:
 		if gt.is_open:
 			gates_open_cnt += 1
-	var pz_ok := gates_closed0 and no_remote_south and (gates_open_cnt == 4) and (game_state.solved_puzzles.size() == 4)
-	print("AUDIT_PUZZLES_GATES_%s|closed_init=%s|no_remote_south=%s|open_after=%d/4" % ["PASS" if pz_ok else "FAIL", gates_closed0, no_remote_south, gates_open_cnt])
+	var pz_ok := gates_closed0 and no_w0_south and no_remote_south and portal_ok and (gates_open_cnt == 6) and (game_state.solved_puzzles.size() == 6)
+	print("AUDIT_PUZZLES_GATES_%s|closed_init=%s|no_w0_south=%s|no_remote_south=%s|portal=%s|open=%d/6" % ["PASS" if pz_ok else "FAIL", gates_closed0, no_w0_south, no_remote_south, portal_ok, gates_open_cnt])
 	ok_all = ok_all and pz_ok
 
-	# 5. Pouvoirs de Repère Local (incluant vraie marche & saut au plafond j -> -j) + Rappel Asymptotique
+	# 5. Pouvoirs + vraie marche/saut au plafond j -> -j + recall
 	_hero.reset_to(Vector2(-1500.0, -140.0), 0)
 	_hero.trigger_j_flip()
 	_hero.scripted_dir = 1.0
@@ -1355,17 +1522,13 @@ func _run_all_audits_and_quit() -> void:
 
 	_hero.reset_to(Vector2(0, 0), 0)
 	_hero.scripted_aim_vec = Vector2(1.0, -0.35).normalized()
-	var v_beg := _hero.begin_vector_aim()
-	var v_exec := _hero.execute_vector_projection()
-	var v_ok := v_beg and v_exec and _hero.vector_target.x > 100.0 and _hero._vec_cd > 0.0
+	var v_ok := _hero.begin_vector_aim() and _hero.execute_vector_projection() and _hero.vector_target.x > 100.0 and _hero._vec_cd > 0.0
 
 	_hero.reset_to(Vector2(120, 800), 0)
 	_hero.set_k_plane(-1)
 	var k_ok := _hero.k_plane == -1 and _hero.collision_mask == 2
-	_hero.set_k_plane(1)
-	k_ok = k_ok and _hero.k_plane == 1 and _hero.collision_mask == 4
-	_hero.set_k_plane(0)
-	k_ok = k_ok and _hero.k_plane == 0 and _hero.collision_mask == 1
+	_hero.set_k_plane(1); k_ok = k_ok and _hero.k_plane == 1 and _hero.collision_mask == 4
+	_hero.set_k_plane(0); k_ok = k_ok and _hero.k_plane == 0 and _hero.collision_mask == 1
 
 	_hero.reset_to(Vector2(0, -200), 0)
 	_hero.velocity = Vector2(0, 500)
@@ -1378,14 +1541,13 @@ func _run_all_audits_and_quit() -> void:
 	for hs in geometry.hyper_slices:
 		if str(hs["id"]) == "slice4d_origin_secret" and bool(hs["active"]) and float(hs["cur_width"]) > 150.0:
 			w_act = true
-	_hero.adjust_w_value(-1.5) # w = -1.0 -> dissous
+	_hero.adjust_w_value(-1.5)
 	for hs in geometry.hyper_slices:
 		if str(hs["id"]) == "slice4d_origin_secret" and bool(hs["active"]):
 			w_act = false
 	_hero.adjust_w_value(1.0)
 
 	_hero.reset_to(Vector2(0, 0), 0)
-	_hero.last_safe_pos = Vector2(0, 0)
 	_hero.start_asymptotic_recall(Vector2(0, 0), 0)
 	for _i in range(32):
 		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
@@ -1394,9 +1556,120 @@ func _run_all_audits_and_quit() -> void:
 	print("AUDIT_POWERS_%s|j=%s|v=%s|k=%s|rot_i=%s|w4d=%s|recall=%s" % ["PASS" if pow_ok else "FAIL", j_ok, v_ok, k_ok, rot_ok, w_act, rec_ok])
 	ok_all = ok_all and pow_ok
 
-	# 6. Combat & Boss (16 ennemis / 5 archétypes + 4 Boss + South trial + Fin)
+	# 5b. Animations v2.0 (run, dodge, combo 1/2/3 + lance dorée, pogo, heal canalisé, plafond j -> -j, 0 NaN)
+	var rig: AstrolabeHeroRig = _hero.get_rig_node()
+	var rig_nan_free: bool = _audit_rig_healthy(rig)
+
+	# Run / sprint
+	_hero.reset_to(Vector2(-200.0, 0.0), 0)
+	_hero.scripted_dir = 1.0
+	_hero.scripted_dir_y = 0.0
+	for _i in range(26):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var run_ok: bool = rig._sprint_blend > 0.50 and rig._cur_speed_ratio > 0.85
+
+	# Dodge aérodynamique
+	_hero.reset_to(Vector2.ZERO, 0)
+	_hero.scripted_dir = 1.0
+	var dodge_started: bool = _hero.try_dodge()
+	for _i in range(3):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var dodge_ok: bool = dodge_started and rig._state == AstrolabeHeroRig.AnimState.DODGE and rig._dodge_arc_t > 0.0
+
+	# Combo 1 / 2 / 3 (_combo3_lance_t > 0.0)
+	_hero.reset_to(Vector2.ZERO, 0)
+	_hero.scripted_dir = 0.0
+	_hero.scripted_dir_y = 0.0
+	_hero._combo_step = 0
+	_hero._combo_reset = 0.0
+	var c1_started: bool = _hero.try_attack_or_parry()
+	for _i in range(2):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var combo1_ok: bool = c1_started and _hero._combo_step == 1 and rig._state == AstrolabeHeroRig.AnimState.STRIKE and rig._strike_combo_idx == 1
+	for _i in range(18):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var c2_started: bool = _hero.try_attack_or_parry()
+	for _i in range(2):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var combo2_ok: bool = c2_started and _hero._combo_step == 2 and rig._state == AstrolabeHeroRig.AnimState.STRIKE and rig._strike_combo_idx == 2
+	for _i in range(18):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var c3_started: bool = _hero.try_attack_or_parry()
+	var saw_c3_state := false
+	var saw_c3_lance := false
+	for _i in range(6):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+		if rig._state == AstrolabeHeroRig.AnimState.STRIKE and rig._strike_combo_idx == 3:
+			saw_c3_state = true
+		if rig._combo3_lance_t > 0.0:
+			saw_c3_lance = true
+	var combo3_ok: bool = c3_started and _hero._combo_step == 3 and saw_c3_state and saw_c3_lance
+
+	# Pogo aérien + rebond
+	_hero.reset_to(Vector2(0.0, -160.0), 0)
+	_hero.velocity = Vector2(0.0, 120.0)
+	_hero.scripted_dir = 0.0
+	_hero.scripted_dir_y = 1.0
+	for _i in range(2):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var pogo_started: bool = _hero.try_attack_or_parry()
+	for _i in range(2):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var pogo_state_ok: bool = pogo_started and rig._state == AstrolabeHeroRig.AnimState.POGO
+	_hero.on_pogo_success()
+	for _i in range(2):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var pogo_ok: bool = pogo_state_ok and _hero.velocity.y < -500.0
+	_hero.scripted_dir_y = 0.0
+
+	# Soin canalisé 0.45 s (AnimState.HEAL -> +1 PV)
+	_hero.reset_to(Vector2.ZERO, 0)
+	_hero.hp = 2
+	_hero.resonance = 100.0
+	var heal_started: bool = _hero.try_heal_resonance(false)
+	for _i in range(4):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var heal_state_ok: bool = heal_started and rig._state == AstrolabeHeroRig.AnimState.HEAL and rig._heal_timer > 0.0
+	for _i in range(30):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+	var heal_ok: bool = heal_state_ok and _hero.hp == 3
+
+	# Marche au plafond j -> -j (pivot torse ~PI + 0 NaN)
+	_hero.reset_to(Vector2(-1500.0, -140.0), 0)
+	_hero.trigger_j_flip()
+	_hero.scripted_dir = 1.0
+	var anim_ceil_latched := false
+	for _i in range(42):
+		_hero.step_hero(1.0 / 60.0, 1.0 / 60.0, 1.0)
+		rig_nan_free = rig_nan_free and _audit_rig_healthy(rig)
+		if _hero._on_inv_ceiling and _hero.is_grounded():
+			anim_ceil_latched = true
+	var ceil_anim_ok: bool = anim_ceil_latched and _hero.global_position.x > -1420.0 and absf(angle_difference(_hero._rig_pivot.rotation, PI)) < 0.25
+	_hero.scripted_dir = 0.0
+	_hero.trigger_j_flip(true)
+	_hero.reset_to(Vector2.ZERO, 0)
+
+	var anim_ok: bool = run_ok and dodge_ok and combo1_ok and combo2_ok and combo3_ok and pogo_ok and heal_ok and ceil_anim_ok and rig_nan_free
+	print("AUDIT_ANIMATIONS_%s|run=%s|dodge=%s|combo=%s/%s/%s|pogo=%s|heal=%s|ceiling=%s|nan_free=%s" % [
+		"PASS" if anim_ok else "FAIL", run_ok, dodge_ok, combo1_ok, combo2_ok, combo3_ok, pogo_ok, heal_ok, ceil_anim_ok, rig_nan_free
+	])
+	ok_all = ok_all and anim_ok
+
+	# 6. Combat & Boss v2 (30 ennemis / 7 archétypes + 6 Boss + Hyper-Souverain + 12 Fragments)
 	var tested_types := {}
-	var mob_ok := (_enemies.size() == 16)
+	var mob_ok := (_enemies.size() >= 28)
 	for e in _enemies:
 		if tested_types.has(e.enemy_type):
 			continue
@@ -1414,39 +1687,41 @@ func _run_all_audits_and_quit() -> void:
 			"tesseract_sentinel":
 				e.step_entity(0.016, e.k_plane, e.current_w, false)
 				e.take_damage(25, Vector2.RIGHT, true, false)
-		var math_hit := e.hp < hp1
-		if not (skill_hit and math_hit):
+			"fractal_echo": e.apply_operator("div2", Vector2.RIGHT, e.global_position)
+			"chaos_attractor": e.apply_complex_rotation(e.global_position)
+		if not (skill_hit and e.hp < hp1):
 			mob_ok = false
-	mob_ok = mob_ok and tested_types.size() == 5
+	mob_ok = mob_ok and tested_types.size() == 7
 
-	var boss_ok := true
+	var boss_ok := (_bosses.size() == 7)
 	for b in _bosses:
 		if b.seal_id == "origin_final":
 			continue
 		b.reset_entity()
 		b.engage()
-		if b is BossSouthTrial:
-			for e in _enemies:
-				if (b as BossSouthTrial).trial_enemy_ids.has(e.id):
-					e.take_damage(999, Vector2.RIGHT, true, true)
-			(b as BossSouthTrial).sync_trial_progress(_enemies)
+		var bhp0 := b.hp
+		b.take_damage(30, Vector2.RIGHT, false, false)
+		var bskill := b.hp < bhp0
+		var bhp1 := b.hp
+		if b is BossHarmonicCompass:
+			b.apply_complex_rotation(b.global_position)
 		else:
-			var bhp0 := b.hp
-			b.take_damage(30, Vector2.RIGHT, false, false)
-			var bskill := b.hp < bhp0
-			var bhp1 := b.hp
-			if b is BossHarmonicCompass:
-				b.apply_complex_rotation(b.global_position)
-			else:
-				b.apply_operator("minus", Vector2.RIGHT, b.global_position)
-			var bmath := b.hp < bhp1
-			if not (bskill and bmath):
+			b.apply_operator("minus", Vector2.RIGHT, b.global_position)
+		if not (bskill and b.hp < bhp1):
+			boss_ok = false
+		b.take_damage(9999, Vector2.RIGHT, true, true)
+		if b.seal_id == "topology":
+			if b.is_alive() or not game_state.topology_mastered:
 				boss_ok = false
-			b.take_damage(9999, Vector2.RIGHT, true, true)
-		if b.is_alive() or not game_state.has_seal(b.seal_id):
+		elif b.is_alive() or not game_state.has_seal(b.seal_id):
 			boss_ok = false
 
-	# Boss Final débloqué après 4 Sceaux + apparition dynamique [=] + résolution 4D Phase 3
+	# 12 Fragments de Théorème + paliers 3/6/9/12
+	var shards_ok := (_shards.size() == 12)
+	for sh in _shards:
+		_collect_shard(sh)
+	shards_ok = shards_ok and game_state.collected_shards.size() == 12 and game_state.max_hp == 6 and game_state.double_vector_unlocked and game_state.harmony_aura_unlocked and game_state.resonance_rate_mult >= 1.35 and game_state.vector_range_bonus >= 50.0
+
 	var final_b: BossBase = null
 	for b in _bosses:
 		if b.seal_id == "origin_final":
@@ -1455,40 +1730,49 @@ func _run_all_audits_and_quit() -> void:
 	var fin_ok := final_b != null and final_b.can_unlock(game_state) and fin_eq_ok
 	if fin_ok:
 		final_b.engage()
-		final_b.take_damage(500, Vector2.RIGHT, true, true) # entre en Phase 3
+		final_b.take_damage(560, Vector2.RIGHT, true, true)
 		final_b.w_locked = true
 		final_b.apply_operator("minus", Vector2.RIGHT, final_b.global_position)
 		_ending_pending_t = -1.0
 		_trigger_ending_sequence()
 		fin_ok = not final_b.is_alive() and game_state.final_boss_defeated and _mode == Mode.ENDING
-	print("AUDIT_COMBAT_%s|enemies=%d|archetypes=%d/5|mobs=%s|bosses=%s|final=%s|final_eq=%s|seals=%d/4" % [
-		"PASS" if (mob_ok and boss_ok and fin_ok) else "FAIL", _enemies.size(), tested_types.size(), mob_ok, boss_ok, fin_ok, fin_eq_ok, game_state.broken_seals.size()
+	print("AUDIT_COMBAT_%s|enemies=%d|archetypes=%d/7|mobs=%s|bosses=%s|shards=%d/12|final=%s|seals=%d/5|topo=%s" % [
+		"PASS" if (mob_ok and boss_ok and shards_ok and fin_ok) else "FAIL", _enemies.size(), tested_types.size(), mob_ok, boss_ok, game_state.collected_shards.size(), fin_ok, game_state.broken_seals.size(), game_state.topology_mastered
 	])
-	ok_all = ok_all and mob_ok and boss_ok and fin_ok
+	ok_all = ok_all and mob_ok and boss_ok and shards_ok and fin_ok
 
-	# 7. Save / Load round-trip complet 1.0
-	var tmp_save := "user://projet_x_save_audit.json"
-	game_state.parry_count = 7
-	game_state.activate_superposition("sup_alg_ana", "max_hp_plus_1")
+	# 7. Save / Load round-trip v2 + rétrocompatibilité v1
+	var tmp_save := "user://projet_x_save_audit_v2.json"
+	game_state.parry_count = 9
 	var saved := game_state.save_to_disk(tmp_save)
 	var gs2 := GameState.new()
 	var loaded := gs2.load_from_disk(tmp_save)
-	var save_ok := saved and loaded and gs2.broken_seals.size() == 4 and gs2.parry_count == 7 and gs2.max_hp == 5 and gs2.final_boss_defeated and gs2.lit_beacons.size() == 6 and gs2.solved_puzzles.size() == 4 and gs2.is_power_unlocked("w_slice") and gs2.active_beacon_id == game_state.active_beacon_id
+	var gs_v1 := GameState.new()
+	var v1_ok := gs_v1.from_dict({"version": 1, "spawn_x": 0.0, "spawn_y": 0.0, "max_hp": 5, "hp": 5, "broken_seals": ["algebra"]})
+	var save_ok := saved and loaded and v1_ok and gs2.broken_seals.size() == 5 and gs2.topology_mastered and gs2.collected_shards.size() == 12 and gs2.lit_beacons.size() == 10 and gs2.solved_puzzles.size() == 6 and gs2.double_vector_unlocked and gs2.harmony_aura_unlocked and gs2.parry_count == 9
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_save))
-	print("AUDIT_SAVE_%s|saved=%s|loaded=%s" % ["PASS" if save_ok else "FAIL", saved, loaded])
+	print("AUDIT_SAVE_%s|saved=%s|loaded=%s|v1_compat=%s" % ["PASS" if save_ok else "FAIL", saved, loaded, v1_ok])
 	ok_all = ok_all and save_ok
 
+	print("AUDIT_V2_%s" % ("PASS" if ok_all else "FAIL"))
 	print("AUDIT_ALL_%s" % ("PASS" if ok_all else "FAIL"))
 	_clean_quit(0 if ok_all else 1)
 
 
 # ------------------------------------------------------------------------------
-# CAPTURES PNG (--captures) — COMPOSITÉES ENSUITE PAR PILLOW EN 4 PLANCHES
+# CAPTURES PNG (--captures) — 5 LIVRABLES OFFICIELS v2.0 (docs_v2/06)
 # ------------------------------------------------------------------------------
 func _snap(path: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	if img:
 		img.save_png(path)
+
+
+func _snap_dual(filename: String) -> void:
+	var img := get_viewport().get_texture().get_image()
+	if img:
+		img.save_png(CAPTURE_DIR.path_join(filename))
+		img.save_png(TMP_CAP_DIR.path_join(filename))
 
 
 func _force_world_redraw() -> void:
@@ -1509,8 +1793,11 @@ func _force_world_redraw() -> void:
 		gt.visible = gt.global_position.distance_to(cam_p) <= active_r + gt.half_span
 	for pn in _puzzle_nodes:
 		pn.visible = pn.global_position.distance_to(cam_p) <= active_r
+	for sh in _shards:
+		sh.visible = (not sh.collected) and sh.global_position.distance_to(cam_p) <= active_r
 	_renderer.step_visuals(0.016, _hero.global_position, _hero.k_plane, _combat_focus, true)
-	_renderer.rebuild_central_actors(_enemies, _altars, _beacons, _gates, _puzzle_nodes)
+	_renderer.force_refresh_ambient()
+	_renderer.rebuild_central_actors(_enemies, _altars, _beacons, _gates, _puzzle_nodes, _shards)
 	for b in _bosses:
 		if b.visible:
 			b.queue_redraw()
@@ -1525,336 +1812,594 @@ func _step_captures() -> void:
 	_camera.manual_override = true
 	match _cap_step:
 		0:
-			# 01_title_and_origin.png : composition symétrique impeccable (0 courbe parasite, UNIQUEMENT [−] à droite)
+			# 01_title_and_living_origin.png : Titre + Origine vivante, pentagone 5 sceaux + 6e turquoise, écosystème, UNIQUEMENT [−]
+			_cap_freeze_sim = false
 			game_state.reset_new_game()
 			_sync_world_with_state()
 			_enter_title_state()
 			_title_ui.show_title(false)
-			_camera.snap_to(Vector2(0.0, -162.0), 1.16)
+			_camera.snap_to(Vector2(0.0, -162.0), 1.12)
 			_force_world_redraw()
-			_cap_step = 1
-			_cap_wait = 24
-			return
-		1: _snap(CAPTURE_DIR.path_join("01_title_and_origin.png"))
+			_cap_step = 1; _cap_wait = 24; return
+		1:
+			_snap_dual("01_title_and_living_origin.png")
 		2:
-			# 02-A : Autel d'Éveil 1 (Ouest, j -> -j) + bandeau discret d'éveil
+			# 02-1 : anim_sprint.png — Sprint athlétique ample + ombres cinétiques #3B4F6E
 			_start_gameplay(false)
 			_title_ui.visible = false
-			_hud_ui.visible = true
-			_hud_ui.trigger_hint_fade()
-			_hero.reset_to(Vector2(-1180.0 - 95.0, 0.0), 0)
-			_refresh_hud()
-			for al in _altars:
-				if al.id == "altar_j_flip":
-					_hud_ui.show_altar_banner(al.power_name, al.key_hint, al.desc, al.accent, 4.0)
-					_hud_ui.step_hud(0.6)
-			_camera.snap_to(Vector2(-1200.0, -105.0), 1.18)
-			_force_world_redraw()
-		3: _snap(TMP_CAP_DIR.path_join("prog_altar.png"))
-		4:
-			# 02-B : Balise-Sanctuaire allumée (Seuil de l'Équation)
-			_hud_ui.hide_banners()
-			_hud_ui._hint_label.visible = false
-			for bc in _beacons:
-				if bc.id == "beacon_west":
-					game_state.light_beacon(bc.id, bc.global_position, bc.k_plane)
-					bc.trigger_ignite_fx()
-					bc._ignite_flash = 0.55
-			_hero.reset_to(Vector2(-2335.0, -40.0), 0)
-			_reset_active_boss()
-			_camera.snap_to(Vector2(-2280.0, -120.0), 1.18)
-			_force_world_redraw()
-		5: _snap(TMP_CAP_DIR.path_join("prog_beacon.png"))
-		6:
-			# 02-C : Puzzle Miroir ×i (Est dégagé, 0 chevauchement) qui redirige le faisceau doré & dissout gate_east
 			_hud_ui.visible = false
 			game_state.free_mode_unlocked = true
-			geometry.set_segment_target_pivot("east_pivot_seg_1", PI * 0.5, true)
-			_renderer.optical_solved = true
-			for gt in _gates:
-				if gt.id == "gate_east":
-					gt.open_gate(false)
-					gt._open_blend = 0.42
-					gt.queue_redraw()
-			_hero.reset_to(Vector2(1995.0, -20.0), 0)
-			_camera.snap_to(Vector2(2010.0, -210.0), 0.92)
-			_force_world_redraw()
-		7: _snap(TMP_CAP_DIR.path_join("prog_optical.png"))
-		8:
-			# 02-D : Vrai fantôme Astrolabe du Vecteur v (demi-membres tiretés + 2 anneaux brisés + cercle doré)
-			_hero.reset_to(Vector2(-220.0, 0.0), 0)
-			_hero.scripted_aim_vec = Vector2(0.86, -0.50).normalized()
-			_hero.begin_vector_aim()
-			_camera.snap_to(Vector2(-95.0, -110.0), 1.48)
-			_force_world_redraw()
-		9: _snap(TMP_CAP_DIR.path_join("prog_ghost.png"))
-		10:
-			# 03-A : Domaine Algèbre (Ouest) + parallaxe balances/crochets or pâle
-			_hero.reset_to(Vector2(-1860.0, 0.0), 0)
-			_camera.snap_to(Vector2(-1880.0, -145.0), 0.88)
-			_force_world_redraw()
-		11: _snap(TMP_CAP_DIR.path_join("dom_algebra.png"))
-		12:
-			# 03-B : Domaine Analyse (Nord) + surf courbe + faisceaux dérivées émeraude
-			var ci := geometry.find_curve_by_id("curve_north_ascent")
-			var ys := geometry._eval_curve_y_and_slope(geometry.curves[ci], 140.0)
-			_hero.reset_to(Vector2(140.0, ys.x), 0)
-			_hero.on_curve_idx = ci
-			_hero.step_hero(0.016, 0.016, 1.0)
-			_camera.snap_to(Vector2(120.0, -740.0), 0.86)
-			_force_world_redraw()
-		13: _snap(TMP_CAP_DIR.path_join("dom_analysis.png"))
-		14:
-			# 03-C : Domaine Polaire (Est dégagé) + anneau + cercles trigonométriques cyan
-			_hero.reset_to(Vector2(1680.0, -425.0), 0)
-			_hero.on_polar_idx = 0
-			_hero.polar_angle = -0.78
+			_hero.reset_to(Vector2(-240.0, 0.0), 0)
 			_hero.scripted_dir = 1.0
+			_hero.scripted_dir_y = 0.0
+			var rig_sp: AstrolabeHeroRig = _hero.get_rig_node()
+			for step_i in range(40):
+				_hero.step_hero(0.016, 0.016, 1.0)
+				if step_i >= 24 and float(rig_sp.get_rig_health_snapshot()["foot_sep_px"]) >= 20.0:
+					break
+			_hero.reset_physics_interpolation()
+			_camera.snap_to(_hero.global_position + Vector2(10.0, -46.0), 2.05)
+			_force_world_redraw()
+			_cap_freeze_sim = true
+			_cap_step = 3; _cap_wait = 3; return
+		3:
+			_snap(TMP_CAP_DIR.path_join("anim_sprint.png"))
+			_cap_freeze_sim = false
+		4:
+			# 02-2 : anim_dodge.png — Esquive aérodynamique profilée v2 + arc de vitesse
+			_hero.reset_to(Vector2(0.0, 0.0), 0)
+			_hero.scripted_dir = 1.0
+			_hero.scripted_dir_y = 0.0
+			for _i in range(5):
+				_hero.step_hero(0.016, 0.016, 1.0)
+			_hero.try_dodge()
 			for _i in range(4):
 				_hero.step_hero(0.016, 0.016, 1.0)
-			_hero.scripted_dir = 0.0
-			_camera.snap_to(Vector2(1940.0, -245.0), 0.80)
+			_hero.reset_physics_interpolation()
+			_camera.snap_to(_hero.global_position + Vector2(-12.0, -42.0), 2.05)
 			_force_world_redraw()
-		15: _snap(TMP_CAP_DIR.path_join("dom_polar.png"))
-		16:
-			# 03-D : Grand dézoom 0.44× (4 filaments d'Axiome + Sud perspective/tesseract)
-			_reset_active_boss()
-			game_state.break_seal("algebra")
-			game_state.break_seal("polar")
+			_cap_freeze_sim = true
+			_cap_step = 5; _cap_wait = 3; return
+		5:
+			_snap(TMP_CAP_DIR.path_join("anim_dodge.png"))
+			_cap_freeze_sim = false
+		6:
+			# 02-3 : anim_combo3.png — Combo 3 coups : fente explosive + lance dorée 64 px clairement visible !
 			_hero.reset_to(Vector2(0.0, 0.0), 0)
-			_camera.snap_to(Vector2(80.0, 140.0), 0.44)
+			_hero.scripted_dir = 0.0
+			_hero.scripted_dir_y = 0.0
+			_hero._combo_step = 2
+			_hero._combo_reset = 0.5
+			_hero.try_attack_or_parry()
+			for _i in range(5):
+				_hero.step_hero(0.016, 0.016, 1.0)
+			_hero.reset_physics_interpolation()
+			_camera.snap_to(_hero.global_position + Vector2(34.0, -46.0), 1.95)
 			_force_world_redraw()
-		17: _snap(TMP_CAP_DIR.path_join("dom_wide.png"))
+			_cap_freeze_sim = true
+			_cap_step = 7; _cap_wait = 3; return
+		7:
+			_snap(TMP_CAP_DIR.path_join("anim_combo3.png"))
+			_cap_freeze_sim = false
+		8:
+			# 02-4 : anim_pogo.png — Pogo aérien v + chevron doré pointé vers le bas
+			_hero.reset_to(Vector2(0.0, -140.0), 0)
+			_hero.velocity = Vector2(30.0, 110.0)
+			_hero.scripted_dir = 0.0
+			_hero.scripted_dir_y = 1.0
+			for _i in range(2):
+				_hero.step_hero(0.016, 0.016, 1.0)
+			_hero.try_attack_or_parry()
+			for _i in range(3):
+				_hero.step_hero(0.016, 0.016, 1.0)
+			_hero.reset_physics_interpolation()
+			_camera.snap_to(_hero.global_position + Vector2(0.0, -28.0), 1.95)
+			_force_world_redraw()
+			_cap_freeze_sim = true
+			_cap_step = 9; _cap_wait = 3; return
+		9:
+			_snap(TMP_CAP_DIR.path_join("anim_pogo.png"))
+			_cap_freeze_sim = false
+			_hero.scripted_dir_y = 0.0
+		10:
+			# 02-5 : anim_heal.png — Soin canalisé 0.45 s (pose sereine + anneaux dorés convergents)
+			_hero.reset_to(Vector2(0.0, 0.0), 0)
+			_hero.scripted_dir = 0.0
+			_hero.resonance = 100.0
+			_hero.hp = 2
+			_hero.try_heal_resonance(false)
+			for _i in range(13):
+				_hero.step_hero(0.016, 0.016, 1.0)
+			_hero.reset_physics_interpolation()
+			_camera.snap_to(_hero.global_position + Vector2(0.0, -50.0), 2.05)
+			_force_world_redraw()
+			_cap_freeze_sim = true
+			_cap_step = 11; _cap_wait = 3; return
+		11:
+			_snap(TMP_CAP_DIR.path_join("anim_heal.png"))
+			_cap_freeze_sim = false
+		12:
+			# 02-6 : anim_ceiling.png — Vraie marche inversée au plafond j -> -j centrée sous alg_high_j_flip
+			_hero.reset_to(Vector2(-1620.0, -140.0), 0)
+			_hero.trigger_j_flip()
+			_hero.scripted_dir = 1.0
+			for _i in range(26):
+				_hero.step_hero(0.016, 0.016, 1.0)
+			_hero.reset_physics_interpolation()
+			_camera.snap_to(Vector2(_hero.global_position.x + 8.0, -286.0), 1.75)
+			_force_world_redraw()
+			_cap_freeze_sim = true
+			_cap_step = 13; _cap_wait = 3; return
+		13:
+			_snap(TMP_CAP_DIR.path_join("anim_ceiling.png"))
+			_cap_freeze_sim = false
+			_hero.scripted_dir = 0.0
+			_hero.trigger_j_flip(true)
+		14:
+			# 03-1 : dom_fractal.png — Domaine Sud-Ouest Fractales (marches Fibonacci corail + spirale d'or)
+			geometry.trigger_fractal_cascade("fib_sw", 5.0)
+			for _i in range(45):
+				geometry.step_simulation(0.02, Vector2(-2560.0, 1240.0), Vector2.ZERO, 0, true, Vector2(-2880.0, 1020.0), 1800.0)
+			_hero.reset_to(Vector2(-2690.0, 1160.0), 0)
+			_hero.facing = -1
+			_hero.step_hero(0.016, 0.016, 1.0)
+			_camera.snap_to(Vector2(-2880.0, 1020.0), 0.72)
+			_force_world_redraw()
+			_cap_step = 15; _cap_wait = 6; return
+		15:
+			_snap(TMP_CAP_DIR.path_join("dom_fractal.png"))
+		16:
+			# 03-2 : dom_topology.png — Domaine Nord-Est Topologie (Portails de Möbius + hyperbole + segment stochastique verrouillé)
+			geometry.collapse_stochastic_near(Vector2(2580.0, -1280.0), 150.0, 3.5)
+			_hero.reset_to(Vector2(2580.0, -1280.0), 0)
+			_camera.snap_to(Vector2(2460.0, -1260.0), 0.72)
+			_force_world_redraw()
+			_cap_step = 17; _cap_wait = 6; return
+		17:
+			_snap(TMP_CAP_DIR.path_join("dom_topology.png"))
 		18:
-			# 04-A : Entrée cinématique de Boss (Nom + Sous-titre + cercle d'arène progressif)
-			_reset_active_boss()
+			# 03-3 : dom_polar_double.png — Est Double Miroir ×i (faisceau double réflexion, zéro chevauchement)
+			geometry.set_segment_target_pivot("east_pivot_seg_1", PI * 0.5, true)
+			geometry.set_segment_target_pivot("east_pivot_seg_2", PI * 0.5, true)
+			_renderer.optical_solved = true
+			_hero.reset_to(Vector2(2420.0, 0.0), 0)
+			_camera.snap_to(Vector2(2560.0, -180.0), 0.80)
+			_force_world_redraw()
+			_cap_step = 19; _cap_wait = 6; return
+		19:
+			_snap(TMP_CAP_DIR.path_join("dom_polar_double.png"))
+		20:
+			# 03-4 : dom_analysis_eco.png — Nord Analyse (courbes Riemann + surf Frenet + écosystème vivant)
+			var ci_ana: int = geometry.find_curve_by_id("curve_north_wave_2")
+			if ci_ana < 0:
+				ci_ana = geometry.find_curve_by_id("curve_north_ascent")
+			var ys_ana: Vector2 = geometry._eval_curve_y_and_slope(geometry.curves[ci_ana], -180.0)
+			_hero.reset_to(Vector2(-180.0, ys_ana.x), 0)
+			_hero.on_curve_idx = ci_ana
+			_hero.scripted_dir = 0.85
+			for _i in range(10):
+				_hero.step_hero(0.016, 0.016, 1.0)
+			_hero.reset_physics_interpolation()
+			_camera.snap_to(Vector2(40.0, -1120.0), 0.76)
+			for _i in range(6):
+				_renderer.step_visuals(0.033, _hero.global_position, 0, 0.0, true)
+			_force_world_redraw()
+			_cap_freeze_sim = true
+			_cap_step = 21; _cap_wait = 4; return
+		21:
+			_snap(TMP_CAP_DIR.path_join("dom_analysis_eco.png"))
+			_cap_freeze_sim = false
+			_hero.scripted_dir = 0.0
+		22:
+			# 04-1 : boss_tesseract.png — Boss 4 : Le Colosse-Tesseract (hypercube 4D Sud)
+			_hud_ui.visible = true
 			_hud_ui.hide_banners()
 			_hud_ui._hint_label.visible = false
-			game_state.reset_new_game()
-			game_state.free_mode_unlocked = true
-			geometry.set_segment_target_pivot("east_pivot_seg_1", 0.0, true)
-			_sync_world_with_state()
-			_hud_ui.visible = true
-			_hero.reset_to(Vector2(-3020.0, -40.0), 0)
-			for b in _bosses:
-				if b.enemy_type == "sovereign_equation":
-					b.intro_seen = false
-					b.engage()
-					b.intro_timer = 0.48
-			_hud_ui.hide_banners()
-			_hud_ui.show_boss_intro("L'ÉQUATION SOUVERAINE", "Gardien de l'Équilibre", MathField.COL_ALG)
-			_hud_ui.step_hud(0.55)
-			_renderer.active_boss_arena_pos = Vector2(-2760.0, -140.0)
-			_renderer.active_boss_arena_r = 460.0
-			_renderer.active_boss_arena_arc = TAU * 0.62
-			_camera.snap_to(Vector2(-2820.0, -140.0), 0.78)
-			_force_world_redraw()
-		19: _snap(TMP_CAP_DIR.path_join("cin_boss_intro.png"))
-		20:
-			# 04-B : Le Compas Harmonique Phase 2 (bras 260 px + axe-miroir lumineux)
 			_reset_active_boss()
-			_hud_ui.hide_banners()
-			_hero.reset_to(Vector2(2610.0, -120.0), 0)
-			_hero.on_polar_idx = 3
-			_hero.polar_angle = -2.35
-			_hero.step_hero(0.016, 0.016, 1.0)
+			_hero.reset_to(Vector2(-80.0, 1680.0), 0)
 			for b in _bosses:
-				if b.enemy_type == "harmonic_compass":
-					b.intro_seen = true
-					b.engage()
-					b.phase = 2
-					b._slash_flash_t = 0.12
-			_camera.snap_to(Vector2(2860.0, -120.0), 0.78)
+				if b.enemy_type == "tesseract_colossus":
+					b.intro_seen = true; b.engage(); b.phase = 2; b.w_locked = true
+			_camera.snap_to(Vector2(180.0, 1520.0), 0.70)
 			_refresh_hud()
 			_force_world_redraw()
-		21: _snap(TMP_CAP_DIR.path_join("cin_boss_p2.png"))
-		22:
-			# 04-C : Carnet avec voyage rapide (6 Balises dorées cliquables + 5 Autels)
+			_cap_step = 23; _cap_wait = 6; return
+		23:
+			_snap(TMP_CAP_DIR.path_join("boss_tesseract.png"))
+		24:
+			# 04-2 : boss_sigma.png — Boss 5 : La Récurrence Σ (serpent de Fibonacci SW)
 			_reset_active_boss()
-			_hud_ui.hide_banners()
+			_hero.reset_to(Vector2(-3840.0, 1320.0), 0)
+			for b in _bosses:
+				if b.enemy_type == "recurrence_sigma":
+					b.intro_seen = true; b.engage(); b.phase = 2
+					b.step_entity(0.25, 0, 0.0, false)
+			_camera.snap_to(Vector2(-3660.0, 1220.0), 0.84)
+			_refresh_hud()
+			_force_world_redraw()
+			_cap_step = 25; _cap_wait = 6; return
+		25:
+			_snap(TMP_CAP_DIR.path_join("boss_sigma.png"))
+		26:
+			# 04-3 : boss_asymptote.png — Boss 6 Optionnel : L'Asymptote (Topologie NE)
+			_reset_active_boss()
+			_hero.reset_to(Vector2(3620.0, -1480.0), 0)
+			for b in _bosses:
+				if b.enemy_type == "asymptote_guardian":
+					b.intro_seen = true; b.engage()
+					if "_repulse_t" in b:
+						b.set("_repulse_t", 0.25)
+			_camera.snap_to(Vector2(3800.0, -1580.0), 0.76)
+			_refresh_hud()
+			_force_world_redraw()
+			_cap_step = 27; _cap_wait = 6; return
+		27:
+			_snap(TMP_CAP_DIR.path_join("boss_asymptote.png"))
+		28:
+			# 04-4 : boss_hyper.png — Boss Final : L'Hyper-Souverain (Phase 3 tesseract 4D + anneaux d'or)
+			_reset_active_boss()
+			for s in GameState.ALL_SEALS:
+				game_state.break_seal(s)
+			game_state.break_seal("topology")
+			_ensure_final_equal_operator()
+			_hero.reset_to(Vector2(-260.0, 0.0), 0)
+			for b in _bosses:
+				if b.enemy_type == "hyper_sovereign":
+					b.reset_entity()
+					b.visible = true
+					b.intro_seen = true
+					b.engage()
+					b.phase = 3
+					b.uses_w_slice = true
+					b.w_locked = false
+					b.step_entity(0.25, 0, 0.0, false)
+			_camera.snap_to(Vector2(0.0, -200.0), 0.60)
+			_refresh_hud()
+			_force_world_redraw()
+			_cap_step = 29; _cap_wait = 6; return
+		29:
+			_snap(TMP_CAP_DIR.path_join("boss_hyper.png"))
+		30:
+			# 04-5 : ui_carnet_map.png — Carnet Carte 7 domaines (10 Balises + 12 Fragments)
+			_reset_active_boss()
+			_hud_ui.set_boss_bar(false)
 			_hud_ui.visible = false
 			for bc in _beacons:
 				game_state.light_beacon(bc.id, bc.global_position, bc.k_plane)
-			game_state.break_seal("algebra")
-			game_state.break_seal("analysis")
-			_pause_ui.open_mode("carnet", Vector2(420.0, -220.0))
-			_cap_step = 23
-			_cap_wait = 10
-			return
-		23: _snap(TMP_CAP_DIR.path_join("cin_carnet.png"))
-		24:
-			# 04-D : Séquence de Fin X = 0 sur géodésiques dorées + héros en (0, -240)
+			for sh in _shards:
+				game_state.collect_shard(sh.id)
+			_pause_ui.open_mode("carnet", Vector2(200.0, -180.0))
+			_pause_ui.set_carnet_tab(0)
+			_cap_step = 31; _cap_wait = 10; return
+		31:
+			_snap(TMP_CAP_DIR.path_join("ui_carnet_map.png"))
+		32:
+			# 04-6 : ui_carnet_theorems.png — Carnet Onglet III : Théorèmes (12/12)
+			_pause_ui.set_carnet_tab(2)
+			_cap_step = 33; _cap_wait = 8; return
+		33:
+			_snap(TMP_CAP_DIR.path_join("ui_carnet_theorems.png"))
+		34:
+			# 05_grand_dezoom_atlas_v2.png — Panorama 0.44× (Origine + 5+1 filaments + landmarks & géodésiques)
 			_pause_ui.close_all()
-			for s in GameState.ALL_SEALS:
-				game_state.break_seal(s)
-			game_state.final_boss_defeated = true
-			_sync_world_with_state()
-			_trigger_ending_sequence()
-			for e in _enemies:
-				e.visible = false
-			_hero.global_position = Vector2(0.0, -240.0)
-			_renderer.resolved_gold_blend = 1.0
-			_camera.snap_to(Vector2(0.0, -40.0), 0.44)
-			_ending_ui.show_immediate_for_capture()
+			_reset_active_boss()
+			_clear_projectiles()
+			for b in _bosses:
+				if b.seal_id == "origin_final":
+					b.defeated_permanently = true
+					b.visible = false
+			_renderer.resolved_gold_blend = 0.0
+			_hero.reset_to(Vector2(0.0, 0.0), 0)
+			_hero.set_harmony_aura(true, MathField.COL_TOPO)
+			_hud_ui.visible = true
+			_hud_ui.hide_banners()
+			_hud_ui._hint_label.visible = false
+			_camera.set_zoom_mode(GameCamera.ZoomMode.WIDE)
+			_camera.snap_to(Vector2(0.0, -160.0), 0.44)
+			_refresh_hud()
+			for _i in range(6):
+				_renderer.step_visuals(0.033, _hero.global_position, 0, 0.0, true)
 			_force_world_redraw()
-			_cap_step = 25
-			_cap_wait = 10
-			return
-		25:
-			_snap(TMP_CAP_DIR.path_join("cin_ending.png"))
-			print("FULLGAME_CAPTURES_DONE")
+			_cap_step = 35; _cap_wait = 8; return
+		35:
+			_snap_dual("05_grand_dezoom_atlas_v2.png")
+			print("V2_CAPTURES_DONE")
 			_clean_quit(0)
 	_cap_step += 1
 	_cap_wait = 5
 
 
 # ------------------------------------------------------------------------------
-# VIDÉO SHOWCASE 45 S @ 60 FPS (--video) — NOUVELLE BANDE-SON ATMOSPHÉRIQUE 1.0
+# VIDÉO SHOWCASE v2.0 — 60 S @ 60 FPS (--video) — 7 DOMAINES & STUDIO AUDIO 48 kHz
 # ------------------------------------------------------------------------------
+func _vid_cut_clean() -> void:
+	_clear_projectiles()
+	_hud_ui.hide_banners()
+	_hero.scripted_dir_y = 0.0
+	if _hero.get_rig_node():
+		_hero.get_rig_node().clear_motion_trail()
+
+
+func _vid_snap(pos: Vector2, z_val: float) -> void:
+	_camera.snap_to(pos, z_val)
+	if _renderer:
+		_renderer.hero_pos = _hero.global_position
+		_renderer.hero_k = _hero.k_plane
+		_renderer.force_refresh_ambient()
+
+
 func _step_video() -> void:
 	var t := _phys_time
 	var pt := _prev_phys_time
-	_hero.hp = _hero.max_hp
+	if _hero._heal_channel_timer <= 0.0 and not (t >= 8.95 and t <= 9.65):
+		_hero.hp = _hero.max_hp
 	_hero._invuln_timer = 0.25
 
-	if t < 3.6:
-		# 1. Titre impeccable à l'Origine (zéro courbe parasite, uniquement [−], nappe Ré dorien douce)
+	if t < 4.0:
+		# Beat 0 (0.0 - 4.0 s) : Écran Titre live sur Origine vivante ([−], 5+1 sceaux, écosystème)
 		if _vid_stage != 0:
 			_vid_stage = 0
 			game_state.reset_new_game()
 			_sync_world_with_state()
 			_enter_title_state()
-			_camera.snap_to(Vector2(0.0, -162.0), 1.16)
-	elif t < 9.5:
-		# 2. Départ nu (HUD épuré) -> Éveil Autel 1 (j -> -j) -> vraie course au plafond sous alg_high_j_flip !
+			_title_ui.show_title(false)
+			_vid_snap(Vector2(0.0, -162.0), 1.12)
+	elif t < 11.0:
+		# Beat 1 (4.0 - 11.0 s) : Animations v2 — Sprint ample, Dodge profilé, Combo 1/2/3 doré, Pogo v, Soin canalisé
 		if _vid_stage != 1:
 			_vid_stage = 1
 			_start_gameplay(false)
-			_hero.reset_to(Vector2(-120.0, 0.0), 0)
-			_camera.snap_to(Vector2(-40.0, -115.0), 1.0)
-		_hero.scripted_dir = 0.85 if t < 5.0 else -1.0
-		if _crossed(pt, t, 5.1):
-			_hero.reset_to(Vector2(-1320.0, 0.0), 0)
-			_camera.snap_to(Vector2(-1350.0, -155.0), 0.96)
-		if t >= 5.1 and t < 6.4:
-			_hero.scripted_dir = 0.92 # court droit dans l'Autel 1 (-1180, 0) !
-		elif t >= 6.4 and t < 7.2:
-			_hero.scripted_dir = -1.0 # se place sous alg_high_j_flip (-1620..-1280, y=-330)
-		elif t >= 7.2 and t < 8.9:
-			_hero.scripted_dir = -0.88 # court la tête en bas au plafond !
-		else:
+			game_state.free_mode_unlocked = true
+			_hud_ui._hint_label.visible = false
+			_hero.reset_to(Vector2(-360.0, 0.0), 0)
+			_vid_cut_clean()
+			_vid_snap(Vector2(-240.0, -108.0), 1.08)
+		if t < 6.1:
+			_hero.scripted_dir = 1.0
+		elif t < 7.65:
+			_hero.scripted_dir = 0.18
+		elif t < 8.85:
+			_hero.scripted_dir = 0.55
+		elif t < 9.85:
 			_hero.scripted_dir = 0.0
-		if _crossed(pt, t, 7.15):
-			_hero.reset_to(Vector2(-1340.0, -80.0), 0)
-			_hero.trigger_j_flip()
-		if _crossed(pt, t, 8.95):
-			_hero.trigger_j_flip(true)
-	elif t < 16.5:
-		# 3. Nord Analyse : surf sur courbe y = f(x) (+28 % élan) + inversion [−] -> Barrière d'Axiome dissoute
+		else:
+			_hero.scripted_dir = 0.85
+		if _crossed(pt, t, 5.4): _hero.try_dodge()
+		if _crossed(pt, t, 6.35): _hero.try_attack_or_parry()
+		if _crossed(pt, t, 6.72): _hero.try_attack_or_parry()
+		if _crossed(pt, t, 7.08): _hero.try_attack_or_parry()
+		if _crossed(pt, t, 7.75): _hero.scripted_jump_queued = true
+		if _crossed(pt, t, 8.12):
+			_hero.scripted_dir_y = 1.0
+			_hero.try_attack_or_parry()
+			_hero.on_pogo_success()
+		if _crossed(pt, t, 8.40): _hero.scripted_dir_y = 0.0
+		if _crossed(pt, t, 9.00):
+			_hero.hp = _hero.max_hp - 1
+			_hero.resonance = 100.0
+			_hero.try_heal_resonance(false)
+	elif t < 16.0:
+		# Beat 2 (11.0 - 16.0 s) : Algèbre Ouest & Marche/Saut au plafond j -> -j
 		if _vid_stage != 2:
 			_vid_stage = 2
-			_hud_ui.hide_banners()
-			game_state.unlock_power("vector")
-			var ci := geometry.find_curve_by_id("curve_north_ascent")
-			var ys := geometry._eval_curve_y_and_slope(geometry.curves[ci], -420.0)
-			_hero.reset_to(Vector2(-420.0, ys.x), 0)
-			_hero.on_curve_idx = ci
-			_camera.snap_to(Vector2(-260.0, -720.0), 0.90)
-		_hero.scripted_dir = 0.95 if t < 13.0 else 0.0
-		if _crossed(pt, t, 12.2):
-			geometry.invert_curve(geometry.find_curve_by_id("curve_north_ascent"))
-			_audio.play_sfx("invert", -2.5)
-		if _crossed(pt, t, 13.4):
-			_hero.scripted_aim_vec = Vector2(0.82, -0.56).normalized()
-			_hero.begin_vector_aim()
-		if _crossed(pt, t, 14.8):
-			_hero.execute_vector_projection()
-	elif t < 24.0:
-		# 4. Est Polaire dégagé : course orbitale fluide + miroir ×i qui redirige le faisceau doré & dissout gate_east
+			_hero.reset_to(Vector2(-1620.0, -190.0), 0)
+			_vid_cut_clean()
+			_hero.trigger_j_flip()
+			_vid_snap(Vector2(-1470.0, -260.0), 1.02)
+		_hero.scripted_dir = 0.42 if t < 13.15 else 0.92
+		if _crossed(pt, t, 12.80): _hero.scripted_jump_queued = true
+		if _crossed(pt, t, 13.15): _hero.trigger_j_flip(true)
+		if _crossed(pt, t, 14.0):
+			geometry.expand_segment(geometry.find_segment_by_id("alg_gap_expandable"), 2.0, 6.0)
+			_audio.play_sfx("invert", -3.0)
+			_renderer.spawn_ring(Vector2(-990.0, -28.0), 14.0, 110.0, MathField.COL_ALG, 0.36)
+		if _crossed(pt, t, 14.6): _hero.scripted_jump_queued = true
+	elif t < 22.0:
+		# Beat 3 (16.0 - 22.0 s) : Analyse Nord — Surf courbe Riemann, écosystème vivant, inversion & Vecteur v
 		if _vid_stage != 3:
 			_vid_stage = 3
-			_hud_ui.hide_banners()
-			game_state.unlock_power("complex_rot")
-			_hero.reset_to(Vector2(1680.0, -425.0), 0)
-			_hero.on_polar_idx = 0
-			_hero.polar_angle = -PI * 0.5
-			_camera.snap_to(Vector2(1900.0, -230.0), 0.86)
-		_hero.scripted_dir = 0.92 if t < 20.2 else 0.0
-		if _crossed(pt, t, 20.2):
-			_hero.reset_to(Vector2(1995.0, -20.0), 0)
-			_camera.snap_to(Vector2(2040.0, -200.0), 0.88)
-		if _crossed(pt, t, 20.6):
-			_hero.trigger_complex_rotation()
-			geometry.set_segment_target_pivot("east_pivot_seg_1", PI * 0.5, false)
-	elif t < 30.0:
-		# 5. Sud 3D/4D : plan k = 0 -> -1 & alignement tranche 4D w = 0.25 (tesseract lointain)
+			if _hero.gravity_sign < 0.0:
+				_hero.trigger_j_flip(true)
+			var ci: int = geometry.find_curve_by_id("curve_north_ascent")
+			var ys: Vector2 = geometry._eval_curve_y_and_slope(geometry.curves[ci], -520.0)
+			_hero.reset_to(Vector2(-520.0, ys.x), 0)
+			_hero.on_curve_idx = ci
+			_vid_cut_clean()
+			_vid_snap(Vector2(-180.0, -700.0), 0.88)
+		_hero.scripted_dir = 0.78 if t < 19.3 else 0.0
+		if _crossed(pt, t, 18.2):
+			geometry.invert_curve(geometry.find_curve_by_id("curve_north_ascent"))
+			_audio.play_sfx("invert", -2.5)
+			_renderer.spawn_ring(_hero.global_position, 14.0, 120.0, MathField.COL_ANA, 0.38)
+		if _crossed(pt, t, 19.4):
+			_hero.scripted_aim_vec = Vector2(-0.45, -0.89).normalized()
+			_hero.begin_vector_aim()
+		if _crossed(pt, t, 20.5):
+			_hero.execute_vector_projection()
+	elif t < 28.0:
+		# Beat 4 (22.0 - 28.0 s) : Est Polaire — Orbite magnétique (r, θ) & Double Miroir optique ×i
 		if _vid_stage != 4:
 			_vid_stage = 4
-			_hud_ui.hide_banners()
-			game_state.unlock_power("k_shift")
-			game_state.unlock_power("w_slice")
-			_hero.reset_to(Vector2(200.0, 1200.0), 0)
-			_camera.snap_to(Vector2(180.0, 960.0), 0.72)
-		_hero.scripted_dir = 0.45 * sin(t * 2.0)
-		if _crossed(pt, t, 25.4): _hero.set_k_plane(-1)
-		if _crossed(pt, t, 26.8): _hero.adjust_w_value(0.25)
-		if _crossed(pt, t, 28.4): _hero.set_k_plane(0)
-	elif t < 39.2:
-		# 6. Duels de Boss cinématiques (intro 1.1 s + Phase 2 + Hyper-Souverain Phase 3)
+			var pa0: float = -0.565
+			var ppos: Vector2 = Vector2(1820.0, -290.0) + Vector2(cos(pa0), sin(pa0)) * 165.0
+			_hero.reset_to(ppos, 0)
+			_hero.on_polar_idx = 0
+			_hero.polar_angle = pa0
+			_vid_cut_clean()
+			_vid_snap(Vector2(1940.0, -260.0), 0.86)
+		_hero.scripted_dir = 0.94 if t < 24.2 else (0.75 if t < 26.1 else 0.0)
+		if _crossed(pt, t, 24.2):
+			_hero.reset_to(Vector2(2380.0, 0.0), 0)
+			_vid_cut_clean()
+			_vid_snap(Vector2(2560.0, -180.0), 0.80)
+		if _crossed(pt, t, 24.8):
+			_hero.trigger_complex_rotation()
+			geometry.set_segment_target_pivot("east_pivot_seg_1", PI * 0.5, false)
+		if _crossed(pt, t, 26.2):
+			_hero._rot_i_cd = 0.0
+			_hero.trigger_complex_rotation()
+			geometry.set_segment_target_pivot("east_pivot_seg_2", PI * 0.5, false)
+	elif t < 34.5:
+		# Beat 5 (28.0 - 34.5 s) : Sud-Ouest Fractales — Cascade musicale Fibonacci & Boss La Récurrence Σ
 		if _vid_stage != 5:
 			_vid_stage = 5
-			_hud_ui.hide_banners()
-			_reset_active_boss()
-			_clear_projectiles()
-			_hero.reset_to(Vector2(-2960.0, -40.0), 0)
-			for b in _bosses:
-				if b.enemy_type == "sovereign_equation":
-					b.intro_seen = false
-					b.engage()
-			_camera.snap_to(Vector2(-2760.0, -140.0), 0.72)
-		_hero.scripted_dir = 0.55 if (t > 31.4 and t < 32.8) else (-0.45 if (t >= 32.8 and t < 34.4) else 0.0)
-		if _crossed(pt, t, 32.6):
-			for b in _bosses:
-				if b.enemy_type == "sovereign_equation":
-					b.take_damage(210, Vector2.RIGHT, true, true) # Phase 2 + musique Phase 2 !
-		if _crossed(pt, t, 34.4):
-			_reset_active_boss()
-			_hero.reset_to(Vector2(2610.0, -120.0), 0)
-			_hero.on_polar_idx = 3
-			_hero.polar_angle = -2.4
-			for b in _bosses:
-				if b.enemy_type == "harmonic_compass":
-					b.intro_seen = true
-					b.engage()
-					b.phase = 2
-			_camera.snap_to(Vector2(2860.0, -120.0), 0.62)
-		if _crossed(pt, t, 36.6):
-			_reset_active_boss()
-			for s in GameState.ALL_SEALS:
-				game_state.break_seal(s)
-			_sync_world_with_state()
-			_hero.reset_to(Vector2(-240.0, 0.0), 0)
-			for b in _bosses:
-				if b.enemy_type == "hyper_sovereign":
-					b.visible = true
-					b.intro_seen = true
-					b.engage()
-					b.phase = 3
-					b.w_locked = true
-			_camera.snap_to(Vector2(0.0, -220.0), 0.54)
-	else:
-		# 7. Séquence de Fin émouvante : 0.6 s silence -> onde dorée 0.44× -> ascension (0, -240) -> X = 0
+			_hero.reset_to(Vector2(-2560.0, 1240.0), 0)
+			_vid_cut_clean()
+			geometry.trigger_fractal_cascade("fib_sw", 5.0)
+			_vid_snap(Vector2(-2820.0, 1060.0), 0.78)
+		if t < 31.0:
+			_hero.scripted_dir = -0.78
+			if _crossed(pt, t, 28.55): _hero.scripted_jump_queued = true
+			if _crossed(pt, t, 29.25): _hero.scripted_jump_queued = true
+			if _crossed(pt, t, 29.95): _hero.scripted_jump_queued = true
+		else:
+			if _crossed(pt, t, 31.0):
+				_reset_active_boss()
+				_hero.reset_to(Vector2(-3840.0, 1320.0), 0)
+				_vid_cut_clean()
+				for b in _bosses:
+					if b.enemy_type == "recurrence_sigma":
+						b.intro_seen = false; b.engage(); b.phase = 2
+				_vid_snap(Vector2(-3600.0, 1200.0), 0.70)
+			_hero.scripted_dir = 0.65 * sin((t - 31.0) * 2.4)
+			if _crossed(pt, t, 32.3): _hero.try_dodge()
+			if _crossed(pt, t, 33.1): _hero.try_attack_or_parry()
+	elif t < 41.0:
+		# Beat 6 (34.5 - 41.0 s) : Nord-Est Topologie — Verrouillage stochastique, Portail de Möbius & Boss L'Asymptote
 		if _vid_stage != 6:
 			_vid_stage = 6
 			_reset_active_boss()
-			_clear_projectiles()
-			game_state.final_boss_defeated = true
-			_sync_world_with_state()
-			_audio.trigger_breath_silence(0.60)
-			_ending_pending_t = 0.60
+			_hero.reset_to(Vector2(2240.0, -1160.0), 0)
+			_vid_cut_clean()
+			_vid_snap(Vector2(2480.0, -1260.0), 0.78)
+		if t < 37.8:
+			_hero.scripted_dir = 0.78
+			if _crossed(pt, t, 35.3):
+				geometry.collapse_stochastic_near(Vector2(2580.0, -1280.0), 260.0, 3.5)
+				_audio.play_sfx("stochastic_lock", -3.0)
+				_renderer.spawn_ring(Vector2(2580.0, -1280.0), 16.0, 130.0, MathField.COL_TOPO, 0.36)
+			if _crossed(pt, t, 36.3):
+				_hero.reset_to(Vector2(1960.0, -976.0), 0)
+				_hero.velocity = Vector2(460.0, -120.0)
+				_vid_cut_clean()
+				_vid_snap(Vector2(2360.0, -1240.0), 0.72)
+		else:
+			if _crossed(pt, t, 37.8):
+				_reset_active_boss()
+				_hero.reset_to(Vector2(3620.0, -1480.0), 0)
+				_vid_cut_clean()
+				for b in _bosses:
+					if b.enemy_type == "asymptote_guardian":
+						b.intro_seen = false; b.engage(); b.phase = 2
+				_vid_snap(Vector2(3800.0, -1580.0), 0.72)
+			_hero.scripted_dir = 0.60 * sin((t - 37.8) * 2.5)
+			if _crossed(pt, t, 39.2): _hero.try_dodge()
+			if _crossed(pt, t, 39.9): _hero.try_attack_or_parry()
+	elif t < 47.0:
+		# Beat 7 (41.0 - 47.0 s) : Sud 4D — Tranches w & Boss Le Colosse-Tesseract
+		if _vid_stage != 7:
+			_vid_stage = 7
+			_reset_active_boss()
+			_hero.reset_to(Vector2(-120.0, 1140.0), 0)
+			_vid_cut_clean()
+			_vid_snap(Vector2(180.0, 1120.0), 0.80)
+		if t < 43.2:
+			_hero.scripted_dir = 0.82
+			if _crossed(pt, t, 41.5):
+				_hero.adjust_w_value(0.25)
+			if _crossed(pt, t, 42.1):
+				_hero.scripted_jump_queued = true
+		else:
+			if _crossed(pt, t, 43.2):
+				_reset_active_boss()
+				_hero.reset_to(Vector2(-80.0, 1680.0), 0)
+				_vid_cut_clean()
+				for b in _bosses:
+					if b.enemy_type == "tesseract_colossus":
+						b.intro_seen = false; b.engage(); b.phase = 2
+				_vid_snap(Vector2(180.0, 1520.0), 0.66)
+			_hero.scripted_dir = 0.55 * sin((t - 43.2) * 2.2)
+			if _crossed(pt, t, 44.8): _hero.try_dodge()
+			if _crossed(pt, t, 45.6): _hero.try_attack_or_parry()
+	elif t < 50.0:
+		# Beat 8 (47.0 - 50.0 s) : Carnet v2 — Carte 7 domaines (10 Balises) & Onglet Théorèmes (12/12)
+		if _vid_stage != 8:
+			_vid_stage = 8
+			_reset_active_boss()
+			_hud_ui.set_boss_bar(false)
+			_hud_ui.visible = false
+			_hero.reset_to(Vector2(0.0, 0.0), 0)
+			_vid_cut_clean()
+			for bc in _beacons:
+				game_state.light_beacon(bc.id, bc.global_position, bc.k_plane)
+			for sh in _shards:
+				game_state.collect_shard(sh.id)
+			for s in GameState.ALL_SEALS:
+				game_state.break_seal(s)
+			game_state.break_seal("topology")
+			for b in _bosses:
+				if b.seal_id == "origin_final":
+					b.defeated_permanently = true
+					b.visible = false
+			_hero.set_harmony_aura(true, MathField.COL_TOPO)
+			_pause_ui.open_mode("carnet", Vector2(180.0, 1520.0))
+			_pause_ui.set_carnet_tab(0)
+			_audio.play_sfx("shard_collect", -4.5)
 		_hero.scripted_dir = 0.0
+		if _crossed(pt, t, 48.8):
+			_pause_ui.set_carnet_tab(2)
+			_audio.play_sfx("note_2", -5.0)
+	elif t < 53.0:
+		# Beat 9a (50.0 - 53.0 s) : Grand Dézoom panoramique 0.44× sur l'Atlas vivant (5+1 filaments + géodésiques)
+		if _vid_stage != 9:
+			_vid_stage = 9
+			_pause_ui.close_all()
+			_reset_active_boss()
+			_hud_ui.visible = true
+			_hud_ui._hint_label.visible = false
+			_hero.reset_to(Vector2(0.0, 0.0), 0)
+			_hero.set_harmony_aura(true, MathField.COL_TOPO)
+			_vid_cut_clean()
+			for b in _bosses:
+				if b.seal_id == "origin_final":
+					b.defeated_permanently = true
+					b.visible = false
+			_camera.set_zoom_mode(GameCamera.ZoomMode.WIDE)
+			_vid_snap(Vector2(0.0, -160.0), 0.44)
+			_audio.play_sfx("axiom_wave", -4.0)
+		_hero.scripted_dir = 0.0
+	else:
+		# Beat 9b (53.0 - 60.0 s) : Finale L'Hyper-Souverain -> Résolution dorée & turquoise -> X = 0
+		if _vid_stage != 10:
+			_vid_stage = 10
+			_ensure_final_equal_operator()
+			_hero.reset_to(Vector2(-240.0, 0.0), 0)
+			_vid_cut_clean()
+			_camera.set_zoom_mode(GameCamera.ZoomMode.NORMAL)
+			for b in _bosses:
+				if b.enemy_type == "hyper_sovereign":
+					b.defeated_permanently = false
+					b.reset_entity()
+					b.visible = true
+					b.intro_seen = false
+					b.engage()
+					b.phase = 3
+					b.uses_w_slice = true
+					b.w_locked = false
+		if t < 55.2:
+			_hero.scripted_dir = 0.65 if t < 54.4 else 0.0
+			if _crossed(pt, t, 54.2): _hero.try_dodge()
+			if _crossed(pt, t, 54.8):
+				_hero._combo_step = 2
+				_hero.try_attack_or_parry()
+		if _crossed(pt, t, 55.2):
+			for b in _bosses:
+				if b.enemy_type == "hyper_sovereign" and b.is_alive():
+					b.take_damage(9999, Vector2.RIGHT, true, true)
+		if t >= 55.2:
+			_hero.scripted_dir = 0.0
 
-	if t >= 45.0:
+	if t >= 60.0:
 		_clean_quit(0)
 
 
@@ -1877,6 +2422,7 @@ func _clean_quit(code: int) -> void:
 	_altars.clear()
 	_beacons.clear()
 	_gates.clear()
+	_shards.clear()
 	_final_equal_op = null
 	geometry.clear_all()
 	_finish_quit_after_flush(code)

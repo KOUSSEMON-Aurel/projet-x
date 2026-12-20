@@ -1,6 +1,7 @@
 extends SceneTree
 
-## Lanceur CLI autonome pour les audits automatisés de Projet X : L'Atlas de l'Astrolabe.
+## Lanceur CLI autonome pour les audits automatisés de Projet X v2.0 : L'Atlas Vivant.
+## Valide AUDIT_V2_PASS, AUDIT_ANIMATIONS_PASS et AUDIT_ALL_PASS sans erreur ni fuite ObjectDB.
 ## Utilisation :
 ##   godot --headless --path /home/aurel/GAME/godot-projet-x --script res://game/tools/run_fullgame_audit.gd
 ##   (ou directement : godot --path /home/aurel/GAME/godot-projet-x res://game/MainGame.tscn -- --audit-all)
