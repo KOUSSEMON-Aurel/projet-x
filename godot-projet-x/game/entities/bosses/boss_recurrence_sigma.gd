@@ -1,15 +1,15 @@
 class_name BossRecurrenceSigma
 extends BossBase
 
-## Boss 5 (Sud-Ouest — Suites & Fractales) : La Récurrence Σ (520 PV).
-## S'assemble en direct en colosse-serpent articulé de 5 maillons Fibonacci (5—3—2—1—1) mené par Σ.
-## Phase 1 (100→50 %) : récurrence cumulative lisible (vague courte -> onde large -> combinaison vague + onde)
-##                      rythmée par les notes pentatoniques doriennes (note_0..note_4).
-## Phase 2 (50→0 %)   : briser un palier détache 2 maillons en satellites autonomes avant réassemblage ;
-##                      lancer [÷2], [−] ou [+] brise sa récurrence (85 dmg + stun 2.1 s) !
+## Boss 5 (Sud-Ouest — Suites & Fractales) : La Récurrence (Σ / φ) — 520 PV.
+## Wyrm de Fibonacci or & corail : tête de dragon cornue Σ féroce, 5 segments d'armure obsidienne
+## numérotés (5—3—2—1—1) qui se fissurent sous [÷2] / [−], et crocs-satellites en Phase 2 !
+## Phase 1 (100→50 %) : récurrence cumulative (vague courte -> onde large -> combinée, notes doriennes).
+## Phase 2 (50→0 %)   : détache 2 segments en crocs-satellites autonomes avant réassemblage ;
+## Contres Maths : [÷2] (`Σ ÷ 2!`), [−] (`F(n) − F(n−1)!`), [+] (`Σ + 1!`) -> 85 dmg + stun 2.1 s !
 
-const SEG_SIZES := [34.0, 27.0, 22.0, 18.0, 15.0]
-const FIB_TICKS := [5, 3, 2, 1, 1]
+const SEG_SIZES := [38.0, 31.0, 26.0, 22.0, 18.0]
+const FIB_NUMS := ["5", "3", "2", "1", "1"]
 const FIB_BURST := [1, 1, 2, 3, 5]
 
 var _segs := PackedVector2Array()
@@ -29,10 +29,11 @@ var _tele_u: float = 0.0
 func _apply_config(_cfg: Dictionary) -> void:
 	enemy_type = "recurrence_sigma"
 	boss_name = "LA RÉCURRENCE Σ"
-	boss_subtitle = "Serpent de Fibonacci"
+	boss_subtitle = "Wyrm de Fibonacci"
 	max_hp = 520
-	radius = 96.0
+	radius = 98.0
 	target_zoom = 0.56
+	hits_all_k_planes = false
 	_segs.resize(5)
 	_sat_pos.resize(2)
 
@@ -43,7 +44,7 @@ func reset_entity() -> void:
 	if _sat_pos.size() != 2:
 		_sat_pos.resize(2)
 	for i in range(5):
-		_segs[i] = Vector2(float(i) * -48.0, 0.0)
+		_segs[i] = Vector2(float(i) * -52.0, 0.0)
 	_sat_pos[0] = Vector2(-140.0, -70.0)
 	_sat_pos[1] = Vector2(140.0, -70.0)
 	_attack_idx = 0
@@ -70,6 +71,7 @@ func _on_phase_entered(new_phase: int) -> void:
 	_burst_left = 0
 	_tele_u = 0.0
 	if new_phase == 2:
+		_emit_callout("φ = 1.618...", COL_GOLD, true, Vector2(0.0, -96.0))
 		_trigger_satellite_detach()
 
 
@@ -103,6 +105,8 @@ func apply_operator(kind: String, dir: Vector2, hit_pos: Vector2) -> bool:
 		_tele_u = 0.0
 		apply_stun(2.1)
 		take_damage(85, dir, true, true)
+		var lbl: String = "Σ ÷ 2!" if kind == "div2" else ("F(n) − F(n−1)!" if kind == "minus" else "Σ + 1!")
+		_emit_callout(lbl, MathField.COL_SEQ if kind == "div2" else COL_GOLD, true, Vector2(0.0, -94.0))
 		if hub:
 			hub.call("play_sfx", "invert", -2.2)
 			hub.call("spawn_fx_ring", global_position, 22.0, 220.0, MathField.COL_SEQ, 0.48)
@@ -125,7 +129,6 @@ func _update_serpent_kinematics(dt_scale_time: float) -> void:
 	global_position = arena_center + Vector2(cos(t_cur) * amp_x, -42.0 + sin(t_cur * 1.6) * amp_y)
 
 	for i in range(5):
-		# Assemblage en direct 1 -> 1 -> 2 -> 3 -> 5 pendant l'intro
 		var seg_unfold: float = clampf((intro_u - float(i) * 0.14) / 0.35, 0.0, 1.0)
 		var ph: float = t_cur - float(i) * 0.42 * seg_unfold
 		var world_s := arena_center + Vector2(cos(ph) * amp_x, -42.0 + sin(ph * 1.6) * amp_y)
@@ -152,7 +155,6 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 	if _tick_intro(dt) or _tick_phase_grace(dt):
 		return
 
-	# Satellites autonomes détachés en Phase 2 (1 tir parable espacé)
 	if _detached_t > 0.0 and _broken_t <= 0.0:
 		_sat_fire_cd -= dt
 		if _sat_fire_cd <= 0.0 and hub:
@@ -194,11 +196,9 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 				if hub:
 					var d: Vector2 = (hero_ref.get_center_global_position() - global_position).normalized()
 					if _attack_pattern == 1 or (_attack_pattern == 2 and _note_step == 0):
-						# Onde large en éventail (3 lances)
 						for k in range(-1, 2):
 							hub.call("spawn_projectile", global_position + d * 36.0, d.rotated(float(k) * 0.28) * 560.0, 0, false, 30.0)
 					else:
-						# Vague courte ciblée
 						var jitter: float = (float(_note_step % 3) - 1.0) * 0.08
 						hub.call("spawn_projectile", global_position + d * 36.0, d.rotated(jitter) * 610.0, 0, false, 30.0)
 					hub.call("play_sfx", "note_%d" % (_note_step % 5), -3.2)
@@ -209,58 +209,106 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 
 
 func _draw() -> void:
-	_thin_pts.clear()
-	_thin_col.clear()
-	_fg_pts.clear()
-	_fg_col.clear()
-	var col := _active_col(MathField.COL_SEQ.lerp(COL_AMBER, 0.35))
+	_clear_draw_buffers()
+	var use_xform: bool = _begin_draw_xform()
+	var col := _active_col(MathField.COL_SEQ.lerp(COL_AMBER, 0.25))
 	var gcol := COL_GOLD if flash_frames_left <= 0 else COL_WHITE
 	var lit: int = clampi(int(ceil(get_hp_ratio() * 5.0)), 0, 5)
+	var look := _get_look_dir_local()
+	var h: Vector2 = _segs[0]
 
-	# Liens de colonne vertébrale (ou liens brisés en pointillés quand fracturé/détaché)
+	# 0. Aura optique Blender or-corail autour de la tête du Wyrm
+	_draw_optical_aura(h, 290.0, Color(MathField.COL_SEQ.r, MathField.COL_SEQ.g, MathField.COL_SEQ.b, 0.34 if phase == 1 else 0.48), time_acc * 0.20)
+
+	# 1. Colonne vertébrale lumineuse reliant les 5 écailles (ou fissurée par ÷2 / −)
 	for i in range(4):
 		var link_detached: bool = _broken_t > 0.0 or (_detached_t > 0.0 and i >= 2)
 		if link_detached:
 			_push_dashed(_thin_pts, _thin_col, _segs[i], _segs[i + 1], 8.0, 9.0, COL_SCAR)
 		else:
 			var lc: Color = COL_AMBER_HOT if (state == "telegraph" and i + 1 < lit) else (gcol if i + 1 < lit else COL_SCAR)
-			_push(_fg_pts if state == "telegraph" else _thin_pts, _fg_col if state == "telegraph" else _thin_col, _segs[i], _segs[i + 1], lc)
+			_push_glow_fg(_segs[i], _segs[i + 1], lc, 0.26)
 
-	# 5 segments Fibonacci articulés (intégrité diégétique directe sur les 5 maillons, zéro UI)
-	for i in range(5):
+	# 2. 4 segments de corps blindés Fibonacci (3—2—1—1) du fond vers la tête !
+	for rev_i in range(4):
+		var i: int = 4 - rev_i
 		var p: Vector2 = _segs[i]
 		var r: float = float(SEG_SIZES[i])
-		# Impulsion lumineuse qui remonte de la queue (4) vers la tête Σ (0) pendant le télégraphe
 		var pulse_hit: bool = false
 		if state == "telegraph" and _tele_u > 0.0:
 			var wave_idx: float = lerpf(4.2, -0.2, _tele_u)
 			if absf(float(i) - wave_idx) < 0.75:
-				r += 5.5
+				r += 6.0
 				pulse_hit = true
 		var alive_seg: bool = i < lit
-		var c: Color = COL_AMBER_HOT if (pulse_hit and alive_seg) else (col if alive_seg else COL_SCAR)
-		var dst_p: PackedVector2Array = _fg_pts if alive_seg else _thin_pts
-		var dst_c: PackedColorArray = _fg_col if alive_seg else _thin_col
-		_push_diamond(dst_p, dst_c, p, r, r, c)
+		var is_sat: bool = _detached_t > 0.0 and i >= 3
+		var c: Color = COL_AMBER_HOT if (pulse_hit and alive_seg) else ((COL_GOLD if is_sat else col) if alive_seg else COL_SCAR)
+		var seg_dir: Vector2 = (_segs[i - 1] - p).normalized() if (_segs[i - 1] - p).length_squared() > 4.0 else Vector2.RIGHT
+		var seg_perp := Vector2(-seg_dir.y, seg_dir.x)
 
-		# Encoches internes Fibonacci (1, 1, 2, 3) dans les 4 maillons de corps
-		if i > 0 and alive_seg:
-			var ticks: int = int(FIB_TICKS[i])
-			for t in range(ticks):
-				var tx: float = p.x + (float(t) - float(ticks - 1) * 0.5) * 4.5
-				_push(_thin_pts, _thin_col, Vector2(tx, p.y - 5.0), Vector2(tx, p.y + 5.0), COL_GOLD if _detached_t > 0.0 and i >= 3 else COL_WHITE)
+		if alive_seg:
+			# Écaille hexagonale obsidienne-corail + crête dorsale de dragon
+			_draw_filled_reg_poly(p, r, 6, seg_dir.angle(), COL_OBSIDIAN_WARM)
+			# Pointes / nageoires de wyrm sur les flancs
+			var fin_l: Vector2 = p + seg_perp * (r + 12.0) - seg_dir * 8.0
+			var fin_r: Vector2 = p - seg_perp * (r + 12.0) - seg_dir * 8.0
+			_draw_filled_tri(p + seg_perp * (r * 0.65), fin_l, p - seg_dir * (r * 0.7), Color(col.r, col.g, col.b, 0.25))
+			_draw_filled_tri(p - seg_perp * (r * 0.65), fin_r, p - seg_dir * (r * 0.7), Color(col.r, col.g, col.b, 0.25))
+			_push_glow_fg(p + seg_perp * (r * 0.65), fin_l, gcol, 0.24)
+			_push_glow_fg(p - seg_perp * (r * 0.65), fin_r, gcol, 0.24)
+			# Contour de l'armure
+			var step_a: float = TAU / 6.0
+			var base_a: float = seg_dir.angle()
+			for vi in range(6):
+				var va := p + Vector2.from_angle(base_a + float(vi) * step_a) * r
+				var vb := p + Vector2.from_angle(base_a + float(vi + 1) * step_a) * r
+				_push_glow_fg(va, vb, c, 0.30)
+			# Fissures lumineuses si la récurrence est brisée par [÷2] ou [−] !
+			if _broken_t > 0.0:
+				_push(_thin_pts, _thin_col, p + Vector2(-r * 0.55, -r * 0.4), p + Vector2(r * 0.15, 0.0), COL_WHITE)
+				_push(_thin_pts, _thin_col, p + Vector2(r * 0.15, 0.0), p + Vector2(r * 0.55, r * 0.45), COL_GOLD)
+			# Crocs-satellites orbitants en Phase 2
+			if is_sat:
+				_arc_glow_fg(p, r + 9.0, time_acc * 3.5, time_acc * 3.5 + 3.8, 10, COL_GOLD, 0.28)
+		else:
+			_push_diamond(_thin_pts, _thin_col, p, r * 0.85, r * 0.85, COL_SCAR)
 
-	# Glyphe Σ monumental dans le maillon de tête
-	var h: Vector2 = _segs[0]
-	_push(_fg_pts, _fg_col, h + Vector2(13.0, -15.0), h + Vector2(-13.0, -15.0), COL_WHITE)
-	_push(_fg_pts, _fg_col, h + Vector2(-13.0, -15.0), h + Vector2(5.0, 0.0), COL_WHITE)
-	_push(_fg_pts, _fg_col, h + Vector2(5.0, 0.0), h + Vector2(-13.0, 15.0), COL_WHITE)
-	_push(_fg_pts, _fg_col, h + Vector2(-13.0, 15.0), h + Vector2(13.0, 15.0), COL_WHITE)
+	# 3. Tête de Dragon-Wyrm cornue Σ féroce (segment 0) !
+	var hr: float = float(SEG_SIZES[0]) + (5.0 * sin(_tele_u * PI) if state == "telegraph" else 0.0)
+	var jaw_open: float = (10.0 * _tele_u) if state == "telegraph" else (8.0 if state == "burst" else 0.0)
+	# Crâne de dragon obsidienne + mâchoire inférieure articulée
+	_draw_filled_diamond(h, hr * 1.15, hr * 0.92, COL_OBSIDIAN_WARM)
+	_draw_filled_tri(h + Vector2(-28.0, 14.0), h + Vector2(28.0, 14.0), h + Vector2(0.0, hr + 12.0 + jaw_open), COL_OBSIDIAN)
+	_push_diamond_glow(h, hr * 1.15, hr * 0.92, col, 0.36)
+	# Deux grandes cornes dorées balayées vers le haut
+	var horn_l0 := h + Vector2(-24.0, -24.0)
+	var horn_l1 := h + Vector2(-56.0, -64.0)
+	var horn_l2 := h + Vector2(-10.0, -34.0)
+	var horn_r0 := h + Vector2(24.0, -24.0)
+	var horn_r1 := h + Vector2(56.0, -64.0)
+	var horn_r2 := h + Vector2(10.0, -34.0)
+	_draw_filled_tri(horn_l0, horn_l1, horn_l2, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.30))
+	_draw_filled_tri(horn_r0, horn_r1, horn_r2, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.30))
+	_push_glow_fg(horn_l0, horn_l1, gcol, 0.34)
+	_push_glow_fg(horn_l2, horn_l1, gcol, 0.28)
+	_push_glow_fg(horn_r0, horn_r1, gcol, 0.34)
+	_push_glow_fg(horn_r2, horn_r1, gcol, 0.28)
+	# Crocs de mâchoire brillants
+	_push_glow_fg(h + Vector2(-18.0, 18.0), h + Vector2(-12.0, 32.0 + jaw_open), COL_WHITE, 0.26)
+	_push_glow_fg(h + Vector2(18.0, 18.0), h + Vector2(12.0, 32.0 + jaw_open), COL_WHITE, 0.26)
 
-	# Couronne dorée Fibonacci autour de la tête pendant le télégraphe
 	if state == "telegraph" and _tele_u > 0.0:
-		_arc(_thin_pts, _thin_col, h, lerpf(64.0, 38.0, _tele_u), 0.0, TAU, 16, COL_GOLD)
+		_arc_glow_fg(h, lerpf(74.0, 44.0, _tele_u), 0.0, TAU, 16, COL_GOLD, 0.32)
 
-	_draw_phase_pulse(98.0)
-	_draw_stun_crown(76.0)
-	_flush_batch(2.25)
+	_draw_phase_pulse(102.0)
+	_draw_stun_crown(84.0)
+	_flush_batch_v3(3.0, 6.6)
+
+	# 4. Yeux de dragon féroces + glyphe Σ monumental + chiffres Fibonacci (3, 2, 1, 1) sur le corps !
+	_draw_avm_eyes(h + Vector2(0.0, -8.0), 14.0, 5.6, COL_GOLD if state == "burst" else MathField.COL_SEQ, look, 0.45 + _tele_u * 0.55)
+	_draw_glyph_centered(h + Vector2(0.0, 16.0), "Σ", 22, COL_WHITE)
+	for i in range(1, 5):
+		if i < lit:
+			_draw_glyph_centered(_segs[i], str(FIB_NUMS[i]), 18 if i <= 2 else 15, COL_GOLD if (_detached_t > 0.0 and i >= 3) else COL_WHITE)
+
+	_end_draw_xform(use_xform)

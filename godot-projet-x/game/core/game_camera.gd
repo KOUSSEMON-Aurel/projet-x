@@ -36,6 +36,10 @@ var _look_ahead: Vector2 = Vector2.ZERO
 var _punch_offset: Vector2 = Vector2.ZERO
 var _cur_zoom: float = 1.15
 var _micro_zoom: float = 0.0
+var _zoom_pulse_val: float = 0.0
+var _zoom_pulse_timer: float = 0.0
+var _zoom_pulse_dur: float = 0.0
+var _annih_focus_offset: Vector2 = Vector2.ZERO
 var _shake_mag: float = 0.0
 var _shake_time: float = 0.0
 var _was_manual: bool = false
@@ -115,11 +119,36 @@ func trigger_boss_phase_impact(boss_pos: Vector2 = Vector2.ZERO) -> void:
 	trigger_impact_impulse(away, 12.0, -0.055, 6.8)
 
 
+func trigger_micro_hitstop_zoom(zoom_delta: float, duration: float = 0.16) -> void:
+	_zoom_pulse_val = clampf(zoom_delta, -0.14, 0.18)
+	_zoom_pulse_dur = clampf(duration, 0.04, 0.60)
+	_zoom_pulse_timer = _zoom_pulse_dur
+
+
+func trigger_annihilation_impact(world_pos: Vector2) -> void:
+	var dir_to := Vector2.ZERO
+	if is_instance_valid(target):
+		var delta_v: Vector2 = world_pos - target.global_position
+		if delta_v.length_squared() > 4.0:
+			dir_to = delta_v.normalized()
+			_annih_focus_offset = (dir_to * minf(16.0, delta_v.length() * 0.12)).limit_length(18.0)
+	if dir_to.length_squared() > 0.001:
+		add_punch(-dir_to * 10.0)
+	else:
+		add_punch(Vector2(0.0, -8.0))
+	trigger_micro_hitstop_zoom(0.085, 0.22)
+	add_shake(7.8)
+
+
 func snap_to(pos: Vector2, z_val: float) -> void:
 	_base_pos = pos
 	global_position = pos
 	_cur_zoom = clampf(z_val, 0.22, 3.0)
 	_micro_zoom = 0.0
+	_zoom_pulse_val = 0.0
+	_zoom_pulse_timer = 0.0
+	_zoom_pulse_dur = 0.0
+	_annih_focus_offset = Vector2.ZERO
 	_punch_offset = Vector2.ZERO
 	_shake_mag = 0.0
 	_look_ahead = Vector2.ZERO
@@ -151,12 +180,21 @@ func _physics_process(delta: float) -> void:
 	_micro_zoom = lerpf(_micro_zoom, 0.0, 1.0 - exp(-9.5 * delta))
 	if absf(_micro_zoom) < 0.0004:
 		_micro_zoom = 0.0
-	var eff_z: float = clampf(_cur_zoom * (1.0 + _micro_zoom), 0.22, 3.0)
+	var timed_zoom: float = 0.0
+	if _zoom_pulse_timer > 0.0 and _zoom_pulse_dur > 0.0:
+		_zoom_pulse_timer = maxf(0.0, _zoom_pulse_timer - delta)
+		var progress: float = 1.0 - (_zoom_pulse_timer / _zoom_pulse_dur)
+		var env: float = (progress / 0.16) if progress < 0.16 else pow(1.0 - ((progress - 0.16) / 0.84), 2.2)
+		timed_zoom = _zoom_pulse_val * clampf(env, 0.0, 1.0)
+	var eff_z: float = clampf(_cur_zoom * (1.0 + _micro_zoom + timed_zoom), 0.22, 3.0)
 	zoom = Vector2(eff_z, eff_z)
 
 	_punch_offset = _punch_offset.lerp(Vector2.ZERO, 1.0 - exp(-16.0 * delta))
 	if _punch_offset.length_squared() < 0.01:
 		_punch_offset = Vector2.ZERO
+	_annih_focus_offset = _annih_focus_offset.lerp(Vector2.ZERO, 1.0 - exp(-11.5 * delta))
+	if _annih_focus_offset.length_squared() < 0.01:
+		_annih_focus_offset = Vector2.ZERO
 
 	var shake := Vector2.ZERO
 	if _shake_mag > 0.08:
@@ -201,7 +239,11 @@ func _physics_process(delta: float) -> void:
 					var vd: Vector2 = (hero.vector_target - hero.global_position) * 0.36
 					tgt_look = vd.limit_length(130.0)
 				elif hero.is_aiming_hold:
-					tgt_look = hero.aim_direction.normalized() * (110.0 if is_wide else 88.0)
+					if hero.is_carry_toggle:
+						var aim_bias: Vector2 = hero.aim_direction.normalized() * (70.0 if is_wide else 54.0)
+						tgt_look = Vector2(look_x * 0.55 + aim_bias.x * 0.65, look_y + aim_bias.y * 0.55)
+					else:
+						tgt_look = hero.aim_direction.normalized() * (110.0 if is_wide else 88.0)
 				else:
 					tgt_look = Vector2(look_x, look_y)
 			_look_ahead = _look_ahead.lerp(tgt_look, 1.0 - exp(-4.6 * delta))
@@ -211,4 +253,4 @@ func _physics_process(delta: float) -> void:
 	desired.y = clampf(desired.y, world_min.y, world_max.y)
 	_base_pos.x = lerpf(_base_pos.x, desired.x, 1.0 - exp(-follow_x_rate * delta))
 	_base_pos.y = lerpf(_base_pos.y, desired.y, 1.0 - exp(-follow_y_rate * delta))
-	global_position = _base_pos + _punch_offset + shake
+	global_position = _base_pos + _punch_offset + _annih_focus_offset + shake

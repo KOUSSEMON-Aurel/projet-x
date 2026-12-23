@@ -2,8 +2,8 @@ class_name TitleOverlay
 extends Control
 
 ## Écran Titre sans coupure flottant directement sur le vide mathématique vivant de l'Origine (0, 0).
-## Typographie STIXTwoMath, règle d'or vectorielle et repères d'astrolabe discrets (zéro encombrement).
-## Transition en fondu 0.55 s vers le contrôle immédiat (cliquer COMMENCER ou simplement bouger Q/D).
+## Cadre Indie v3.0 mettant en valeur l'Orrery lumineux derrière « PROJET X — L'ATLAS DE L'ASTROLABE ».
+## Zéro chevauchement avec l'Astrolabe ni altar_k_shift ; CONTINUER auto-sélectionné si sauvegarde présente.
 
 signal start_new_game()
 signal continue_game()
@@ -21,10 +21,12 @@ var _btn_start: Button = null
 var _btn_controls: Button = null
 var _btn_quit: Button = null
 var _hint_label: Label = null
+var _tagline_label: Label = null
 var _fading_out: bool = false
 var _fade_t: float = 0.0
 var _pulse_t: float = 0.0
 var _active: bool = true
+var _has_save: bool = false
 
 
 func _ready() -> void:
@@ -44,49 +46,72 @@ func _build_ui() -> void:
 	header.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	header.offset_left = 0
 	header.offset_right = 0
-	header.offset_top = 24
-	header.offset_bottom = 146
+	header.offset_top = 20
+	header.offset_bottom = 152
 	header.alignment = BoxContainer.ALIGNMENT_CENTER
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_theme_constant_override("separation", 4)
+	header.add_theme_constant_override("separation", 3)
 	add_child(header)
 
 	var title := Label.new()
 	title.text = "P R O J E T   X"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", FONT_TITLE)
-	title.add_theme_font_size_override("font_size", 54)
+	title.add_theme_font_size_override("font_size", 56)
 	title.add_theme_color_override("font_color", COL_WHITE)
 	header.add_child(title)
 
 	var rule_spacer := Control.new()
-	rule_spacer.custom_minimum_size = Vector2(0, 14)
+	rule_spacer.custom_minimum_size = Vector2(0, 12)
 	rule_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(rule_spacer)
 
 	var sub := Label.new()
-	sub.text = "L'ATLAS DE L'ASTROLABE   ·   L'ATLAS VIVANT"
+	sub.text = "L'ATLAS DE L'ASTROLABE   ·   LE THÉORÈME BRISÉ"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_override("font", FONT_TITLE)
 	sub.add_theme_font_size_override("font_size", 15)
 	sub.add_theme_color_override("font_color", COL_GOLD)
 	header.add_child(sub)
 
+	_tagline_label = Label.new()
+	_tagline_label.text = "Six Axiomes déchirent le Vide — seul l'Inconnu peut rétablir X = 0"
+	_tagline_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tagline_label.add_theme_font_override("font", FONT_TITLE)
+	_tagline_label.add_theme_font_size_override("font_size", 12)
+	_tagline_label.add_theme_color_override("font_color", Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.78))
+	header.add_child(_tagline_label)
+
+	# Bandeau de menu inférieur sobre (dégagé de l'Orrery central et au-dessus de toute zone basse)
+	var menu_panel := PanelContainer.new()
+	menu_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	menu_panel.offset_left = -360
+	menu_panel.offset_right = 360
+	menu_panel.offset_top = -124
+	menu_panel.offset_bottom = -74
+	var msb := StyleBoxFlat.new()
+	msb.bg_color = Color(0.012, 0.016, 0.032, 0.72)
+	msb.border_color = Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.32)
+	msb.border_width_top = 1
+	msb.border_width_bottom = 1
+	msb.set_corner_radius_all(4)
+	msb.content_margin_left = 18
+	msb.content_margin_right = 18
+	msb.content_margin_top = 4
+	msb.content_margin_bottom = 4
+	menu_panel.add_theme_stylebox_override("panel", msb)
+	add_child(menu_panel)
+
 	var menu := HBoxContainer.new()
-	menu.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	menu.offset_left = 0
-	menu.offset_right = 0
-	menu.offset_top = -122
-	menu.offset_bottom = -74
 	menu.alignment = BoxContainer.ALIGNMENT_CENTER
-	menu.add_theme_constant_override("separation", 34)
-	add_child(menu)
+	menu.add_theme_constant_override("separation", 26)
+	menu_panel.add_child(menu)
 
 	_btn_continue = _make_button("CONTINUER")
 	_btn_continue.pressed.connect(func() -> void: continue_game.emit())
 	menu.add_child(_btn_continue)
 
-	_btn_start = _make_button("COMMENCER")
+	_btn_start = _make_button("NOUVELLE PARTIE")
 	_btn_start.pressed.connect(func() -> void: start_new_game.emit())
 	menu.add_child(_btn_start)
 
@@ -104,11 +129,11 @@ func _build_ui() -> void:
 	_hint_label.offset_right = 0
 	_hint_label.offset_top = -54
 	_hint_label.offset_bottom = -30
-	_hint_label.text = "Appuyez sur COMMENCER ou bougez  ( Q / D · Stick G )"
+	_hint_label.text = "Appuyez sur NOUVELLE PARTIE ou bougez pour éveiller l'Atlas  ( Q / D · Stick G )"
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_label.add_theme_font_override("font", FONT_TITLE)
 	_hint_label.add_theme_font_size_override("font_size", 12)
-	_hint_label.add_theme_color_override("font_color", Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.72))
+	_hint_label.add_theme_color_override("font_color", Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.76))
 	add_child(_hint_label)
 
 
@@ -117,8 +142,8 @@ func _draw_title_ornaments() -> void:
 	if sz.x < 100.0 or sz.y < 100.0:
 		return
 	var cx: float = sz.x * 0.5
-	var ry: float = 104.0
-	var hw: float = 186.0
+	var ry: float = 98.0
+	var hw: float = 216.0
 	var phi_x: float = hw / 1.6180339
 
 	# Filet d'or effilé sous PROJET X avec repères au nombre d'or et losange central
@@ -196,6 +221,7 @@ func _make_button(lbl: String) -> Button:
 
 func show_title(has_save: bool) -> void:
 	_active = true
+	_has_save = has_save
 	_fading_out = false
 	_fade_t = 0.0
 	_pulse_t = 0.0
@@ -204,6 +230,14 @@ func show_title(has_save: bool) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if _ornament_node:
 		_ornament_node.queue_redraw()
+	if _btn_start:
+		_btn_start.text = "NOUVELLE PARTIE"
+	if _hint_label:
+		_hint_label.text = (
+			"Appuyez sur CONTINUER ou bougez pour reprendre  ( Q / D · Stick G )"
+			if has_save else
+			"Appuyez sur NOUVELLE PARTIE ou bougez pour éveiller l'Atlas  ( Q / D · Stick G )"
+		)
 	if _btn_continue:
 		_btn_continue.visible = has_save
 		if has_save:

@@ -1,11 +1,12 @@
 class_name PauseAndCarnet
 extends Control
 
-## Menu Pause + Contrôles alignés + Carnet de Terrain vectoriel (Tab) v2.0 :
+## Menu Pause + Contrôles 4 touches & Axiome Contextuel + Carnet de Terrain vectoriel (Tab) v3.0 :
 ## - I. VUE DE L'ATLAS : carte cartographique 7 domaines ((-6000,-2200)..(6200,2000)), halos de domaines,
 ##   géodésiques, 10 balises cliquables avec survol interactif, médaillon 5+1 Sceaux, 12 Fragments.
-## - II. LOIS & POUVOIRS : guide anti-spoil des lois du repère local.
+## - II. LOIS & POUVOIRS : guide anti-spoil des lois du repère local + Axiome Contextuel.
 ## - III. THÉORÈMES (X/12) : barre des 4 paliers (3/6/9/12) + grille 2 colonnes 6×2 sans aucun débordement.
+## - IV. CHRONIQUE : chapitres du Théorème Brisé, Axiomes libérés, rencontres du Rival e & épigraphes.
 
 signal resume_requested()
 signal return_origin_requested()
@@ -30,7 +31,7 @@ var manifest_ref: Dictionary = {}
 var hero_pos: Vector2 = Vector2.ZERO
 
 var mode: String = "" # "", "pause", "carnet", "controls"
-var _carnet_tab: int = 0 # 0 = Atlas, 1 = Lois & Pouvoirs, 2 = Théorèmes
+var _carnet_tab: int = 0 # 0 = Atlas, 1 = Lois & Pouvoirs, 2 = Théorèmes, 3 = Chronique
 
 var _pause_box: Control = null
 var _controls_box: Control = null
@@ -40,8 +41,12 @@ var _laws_label: RichTextLabel = null
 var _theorems_box: VBoxContainer = null
 var _tier_bar: HBoxContainer = null
 var _theorems_grid: GridContainer = null
+var _chronicle_box: HBoxContainer = null
+var _chronicle_left: VBoxContainer = null
+var _chronicle_right: VBoxContainer = null
 var _tab_btns: Array[Button] = []
 var _theorems_btn: Button = null
+var _chronicle_btn: Button = null
 var _vol_label: Label = null
 var _vol_slider: HSlider = null
 var _free_mode_btn: Button = null
@@ -156,13 +161,13 @@ func _build_ui() -> void:
 	_add_btn(_pause_box, "Mode Labo_Slice02 (témoin)", func() -> void: open_labo_requested.emit())
 	_add_btn(_pause_box, "Quitter", func() -> void: quit_requested.emit())
 
-	# --- 2. CONTRÔLES (Grille 3 colonnes alignées) ---
+	# --- 2. CONTRÔLES (4 Actions de Base + Axiome Contextuel + Manette complète) ---
 	_controls_box = VBoxContainer.new()
 	_controls_box.set_anchors_preset(Control.PRESET_CENTER)
-	_controls_box.offset_left = -410; _controls_box.offset_right = 410
-	_controls_box.offset_top = -270; _controls_box.offset_bottom = 270
+	_controls_box.offset_left = -430; _controls_box.offset_right = 430
+	_controls_box.offset_top = -286; _controls_box.offset_bottom = 286
 	_controls_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_controls_box.add_theme_constant_override("separation", 12)
+	_controls_box.add_theme_constant_override("separation", 10)
 	add_child(_controls_box)
 
 	var ct := Label.new()
@@ -173,29 +178,35 @@ func _build_ui() -> void:
 	ct.add_theme_color_override("font_color", COL_GOLD)
 	_controls_box.add_child(ct)
 
+	var csub := Label.new()
+	csub.text = "4 touches de base + [ R / Clic Molette / RB ] Axiome Contextuel — prise en main immédiate"
+	csub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	csub.add_theme_font_override("font", FONT_TITLE)
+	csub.add_theme_font_size_override("font_size", 12)
+	csub.add_theme_color_override("font_color", COL_SLATE)
+	_controls_box.add_child(csub)
+
 	var cgrid := GridContainer.new()
 	cgrid.columns = 3
-	cgrid.add_theme_constant_override("h_separation", 26)
+	cgrid.add_theme_constant_override("h_separation", 28)
 	cgrid.add_theme_constant_override("v_separation", 6)
 	cgrid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var rows := [
-		["ACTION", "CLAVIER / SOURIS", "MANETTE", true],
-		["Déplacement", "Q / D  (A / D)  ou  ← / →", "Stick G / D-Pad", false],
-		["Haut / Bas / Visée", "Z / S  (W / S)  / Souris", "Stick G", false],
-		["Saut / Double-Saut ^", "Espace", "A (Croix)", false],
-		["Descendre (Origine)", "S + Espace  (ou Plan k)", "Bas + A", false],
+		["CŒUR DU JEU (ESSENTIEL)", "CLAVIER / SOURIS", "MANETTE", true],
+		["Déplacement & Visée", "Q / D  (A / D)  ·  Z / S  ·  Souris", "Stick G / D-Pad", false],
+		["Saut / Double-Saut ^", "Espace  (S + Espace descendre)", "A (Croix)", false],
 		["Esquive (i-frames)", "Shift", "B (Rond)", false],
 		["Frappe / Combo 3 / Parade / Pogo", "Clic Gauche / J", "X (Carré)", false],
-		["Saisir Opérateur [ ]", "Clic Droit / E (maintien)", "LT / L2", false],
+		["Saisir / Lancer Opérateur [ − ]", "Clic Droit / E  (tap ou maintien)", "LT / L2", false],
+		["Axiome Contextuel (Pouvoir proche)", "R  /  Clic Molette", "RB / R1", false],
+		["POUVOIRS DIRECTS & SYSTÈME", "CLAVIER / SOURIS", "MANETTE", true],
 		["Inversion  j → −j", "G", "Y (Triangle)", false],
 		["Vecteur Projection  v", "F  (maintenir → relâcher)", "RT / R2", false],
-		["Glissement Plan  k", "C  (B sens inverse)", "RB / R1", false],
-		["Rotation Complexe  ×i", "X", "L3", false],
-		["Curseur 4D  w", "Molette  /  1 & 2  /  A & T", "—", false],
-		["Soin Résonance", "H", "R3", false],
-		["Zoom Caméra (3 modes)", "V  /  Clic Molette", "LB / L1", false],
+		["Glissement Plan  k  ·  Rotation  ×i", "C (B inverse)  ·  X", "RB (Axiome)  ·  L3", false],
+		["Curseur 4D  w", "Molette  /  1 & 2", "D-Pad ↑ / ↓", false],
+		["Soin Résonance  ·  Zoom Caméra", "H  ·  V", "R3  ·  LB / L1", false],
 		["Carnet / Atlas  ·  Plein Écran", "Tab  ·  F11", "Select", false],
-		["Perf / Ralenti / Reset / Aide", "F3 · F4 · R · F1", "—", false],
+		["Perf · Ralenti · Reset sûr · Aide", "F3 · F4 · Shift+R · F1", "—", false],
 	]
 	for r in rows:
 		var is_hdr: bool = bool(r[3])
@@ -220,13 +231,15 @@ func _build_ui() -> void:
 
 	var tabs := HBoxContainer.new()
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-	tabs.add_theme_constant_override("separation", 24)
+	tabs.add_theme_constant_override("separation", 14)
 	_carnet_box.add_child(tabs)
 	_tab_btns.clear()
-	_tab_btns.append(_add_btn(tabs, "I. VUE DE L'ATLAS", func() -> void: set_carnet_tab(0)))
+	_tab_btns.append(_add_btn(tabs, "I. ATLAS", func() -> void: set_carnet_tab(0)))
 	_tab_btns.append(_add_btn(tabs, "II. LOIS & POUVOIRS", func() -> void: set_carnet_tab(1)))
 	_theorems_btn = _add_btn(tabs, "III. THÉORÈMES (0/12)", func() -> void: set_carnet_tab(2))
 	_tab_btns.append(_theorems_btn)
+	_chronicle_btn = _add_btn(tabs, "IV. CHRONIQUE", func() -> void: set_carnet_tab(3))
+	_tab_btns.append(_chronicle_btn)
 	_add_btn(tabs, "Fermer [Tab]", func() -> void: resume_requested.emit())
 
 	# Onglet 0 : Carte vectorielle 7 domaines
@@ -277,6 +290,24 @@ func _build_ui() -> void:
 	_theorems_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_theorems_box.add_child(_theorems_grid)
 
+	# Onglet 3 : IV. CHRONIQUE (Le Théorème Brisé, Axiomes libérés, Rival e, Équilibre — 0 débordement)
+	_chronicle_box = HBoxContainer.new()
+	_chronicle_box.custom_minimum_size = Vector2(928, 464)
+	_chronicle_box.add_theme_constant_override("separation", 14)
+	_chronicle_box.visible = false
+	_carnet_box.add_child(_chronicle_box)
+
+	_chronicle_left = VBoxContainer.new()
+	_chronicle_left.custom_minimum_size = Vector2(512, 464)
+	_chronicle_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chronicle_left.add_theme_constant_override("separation", 5)
+	_chronicle_box.add_child(_chronicle_left)
+
+	_chronicle_right = VBoxContainer.new()
+	_chronicle_right.custom_minimum_size = Vector2(402, 464)
+	_chronicle_right.add_theme_constant_override("separation", 10)
+	_chronicle_box.add_child(_chronicle_right)
+
 	_sync_tab_styles()
 
 
@@ -324,6 +355,7 @@ func open_mode(new_mode: String, h_pos: Vector2 = Vector2.ZERO) -> void:
 		_sync_tab_styles()
 		_refresh_laws_text()
 		_refresh_theorems_ui()
+		_refresh_chronicle_ui()
 		if _theorems_btn:
 			_theorems_btn.text = "III. THÉORÈMES (%d/12)" % (game_state.collected_shards.size() if game_state else 0)
 		_atlas_map.queue_redraw()
@@ -375,18 +407,22 @@ func close_all() -> void:
 
 
 func set_carnet_tab(idx: int) -> void:
-	_carnet_tab = clampi(idx, 0, 2)
+	_carnet_tab = clampi(idx, 0, 3)
 	_sync_tab_styles()
 	_atlas_map.visible = (_carnet_tab == 0)
 	_laws_label.visible = (_carnet_tab == 1)
 	if _theorems_box:
 		_theorems_box.visible = (_carnet_tab == 2)
+	if _chronicle_box:
+		_chronicle_box.visible = (_carnet_tab == 3)
 	if _carnet_tab == 0:
 		_atlas_map.queue_redraw()
 	elif _carnet_tab == 1:
 		_refresh_laws_text()
-	else:
+	elif _carnet_tab == 2:
 		_refresh_theorems_ui()
+	else:
+		_refresh_chronicle_ui()
 
 
 func _refresh_theorems_ui() -> void:
@@ -525,6 +561,248 @@ func _refresh_theorems_ui() -> void:
 		_theorems_grid.add_child(card)
 
 
+func _refresh_chronicle_ui() -> void:
+	if _chronicle_left == null or _chronicle_right == null:
+		return
+	for ch in _chronicle_left.get_children():
+		_chronicle_left.remove_child(ch)
+		ch.queue_free()
+	for ch in _chronicle_right.get_children():
+		_chronicle_right.remove_child(ch)
+		ch.queue_free()
+
+	# --- COLONNE GAUCHE : Chapitres du Théorème Brisé ---
+	var lh := Label.new()
+	lh.text = "LE THÉORÈME BRISÉ  ·  CHRONIQUE DE L'ATLAS"
+	lh.add_theme_font_override("font", FONT_TITLE)
+	lh.add_theme_font_size_override("font_size", 13)
+	lh.add_theme_color_override("font_color", COL_GOLD)
+	_chronicle_left.add_child(lh)
+
+	var act0_done: bool = game_state != null and game_state.act0_awakened
+	var pro_lore: Dictionary = GameState.get_chapter_lore("origin" if act0_done else "prologue")
+	_chronicle_left.add_child(_make_chronicle_card(
+		"0. " + str(pro_lore.get("title", "L'Éveil de l'Inconnu")),
+		"◆ 1 − 1 = 0" if act0_done else "◈ PROLOGUE",
+		str(pro_lore.get("epigraph", "")),
+		COL_GOLD if act0_done else COL_WHITE,
+		true,
+		54.0
+	))
+
+	var chapter_order: Array[String] = ["algebra", "analysis", "polar", "dimensions", "fractal", "topology"]
+	for dom in chapter_order:
+		var clore: Dictionary = GameState.get_chapter_lore(dom)
+		var liberated: bool = false
+		if game_state != null:
+			liberated = game_state.topology_mastered if dom == "topology" else game_state.has_seal(dom)
+		var discovered: bool = liberated or (game_state != null and (game_state.discovered_domains.has(dom) or game_state.has_seen_chapter(dom)))
+		var dom_col: Color = MathField.domain_color(dom)
+		var num_str: String = str(clore.get("numeral", ""))
+		var title_str: String = "%s. %s" % [num_str, str(clore.get("title", dom.capitalize()))]
+		var status_str: String = "◆ LIBÉRÉ" if liberated else ("◈ EXPLORÉ" if discovered else "◇ VOILÉ")
+		var line_str: String = ""
+		if liberated:
+			var blore: Dictionary = GameState.get_boss_liberation_whisper(dom)
+			line_str = str(blore.get("chronicle", clore.get("epigraph", "")))
+		elif discovered:
+			line_str = str(clore.get("epigraph", ""))
+		else:
+			line_str = "Axiome encore enfoui dans les profondeurs du Vide mathématique..."
+		_chronicle_left.add_child(_make_chronicle_card(
+			title_str, status_str, line_str,
+			(COL_TOPO if dom == "topology" else COL_GOLD) if liberated else (dom_col if discovered else COL_SLATE),
+			discovered,
+			58.0
+		))
+
+	# --- COLONNE DROITE : Rival e (L'Ombre d'Euler) + Équilibre de l'Atlas ---
+	var rh := Label.new()
+	rh.text = "L'OMBRE D'EULER  ·  RENCONTRES DU RIVAL e"
+	rh.add_theme_font_override("font", FONT_TITLE)
+	rh.add_theme_font_size_override("font_size", 13)
+	rh.add_theme_color_override("font_color", COL_GOLD)
+	_chronicle_right.add_child(rh)
+
+	var seen_rivals: int = game_state.rival_cameos_seen if game_state else 0
+	for i in range(GameState.RIVAL_TAUNTS.size()):
+		var unlocked_r: bool = i < seen_rivals
+		var taunt: Dictionary = GameState.RIVAL_TAUNTS[i] as Dictionary
+		var rcard := PanelContainer.new()
+		rcard.custom_minimum_size = Vector2(400, 74)
+		var rsb := StyleBoxFlat.new()
+		if unlocked_r:
+			rsb.bg_color = Color(0.028, 0.032, 0.062, 0.88)
+			rsb.border_color = Color(0.784, 0.659, 0.941, 0.78)
+			rsb.border_width_left = 3
+			rsb.border_width_top = 1; rsb.border_width_right = 1; rsb.border_width_bottom = 1
+		else:
+			rsb.bg_color = Color(0.016, 0.022, 0.040, 0.64)
+			rsb.border_color = Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.22)
+			rsb.set_border_width_all(1)
+		rsb.set_corner_radius_all(3)
+		rsb.content_margin_left = 10; rsb.content_margin_right = 10
+		rsb.content_margin_top = 6; rsb.content_margin_bottom = 6
+		rcard.add_theme_stylebox_override("panel", rsb)
+
+		var rvb := VBoxContainer.new()
+		rvb.alignment = BoxContainer.ALIGNMENT_CENTER
+		rvb.add_theme_constant_override("separation", 3)
+		rcard.add_child(rvb)
+
+		var rtl := Label.new()
+		rtl.text = ("◈ Rencontre %d  ·  e" % (i + 1)) if unlocked_r else ("◇ Rencontre %d  ·  Inconnue" % (i + 1))
+		rtl.add_theme_font_override("font", FONT_TITLE)
+		rtl.add_theme_font_size_override("font_size", 12)
+		rtl.add_theme_color_override("font_color", Color(0.84, 0.74, 0.98, 0.96) if unlocked_r else Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.52))
+		rvb.add_child(rtl)
+
+		var rql := Label.new()
+		rql.text = str(taunt.get("line", "")) if unlocked_r else "Une silhouette mathématique observe ta progression depuis les courbes..."
+		rql.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rql.clip_text = true
+		rql.custom_minimum_size = Vector2(376, 38)
+		rql.add_theme_font_override("font", FONT_TITLE)
+		rql.add_theme_font_size_override("font_size", 11)
+		rql.add_theme_color_override("font_color", Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.86) if unlocked_r else Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.42))
+		rvb.add_child(rql)
+		_chronicle_right.add_child(rcard)
+
+	# Encart inférieur droit : Esprits libérés & Épilogue
+	var sum_card := PanelContainer.new()
+	sum_card.custom_minimum_size = Vector2(400, 174)
+	var ssb := StyleBoxFlat.new()
+	ssb.bg_color = Color(0.020, 0.028, 0.054, 0.88)
+	ssb.border_color = Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.45)
+	ssb.set_border_width_all(1)
+	ssb.border_width_top = 2
+	ssb.set_corner_radius_all(3)
+	ssb.content_margin_left = 12; ssb.content_margin_right = 12
+	ssb.content_margin_top = 10; ssb.content_margin_bottom = 10
+	sum_card.add_theme_stylebox_override("panel", ssb)
+
+	var svb := VBoxContainer.new()
+	svb.alignment = BoxContainer.ALIGNMENT_CENTER
+	svb.add_theme_constant_override("separation", 6)
+	sum_card.add_child(svb)
+
+	var sh := Label.new()
+	sh.text = "ESPRITS DE L'ORRERY & ÉQUILIBRE"
+	sh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sh.add_theme_font_override("font", FONT_TITLE)
+	sh.add_theme_font_size_override("font_size", 12)
+	sh.add_theme_color_override("font_color", COL_GOLD)
+	svb.add_child(sh)
+
+	var spirits_row := HBoxContainer.new()
+	spirits_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	spirits_row.add_theme_constant_override("separation", 18)
+	var sp_defs := [
+		["algebra", "x"], ["analysis", "∫"], ["polar", "i"],
+		["dimensions", "w"], ["fractal", "φ"], ["topology", "∞"],
+	]
+	for sd in sp_defs:
+		var sdom: String = str(sd[0])
+		var ssym: String = str(sd[1])
+		var is_lib: bool = false
+		if game_state != null:
+			is_lib = game_state.topology_mastered if sdom == "topology" else game_state.has_seal(sdom)
+		var sl := Label.new()
+		sl.text = ssym
+		sl.add_theme_font_override("font", FONT_TITLE)
+		sl.add_theme_font_size_override("font_size", 22)
+		var scol: Color = (COL_TOPO if sdom == "topology" else COL_GOLD) if is_lib else Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.28)
+		sl.add_theme_color_override("font_color", scol)
+		spirits_row.add_child(sl)
+	svb.add_child(spirits_row)
+
+	var final_done: bool = game_state != null and game_state.final_boss_defeated
+	var ready_final: bool = game_state != null and game_state.all_core_seals_broken()
+	var ep_lbl := Label.new()
+	if final_done:
+		ep_lbl.text = "« X = 0 : L'Inconnu a rendu sa paix à l'Atlas vivant. »"
+	elif ready_final:
+		ep_lbl.text = "« Les cinq Sceaux brillent : l'Hyper-Souverain t'attend à l'Origine. »"
+	else:
+		ep_lbl.text = "« Libère les Axiomes pour rassembler les symboles autour de l'Orrery. »"
+	ep_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ep_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ep_lbl.custom_minimum_size = Vector2(372, 36)
+	ep_lbl.add_theme_font_override("font", FONT_TITLE)
+	ep_lbl.add_theme_font_size_override("font_size", 12)
+	ep_lbl.add_theme_color_override("font_color", COL_GOLD if final_done else COL_WHITE)
+	svb.add_child(ep_lbl)
+
+	var st_lbl := Label.new()
+	st_lbl.text = "Sceaux %d/5%s  ·  Théorèmes %d/12  ·  Balises %d/10" % [
+		game_state.broken_seals.size() if game_state else 0,
+		(" + ★" if (game_state and game_state.topology_mastered) else ""),
+		game_state.collected_shards.size() if game_state else 0,
+		game_state.lit_beacons.size() if game_state else 1,
+	]
+	st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st_lbl.add_theme_font_override("font", FONT_TITLE)
+	st_lbl.add_theme_font_size_override("font_size", 11)
+	st_lbl.add_theme_color_override("font_color", COL_SLATE)
+	svb.add_child(st_lbl)
+	_chronicle_right.add_child(sum_card)
+
+
+func _make_chronicle_card(title: String, badge: String, line: String, accent: Color, active: bool, min_h: float) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(510, min_h)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var csb := StyleBoxFlat.new()
+	if active:
+		csb.bg_color = Color(0.024, 0.034, 0.064, 0.88)
+		csb.border_color = Color(accent.r, accent.g, accent.b, 0.78)
+		csb.border_width_left = 3
+		csb.border_width_top = 1; csb.border_width_right = 1; csb.border_width_bottom = 1
+	else:
+		csb.bg_color = Color(0.016, 0.022, 0.042, 0.64)
+		csb.border_color = Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.22)
+		csb.set_border_width_all(1)
+	csb.set_corner_radius_all(3)
+	csb.content_margin_left = 10; csb.content_margin_right = 10
+	csb.content_margin_top = 5; csb.content_margin_bottom = 5
+	card.add_theme_stylebox_override("panel", csb)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	card.add_child(vb)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	var tl := Label.new()
+	tl.text = title
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.clip_text = true
+	tl.add_theme_font_override("font", FONT_TITLE)
+	tl.add_theme_font_size_override("font_size", 13)
+	tl.add_theme_color_override("font_color", accent if active else Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.56))
+	top.add_child(tl)
+
+	var bl := Label.new()
+	bl.text = badge
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	bl.add_theme_font_override("font", FONT_TITLE)
+	bl.add_theme_font_size_override("font_size", 11)
+	bl.add_theme_color_override("font_color", accent if active else Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.44))
+	top.add_child(bl)
+	vb.add_child(top)
+
+	var dl := Label.new()
+	dl.text = line
+	dl.clip_text = true
+	dl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	dl.add_theme_font_override("font", FONT_TITLE)
+	dl.add_theme_font_size_override("font_size", 11)
+	dl.add_theme_color_override("font_color", Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.84) if active else Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.42))
+	vb.add_child(dl)
+	return card
+
+
 func _refresh_laws_text() -> void:
 	var tag := func(k: String, hint: String) -> String:
 		if game_state and game_state.is_power_awakened(k):
@@ -533,8 +811,8 @@ func _refresh_laws_text() -> void:
 			return "[color=#6ED6A8][ACQUIS][/color]"
 		return "[color=#6A7B94][VERROUILLÉ — %s][/color]" % hint
 	_laws_label.text = (
-		"[color=#F2D29B]LOIS DU REPÈRE LOCAL[/color]  —  Éveille les 5 Autels dans l'Atlas ouvert (ou active le Mode Libre en Pause).\n\n"
-		+ "• [color=#E6ECF5]Opérateurs  [ − ] [ + ] [ ×2 ] [ ÷2 ] [ = ][/color]   (Clic D / E)   %s\n" % tag.call("operator", "Origine")
+		"[color=#F2D29B]LOIS DU REPÈRE LOCAL[/color]  —  Appuie sur [color=#F2D29B]R / Clic Molette / RB[/color] près d'une surface pour l'Axiome Contextuel.\n\n"
+		+ "• [color=#E6ECF5]Opérateurs  [ − ] [ + ] [ ×2 ] [ ÷2 ] [ = ][/color]   (Clic D / E : tap ou maintien)   %s\n" % tag.call("operator", "Origine")
 		+ "   [color=#A5B8D0]Inverse polarité & courbes, double un segment, scinde une suite, ou lie deux anomalies.[/color]\n\n"
 		+ "• [color=#E6ECF5]Inversion  j → −j[/color]   (G / Y)   %s\n" % tag.call("j_flip", "Autel Ouest · Algèbre")
 		+ "   [color=#A5B8D0]Retourne le vecteur vertical local pour marcher et sauter au plafond (rappel sûr au-delà de 520 px).[/color]\n\n"
@@ -542,9 +820,9 @@ func _refresh_laws_text() -> void:
 		+ "   [color=#A5B8D0]Ouvre le repère en ralenti 0.22× et projette l'Astrolabe vers le fantôme bleu (reset sur parade/kill/pogo).[/color]\n\n"
 		+ "• [color=#E6ECF5]Rotation Complexe  ×i  (90°)[/color]   (X / L3)   %s\n" % tag.call("complex_rot", "Autel Est · Polaire")
 		+ "   [color=#A5B8D0]Pivote de 90° les miroirs optiques, la vitesse aérienne, les projectiles et les boucliers-miroirs.[/color]\n\n"
-		+ "• [color=#E6ECF5]Glissement Plan  k ∈ {−1, 0, +1}[/color]   (C / RB)   %s\n" % tag.call("k_shift", "Autel Sud · Descente")
+		+ "• [color=#E6ECF5]Glissement Plan  k ∈ {−1, 0, +1}[/color]   (C / B · RB Axiome)   %s\n" % tag.call("k_shift", "Autel Sud · Descente")
 		+ "   [color=#A5B8D0]Traverse les feuillets parallèles pour franchir les gouffres ou esquiver les tirs d'un autre plan.[/color]\n\n"
-		+ "• [color=#E6ECF5]Curseur 4D  w ∈ [−1, +1][/color]   (Molette / 1 & 2)   %s\n" % tag.call("w_slice", "Autel Sud · Cœur")
+		+ "• [color=#E6ECF5]Curseur 4D  w ∈ [−1, +1][/color]   (Molette / 1 & 2 · D-Pad ↑/↓)   %s\n" % tag.call("w_slice", "Autel Sud · Cœur")
 		+ "   [color=#A5B8D0]Fait glisser la coupe 2D des hyper-plateformes et verrouille les Sentinelles-Tesseract (dégâts ×1.6).[/color]\n\n"
 		+ "[color=#8FA6C4]Sceaux : %d / 5%s   ·   Balises : %d / 10   ·   Puzzles : %d / 6   ·   Théorèmes : %d / 12   ·   Parades : %d[/color]" % [
 			game_state.broken_seals.size() if game_state else 0,

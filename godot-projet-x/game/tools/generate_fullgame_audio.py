@@ -719,11 +719,182 @@ def build_sfx() -> None:
     hc = apply_reverb_linear(fft_filter(hc, 80.0, 1650.0, 2.8), wet=0.34, rt60=0.95, damp_hz=1700.0, seed=790)
     save_ogg(trim_fade(hc, hdur, 0.018, 0.065), "sfx_heal_channel.ogg", peak_db=-4.2)
 
+    build_v3_sfx()
+
+
+def build_v3_sfx() -> None:
+    """5 nouveaux SFX Studio v3.0 — Animation vs. Math (48 kHz stéréo, peaks <= -1.5 dB, 0 écrêtage)."""
+    def v3_chord(
+        freqs: list[float],
+        dur: float,
+        stagger: float = 0.0,
+        hi_cut: float = 2800.0,
+        rev_wet: float = 0.36,
+        rt60: float = 1.4,
+        decay_mult: float = 0.44,
+        seed: int = 9001,
+    ) -> np.ndarray:
+        n = int(SR * dur)
+        t = np.arange(n, dtype=np.float64) / SR
+        out = np.zeros((n, 2), dtype=np.float64)
+        for i, f in enumerate(freqs):
+            delay = i * stagger
+            lt = np.maximum(0.0, t - delay)
+            active = t >= delay
+            att = np.where(lt < 0.014, 0.5 - 0.5 * np.cos(math.pi * np.clip(lt / 0.014, 0.0, 1.0)), 1.0)
+            env = np.where(active, att * np.exp(-lt / max(0.05, dur * decay_mult)), 0.0)
+            w = 0.46 / (1.0 + i * 0.22)
+            out[:, 0] += (np.sin(TAU * f * t) + 0.24 * np.sin(TAU * f * 2.0 * t) + 0.08 * np.sin(TAU * f * 3.0 * t)) * env * w
+            out[:, 1] += (
+                np.sin(TAU * (f * 1.0018) * t + 0.32)
+                + 0.24 * np.sin(TAU * (f * 2.0014) * t + 0.58)
+                + 0.08 * np.sin(TAU * f * 3.0 * t + 0.92)
+            ) * env * w
+        out = fft_filter(out, 36.0, hi_cut, 2.8)
+        return apply_reverb_linear(out, wet=rev_wet, rt60=min(2.0, max(0.55, rt60)), damp_hz=hi_cut, seed=seed)
+
+    # 1. sfx_annihilation_zero.ogg : accord cristallin + sub-boom profond et chaleureux (a - a = 0!)
+    az_dur = 1.32
+    az_n = int(SR * az_dur)
+    az_t = np.arange(az_n, dtype=np.float64) / SR
+    rng_az = np.random.default_rng(3001)
+    # Brève implosion d'aspiration (0..48 ms) -> impact zéro à 48 ms
+    t_imp = 0.048
+    suck_mask = az_t < t_imp
+    suck_u = np.clip(az_t / t_imp, 0.0, 1.0)
+    suck_env = np.where(suck_mask, (suck_u ** 2.2) * (1.0 - 0.15 * suck_u), 0.0)
+    suck_air = fft_filter(rng_az.normal(0.0, 1.0, (az_n, 2)) * suck_env[:, None], 280.0, 2600.0, 2.6) * 0.38
+    # Sub-boom organique chaud (78 Hz -> 42 Hz)
+    lt_az = np.maximum(0.0, az_t - t_imp)
+    post = az_t >= t_imp
+    sub_f = 42.0 + 46.0 * np.exp(-lt_az / 0.068)
+    sub_ph = np.cumsum(TAU * sub_f / SR)
+    sub_att = np.where(lt_az < 0.008, 0.5 - 0.5 * np.cos(math.pi * np.clip(lt_az / 0.008, 0.0, 1.0)), 1.0)
+    sub_env = np.where(post, sub_att * np.exp(-lt_az / 0.36), 0.0)
+    sub_sig = (np.sin(sub_ph) * 0.86 + np.sin(sub_ph * 2.0) * 0.16) * sub_env
+    # Accord cristallin pur d'équilibre (Ré majeur / quinte + octave chatoyante)
+    az_chord = v3_chord(
+        [146.83, 293.66, 440.00, 587.33, 880.00, 1174.66],
+        az_dur,
+        stagger=0.012,
+        hi_cut=3600.0,
+        rev_wet=0.44,
+        rt60=1.75,
+        decay_mult=0.42,
+        seed=3011,
+    )
+    # Décale l'accord à l'instant d'impact t_imp
+    shift_imp = int(t_imp * SR)
+    az_chord_s = np.zeros_like(az_chord)
+    az_chord_s[shift_imp:] = az_chord[: az_n - shift_imp]
+    # Étincelle de verre aiguë à l'impact
+    ping_env = np.where(post, np.exp(-lt_az / 0.14), 0.0)
+    ping_l = (np.sin(TAU * 1760.0 * lt_az) * 0.55 + np.sin(TAU * 2349.32 * lt_az) * 0.35) * ping_env * 0.22
+    ping_r = (np.sin(TAU * 1764.0 * lt_az + 0.4) * 0.55 + np.sin(TAU * 2344.0 * lt_az + 0.7) * 0.35) * ping_env * 0.22
+    ping_rev = apply_reverb_linear(np.stack([ping_l, ping_r], axis=1), wet=0.42, rt60=1.4, damp_hz=3200.0, seed=3019)
+    az_mix = np.stack([sub_sig, sub_sig], axis=1) * 0.72 + az_chord_s * 0.92 + ping_rev * 0.55 + suck_air
+    az_mix = fft_filter(az_mix, 28.0, 4200.0, 3.0)
+    save_ogg(trim_fade(az_mix, az_dur, 0.003, 0.32), "sfx_annihilation_zero.ogg", peak_db=-2.4)
+
+    # 2. sfx_impact_frame.ogg : coup d'arrêt métallique tranchant (parade / bris de phase / impact frame)
+    if_dur = 0.40
+    if_n = int(SR * if_dur)
+    if_t = np.arange(if_n, dtype=np.float64) / SR
+    rng_if = np.random.default_rng(3002)
+    # Attaque sub sèche (135 Hz -> 46 Hz)
+    if_sub_f = 46.0 + 95.0 * np.exp(-if_t / 0.026)
+    if_sub_ph = np.cumsum(TAU * if_sub_f / SR)
+    if_sub = np.sin(if_sub_ph) * np.exp(-if_t / 0.075) * 0.78
+    # Partiels métalliques nets (diapason/lame d'astrolabe)
+    metal_l = np.zeros(if_n, dtype=np.float64)
+    metal_r = np.zeros(if_n, dtype=np.float64)
+    for mf, mw, mdec in [(587.33, 0.42, 0.14), (1244.5, 0.34, 0.10), (1920.0, 0.24, 0.07), (2860.0, 0.16, 0.045)]:
+        env_m = np.exp(-if_t / mdec)
+        metal_l += np.sin(TAU * mf * if_t) * env_m * mw
+        metal_r += np.sin(TAU * (mf * 1.004) * if_t + 0.35) * env_m * mw
+    # Transitoire claqué court (16 ms)
+    crack = fft_filter(rng_if.normal(0.0, 1.0, (if_n, 2)) * np.exp(-if_t / 0.014)[:, None], 900.0, 4600.0, 2.4) * 0.42
+    if_core = np.stack([if_sub + metal_l, if_sub + metal_r], axis=1) + crack
+    if_mix = apply_reverb_linear(fft_filter(if_core, 32.0, 4800.0, 2.8), wet=0.28, rt60=0.72, damp_hz=3200.0, seed=3022)
+    save_ogg(trim_fade(if_mix, if_dur, 0.0015, 0.12), "sfx_impact_frame.ogg", peak_db=-2.4)
+
+    # 3. sfx_formula_snap.ogg : clic verre / craie tactile quand [ - ] verrouille une cible
+    fs_dur = 0.19
+    fs_n = int(SR * fs_dur)
+    fs_t = np.arange(fs_n, dtype=np.float64) / SR
+    rng_fs = np.random.default_rng(3003)
+    # Micro-clic craie/verre très court (8 ms)
+    chalk = fft_filter(rng_fs.normal(0.0, 1.0, (fs_n, 2)) * np.exp(-fs_t / 0.007)[:, None], 1400.0, 4200.0, 2.6) * 0.34
+    # Double tintement cristallin net (Ré5 -> La5)
+    t2 = np.maximum(0.0, fs_t - 0.012)
+    b1 = np.sin(TAU * 587.33 * fs_t) * np.exp(-fs_t / 0.045) * 0.55
+    b2 = np.where(fs_t >= 0.012, np.sin(TAU * 880.00 * t2) * np.exp(-t2 / 0.068), 0.0) * 0.62
+    b3 = np.where(fs_t >= 0.012, np.sin(TAU * 1760.00 * t2) * np.exp(-t2 / 0.036), 0.0) * 0.20
+    fs_tone = np.stack([b1 + b2 + b3, b1 * 0.94 + b2 * 1.04 + b3 * 0.92], axis=1)
+    fs_mix = apply_reverb_linear(fft_filter(fs_tone + chalk, 180.0, 4200.0, 2.8), wet=0.26, rt60=0.58, damp_hz=2800.0, seed=3033)
+    save_ogg(trim_fade(fs_mix, fs_dur, 0.0015, 0.055), "sfx_formula_snap.ogg", peak_db=-3.6)
+
+    # 4. sfx_chapter_chime.ogg : carillon de cloche résonant et serein pour murmures & chapitres
+    cc_dur = 2.20
+    cc_base = v3_chord(
+        [146.83, 220.00, 293.66, 329.63, 440.00, 659.25],
+        cc_dur,
+        stagger=0.058,
+        hi_cut=2650.0,
+        rev_wet=0.46,
+        rt60=1.85,
+        decay_mult=0.46,
+        seed=3044,
+    )
+    # Cloche d'harmonique céleste douce (octave + neuvième)
+    cc_t = np.arange(int(SR * cc_dur), dtype=np.float64) / SR
+    bell_lt = np.maximum(0.0, cc_t - 0.16)
+    bell_att = np.where(bell_lt < 0.025, 0.5 - 0.5 * np.cos(math.pi * np.clip(bell_lt / 0.025, 0.0, 1.0)), 1.0)
+    bell_env = np.where(cc_t >= 0.16, bell_att * np.exp(-bell_lt / 0.85), 0.0)
+    bell_l = (np.sin(TAU * 587.33 * bell_lt) * 0.50 + np.sin(TAU * 1318.51 * bell_lt) * 0.18) * bell_env * 0.24
+    bell_r = (np.sin(TAU * 588.10 * bell_lt + 0.5) * 0.50 + np.sin(TAU * 1316.0 * bell_lt + 0.8) * 0.18) * bell_env * 0.24
+    bell_wet = apply_reverb_linear(np.stack([bell_l, bell_r], axis=1), wet=0.48, rt60=1.75, damp_hz=2400.0, seed=3049)
+    cc_mix = fft_filter(cc_base * 0.88 + bell_wet * 0.65, 42.0, 2900.0, 3.0)
+    save_ogg(trim_fade(cc_mix, cc_dur, 0.012, 0.58), "sfx_chapter_chime.ogg", peak_db=-2.8)
+
+    # 5. sfx_rival_appear.ogg : enflure harmonique grave dramatique à l'apparition du Rival e (L'Ombre d'Euler)
+    ra_dur = 1.72
+    ra_n = int(SR * ra_dur)
+    ra_t = np.arange(ra_n, dtype=np.float64) / SR
+    ra_u = ra_t / ra_dur
+    rng_ra = np.random.default_rng(3005)
+    # Montée exponentielle inversée (0..0.72 s) puis tenue vibrante & longue queue cathédrale
+    swell_peak = 0.44
+    ra_rise = np.where(
+        ra_u < swell_peak,
+        (np.exp(3.2 * (ra_u / swell_peak)) - 1.0) / (math.exp(3.2) - 1.0),
+        np.exp(-((ra_u - swell_peak) / 0.38)),
+    )
+    ra_sig = np.zeros((ra_n, 2), dtype=np.float64)
+    # Accord sombre mystérieux en Si mineur / quinte + neuvième mineure qui se résout légèrement
+    rival_notes = [(61.74, 0.52), (92.50, 0.36), (123.47, 0.28), (185.00, 0.22), (246.94, 0.16), (293.66, 0.12)]
+    for idx, (rf, rw) in enumerate(rival_notes):
+        # Léger glissando ascendant sinistre (+2.2 % vers le pic)
+        f_inst = rf * (1.0 - 0.022 * np.exp(-ra_t / 0.35))
+        ph = np.cumsum(TAU * f_inst / SR)
+        ra_sig[:, 0] += (np.sin(ph) * 0.80 + np.sin(ph * 2.0) * 0.20) * ra_rise * rw
+        ra_sig[:, 1] += (np.sin(ph * 1.0024 + 0.42 * idx) * 0.80 + np.sin(ph * 2.002 + 0.7 * idx) * 0.20) * ra_rise * rw
+    # Souffle grave d'archet / vide
+    ra_air = fft_filter(rng_ra.normal(0.0, 1.0, (ra_n, 2)) * (ra_rise ** 1.3)[:, None], 95.0, 720.0, 3.0) * 0.30
+    ra_mix = apply_reverb_linear(fft_filter(ra_sig + ra_air, 30.0, 1650.0, 3.2), wet=0.44, rt60=1.75, damp_hz=1850.0, seed=3055)
+    save_ogg(trim_fade(ra_mix, ra_dur, 0.015, 0.45), "sfx_rival_appear.ogg", peak_db=-2.6)
+
 
 def main() -> None:
+    import sys
+
+    if "--v3-only" in sys.argv:
+        build_v3_sfx()
+        print("Generated 5 Studio v3.0 SFX cleanly in", OUT_DIR)
+        return
     build_ambiences()
     build_sfx()
-    print("Generated Studio v2.0 audio bank cleanly in", OUT_DIR)
+    print("Generated Studio v3.0 audio bank cleanly in", OUT_DIR)
 
 
 if __name__ == "__main__":

@@ -28,6 +28,7 @@ signal hero_asymptote_started()
 signal hero_first_moved()
 signal hero_surface_wave(pos: Vector2, col: Color, k: int)
 signal hero_action_wind(pos: Vector2, dir: Vector2, strength: float)
+signal hero_aim_target_locked(target_info: Dictionary)
 
 const RIG_SCENE: PackedScene = preload("res://labo/hero/AstrolabeHeroRig.tscn")
 
@@ -59,6 +60,13 @@ const ATTACK_DURATION := 0.17
 const ATTACK_COOLDOWN := 0.25
 const PARRY_WINDOW := 0.16
 const MAX_AIM_HOLD := 1.50
+const HOLD_AIM_THRESHOLD := 0.18
+const AIM_SLOWMO_SCALE := 0.22
+const OPERATOR_PICKUP_RADIUS := 210.0
+const AIM_ASSIST_CONE_RAD := 0.34906585 # ±20°
+const AIM_ASSIST_MAX_DIST := 760.0
+const COMPLEX_ROT_RADIUS_BASE := 220.0
+const COMPLEX_ROT_RADIUS_AWAKENED := 255.0
 const MAX_VEC_HOLD := 1.20
 const VEC_COOLDOWN := 0.85
 const VEC_DASH_DUR := 0.06
@@ -82,6 +90,7 @@ var input_enabled: bool = true
 var title_listen_move: bool = false
 
 var is_aiming_hold: bool = false
+var is_carry_toggle: bool = false
 var aim_direction := Vector2.RIGHT
 var held_piece: MathOperatorPiece = null
 var is_vector_aiming: bool = false
@@ -134,6 +143,16 @@ var _combo_reset: float = 0.0
 var _hitstop_timer: float = 0.0
 
 var _aim_hold_timer: float = 0.0
+var _grab_btn_held: bool = false
+var _grab_btn_elapsed: float = 0.0
+var _aim_slowmo_active: bool = false
+var _smart_vec_active: bool = false
+var _smart_vec_elapsed: float = 0.0
+var _aim_candidates: Array[Dictionary] = []
+var _aim_locked_id: String = ""
+var _aim_target_info: Dictionary = {}
+var _smart_w_target_active: bool = false
+var _smart_w_target_val: float = 0.0
 var _vec_hold_timer: float = 0.0
 var _vec_cd: float = 0.0
 var _vec_dash_timer: float = 0.0
@@ -218,11 +237,24 @@ func reset_to(pos: Vector2, pk: int = 0) -> void:
 	ending_ascend_active = false
 	is_recalling = false
 	is_aiming_hold = false
+	is_carry_toggle = false
+	_grab_btn_held = false
+	_grab_btn_elapsed = 0.0
+	_aim_slowmo_active = false
+	_smart_vec_active = false
+	_smart_vec_elapsed = 0.0
+	_aim_locked_id = ""
+	_aim_target_info = {}
+	_smart_w_target_active = false
 	is_vector_aiming = false
 	held_piece = null
+	if is_instance_valid(_nearby_piece):
+		_nearby_piece.set_magnetic_pull(false)
 	if local_frame:
 		local_frame.vector_aim_active = false
 		local_frame.frenet_active = false
+		local_frame.set_pickup_tether(false)
+		local_frame.set_aim_trajectory(false)
 		local_frame.queue_redraw()
 	_vec_dash_timer = 0.0
 	_vec_cd = 0.0
@@ -299,9 +331,25 @@ func trigger_hitstop(sec: float) -> void:
 func set_nearby_piece(p: MathOperatorPiece) -> void:
 	if is_instance_valid(_nearby_piece) and _nearby_piece != p:
 		_nearby_piece.set_grab_prompt_visible(false)
+		_nearby_piece.set_magnetic_pull(false)
 	_nearby_piece = p
 	if is_instance_valid(_nearby_piece) and held_piece == null:
 		_nearby_piece.set_grab_prompt_visible(true)
+	elif local_frame:
+		local_frame.set_pickup_tether(false)
+
+
+func set_aim_assist_targets(targets: Array[Dictionary]) -> void:
+	_aim_candidates = targets
+
+
+func set_smart_w_target(active: bool, target_w: float = 0.0) -> void:
+	_smart_w_target_active = active
+	_smart_w_target_val = clampf(target_w, -1.0, 1.0)
+
+
+func get_aim_target_info() -> Dictionary:
+	return _aim_target_info
 
 
 func add_resonance(amount: float) -> void:
@@ -389,7 +437,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled or is_recalling:
 		return
 
-	if event.is_action_pressed("jump"):
+	if event.is_action_pressed("pause_menu"):
+		if is_aiming_hold:
+			cancel_aim_gently()
+			get_viewport().set_input_as_handled()
+			return
+		elif is_vector_aiming:
+			cancel_vector_aim()
+			get_viewport().set_input_as_handled()
+			return
+	elif event.is_action_pressed("jump"):
 		if gravity_sign > 0.0 and Input.is_action_pressed("move_down") and is_on_floor() and geometry and geometry.is_on_drop_through_surface(global_position, k_plane):
 			_drop_through_timer = 0.22
 			collision_mask = 0
@@ -401,19 +458,40 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_released("jump") and velocity.y * gravity_sign < -140.0 and on_polar_idx < 0:
 		velocity.y *= 0.46
 	elif event.is_action_pressed("dash"):
-		try_dodge()
+		if is_aiming_hold:
+			cancel_aim_gently()
+		elif is_vector_aiming:
+			cancel_vector_aim()
+		else:
+			try_dodge()
 	elif event.is_action_pressed("game_attack"):
-		if is_aiming_hold and is_instance_valid(held_piece) and held_piece.kind == "minus" and (game_state == null or game_state.is_power_unlocked("j_flip")):
-			# Clic gauche en tenant [−] vers soi -> inversion j -> -j !
-			_cancel_aim_and_drop()
-			trigger_j_flip()
+		if is_aiming_hold and is_instance_valid(held_piece):
+			# Clic gauche en tenant un opérateur : lance toujours proprement (zéro hijack j_flip)
+			release_and_throw_piece()
+		elif is_vector_aiming:
+			execute_vector_projection()
 		else:
 			try_attack_or_parry()
 	elif event.is_action_pressed("labo_grab"):
-		try_grab_piece(_nearby_piece)
-	elif event.is_action_released("labo_grab"):
-		if is_aiming_hold:
+		if is_aiming_hold and is_instance_valid(held_piece):
 			release_and_throw_piece()
+		elif try_grab_piece(_nearby_piece):
+			_grab_btn_held = true
+			_grab_btn_elapsed = 0.0
+	elif event.is_action_released("labo_grab"):
+		if is_aiming_hold and _grab_btn_held:
+			_grab_btn_held = false
+			if _grab_btn_elapsed > HOLD_AIM_THRESHOLD or _aim_slowmo_active:
+				release_and_throw_piece()
+			else:
+				# Tap rapide (< 0.18 s) : transport libre + visée continue jusqu'au clic gauche ou second tap E/RMB
+				is_carry_toggle = true
+				_aim_hold_timer = 0.0
+				if is_instance_valid(held_piece):
+					held_piece.set_carry_mode(true)
+	elif event.is_action_released("smart_axiom"):
+		if is_vector_aiming and _smart_vec_active and _smart_vec_elapsed > HOLD_AIM_THRESHOLD:
+			execute_vector_projection()
 	elif event.is_action_pressed("power_j_flip"):
 		trigger_j_flip()
 	elif event.is_action_pressed("power_vector"):
@@ -480,13 +558,27 @@ func begin_vector_aim() -> bool:
 		return false
 	_interrupt_heal_channel()
 	if is_aiming_hold:
-		release_and_throw_piece()
+		cancel_aim_gently()
 	is_vector_aiming = true
+	_smart_vec_active = false
+	_smart_vec_elapsed = 0.0
 	_vec_hold_timer = 0.0
 	_update_vector_target()
 	hero_slowmo_requested.emit(true, 0.22)
 	hero_sfx.emit("vector_aim", -6.0, 0.96, 1.05, 0.15)
 	return true
+
+
+func cancel_vector_aim() -> void:
+	if not is_vector_aiming:
+		return
+	is_vector_aiming = false
+	_smart_vec_active = false
+	_smart_vec_elapsed = 0.0
+	_vec_hold_timer = 0.0
+	if local_frame:
+		local_frame.vector_aim_active = false
+	hero_slowmo_requested.emit(false, 1.0)
 
 
 func _update_vector_target() -> void:
@@ -514,6 +606,8 @@ func execute_vector_projection() -> bool:
 	if not is_vector_aiming:
 		return false
 	is_vector_aiming = false
+	_smart_vec_active = false
+	_smart_vec_elapsed = 0.0
 	_vec_hold_timer = 0.0
 	hero_slowmo_requested.emit(false, 1.0)
 	if local_frame:
@@ -591,7 +685,7 @@ func trigger_complex_rotation() -> bool:
 		return false
 	_interrupt_heal_channel()
 	var awakened: bool = game_state != null and game_state.is_power_awakened("complex_rot")
-	var rad: float = 230.0 if awakened else 190.0
+	var rad: float = COMPLEX_ROT_RADIUS_AWAKENED if awakened else COMPLEX_ROT_RADIUS_BASE
 	_rot_i_cd = ROT_I_COOLDOWN * (0.80 if awakened else 1.0)
 	# En l'air : pivote la vitesse actuelle de 90° anti-horaire (une chute devient un dash horizontal !)
 	if (not is_grounded() or absf(velocity.y) > 80.0) and velocity.length() > 80.0:
@@ -629,21 +723,157 @@ func adjust_w_value(delta_w: float, force: bool = false) -> float:
 	return w_value
 
 
+func trigger_smart_axiom(context_hint: String = "") -> bool:
+	if is_recalling:
+		return false
+	if is_vector_aiming:
+		return execute_vector_projection()
+	var hint: String = context_hint.strip_edges().to_lower()
+	match hint:
+		"j_flip", "gravity", "ceiling":
+			return trigger_j_flip()
+		"rot_i", "complex_rot", "mirror", "prism":
+			return trigger_complex_rotation()
+		"vector_v", "vector":
+			if begin_vector_aim():
+				_smart_vec_active = true
+				_smart_vec_elapsed = 0.0
+				return true
+			return false
+		"k_shift", "plane_k", "echo":
+			var prev_k: int = k_plane
+			return trigger_k_shift(1) != prev_k
+		"w_align", "w_slice", "4d":
+			return _trigger_smart_w_align()
+		"grab", "operator":
+			if is_aiming_hold and is_instance_valid(held_piece):
+				return release_and_throw_piece()
+			return try_grab_piece(_nearby_piece)
+
+	# Auto-détection contextuelle si aucun hint explicite n'a été passé
+	if gravity_sign < 0.0:
+		return trigger_j_flip()
+	var center := get_center_global_position()
+	var can_rot: bool = (game_state == null or game_state.is_power_unlocked("complex_rot"))
+	if can_rot and _rot_i_cd <= 0.0 and geometry != null:
+		var awakened: bool = game_state != null and game_state.is_power_awakened("complex_rot")
+		var rad: float = COMPLEX_ROT_RADIUS_AWAKENED if awakened else COMPLEX_ROT_RADIUS_BASE
+		for s in geometry.segments:
+			if bool(s.get("pivotable_i", false)) and (s["center"] as Vector2).distance_to(center) <= rad + 24.0:
+				return trigger_complex_rotation()
+		for mz in geometry.matrix_zones:
+			if bool(mz.get("stabilizable", false)) and not bool(mz.get("stabilized", false)) and (mz["center"] as Vector2).distance_to(center) <= rad + 80.0:
+				return trigger_complex_rotation()
+	var can_w: bool = (game_state == null or game_state.is_power_unlocked("w_slice"))
+	if can_w and (_smart_w_target_active or _has_nearby_hyper_slice(520.0)):
+		if _trigger_smart_w_align():
+			return true
+	var can_k: bool = (game_state == null or game_state.is_power_unlocked("k_shift"))
+	if can_k and geometry != null:
+		var alt_k: int = -1 if k_plane == 0 else 0
+		if geometry.has_plane_k_near(global_position, alt_k, 280.0):
+			var prev_k2: int = k_plane
+			if trigger_k_shift(1) != prev_k2:
+				return true
+	var can_j: bool = (game_state == null or game_state.is_power_unlocked("j_flip"))
+	if can_j and _has_ceiling_overhead(360.0):
+		if trigger_j_flip():
+			return true
+	if (game_state == null or game_state.is_power_unlocked("vector")) and begin_vector_aim():
+		_smart_vec_active = true
+		_smart_vec_elapsed = 0.0
+		return true
+	if can_rot and trigger_complex_rotation():
+		return true
+	if can_j and trigger_j_flip():
+		return true
+	if can_k:
+		var prev_k3: int = k_plane
+		if trigger_k_shift(1) != prev_k3:
+			return true
+	if can_w:
+		return _trigger_smart_w_align()
+	return false
+
+
+func _has_nearby_hyper_slice(max_dist: float) -> bool:
+	if geometry == null:
+		return false
+	var hc := get_center_global_position()
+	for hs in geometry.hyper_slices:
+		var p := Vector2(float(hs["cx"]), float(hs["cy"]))
+		if p.distance_to(hc) <= max_dist:
+			return true
+	return false
+
+
+func _has_ceiling_overhead(max_height: float) -> bool:
+	if geometry == null:
+		return false
+	for s in geometry.segments:
+		if int(s["k"]) != k_plane:
+			continue
+		var c: Vector2 = s["center"]
+		var hw: float = float(s["hw"])
+		var dy: float = global_position.y - c.y
+		if dy > 96.0 and dy <= max_height and absf(global_position.x - c.x) <= hw + 48.0:
+			return true
+	return false
+
+
+func _trigger_smart_w_align() -> bool:
+	if game_state != null and not game_state.is_power_unlocked("w_slice"):
+		return false
+	var target_w: float = w_value
+	var found_target: bool = false
+	if _smart_w_target_active:
+		target_w = snappedf(_smart_w_target_val, 0.25)
+		found_target = true
+	elif geometry != null:
+		var hc := get_center_global_position()
+		var best_d: float = 640.0
+		for hs in geometry.hyper_slices:
+			var p := Vector2(float(hs["cx"]), float(hs["cy"]))
+			var d: float = p.distance_to(hc)
+			if d < best_d:
+				var wc: float = snappedf(float(hs["w_center"]), 0.25)
+				if not bool(hs["active"]) or absf(wc - w_value) >= 0.12:
+					best_d = d
+					target_w = wc
+					found_target = true
+	if found_target and absf(target_w - w_value) >= 0.04:
+		adjust_w_value(target_w - w_value)
+		return true
+	# Sinon avance d'un cran +0.25 avec bouclage propre [-1.0 .. +1.0]
+	var next_w: float = w_value + 0.25
+	if next_w > 1.01:
+		next_w = -1.0
+	adjust_w_value(next_w - w_value)
+	return true
+
+
 func try_grab_piece(p: MathOperatorPiece) -> bool:
 	if is_aiming_hold or is_vector_aiming or is_recalling:
 		return false
-	if is_instance_valid(p) and p.is_pickupable() and p.global_position.distance_to(get_center_global_position()) <= 165.0:
+	if is_instance_valid(p) and p.is_pickupable() and p.global_position.distance_to(get_center_global_position()) <= OPERATOR_PICKUP_RADIUS:
 		_interrupt_heal_channel()
 		held_piece = p
 		is_aiming_hold = true
+		is_carry_toggle = false
+		_grab_btn_held = false
+		_grab_btn_elapsed = 0.0
+		_aim_slowmo_active = false
 		_aim_hold_timer = 0.0
-		aim_direction = _compute_aim_direction()
+		_aim_locked_id = ""
+		aim_direction = _compute_aim_direction_with_assist()
 		facing = 1 if aim_direction.x >= 0.0 else -1
 		p.grab(self, aim_direction)
-		if _rig:
+		if local_frame:
+			local_frame.set_pickup_tether(false)
+			_sync_local_frame_aim_visuals()
+		if _rig and absf(velocity.x) < 40.0 and is_grounded():
 			_rig.set_aim_context(true, _world_dir_to_rig_local(aim_direction), 0.0)
 		hero_holding_changed.emit(true, p.get_symbol())
-		hero_slowmo_requested.emit(true, 0.18)
 		hero_sfx.emit("grab", -4.0, 0.98, 1.04, 0.25)
 		return true
 	return false
@@ -653,14 +883,23 @@ func release_and_throw_piece() -> bool:
 	if not is_aiming_hold:
 		return false
 	is_aiming_hold = false
+	is_carry_toggle = false
+	_grab_btn_held = false
+	_grab_btn_elapsed = 0.0
 	_aim_hold_timer = 0.0
-	hero_slowmo_requested.emit(false, 1.0)
+	if _aim_slowmo_active:
+		_aim_slowmo_active = false
+		hero_slowmo_requested.emit(false, 1.0)
 	if _rig:
 		_rig.set_aim_context(false, Vector2.RIGHT, 0.0)
+	if local_frame:
+		local_frame.set_aim_trajectory(false)
 	if is_instance_valid(held_piece):
 		var p := held_piece
+		aim_direction = _compute_aim_direction_with_assist()
 		held_piece = null
-		aim_direction = _compute_aim_direction()
+		_aim_locked_id = ""
+		_aim_target_info = {}
 		facing = 1 if aim_direction.x >= 0.0 else -1
 		p.launch(get_front_tip_global_position() + aim_direction * 22.0, aim_direction, k_plane)
 		if _rig:
@@ -670,19 +909,34 @@ func release_and_throw_piece() -> bool:
 		hero_operator_launched.emit(p)
 		hero_sfx.emit("throw", -3.0, 0.96, 1.04, 0.35)
 		return true
+	_aim_locked_id = ""
+	_aim_target_info = {}
 	return false
 
 
-func _cancel_aim_and_drop() -> void:
+func cancel_aim_gently() -> void:
 	is_aiming_hold = false
+	is_carry_toggle = false
+	_grab_btn_held = false
+	_grab_btn_elapsed = 0.0
 	_aim_hold_timer = 0.0
-	hero_slowmo_requested.emit(false, 1.0)
+	_aim_locked_id = ""
+	_aim_target_info = {}
+	if _aim_slowmo_active:
+		_aim_slowmo_active = false
+		hero_slowmo_requested.emit(false, 1.0)
 	if _rig:
 		_rig.set_aim_context(false, Vector2.RIGHT, 0.0)
+	if local_frame:
+		local_frame.set_aim_trajectory(false)
 	if is_instance_valid(held_piece):
-		held_piece.bounce_or_drop(global_position + Vector2(0, -32), 0.0)
+		held_piece.bounce_or_drop(global_position + Vector2(float(facing) * 18.0, -34.0), 0.0)
 		held_piece = null
 		hero_holding_changed.emit(false, "")
+
+
+func _cancel_aim_and_drop() -> void:
+	cancel_aim_gently()
 
 
 func try_dodge() -> bool:
@@ -690,7 +944,7 @@ func try_dodge() -> bool:
 		return false
 	_interrupt_heal_channel()
 	if is_aiming_hold:
-		release_and_throw_piece()
+		cancel_aim_gently()
 	if is_vector_aiming:
 		execute_vector_projection()
 		return true
@@ -803,12 +1057,9 @@ func receive_damage(dmg: int, knockback: Vector2, source_k: int) -> bool:
 		return false
 	_interrupt_heal_channel()
 	if is_aiming_hold:
-		_cancel_aim_and_drop()
+		cancel_aim_gently()
 	if is_vector_aiming:
-		is_vector_aiming = false
-		if local_frame:
-			local_frame.vector_aim_active = false
-		hero_slowmo_requested.emit(false, 1.0)
+		cancel_vector_aim()
 	hp = maxi(0, hp - dmg)
 	if game_state:
 		game_state.hp = maxi(1, hp)
@@ -829,6 +1080,9 @@ func start_ending_ascension(target_pos: Vector2) -> void:
 	ending_ascend_active = true
 	ending_ascend_target = target_pos
 	is_aiming_hold = false
+	is_carry_toggle = false
+	_grab_btn_held = false
+	_aim_slowmo_active = false
 	is_vector_aiming = false
 	held_piece = null
 	on_curve_idx = -1
@@ -839,6 +1093,8 @@ func start_ending_ascension(target_pos: Vector2) -> void:
 	if local_frame:
 		local_frame.vector_aim_active = false
 		local_frame.frenet_active = false
+		local_frame.set_pickup_tether(false)
+		local_frame.set_aim_trajectory(false)
 		local_frame.queue_redraw()
 
 
@@ -934,7 +1190,7 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 		_step_rig(real_dt, Vector2.ZERO, false)
 		return
 
-	var dt: float = real_dt * debug_scale if (is_aiming_hold or is_vector_aiming) else sim_dt
+	var dt: float = real_dt * debug_scale if (_aim_slowmo_active or is_vector_aiming) else sim_dt
 	dt = clampf(dt, 0.0, 0.033)
 	_tick_timers(real_dt * debug_scale)
 
@@ -943,22 +1199,54 @@ func step_hero(real_dt: float, sim_dt: float, debug_scale: float) -> void:
 		if _heal_channel_timer <= 0.0:
 			_complete_heal_resonance()
 
-	# Maintien visée opérateur [ ] ou Vecteur v
+	# Maintien visée opérateur [ ] (tap rapide = transport libre, maintien > 0.18 s = ralenti 0.22×) ou Vecteur v
 	if is_aiming_hold:
-		_aim_hold_timer += real_dt * debug_scale
-		aim_direction = _compute_aim_direction()
-		facing = 1 if aim_direction.x >= 0.0 else -1
-		if is_instance_valid(held_piece):
+		if not is_instance_valid(held_piece):
+			cancel_aim_gently()
+		else:
+			if _grab_btn_held:
+				_grab_btn_elapsed += real_dt * debug_scale
+				if _grab_btn_elapsed >= HOLD_AIM_THRESHOLD and not _aim_slowmo_active:
+					_aim_slowmo_active = true
+					is_carry_toggle = false
+					held_piece.set_carry_mode(false)
+					hero_slowmo_requested.emit(true, AIM_SLOWMO_SCALE)
+			aim_direction = _compute_aim_direction_with_assist()
+			if _aim_slowmo_active:
+				_aim_hold_timer += real_dt * debug_scale
+				facing = 1 if aim_direction.x >= 0.0 else -1
+			elif absf(velocity.x) < 40.0:
+				facing = 1 if aim_direction.x >= 0.0 else -1
 			held_piece.sync_locked(aim_direction)
-		if _rig:
-			_rig.set_aim_context(true, _world_dir_to_rig_local(aim_direction), _aim_hold_timer / MAX_AIM_HOLD)
-		if _aim_hold_timer >= MAX_AIM_HOLD:
-			release_and_throw_piece()
+			_sync_local_frame_aim_visuals()
+			if _rig:
+				var use_aim_pose: bool = _aim_slowmo_active or (absf(velocity.x) < 40.0 and is_grounded())
+				if use_aim_pose:
+					_rig.set_aim_context(true, _world_dir_to_rig_local(aim_direction), (_aim_hold_timer / MAX_AIM_HOLD) if _aim_slowmo_active else 0.0)
+				else:
+					_rig.set_aim_context(false, Vector2.RIGHT, 0.0)
+			if _aim_slowmo_active and _aim_hold_timer >= MAX_AIM_HOLD:
+				release_and_throw_piece()
 	elif is_vector_aiming:
 		_vec_hold_timer += real_dt * debug_scale
+		if _smart_vec_active:
+			_smart_vec_elapsed += real_dt * debug_scale
 		_update_vector_target()
 		if _vec_hold_timer >= MAX_VEC_HOLD:
 			execute_vector_projection()
+	else:
+		_aim_target_info = {}
+		_aim_locked_id = ""
+		if local_frame:
+			local_frame.set_aim_trajectory(false)
+			if is_instance_valid(_nearby_piece) and _nearby_piece.is_pickupable() and _nearby_piece.global_position.distance_to(get_center_global_position()) <= OPERATOR_PICKUP_RADIUS:
+				var tip_p := get_front_tip_global_position()
+				local_frame.set_pickup_tether(true, tip_p, _nearby_piece.global_position, _nearby_piece.get_accent())
+				_nearby_piece.set_magnetic_pull(true, tip_p)
+			else:
+				local_frame.set_pickup_tether(false)
+				if is_instance_valid(_nearby_piece):
+					_nearby_piece.set_magnetic_pull(false)
 
 	# Sécurité inversion j -> -j dans le vide ouvert (ralentie quand ancré sous un plafond)
 	if gravity_sign < 0.0:
@@ -1134,8 +1422,8 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 
 	_is_skidding = false
 	if _dash_timer <= 0.0 and _hurt_timer <= 0.0:
-		var slow_mult: float = 0.25 if (is_aiming_hold or is_vector_aiming) else 1.0
-		if on_fl and not is_aiming_hold and absf(dir_x) > 0.15 and absf(velocity.x) > 135.0 and (dir_x * velocity.x < -0.1):
+		var slow_mult: float = 0.25 if (_aim_slowmo_active or is_vector_aiming) else 1.0
+		if on_fl and not _aim_slowmo_active and absf(dir_x) > 0.15 and absf(velocity.x) > 135.0 and (dir_x * velocity.x < -0.1):
 			_is_skidding = true
 			facing = 1 if velocity.x > 0.0 else -1
 			velocity.x = move_toward(velocity.x, 0.0, SKID_DECEL * dt)
@@ -1147,7 +1435,7 @@ func _step_standard_movement(dt: float, dir_x: float, move_scale: float) -> void
 				facing = 1 if dir_x > 0.0 else -1
 				velocity.x = float(facing) * 185.0
 		else:
-			if absf(dir_x) > 0.10 and not is_aiming_hold and _heal_channel_timer <= 0.0:
+			if absf(dir_x) > 0.10 and not _aim_slowmo_active and _heal_channel_timer <= 0.0:
 				facing = 1 if dir_x > 0.0 else -1
 			var target_vx: float = 0.0 if _heal_channel_timer > 0.0 else (dir_x * MOVE_SPEED * mat_scale * slow_mult)
 			var rate: float = (GROUND_ACCEL if absf(dir_x) > 0.08 else GROUND_DECEL) if on_fl else (AIR_ACCEL if absf(dir_x) > 0.08 else AIR_DECEL)
@@ -1292,7 +1580,7 @@ func _step_curve_movement(dt: float, dir_x: float) -> void:
 	if _dash_timer > 0.0:
 		velocity.x = float(facing) * DODGE_SPEED * clampf(absf(_surface_tangent.x), 0.72, 1.0)
 	else:
-		var slow_m: float = 0.25 if (is_aiming_hold or is_vector_aiming) else 1.0
+		var slow_m: float = 0.25 if (_aim_slowmo_active or is_vector_aiming) else 1.0
 		var target_vx: float = 0.0 if _heal_channel_timer > 0.0 else (dir_x * MOVE_SPEED * (1.0 + _curve_surf_boost) * slow_m)
 		velocity.x = move_toward(velocity.x, target_vx, GROUND_ACCEL * dt)
 	var nx: float = global_position.x + velocity.x * dt
@@ -1334,7 +1622,7 @@ func _step_polar_movement(dt: float, dir_x: float) -> void:
 	_coyote_timer = COYOTE_TIME
 	var center: Vector2 = pr["center"]
 	var r: float = float(pr["radius"])
-	var slow_m: float = 0.25 if (is_aiming_hold or is_vector_aiming) else 1.0
+	var slow_m: float = 0.25 if (_aim_slowmo_active or is_vector_aiming) else 1.0
 	var target_spd: float = 0.0 if _heal_channel_timer > 0.0 else (dir_x * MOVE_SPEED * 1.12 * slow_m)
 	var acc_rate: float = GROUND_ACCEL if absf(dir_x) > 0.08 else (GROUND_DECEL * 0.72)
 	_polar_orbit_speed = move_toward(_polar_orbit_speed, target_spd, acc_rate * dt)
@@ -1384,6 +1672,210 @@ func _compute_aim_direction() -> Vector2:
 	if stick.length_squared() > 0.08:
 		return stick.normalized()
 	return Vector2(float(facing), -0.15).normalized()
+
+
+func _compute_aim_direction_with_assist() -> Vector2:
+	var raw_dir := _compute_aim_direction()
+	var origin := get_front_tip_global_position()
+	var op_kind: String = held_piece.kind if is_instance_valid(held_piece) else ""
+	var op_sym: String = held_piece.get_symbol() if is_instance_valid(held_piece) else ""
+	var op_acc: Color = held_piece.get_accent() if is_instance_valid(held_piece) else MathField.COL_GOLD
+
+	var best_score: float = 1e9
+	var best_pos := Vector2.ZERO
+	var best_kind: String = ""
+	var best_id: String = ""
+	var best_label: String = ""
+	var best_preview: String = ""
+	var best_accent: Color = op_acc
+	var best_ang: float = 0.0
+	var found: bool = false
+
+	if not scripted_active and not op_kind.is_empty():
+		# 1. Cibles fournies par MainGame (ennemis, boss, tutoriel +1, miroirs/puzzles)
+		for cand in _aim_candidates:
+			var tpos: Vector2 = cand.get("pos", Vector2.ZERO)
+			var to_t: Vector2 = tpos - origin
+			var dist: float = to_t.length()
+			if dist < 28.0 or dist > AIM_ASSIST_MAX_DIST:
+				continue
+			var tdir: Vector2 = to_t / dist
+			var ang: float = absf(raw_dir.angle_to(tdir))
+			if ang > AIM_ASSIST_CONE_RAD:
+				continue
+			var ck: String = str(cand.get("kind", "enemy"))
+			var prio: float = 0.84 if (ck == "boss" or ck == "enemy" or ck == "tutorial") else 1.0
+			var sc: float = (ang * 2.2 + (dist / AIM_ASSIST_MAX_DIST) * 0.45) * prio
+			if sc < best_score:
+				best_score = sc
+				best_pos = tpos
+				best_kind = ck
+				best_id = str(cand.get("id", ck))
+				best_label = str(cand.get("label", ""))
+				best_preview = str(cand.get("preview", ""))
+				best_accent = cand.get("accent", op_acc) as Color
+				best_ang = raw_dir.angle_to(tdir)
+				found = true
+
+		# 2. Cibles géométriques automatiques (courbes, balances/segments extensibles, marches Fibonacci, zones matricielles)
+		if geometry != null:
+			if op_kind == "minus" or op_kind == "mul2":
+				for c in geometry.curves:
+					if int(c["k"]) != k_plane:
+						continue
+					var cx: float = clampf(origin.x + raw_dir.x * 220.0, float(c["x0"]), float(c["x1"]))
+					var ys := geometry._eval_curve_y_and_slope(c, cx)
+					var tpos := Vector2(cx, ys.x)
+					var to_t := tpos - origin
+					var dist := to_t.length()
+					if dist < 36.0 or dist > 560.0:
+						continue
+					var tdir := to_t / dist
+					var ang := absf(raw_dir.angle_to(tdir))
+					if ang <= AIM_ASSIST_CONE_RAD:
+						var sc := ang * 2.3 + (dist / AIM_ASSIST_MAX_DIST) * 0.50
+						if sc < best_score:
+							best_score = sc
+							best_pos = tpos
+							best_kind = "curve"
+							best_id = "curve:" + str(c["id"])
+							best_label = "f(x)"
+							best_preview = "−f(x) ↕" if op_kind == "minus" else "2·f(x) ↕"
+							best_accent = MathField.COL_ANA
+							best_ang = raw_dir.angle_to(tdir)
+							found = true
+			if op_kind == "mul2" or op_kind == "plus" or op_kind == "minus" or op_kind == "equal":
+				for s in geometry.segments:
+					if int(s["k"]) != k_plane:
+						continue
+					var tag_s: String = str(s.get("tag", ""))
+					var has_eq: bool = not str(s.get("linked_eq_group", "")).is_empty()
+					var relevant: bool = (op_kind == "mul2" and tag_s.contains("expand")) or ((op_kind == "minus" or op_kind == "equal") and has_eq)
+					if not relevant:
+						continue
+					var tpos: Vector2 = s["center"]
+					var to_t := tpos - origin
+					var dist := to_t.length()
+					if dist < 36.0 or dist > 620.0:
+						continue
+					var tdir := to_t / dist
+					var ang := absf(raw_dir.angle_to(tdir))
+					if ang <= AIM_ASSIST_CONE_RAD:
+						var sc := ang * 2.3 + (dist / AIM_ASSIST_MAX_DIST) * 0.48
+						if sc < best_score:
+							best_score = sc
+							best_pos = tpos
+							best_kind = "segment"
+							best_id = "seg:" + str(s["id"])
+							best_label = str(s["id"])
+							best_preview = "×2 ↔" if op_kind == "mul2" else ("− = ↕" if op_kind == "minus" else "= ↕")
+							best_accent = MathField.COL_GOLD
+							best_ang = raw_dir.angle_to(tdir)
+							found = true
+			if op_kind == "plus" or op_kind == "mul2":
+				for fs in geometry.fractal_steps:
+					if int(fs["k"]) != k_plane:
+						continue
+					var tpos := Vector2(float(fs["cx"]), float(fs["cy"]))
+					var to_t := tpos - origin
+					var dist := to_t.length()
+					if dist < 36.0 or dist > 560.0:
+						continue
+					var tdir := to_t / dist
+					var ang := absf(raw_dir.angle_to(tdir))
+					if ang <= AIM_ASSIST_CONE_RAD:
+						var sc := ang * 2.3 + (dist / AIM_ASSIST_MAX_DIST) * 0.50
+						if sc < best_score:
+							best_score = sc
+							best_pos = tpos
+							best_kind = "fractal"
+							best_id = "fib:" + str(fs["id"])
+							best_label = "F(%d)" % int(fs.get("fib_val", 1))
+							best_preview = "+ F(n) ♪" if op_kind == "plus" else "×2 F(n) ♪"
+							best_accent = MathField.COL_SEQ
+							best_ang = raw_dir.angle_to(tdir)
+							found = true
+			if op_kind == "div2":
+				for mz in geometry.matrix_zones:
+					if bool(mz.get("stabilized", false)):
+						continue
+					var tpos: Vector2 = mz["center"]
+					var to_t := tpos - origin
+					var dist := to_t.length()
+					if dist < 36.0 or dist > 620.0:
+						continue
+					var tdir := to_t / dist
+					var ang := absf(raw_dir.angle_to(tdir))
+					if ang <= AIM_ASSIST_CONE_RAD:
+						var sc := ang * 2.3 + (dist / AIM_ASSIST_MAX_DIST) * 0.48
+						if sc < best_score:
+							best_score = sc
+							best_pos = tpos
+							best_kind = "matrix"
+							best_id = "mat:" + str(mz["id"])
+							best_label = "M"
+							best_preview = "M ÷ 2 = I"
+							best_accent = MathField.COL_TRI
+							best_ang = raw_dir.angle_to(tdir)
+							found = true
+
+	var final_dir: Vector2 = raw_dir
+	if found:
+		var pull: float = clampf(1.0 - (absf(best_ang) / AIM_ASSIST_CONE_RAD) * 0.35, 0.58, 1.0)
+		final_dir = raw_dir.rotated(best_ang * pull).normalized()
+		if best_preview.is_empty():
+			best_preview = _build_default_preview(op_kind, op_sym, best_label, best_kind)
+
+	_aim_target_info = {
+		"active": is_aiming_hold,
+		"holding": is_aiming_hold,
+		"locked": found,
+		"operator_kind": op_kind,
+		"operator_symbol": op_sym,
+		"aim_dir": final_dir,
+		"origin": origin,
+		"target_pos": best_pos,
+		"target_kind": best_kind,
+		"target_id": best_id,
+		"target_label": best_label,
+		"preview_text": best_preview,
+		"accent": best_accent,
+		"carry_mode": is_carry_toggle,
+	}
+	if found and best_id != _aim_locked_id:
+		_aim_locked_id = best_id
+		hero_aim_target_locked.emit(_aim_target_info)
+	elif not found:
+		_aim_locked_id = ""
+	return final_dir
+
+
+func _build_default_preview(op_kind: String, op_sym: String, target_label: String, target_kind: String) -> String:
+	if target_kind == "tutorial":
+		return "1 − 1 = 0!"
+	match op_kind:
+		"minus":
+			return ("−(%s) = 0!" % target_label) if not target_label.is_empty() else "a − a = 0!"
+		"plus":
+			return ("+ %s" % target_label) if not target_label.is_empty() else "+ 1"
+		"mul2":
+			return ("2 × %s" % target_label) if not target_label.is_empty() else "×2"
+		"div2":
+			return ("%s ÷ 2" % target_label) if not target_label.is_empty() else "÷2"
+		"equal":
+			return ("%s = 0" % target_label) if not target_label.is_empty() else "a = b"
+		_:
+			return op_sym
+
+
+func _sync_local_frame_aim_visuals() -> void:
+	if local_frame == null or not is_instance_valid(held_piece):
+		return
+	var locked: bool = bool(_aim_target_info.get("locked", false))
+	var lpos: Vector2 = _aim_target_info.get("target_pos", Vector2.ZERO) as Vector2
+	var acc: Color = _aim_target_info.get("accent", held_piece.get_accent()) as Color
+	var sm_ratio: float = (_aim_hold_timer / MAX_AIM_HOLD) if _aim_slowmo_active else 0.0
+	local_frame.set_aim_trajectory(true, get_front_tip_global_position(), aim_direction, acc, locked, lpos, sm_ratio)
 
 
 func _step_rig(dt: float, disp: Vector2, airborne: bool) -> void:

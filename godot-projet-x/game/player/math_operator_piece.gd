@@ -40,6 +40,10 @@ var _show_grab_brackets: bool = false
 var _grab_blend: float = 0.0
 var _grab_snap_t: float = 0.0
 var _settle_pulse: float = 0.0
+var _mag_pull_active: bool = false
+var _mag_pull_target := Vector2.ZERO
+var _mag_pull_blend: float = 0.0
+var _carry_mode: bool = false
 var _time: float = 0.0
 var _trail_buf := PackedVector2Array()
 var _trail_head: int = 0
@@ -109,6 +113,9 @@ func reset_to_home() -> void:
 	_grab_blend = 0.0
 	_grab_snap_t = 0.0
 	_settle_pulse = 0.0
+	_mag_pull_active = false
+	_mag_pull_blend = 0.0
+	_carry_mode = false
 	_spin_angle = 0.0
 	_away_timer = 0.0
 	_return_timer = 0.0
@@ -128,6 +135,20 @@ func set_grab_prompt_visible(show_it: bool) -> void:
 		queue_redraw()
 
 
+func set_magnetic_pull(active: bool, hero_tip_pos: Vector2 = Vector2.ZERO) -> void:
+	var nxt: bool = active and is_pickupable()
+	_mag_pull_active = nxt
+	if nxt:
+		_mag_pull_target = hero_tip_pos
+
+
+func set_carry_mode(enabled: bool) -> void:
+	if _carry_mode != enabled:
+		_carry_mode = enabled
+		if piece_state == PieceState.HELD_AIMING:
+			queue_redraw()
+
+
 func grab(carrier: Node2D, aim_dir: Vector2) -> void:
 	_carrier = carrier
 	piece_state = PieceState.HELD_AIMING
@@ -136,6 +157,9 @@ func grab(carrier: Node2D, aim_dir: Vector2) -> void:
 	_grab_blend = 0.0
 	_grab_snap_t = 1.0
 	_settle_pulse = 0.0
+	_mag_pull_active = false
+	_mag_pull_blend = 0.0
+	_carry_mode = false
 	_spin_angle = 0.0
 	_away_timer = 0.0
 	_return_timer = 0.0
@@ -161,6 +185,9 @@ func launch(origin: Vector2, dir: Vector2, pk: int) -> void:
 	_show_grab_brackets = false
 	_grab_blend = 0.0
 	_grab_snap_t = 0.0
+	_mag_pull_active = false
+	_mag_pull_blend = 0.0
+	_carry_mode = false
 	_throw_timer = 1.25
 	_away_timer = 0.0
 	_return_timer = 0.0
@@ -177,6 +204,9 @@ func bounce_or_drop(from_pos: Vector2, impulse_x: float = 0.0) -> void:
 	_show_grab_brackets = false
 	_grab_blend = 0.0
 	_grab_snap_t = 0.0
+	_mag_pull_active = false
+	_mag_pull_blend = 0.0
+	_carry_mode = false
 	_return_timer = 0.0
 	velocity_vec = Vector2(impulse_x, -210.0)
 	_clear_trail()
@@ -197,7 +227,21 @@ func step_simulation(sim_delta: float, real_delta: float, hero_k: int, geo: Atla
 
 	match piece_state:
 		PieceState.GROUNDED:
-			global_position.y = anchor_pos.y + sin(_time * 2.3 + home_anchor.x * 0.01) * 2.4
+			var mag_tgt: float = 1.0 if _mag_pull_active else 0.0
+			if absf(_mag_pull_blend - mag_tgt) > 0.005:
+				_mag_pull_blend = lerpf(_mag_pull_blend, mag_tgt, 1.0 - exp(-14.0 * real_delta))
+				if _mag_pull_blend < 0.01 and mag_tgt == 0.0:
+					_mag_pull_blend = 0.0
+				needs_redraw = true
+			elif _mag_pull_active:
+				needs_redraw = true
+			var bob_y: float = sin(_time * 2.3 + home_anchor.x * 0.01) * 2.4
+			var pull_off := Vector2.ZERO
+			if _mag_pull_blend > 0.01:
+				var to_hero: Vector2 = _mag_pull_target - anchor_pos
+				if to_hero.length_squared() > 4.0:
+					pull_off = to_hero.normalized() * (6.0 * _mag_pull_blend)
+			global_position = Vector2(anchor_pos.x + pull_off.x, anchor_pos.y + bob_y + pull_off.y)
 			var tgt_gb: float = 1.0 if _show_grab_brackets else 0.0
 			if absf(_grab_blend - tgt_gb) > 0.005:
 				_grab_blend = lerpf(_grab_blend, tgt_gb, 1.0 - exp(-18.0 * real_delta))
@@ -376,13 +420,21 @@ func _draw() -> void:
 			_push(_pts_thin, _col_thin, Vector2(s * bx, by), Vector2(s * (bx - 5.2), by), bc)
 			# Micro-graduation dorée médiane d'alignement
 			_push(_pts_thin, _col_thin, Vector2(s * bx, 0.0), Vector2(s * (bx + 3.2), 0.0), bg)
+		# Anneau magnétique subtil quand dans le rayon de saisie (210 px)
+		if _mag_pull_blend > 0.04:
+			var mr: float = 25.5 + sin(_time * 5.2) * 2.0
+			var mc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.44 * _mag_pull_blend)
+			for mi in range(8):
+				var ma0: float = _time * 1.2 + float(mi) * (TAU / 8.0)
+				var ma1: float = ma0 + (TAU / 16.0)
+				_push(_pts_thin, _col_thin, Vector2(cos(ma0), sin(ma0)) * mr, Vector2(cos(ma1), sin(ma1)) * mr, mc)
 	elif is_held:
 		var dir: Vector2 = _aim_dir.normalized() if _aim_dir.length_squared() > 0.001 else Vector2.RIGHT
 		var perp := Vector2(-dir.y, dir.x)
-		var b_span: float = 15.8 + _grab_snap_t * 4.5
+		var b_span: float = (15.0 if _carry_mode else 16.6) + _grab_snap_t * 4.5
 		var b_half_h: float = 12.2
 		var gc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.96)
-		var wc := Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.72)
+		var wc := Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.78)
 		for sv in [-1.0, 1.0]:
 			var s: float = float(sv)
 			var edge: Vector2 = dir * (s * b_span)
@@ -390,14 +442,16 @@ func _draw() -> void:
 			_push(_pts_thin, _col_thin, edge - perp * b_half_h, edge + perp * b_half_h, gc)
 			_push(_pts_thin, _col_thin, edge + perp * b_half_h, edge - dir * (s * 4.4) + perp * b_half_h, gc)
 		# Petit chevron directionnel devant le crochet avant
-		var fwd_tip: Vector2 = dir * (b_span + 5.0)
-		_push(_pts_thin, _col_thin, dir * (b_span + 1.0) - perp * 3.4, fwd_tip, wc)
-		_push(_pts_thin, _col_thin, dir * (b_span + 1.0) + perp * 3.4, fwd_tip, wc)
+		var fwd_tip: Vector2 = dir * (b_span + 5.6)
+		_push(_pts_thin, _col_thin, dir * (b_span + 1.0) - perp * 3.6, fwd_tip, wc)
+		_push(_pts_thin, _col_thin, dir * (b_span + 1.0) + perp * 3.6, fwd_tip, wc)
 		# 4 graduations orbitales subtiles en rotation lente autour de la pièce tenue
+		var orb_spd: float = 1.35 if _carry_mode else 2.4
+		var orb_r0: float = 19.5 if _carry_mode else 21.0
 		for ti in range(4):
-			var oa: float = _time * 1.45 + float(ti) * (PI * 0.5)
+			var oa: float = _time * orb_spd + float(ti) * (PI * 0.5)
 			var od := Vector2(cos(oa), sin(oa))
-			_push(_pts_thin, _col_thin, od * 20.0, od * 23.6, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.52))
+			_push(_pts_thin, _col_thin, od * orb_r0, od * (orb_r0 + 3.6), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.50 if _carry_mode else 0.78))
 
 	_vbatch.begin()
 	_vbatch.add_lines(_pts_thin, _col_thin, 1.0, 0.70)

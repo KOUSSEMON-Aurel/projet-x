@@ -51,6 +51,7 @@ var _has_prev_hero: bool = false
 var _last_w_val: float = 0.0
 var _last_k_val: int = 0
 var _cur_dom_idx: int = 6
+var west_guide_active: bool = false
 
 
 func setup(_math_field: MathField) -> void:
@@ -309,7 +310,7 @@ func fill_lines(
 	var half_y: float = maxf(440.0, vis_rect.size.y * 0.52)
 	var par_x: float = cam_pos.x * 0.08
 	var par_y: float = cam_pos.y * 0.08
-	var base_star := Color(0.80, 0.87, 0.98, 1.0).lerp(accent, 0.18)
+	var base_star := Color(0.80, 0.87, 0.98, 1.0).lerp(accent, 0.22)
 	for i in range(MAX_STARDUST):
 		var sd: Vector2 = _d_seed[i]
 		var rx: float = wrapf(sd.x * half_x - par_x, -half_x, half_x)
@@ -317,9 +318,25 @@ func fill_lines(
 		var wp := Vector2(cam_pos.x + rx, cam_pos.y + ry)
 		var tw: float = 0.52 + 0.48 * sin(_time * 1.05 + _d_phase[i])
 		var r: float = _d_size[i] * (0.78 + 0.22 * tw)
-		var a: float = (0.10 + 0.11 * tw) * focus_mult
+		var a: float = (0.12 + 0.14 * tw) * focus_mult
 		var c := Color(base_star.r, base_star.g, base_star.b, a)
 		pts_out.append(Vector2(wp.x - r, wp.y - r)); pts_out.append(Vector2(wp.x + r, wp.y + r)); col_out.append(c)
+
+	# A2. Poussière stellaire dorée de boussole vers l'Ouest (après Acte 0 -> Autel 1 Algèbre)
+	if west_guide_active and vis_rect.end.x > -1220.0 and vis_rect.position.x < 120.0 and vis_rect.end.y > -160.0 and vis_rect.position.y < 80.0:
+		for wi in range(10):
+			var u_w: float = fmod(_time * 0.24 + float(wi) * 0.10, 1.0)
+			var wx: float = lerpf(-24.0, -1160.0, u_w)
+			var wy: float = -48.0 + sin(u_w * TAU * 2.0 + float(wi) * 0.7) * 18.0
+			var wpos := Vector2(wx, wy)
+			if not vis_rect.has_point(wpos):
+				continue
+			var env: float = sin(u_w * PI)
+			var wc := Color(MathField.COL_GOLD.r, MathField.COL_GOLD.g, MathField.COL_GOLD.b, (0.28 + 0.54 * env) * focus_mult)
+			# Petit chevron doré pointé vers l'Ouest + traînée lumineuse
+			pts_out.append(wpos + Vector2(6.0, -4.5)); pts_out.append(wpos); col_out.append(wc)
+			pts_out.append(wpos + Vector2(6.0, 4.5)); pts_out.append(wpos); col_out.append(wc)
+			pts_out.append(wpos + Vector2(4.0, 0.0)); pts_out.append(wpos + Vector2(18.0, 0.0)); col_out.append(Color(wc.r, wc.g, wc.b, wc.a * 0.55))
 
 	# B. 36 streamlines locales (opacité 6–13 % + micro-flèches directionnelles ; ignorées au grand dézoom)
 	if include_streamlines:

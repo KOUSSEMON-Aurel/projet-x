@@ -136,14 +136,20 @@ func build_lines() -> void:
 			_push(_thin_pts, _thin_col, p0 - nrm * 5.0, p1 - nrm * 5.0, col_side)
 		s += step
 
-	# Sceau-losange central qui se brise à l'ouverture
+	# Sceau-losange central + double halo géométrique qui se brise à l'ouverture
 	if not is_open:
-		var r: float = 11.0 + pulse * 2.0
-		var cc := Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.90 * alpha)
+		var r: float = 12.0 + pulse * 2.4
+		var cc := Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.94 * alpha)
 		_push(_fg_pts, _fg_col, Vector2(0, -r), Vector2(r, 0), cc)
 		_push(_fg_pts, _fg_col, Vector2(r, 0), Vector2(0, r), cc)
 		_push(_fg_pts, _fg_col, Vector2(0, r), Vector2(-r, 0), cc)
 		_push(_fg_pts, _fg_col, Vector2(-r, 0), Vector2(0, -r), cc)
+		var r2: float = r + 7.5
+		var c2 := Color(col_main.r, col_main.g, col_main.b, 0.62 * alpha)
+		_push(_thin_pts, _thin_col, Vector2(0, -r2), Vector2(r2, 0), c2)
+		_push(_thin_pts, _thin_col, Vector2(r2, 0), Vector2(0, r2), c2)
+		_push(_thin_pts, _thin_col, Vector2(0, r2), Vector2(-r2, 0), c2)
+		_push(_thin_pts, _thin_col, Vector2(-r2, 0), Vector2(0, -r2), c2)
 
 
 func _draw() -> void:

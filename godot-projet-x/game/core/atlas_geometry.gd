@@ -371,6 +371,30 @@ func add_stochastic_segment(d: Dictionary) -> void:
 	mark_plane_dirty(k)
 
 
+func trigger_fractal_next_step(group_id: String, current_order: int, dur: float = 6.0) -> bool:
+	## Progression active pas-à-pas des marches Fibonacci : marcher sur la marche n
+	## allume uniquement la marche n + 1 (zéro auto-résolution passive depuis fib_1).
+	var progressed := false
+	var next_ord: int = current_order + 1
+	for fs in fractal_steps:
+		if str(fs["group"]) != group_id:
+			continue
+		var ord: int = int(fs["order"])
+		if ord <= current_order and bool(fs["lit"]):
+			fs["lit_timer"] = maxf(float(fs["lit_timer"]), dur)
+			fs["glow"] = maxf(float(fs["glow"]), 0.72)
+		elif ord == next_ord:
+			if not bool(fs["lit"]):
+				if float(fs["pending_delay"]) < 0.0:
+					fs["pending_delay"] = 0.08
+				progressed = true
+			else:
+				fs["lit_timer"] = maxf(float(fs["lit_timer"]), dur)
+				fs["glow"] = maxf(float(fs["glow"]), 0.85)
+				progressed = true
+	return progressed
+
+
 func trigger_fractal_cascade(group_id: String, dur: float = 5.0) -> int:
 	var count := 0
 	for fs in fractal_steps:
@@ -799,8 +823,10 @@ func step_simulation(delta: float, hero_pos: Vector2, hero_vel: Vector2, hero_k:
 					cs_off.disabled = true
 				mark_plane_dirty(int(fs["k"]))
 		var hero_on_fs: bool = hero_grounded and hero_k == int(fs["k"]) and bool(fs["lit"]) and absf(hero_pos.y - float(fs["cy"])) <= 22.0 and absf(hero_pos.x - float(fs["cx"])) <= float(fs["hw"]) + 10.0
-		if hero_on_fs and bool(fs["always_lit"]) and float(fs["lit_timer"]) <= 0.1:
-			trigger_fractal_cascade(str(fs["group"]), 5.0)
+		if hero_on_fs:
+			fs["glow"] = maxf(float(fs["glow"]), 0.88)
+			fs["lit_timer"] = maxf(float(fs["lit_timer"]), 6.0)
+			trigger_fractal_next_step(str(fs["group"]), int(fs["order"]), 6.0)
 		if float(fs["glow"]) > 0.0:
 			fs["glow"] = maxf(0.0, float(fs["glow"]) - dt * 1.4)
 
@@ -1224,6 +1250,13 @@ func is_segment_pivoted_90(sid: String) -> bool:
 	if idx < 0:
 		return false
 	return absf(sin(float(segments[idx]["pivot_angle"]))) > 0.65
+
+
+func get_segment_pivot_angle(sid: String) -> float:
+	var idx: int = find_segment_by_id(sid)
+	if idx < 0:
+		return 0.0
+	return float(segments[idx]["pivot_angle"])
 
 
 func set_segment_target_pivot(sid: String, ang: float, snap: bool = false) -> void:

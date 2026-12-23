@@ -22,6 +22,7 @@ var intro_seen: bool = false
 var phase_grace_t: float = 0.0
 var accent_color: Color = COL_AMBER
 var geometry_ref: AtlasGeometry = null
+var hits_all_k_planes: bool = false
 
 
 func setup_boss(cfg: Dictionary) -> void:
@@ -133,22 +134,22 @@ func _draw_phase_pulse(base_r: float) -> void:
 	if phase_grace_t <= 0.0:
 		return
 	var u: float = 1.0 - clampf(phase_grace_t / PHASE_BREATH_DURATION, 0.0, 1.0)
-	var r: float = lerpf(base_r * 0.72, base_r * 1.65, u)
-	var a: float = (1.0 - u) * 0.92
-	_arc(_fg_pts, _fg_col, Vector2.ZERO, r, 0.0, TAU, 24, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, a))
-	_arc(_thin_pts, _thin_col, Vector2.ZERO, r * 0.84, 0.0, TAU, 20, Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, a * 0.65))
+	var r: float = lerpf(base_r * 0.72, base_r * 1.72, u)
+	var a: float = (1.0 - u) * 0.94
+	_arc_glow_fg(Vector2.ZERO, r, 0.0, TAU, 24, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, a), 0.34)
+	_arc(_thin_pts, _thin_col, Vector2.ZERO, r * 0.84, 0.0, TAU, 20, Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, a * 0.68))
 
 
 func _draw_integrity_ring(ring_r: float, segments: int, col_lit: Color) -> void:
 	## Anneau d'intégrité diégétique segmenté autour du noyau (remplace toute barre de vie UI).
 	var lit: int = clampi(int(ceil(get_hp_ratio() * float(segments))), 0, segments)
 	var step: float = TAU / float(segments)
-	var gap: float = 0.09
+	var gap: float = 0.095
 	for i in range(segments):
 		var a0: float = -PI * 0.5 + float(i) * step + gap
 		var a1: float = -PI * 0.5 + float(i + 1) * step - gap
 		if i < lit:
-			_arc(_thin_pts, _thin_col, Vector2.ZERO, ring_r, a0, a1, 5, col_lit)
+			_arc_glow_fg(Vector2.ZERO, ring_r, a0, a1, 5, col_lit, 0.22)
 		else:
 			_arc(_thin_pts, _thin_col, Vector2.ZERO, ring_r, a0, a1, 4, COL_SCAR)
 

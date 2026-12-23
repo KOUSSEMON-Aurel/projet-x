@@ -1,11 +1,10 @@
 class_name EnemyTesseractSentinel
 extends EnemyBase
 
-## 5. Sentinelle-Tesseract (110 PV = double carré filaire imbriqué en rotation 4D, 4 arêtes or-ambre).
-## Phase sur w ∈ [-0.6, +0.6] ; semi-intangible hors de sa tranche w ; télégraphie 0.52 s puis tire
-## des croix sur k=0 et k=-1.
-## Contres : aligner le curseur 4D w (|w - current_w| <= 0.30) -> verrouillage (×1.6 dmg + stagger 0.6 s) ;
-## [−] ou [÷2] fige sa dérive w (44 dmg + stun 1.35 s).
+## 5. Hyper-Warden / Sentinelle-Tesseract (ℝ⁴) — 110 PV = gardien 4D couronné à 4 arêtes cristallines.
+## Phase sur w ∈ [-0.6, +0.6] avec jauge diégétique w intégrée directement au-dessus de sa couronne !
+## Contres : aligner le curseur 4D w (|w - current_w| <= 0.30) -> verrouillage (`w LOCK!`, ×1.6 dmg + stagger 0.6 s) ;
+## [−] ou [÷2] fige sa dérive w (`Δw = 0`, 44 dmg + stun 1.35 s).
 
 var _base_w: float = 0.0
 var _rot: float = 0.0
@@ -50,6 +49,7 @@ func apply_operator(kind: String, dir: Vector2, hit_pos: Vector2) -> bool:
 		_tele_u = 0.0
 		apply_stun(1.35)
 		take_damage(44, dir, true, true)
+		_emit_callout("Δw = 0", COL_CPLX, true)
 		if hub:
 			hub.call("play_world_sfx", "invert", global_position, -2.8)
 			hub.call("spawn_fx_ring", global_position, 14.0, 92.0, COL_CPLX, 0.36)
@@ -76,6 +76,7 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 		current_w = clampf(_base_w + sin(time_acc * 0.55) * 0.45, -0.8, 0.8)
 	if w_locked and not _was_locked:
 		_was_locked = true
+		_emit_callout("w LOCK!", COL_GOLD, true)
 		if hub:
 			hub.call("spawn_fx_ring", global_position, 16.0, 84.0, COL_GOLD, 0.34)
 			hub.call("play_world_sfx", "stochastic_lock", global_position, -4.0)
@@ -126,44 +127,65 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 
 
 func _draw() -> void:
-	_thin_pts.clear()
-	_thin_col.clear()
-	_fg_pts.clear()
-	_fg_col.clear()
-	var col := _active_col(COL_CPLX.lerp(COL_AMBER, 0.48))
+	_clear_draw_buffers()
+	var use_xform: bool = _begin_draw_xform()
+	var col := _active_col(COL_CPLX.lerp(COL_AMBER, 0.35))
 	var lit: int = clampi(int(ceil(float(hp) / 27.5)), 0, 4)
-	var r_out: float = 34.0
-	var r_in: float = (17.0 + sin(time_acc * 2.4) * 3.5) * (lerpf(1.0, 0.62, _tele_u) if state == "telegraph" else 1.0)
+	var look := _get_look_dir_local()
+
+	# 1. Silhouette capuchon-gardien 4D obsidienne + manteau géométrique + couronne flottante
+	var cloak_fill := COL_OBSIDIAN.lerp(COL_CPLX, 0.14 if w_locked else 0.06)
+	_draw_filled_diamond(Vector2(0.0, 2.0), 26.0, 36.0, cloak_fill)
+	_draw_filled_tri(Vector2(0.0, -39.0), Vector2(22.0, -10.0), Vector2(-22.0, -10.0), COL_OBSIDIAN)
+	# Couronne flottante 4D au-dessus du capuchon
+	var crown_y: float = -44.0 + sin(time_acc * 3.0) * 2.5
+	var cr_c := COL_GOLD if w_locked else COL_CPLX
+	_push_glow_fg(Vector2(-15.0, crown_y + 4.0), Vector2(-9.0, crown_y - 6.0), cr_c, 0.28)
+	_push_glow_fg(Vector2(-9.0, crown_y - 6.0), Vector2(0.0, crown_y + 1.0), cr_c, 0.28)
+	_push_glow_fg(Vector2(0.0, crown_y + 1.0), Vector2(9.0, crown_y - 6.0), cr_c, 0.28)
+	_push_glow_fg(Vector2(9.0, crown_y - 6.0), Vector2(15.0, crown_y + 4.0), cr_c, 0.28)
+
+	# 2. Double cage hypercube rotative (4 arêtes externes = vie diégétique 4/4 -> 0/4)
+	var r_out: float = 38.0
+	var r_in: float = (20.0 + sin(time_acc * 2.4) * 3.0) * (lerpf(1.0, 0.72, _tele_u) if state == "telegraph" else 1.0)
 	for i in range(4):
 		var ao: float = _rot + float(i) * PI * 0.5
 		var ai: float = -_rot * 1.2 + float(i) * PI * 0.5 + 0.35
 		_out_v[i] = Vector2(cos(ao), sin(ao)) * r_out
 		_in_v[i] = Vector2(cos(ai), sin(ai)) * r_in
 	for i in range(4):
-		var c: Color = col if i < lit else COL_SCAR
-		var tp: PackedVector2Array = _fg_pts if i < lit else _thin_pts
-		var tc: PackedColorArray = _fg_col if i < lit else _thin_col
-		_push(tp, tc, _out_v[i], _out_v[(i + 1) % 4], c)
+		var c: Color = (COL_GOLD if w_locked else col) if i < lit else COL_SCAR
+		if i < lit:
+			_push_glow_fg(_out_v[i], _out_v[(i + 1) % 4], c, 0.28)
+		else:
+			_push(_thin_pts, _thin_col, _out_v[i], _out_v[(i + 1) % 4], c)
 		_push(_thin_pts, _thin_col, _in_v[i], _in_v[(i + 1) % 4], c)
 		_push(_thin_pts, _thin_col, _out_v[i], _in_v[i], COL_GOLD if w_locked else c)
 
 	if w_locked:
-		_arc(_fg_pts, _fg_col, Vector2.ZERO, 48.0, 0.0, TAU, 20, COL_GOLD)
+		_arc_glow_fg(Vector2.ZERO, 49.0, 0.0, TAU, 20, COL_GOLD, 0.32)
 		for i in range(4):
 			var a: float = float(i) * PI * 0.5
 			var cd := Vector2(cos(a), sin(a))
-			_push(_fg_pts, _fg_col, cd * 44.0, cd * 54.0, COL_WHITE)
+			_push_glow_fg(cd * 44.0, cd * 56.0, COL_WHITE, 0.26)
 
-	# Lignes de télégraphe en croix colorées selon le plan cible k=0 (ambre) ou k=-1 (lavande)
+	# 3. Lignes de télégraphe en croix colorées selon le plan cible k=0 (ambre) ou k=-1 (lavande)
 	if state == "telegraph" and _tele_u > 0.0:
 		var base_tc: Color = COL_AMBER_HOT if _target_k == 0 else COL_CPLX
-		var tc := Color(base_tc.r, base_tc.g, base_tc.b, 0.35 + _tele_u * 0.65)
+		var tc := Color(base_tc.r, base_tc.g, base_tc.b, 0.40 + _tele_u * 0.60)
 		var len_c: float = lerpf(70.0, 260.0, _tele_u)
 		for i in range(4):
 			var a: float = float(i) * PI * 0.5
 			var cd := Vector2(cos(a), sin(a))
-			_push_dashed(_thin_pts, _thin_col, cd * 36.0, cd * len_c, 14.0, 10.0, tc, time_acc * 140.0)
-		_push_diamond(_fg_pts, _fg_col, Vector2.ZERO, 10.0 + _tele_u * 6.0, 10.0 + _tele_u * 6.0, tc)
+			_push_dashed(_thin_pts, _thin_col, cd * 38.0, cd * len_c, 14.0, 10.0, tc, time_acc * 140.0)
+		_push_diamond_glow(Vector2.ZERO, 12.0 + _tele_u * 6.0, 12.0 + _tele_u * 6.0, tc, 0.30)
 
-	_draw_stun_crown(56.0)
-	_flush_batch(2.2)
+	_draw_stun_crown(58.0)
+	_flush_batch_v3(2.7, 5.8)
+
+	# 4. Grand œil gardien 4D expressif + glyphe ℝ⁴ + jauge diégétique w live au-dessus !
+	_draw_avm_eyes(Vector2(0.0, -7.0), 0.0, 7.0, COL_GOLD if w_locked else COL_CPLX, look, 0.20 + _tele_u * 0.80, true)
+	_draw_glyph_centered(Vector2(0.0, 17.0), "ℝ⁴", 15, COL_GOLD if w_locked else COL_WHITE)
+	_draw_w_alignment_bar(Vector2(0.0, -64.0), 34.0, _last_hero_w)
+
+	_end_draw_xform(use_xform)

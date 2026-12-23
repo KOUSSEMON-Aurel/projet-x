@@ -1,13 +1,11 @@
 class_name BossTesseractColossus
 extends BossBase
 
-## Boss 4 (Sud — 3D k, Matrices & 4D w) : Le Colosse-Tesseract (540 PV).
-## Grand hypercube filaire 4D articulé flottant au centre d'une arène à 3 plans parallèles (k = -1, 0, +1).
-## Phase 1 (100→55 %) : projections orthogonales sur k = 0 / -1 (grilles balayant un plan -> bascule C / RB)
-##                      + chutes de sommets parables + couronne radiale télégraphiée.
-## Phase 2 (55→0 %)   : dérive 4D sur w ∈ [-0.68, +0.68] avec pauses ouvertes au skill pur ;
-##                      aligner le curseur 4D w verrouille l'hypercube (×1.6 dmg + stagger 1.8 s) !
-## Contres Maths : alignement w, [−] / [÷2] (84 dmg verrouillé / 58 dmg + stun 1.9 s), ×i (38 dmg + stun 1.0 s).
+## Boss 4 (Sud — 3D k, Matrices & 4D w) : Le Colosse-Tesseract (ℝ⁴) — 540 PV.
+## Golem de Cristal 4D : noyau d'hypercube facetté obsidienne-indigo + aura optique Blender,
+## deux Poings-Cubes détachés flottants qui écrasent les plans k = -1 / 0 / +1,
+## et un cadran diégétique d'alignement `w` directement gravé sur son torse en Phase 2 !
+## Contres Maths : aligner w (`w LOCK! ℝ⁴`, ×1.6 dmg + stagger 1.8 s), [−]/[÷2] (`det(M) = 0!`), ×i.
 
 var _rot_xw: float = 0.0
 var _rot_yz: float = 0.0
@@ -28,9 +26,10 @@ func _apply_config(_cfg: Dictionary) -> void:
 	boss_name = "LE COLOSSE-TESSERACT"
 	boss_subtitle = "Gardien de la Quatrième Dimension"
 	max_hp = 540
-	radius = 104.0
+	radius = 108.0
 	target_zoom = 0.54
 	uses_w_slice = false
+	hits_all_k_planes = true
 	_tv.resize(16)
 
 
@@ -71,6 +70,7 @@ func _on_phase_entered(new_phase: int) -> void:
 		current_w = 0.0
 		_was_w_locked = true
 		_lock_stagger_cd = 2.0
+		_emit_callout("w ∈ ℝ⁴", COL_CPLX, true, Vector2(0.0, -116.0))
 
 
 func take_damage(raw_dmg: int, from_dir: Vector2, is_math: bool = false, bypass_armor: bool = false, propagate_link: bool = true) -> int:
@@ -88,6 +88,7 @@ func apply_operator(kind: String, dir: Vector2, hit_pos: Vector2) -> bool:
 		_radial_tele_t = 0.0
 		apply_stun(1.90)
 		take_damage(84 if w_locked else 58, dir, true, true)
+		_emit_callout("det(M) = 0!", COL_CPLX, true, Vector2(0.0, -110.0))
 		if hub:
 			hub.call("play_sfx", "invert", -2.2)
 			hub.call("spawn_fx_ring", global_position, 22.0, 220.0, COL_CPLX, 0.48)
@@ -104,6 +105,7 @@ func apply_complex_rotation(_center: Vector2) -> bool:
 	_radial_tele_t = 0.0
 	apply_stun(1.05)
 	take_damage(38, Vector2.ZERO, true, true)
+	_emit_callout("×i ↻ 90°", COL_CPLX, false, Vector2(0.0, -104.0))
 	if hub:
 		hub.call("spawn_fx_ring", global_position, 18.0, 170.0, COL_CPLX, 0.38)
 	return true
@@ -125,11 +127,11 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 	if phase >= 2:
 		uses_w_slice = true
 		if not w_locked:
-			# Onde cubique douce qui laisse aussi des fenêtres ouvertes près de w = 0 au skill pur
 			var s_w: float = sin(time_acc * 0.52)
 			current_w = clampf((s_w * 0.72) if absf(s_w) > 0.24 else 0.0, -0.72, 0.72)
 		if w_locked and not _was_w_locked:
 			_was_w_locked = true
+			_emit_callout("w LOCK! ℝ⁴", COL_GOLD, true, Vector2(0.0, -118.0))
 			if hub:
 				hub.call("spawn_fx_ring", global_position, 24.0, 240.0, COL_GOLD, 0.48)
 				hub.call("play_sfx", "stochastic_lock", -2.2)
@@ -149,7 +151,6 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 	if _tick_intro(dt) or _tick_phase_grace(dt):
 		return
 
-	# 1. Balayage orthogonal plein-plan k = 0 / -1
 	if _tele_t > 0.0:
 		_tele_t = maxf(0.0, _tele_t - dt)
 		if _tele_t <= 0.0:
@@ -166,7 +167,6 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 			hub.call("damage_hero", 1, Vector2(signf(hero_ref.global_position.x - arena_center.x) * 300.0, -200.0), _sweep_k)
 		return
 
-	# 2. Chute de 4 sommets parables depuis le haut de l'arène
 	if _vertex_tele_t > 0.0:
 		_vertex_tele_t = maxf(0.0, _vertex_tele_t - dt)
 		if _vertex_tele_t <= 0.0:
@@ -183,7 +183,6 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 			cooldown = 1.22 if phase == 2 else 1.55
 		return
 
-	# 3. Salve radiale télégraphiée des arêtes de l'hypercube
 	if _radial_tele_t > 0.0:
 		_radial_tele_t = maxf(0.0, _radial_tele_t - dt)
 		if _radial_tele_t <= 0.0:
@@ -221,24 +220,21 @@ func _step_ai(dt: float, _same_k: bool) -> void:
 func append_arena_extra_lines(pts: PackedVector2Array, cols: PackedColorArray) -> void:
 	if not alive or not engaged:
 		return
-	# Grille de projection orthogonale plein-plan k=0 (ambre) ou k=-1 (lavande)
 	if _tele_t > 0.0 or _fire_t > 0.0:
 		var firing := _fire_t > 0.0
 		var c := COL_AMBER if _sweep_k == 0 else COL_CPLX
-		c.a = 0.96 if firing else (0.36 + 0.44 * sin(time_acc * 22.0))
+		c.a = 0.96 if firing else (0.38 + 0.44 * sin(time_acc * 22.0))
 		for gi in range(5):
 			var gy: float = -160.0 + float(gi) * 80.0
 			_push(pts, cols, Vector2(arena_center.x - 520.0, arena_center.y + gy), Vector2(arena_center.x + 520.0, arena_center.y + gy), c)
-		# Crochets verticaux d'alerte latéraux
 		var bc := COL_GOLD if firing else c
 		for si in range(2):
 			var sx: float = -500.0 if si == 0 else 500.0
 			_push(pts, cols, Vector2(arena_center.x + sx, arena_center.y - 180.0), Vector2(arena_center.x + sx, arena_center.y + 180.0), bc)
 
-	# Télégraphes de chute des 4 sommets parables
 	if _vertex_tele_t > 0.0:
 		var vu: float = 1.0 - clampf(_vertex_tele_t / 0.50, 0.0, 1.0)
-		var vc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.35 + vu * 0.65)
+		var vc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.38 + vu * 0.62)
 		for i in range(4):
 			var ox: float = lerpf(-300.0, 300.0, float(i) / 3.0)
 			var sp := Vector2(arena_center.x + ox, arena_center.y - 250.0)
@@ -247,19 +243,26 @@ func append_arena_extra_lines(pts: PackedVector2Array, cols: PackedColorArray) -
 
 
 func _draw() -> void:
-	_thin_pts.clear()
-	_thin_col.clear()
-	_fg_pts.clear()
-	_fg_col.clear()
-	var col := _active_col(MathField.COL_DIM.lerp(COL_CPLX, 0.45))
+	_clear_draw_buffers()
+	var use_xform: bool = _begin_draw_xform()
+	var col := _active_col(MathField.COL_DIM.lerp(COL_CPLX, 0.52))
 	var gcol := COL_GOLD if (flash_frames_left <= 0 and w_locked) else (COL_WHITE if flash_frames_left > 0 else col)
+	var look := _get_look_dir_local()
 
-	# Projection perspective 4D -> 3D -> 2D dans le buffer pré-alloué _tv (0 allocation heap)
+	# 0. Aura optique Blender + cœur cristal 4D derrière le Golem
+	_draw_optical_aura(Vector2.ZERO, 360.0, Color(COL_CPLX.r, COL_CPLX.g, COL_CPLX.b, 0.36 if phase == 1 else 0.50), time_acc * 0.14)
+	_draw_optical_aura(Vector2.ZERO, 210.0, Color(gcol.r, gcol.g, gcol.b, 0.24), -time_acc * 0.20, TEX_TESSERACT_CRYSTAL)
+
+	# 1. Coque solide obsidienne-indigo du Golem 4D
+	_draw_filled_reg_poly(Vector2.ZERO, 86.0, 8, _rot_xw * 0.25, COL_OBSIDIAN)
+	_draw_filled_diamond(Vector2(0.0, -10.0), 54.0, 58.0, Color(0.08, 0.06, 0.16, 0.92))
+
+	# 2. Projection perspective 4D -> 3D -> 2D dans le buffer pré-alloué _tv (0 allocation)
 	var cxw := cos(_rot_xw)
 	var sxw := sin(_rot_xw)
 	var cyz := cos(_rot_yz)
 	var syz := sin(_rot_yz)
-	var scale_pulse: float = 98.0 * (lerpf(1.0, 0.86, 1.0 - _radial_tele_t / 0.46) if _radial_tele_t > 0.0 else 1.0)
+	var scale_pulse: float = 100.0 * (lerpf(1.0, 0.86, 1.0 - _radial_tele_t / 0.46) if _radial_tele_t > 0.0 else 1.0)
 	for i in range(16):
 		var x: float = -1.0 if (i & 1) == 0 else 1.0
 		var y: float = -1.0 if (i & 2) == 0 else 1.0
@@ -278,31 +281,63 @@ func _draw() -> void:
 			var j: int = i | (1 << bit)
 			if j != i:
 				if bit == 3:
-					_push(_fg_pts, _fg_col, _tv[i], _tv[j], gcol)
+					_push_glow_fg(_tv[i], _tv[j], gcol, 0.30)
 				else:
 					_push(_thin_pts, _thin_col, _tv[i], _tv[j], col)
 
-	# Noyau central 4D
-	_push_diamond(_fg_pts, _fg_col, Vector2.ZERO, 18.0, 18.0, COL_GOLD if w_locked else COL_AMBER_HOT)
+	# 3. Deux Poings-Cubes détachés massifs (s'élèvent puis écrasent les plans k !)
+	var fist_lift: float = 0.0
+	if _tele_t > 0.0:
+		fist_lift = -54.0 * (1.0 - clampf(_tele_t / 0.68, 0.0, 1.0))
+	elif _fire_t > 0.0:
+		fist_lift = 62.0 * (_fire_t / 0.24)
+	elif _vertex_tele_t > 0.0:
+		fist_lift = -42.0 * sin((1.0 - _vertex_tele_t / 0.50) * PI)
+	for fi in range(2):
+		var sx: float = -1.0 if fi == 0 else 1.0
+		var fc := Vector2(sx * 154.0, 12.0 + sin(time_acc * 2.2 + float(fi) * PI) * 14.0 + fist_lift)
+		var fist_c: Color = (COL_AMBER_HOT if _sweep_k == 0 else COL_CPLX) if (_tele_t > 0.0 or _fire_t > 0.0) else gcol
+		# Cube 3D isométrique solide pour chaque poing
+		_draw_filled_quad(fc + Vector2(-28.0, -24.0), fc + Vector2(28.0, -24.0), fc + Vector2(28.0, 28.0), fc + Vector2(-28.0, 28.0), COL_OBSIDIAN)
+		_draw_filled_quad(fc + Vector2(-28.0, -24.0), fc + Vector2(-12.0, -38.0), fc + Vector2(40.0, -38.0), fc + Vector2(28.0, -24.0), Color(0.11, 0.09, 0.22, 0.92))
+		_push_glow_fg(fc + Vector2(-28.0, -24.0), fc + Vector2(28.0, -24.0), fist_c, 0.32)
+		_push_glow_fg(fc + Vector2(28.0, -24.0), fc + Vector2(28.0, 28.0), fist_c, 0.32)
+		_push_glow_fg(fc + Vector2(28.0, 28.0), fc + Vector2(-28.0, 28.0), fist_c, 0.32)
+		_push_glow_fg(fc + Vector2(-28.0, 28.0), fc + Vector2(-28.0, -24.0), fist_c, 0.32)
+		_push(_thin_pts, _thin_col, fc + Vector2(-28.0, -24.0), fc + Vector2(-12.0, -38.0), fist_c)
+		_push(_thin_pts, _thin_col, fc + Vector2(28.0, -24.0), fc + Vector2(40.0, -38.0), fist_c)
+		_push(_thin_pts, _thin_col, fc + Vector2(-12.0, -38.0), fc + Vector2(40.0, -38.0), COL_WHITE)
+		# Lien magnétique en pointillés entre torse et poings
+		_push_dashed(_thin_pts, _thin_col, Vector2(sx * 76.0, 0.0), fc + Vector2(-sx * 32.0, 0.0), 9.0, 8.0, Color(fist_c.r, fist_c.g, fist_c.b, 0.45))
 
 	if _radial_tele_t > 0.0:
 		var ru: float = 1.0 - clampf(_radial_tele_t / 0.46, 0.0, 1.0)
-		var rc := Color(COL_AMBER_HOT.r, COL_AMBER_HOT.g, COL_AMBER_HOT.b, 0.35 + ru * 0.65)
+		var rc := Color(COL_AMBER_HOT.r, COL_AMBER_HOT.g, COL_AMBER_HOT.b, 0.42 + ru * 0.58)
 		var n: int = 8 if phase == 2 else 6
 		for i in range(n):
 			var a: float = _rot_xw + TAU * float(i) / float(n)
 			var d := Vector2.from_angle(a)
-			_push(_thin_pts, _thin_col, d * 68.0, d * lerpf(90.0, 195.0, ru), rc)
+			_push_glow_fg(d * 68.0, d * lerpf(96.0, 198.0, ru), rc, 0.28)
 
 	if w_locked:
-		_arc(_fg_pts, _fg_col, Vector2.ZERO, 128.0, 0.0, TAU, 28, COL_GOLD)
+		_arc_glow_fg(Vector2.ZERO, 132.0, 0.0, TAU, 28, COL_GOLD, 0.34)
 		for i in range(4):
 			var a: float = float(i) * PI * 0.5
 			var cd := Vector2(cos(a), sin(a))
-			_push(_fg_pts, _fg_col, cd * 120.0, cd * 138.0, COL_WHITE)
+			_push_glow_fg(cd * 122.0, cd * 142.0, COL_WHITE, 0.28)
 
 	# 8 segments d'intégrité diégétiques (zéro barre UI)
-	_draw_integrity_ring(112.0, 8, gcol)
-	_draw_phase_pulse(122.0)
-	_draw_stun_crown(136.0)
-	_flush_batch(2.25)
+	_draw_integrity_ring(114.0, 8, gcol)
+	_draw_phase_pulse(126.0)
+	_draw_stun_crown(140.0)
+	_flush_batch_v3(2.9, 6.6)
+
+	# 4. Grand œil de cristal 4D + glyphe ℝ⁴ + cadran diégétique `w` directement sur son torse en Phase 2 !
+	var angry: float = 0.85 if (_tele_t > 0.0 or _radial_tele_t > 0.0 or _vertex_tele_t > 0.0) else 0.30
+	_draw_avm_eyes(Vector2(0.0, -24.0), 0.0, 13.0, COL_GOLD if w_locked else COL_CPLX, look, angry, true)
+	if uses_w_slice:
+		_draw_w_alignment_bar(Vector2(0.0, 34.0), 52.0, _last_hero_w)
+	else:
+		_draw_glyph_centered(Vector2(0.0, 32.0), "ℝ⁴", 24, COL_WHITE)
+
+	_end_draw_xform(use_xform)

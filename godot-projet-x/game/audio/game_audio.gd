@@ -73,6 +73,11 @@ const SFX_PATHS := {
 	"note_2": "res://game/audio/assets/sfx_note_2.ogg",
 	"note_3": "res://game/audio/assets/sfx_note_3.ogg",
 	"note_4": "res://game/audio/assets/sfx_note_4.ogg",
+	"annihilation_zero": "res://game/audio/assets/sfx_annihilation_zero.ogg",
+	"impact_frame": "res://game/audio/assets/sfx_impact_frame.ogg",
+	"formula_snap": "res://game/audio/assets/sfx_formula_snap.ogg",
+	"chapter_chime": "res://game/audio/assets/sfx_chapter_chime.ogg",
+	"rival_appear": "res://game/audio/assets/sfx_rival_appear.ogg",
 }
 
 const SFX_VARIATIONS := {
@@ -244,6 +249,10 @@ func play_sfx(key: String, db: float = -3.5, pmin: float = 0.96, pmax: float = 1
 		or key == "shard_collect"
 		or key == "gate_open"
 		or key == "beacon_lit"
+		or key == "annihilation_zero"
+		or key == "impact_frame"
+		or key == "chapter_chime"
+		or key == "rival_appear"
 	)
 	if now - prev < SFX_COOLDOWN_MSEC and not is_priority:
 		return

@@ -13,6 +13,57 @@ const TEX_GOLD_DOT: Texture2D = preload("res://labo/assets/gold_dot.png")
 const TEX_GOLD_HALO: Texture2D = preload("res://labo/assets/gold_halo.png")
 const TEX_SOFT_HALO: Texture2D = preload("res://labo/assets/soft_halo.png")
 const TEX_AMBER_HALO: Texture2D = preload("res://labo/assets/amber_halo.png")
+const FONT_MATH: Font = preload("res://assets/fonts/STIXTwoMath-Regular.ttf")
+const FONT_UI: Font = preload("res://assets/fonts/STIXTwoText-Regular.ttf")
+
+const SCULPTURE_DEFS := [
+	{"id": "origin", "path": "res://game/assets/optical/sculpture_origin_orrery.png", "world_pos": Vector2(0.0, -240.0), "size": 680.0, "alpha": 0.44, "rot_spd": 0.014},
+	{"id": "algebra", "path": "res://game/assets/optical/sculpture_algebra_scales.png", "world_pos": Vector2(-3350.0, -240.0), "size": 700.0, "alpha": 0.34, "rot_spd": 0.008},
+	{"id": "analysis", "path": "res://game/assets/optical/sculpture_analysis_aurora.png", "world_pos": Vector2(80.0, -1440.0), "size": 760.0, "alpha": 0.34, "rot_spd": 0.006},
+	{"id": "polar", "path": "res://game/assets/optical/sculpture_polar_mandala.png", "world_pos": Vector2(3300.0, -240.0), "size": 720.0, "alpha": 0.36, "rot_spd": -0.015},
+	{"id": "dimensions", "path": "res://game/assets/optical/sculpture_tesseract_crystal.png", "world_pos": Vector2(180.0, 1280.0), "size": 680.0, "alpha": 0.36, "rot_spd": 0.012},
+	{"id": "fractal", "path": "res://game/assets/optical/sculpture_fibonacci_nebula.png", "world_pos": Vector2(-3040.0, 1060.0), "size": 720.0, "alpha": 0.34, "rot_spd": 0.010},
+	{"id": "topology", "path": "res://game/assets/optical/sculpture_mobius_torus.png", "world_pos": Vector2(3180.0, -1420.0), "size": 720.0, "alpha": 0.36, "rot_spd": -0.012},
+]
+
+const VFX_TEX_PATHS := {
+	"annihilation_zero": "res://game/assets/optical/vfx_annihilation_zero.png",
+	"slash_crescent": "res://game/assets/optical/vfx_slash_crescent.png",
+	"impact_star": "res://game/assets/optical/vfx_impact_star.png",
+	"portal_vortex": "res://game/assets/optical/vfx_portal_vortex.png",
+	"altar_sigil": "res://game/assets/optical/vfx_altar_sigil.png",
+	"shard_crystal": "res://game/assets/optical/vfx_shard_crystal.png",
+	"boss_aura": "res://game/assets/optical/vfx_boss_aura.png",
+}
+
+const PARALLAX_FORMULAS := [
+	{"pos": Vector2(-340.0, -340.0), "text": "e^(iπ) + 1 = 0", "dom": "origin", "size": 22, "ph": 0.2},
+	{"pos": Vector2(360.0, -300.0), "text": "X = 0", "dom": "origin", "size": 24, "ph": 1.4},
+	{"pos": Vector2(-1520.0, -380.0), "text": "ax + b = c", "dom": "algebra", "size": 24, "ph": 2.1},
+	{"pos": Vector2(-2850.0, -360.0), "text": "v⃗ = (x, y)", "dom": "algebra", "size": 22, "ph": 0.8},
+	{"pos": Vector2(-4200.0, -420.0), "text": "det(A) = ad − bc", "dom": "algebra", "size": 21, "ph": 3.0},
+	{"pos": Vector2(-380.0, -960.0), "text": "∫ f(x) dx", "dom": "analysis", "size": 28, "ph": 1.1},
+	{"pos": Vector2(460.0, -1420.0), "text": "f′(x) = lim Δy/Δx", "dom": "analysis", "size": 20, "ph": 2.6},
+	{"pos": Vector2(-240.0, -1720.0), "text": "F(b) − F(a)", "dom": "analysis", "size": 22, "ph": 0.4},
+	{"pos": Vector2(1980.0, -420.0), "text": "i² = −1", "dom": "polar", "size": 26, "ph": 1.9},
+	{"pos": Vector2(2880.0, -460.0), "text": "z = r · e^(iθ)", "dom": "polar", "size": 23, "ph": 0.7},
+	{"pos": Vector2(4180.0, -360.0), "text": "cos²θ + sin²θ = 1", "dom": "polar", "size": 20, "ph": 2.9},
+	{"pos": Vector2(-320.0, 740.0), "text": "k ∈ {−1, 0, +1}", "dom": "dimensions", "size": 22, "ph": 1.5},
+	{"pos": Vector2(560.0, 1180.0), "text": "x′ = x / (d − w)", "dom": "dimensions", "size": 22, "ph": 3.4},
+	{"pos": Vector2(-1940.0, 960.0), "text": "φ = (1 + √5) / 2", "dom": "fractal", "size": 24, "ph": 0.9},
+	{"pos": Vector2(-3340.0, 880.0), "text": "Σ Fₙ", "dom": "fractal", "size": 30, "ph": 2.3},
+	{"pos": Vector2(2360.0, -1240.0), "text": "χ(M) = 0", "dom": "topology", "size": 25, "ph": 1.7},
+	{"pos": Vector2(3540.0, -1720.0), "text": "y = 1 / x", "dom": "topology", "size": 24, "ph": 0.5},
+]
+
+const PUZZLE_TETHERS := [
+	{"pid": "puzzle_west_balance", "from": Vector2(-3260.0, -240.0), "to": Vector2(-3720.0, -200.0), "col": MathField.COL_ALG},
+	{"pid": "puzzle_north_curve", "from": Vector2(50.0, -680.0), "to": Vector2(80.0, -1380.0), "col": MathField.COL_ANA},
+	{"pid": "puzzle_east_optical", "from": Vector2(2880.0, -35.0), "to": Vector2(3280.0, -180.0), "col": MathField.COL_TRI},
+	{"pid": "puzzle_south_4d", "from": Vector2(180.0, 1100.0), "to": Vector2(180.0, 1395.0), "col": MathField.COL_DIM},
+	{"pid": "puzzle_fractal_fib", "from": Vector2(-3170.0, 860.0), "to": Vector2(-3180.0, 1220.0), "col": MathField.COL_SEQ},
+	{"pid": "puzzle_topo_mobius", "from": Vector2(2980.0, -1360.0), "to": Vector2(3380.0, -1480.0), "col": MathField.COL_TOPO},
+]
 
 const COL_WHITE := Color(0.949, 0.965, 0.988, 0.98)  # #F2F6FC
 const COL_SLATE := Color(0.361, 0.451, 0.580, 0.82)  # #5C7394
@@ -39,15 +90,17 @@ var active_boss_arena_r: float = 0.0
 var active_boss_arena_arc: float = TAU
 var active_boss_arena_col: Color = COL_AMBER
 
-# Puzzles visuels (Optique Est double miroir + Nœuds de résonance Nord)
-var optical_emitter := Vector2(2180.0, -240.0)
-var optical_receptor := Vector2(2880.0, -60.0)
+# Puzzles visuels (Optique Est double miroir 45° + Nœuds de résonance Nord)
+var optical_emitter := Vector2(2420.0, -335.0)
+var optical_receptor := Vector2(2880.0, -35.0)
 var optical_mirror_id: String = "east_pivot_seg_1"
 var optical_mirror_id_2: String = "east_pivot_seg_2"
 var optical_solved: bool = false
 var north_puzzle_solved: bool = false
 var _fx_show_optical: bool = false
 var _fx_show_north_pz: bool = false
+var _fx_show_tethers: bool = false
+var _fx_vis_rect := Rect2()
 var _fx_slow_tick: int = 0
 var ecosystem: MathEcosystem = null
 
@@ -226,6 +279,62 @@ var _shards_ref: Array = []
 var _altars_ref: Array = []
 var _beacons_ref: Array = []
 
+# v3.0 — 3-Tier Visual Overhaul: Blender Optical Sculptures (Sprite2D), Pre-Warm, Diegetic Badges, Pooled VFX & Equation Popups
+var _sculpture_sprite: Sprite2D
+var _formulas_canvas: Node2D
+var _prewarm_canvas: Node2D
+var _world_badges_canvas: Node2D
+var _opt_vfx_canvas: Node2D
+var _popups_canvas: Node2D
+var _impact_layer: CanvasLayer
+var _impact_rect: ColorRect
+
+var _sculpture_tex: Array[Texture2D] = []
+var _active_sculpture_idx: int = -1
+var _formulas_local_vis := Rect2()
+var _formulas_wide_zoom: bool = false
+var _formulas_last_cam := Vector2(99999, 99999)
+var _prewarm_frames_left: int = 2
+var _vfx_tex: Dictionary = {}
+
+var _eq_popups: Array[Dictionary] = []
+var _eq_popup_cursor: int = 0
+var _opt_vfx: Array[Dictionary] = []
+var _opt_vfx_cursor: int = 0
+var _opt_vfx_seq: int = 0
+var _opt_vfx_top := PackedInt32Array()
+var _popups_was_nonempty: bool = false
+var _opt_vfx_was_nonempty: bool = false
+var _popups_dirty: bool = false
+var _popups_tick: int = 0
+var _title_clean_mode: bool = false
+var _badges_dirty: bool = true
+var _badges_last_cam := Vector2(99999, 99999)
+var _badges_last_w: float = -99.0
+var _badges_last_k: int = 99
+
+var _prompt_visible: bool = false
+var _prompt_pos := Vector2.ZERO
+var _prompt_key: String = ""
+var _prompt_action: String = ""
+var _prompt_accent: Color = COL_GOLD
+
+var _aim_prev_visible: bool = false
+var _aim_prev_pos := Vector2.ZERO
+var _aim_prev_text: String = ""
+var _aim_prev_accent: Color = COL_GOLD
+
+var _impact_timer: float = 0.0
+var _impact_dur: float = 0.055
+var _impact_col: Color = COL_GOLD
+
+var _rescued_spirits: Array[Dictionary] = []
+var _act0_blockade_active: bool = false
+var _act0_blockade_pos := Vector2(360.0, -44.0)
+var _act0_blockade_hp: float = 1.0
+var _badges_vis_rect := Rect2()
+var _badges_show_micro: bool = true
+
 
 func setup(mf: MathField, geo: AtlasGeometry, gs: GameState, cam: Camera2D) -> void:
 	math_field = mf
@@ -233,6 +342,7 @@ func setup(mf: MathField, geo: AtlasGeometry, gs: GameState, cam: Camera2D) -> v
 	game_state = gs
 	camera_ref = cam
 	_init_pools()
+	reload_optical_assets()
 	ecosystem = MathEcosystem.new()
 	ecosystem.setup(math_field)
 	_build_layers()
@@ -240,6 +350,40 @@ func setup(mf: MathField, geo: AtlasGeometry, gs: GameState, cam: Camera2D) -> v
 	_bake_domain_parallax_signatures()
 	_rebuild_origin_filaments(0, 0.0)
 	_bake_static_polar_rings()
+
+
+func reload_optical_assets() -> int:
+	## Charge prudemment les 14 textures optiques Blender (7 sculptures + 7 VFX) si présentes.
+	var loaded := 0
+	_sculpture_tex.clear()
+	_sculpture_tex.resize(SCULPTURE_DEFS.size())
+	for i in range(SCULPTURE_DEFS.size()):
+		var p: String = str(SCULPTURE_DEFS[i]["path"])
+		if ResourceLoader.exists(p):
+			var t: Texture2D = ResourceLoader.load(p) as Texture2D
+			_sculpture_tex[i] = t
+			if t != null:
+				loaded += 1
+		else:
+			_sculpture_tex[i] = null
+	_vfx_tex.clear()
+	for k in VFX_TEX_PATHS.keys():
+		var vp: String = str(VFX_TEX_PATHS[k])
+		if ResourceLoader.exists(vp):
+			var vt: Texture2D = ResourceLoader.load(vp) as Texture2D
+			if vt != null:
+				_vfx_tex[k] = vt
+				loaded += 1
+	return loaded
+
+
+func get_loaded_optical_count() -> int:
+	var c := 0
+	for t in _sculpture_tex:
+		if t != null:
+			c += 1
+	c += _vfx_tex.size()
+	return c
 
 
 func _init_pools() -> void:
@@ -261,6 +405,12 @@ func _init_pools() -> void:
 	_surface_waves.clear()
 	for _i in range(8):
 		_surface_waves.append({"active": false, "pos": Vector2.ZERO, "age": 0.0, "dur": 0.35, "col": COL_GOLD, "k": 0})
+	_eq_popups.clear()
+	for _i in range(24):
+		_eq_popups.append({"active": false, "pos": Vector2.ZERO, "text": "", "col": COL_GOLD, "major": false, "age": 0.0, "dur": 0.95})
+	_opt_vfx.clear()
+	for _i in range(16):
+		_opt_vfx.append({"active": false, "kind": "impact_star", "pos": Vector2.ZERO, "col": COL_GOLD, "scale": 1.0, "rot": 0.0, "age": 0.0, "dur": 0.35, "seq": 0})
 	_tess_proj.resize(16)
 
 
@@ -310,6 +460,27 @@ func _build_layers() -> void:
 			_landmarks_canvas.draw_mesh(_im_lm, null)
 	)
 	_bg_parallax_node.add_child(_landmarks_canvas)
+
+	var sc_mat := CanvasItemMaterial.new()
+	sc_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_sculpture_sprite = Sprite2D.new()
+	_sculpture_sprite.name = "BlenderOpticalSculpture"
+	_sculpture_sprite.material = sc_mat
+	_sculpture_sprite.z_index = -1
+	_sculpture_sprite.visible = false
+	_bg_parallax_node.add_child(_sculpture_sprite)
+
+	_formulas_canvas = Node2D.new()
+	_formulas_canvas.name = "ParallaxMathFormulas"
+	_formulas_canvas.z_index = -1
+	_formulas_canvas.draw.connect(_draw_parallax_formulas)
+	_bg_parallax_node.add_child(_formulas_canvas)
+
+	_prewarm_canvas = Node2D.new()
+	_prewarm_canvas.name = "OpticalTexturePrewarm"
+	_prewarm_canvas.z_index = -15
+	_prewarm_canvas.draw.connect(_draw_prewarm_textures)
+	add_child(_prewarm_canvas)
 
 	_eco_canvas = Node2D.new()
 	_eco_canvas.name = "LivingMathEcosystem"
@@ -473,6 +644,41 @@ func _build_layers() -> void:
 	_fx_canvas.z_index = 10
 	_fx_canvas.draw.connect(_draw_fx)
 	add_child(_fx_canvas)
+
+	_world_badges_canvas = Node2D.new()
+	_world_badges_canvas.name = "DiegeticWorldBadges"
+	_world_badges_canvas.z_index = 6
+	_world_badges_canvas.draw.connect(_draw_world_badges_and_spirits)
+	add_child(_world_badges_canvas)
+
+	var opt_add_mat := CanvasItemMaterial.new()
+	opt_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_opt_vfx_canvas = Node2D.new()
+	_opt_vfx_canvas.name = "PooledOpticalVFX"
+	_opt_vfx_canvas.material = opt_add_mat
+	_opt_vfx_canvas.z_index = 11
+	_opt_vfx_canvas.visible = false
+	_opt_vfx_canvas.draw.connect(_draw_optical_vfx)
+	add_child(_opt_vfx_canvas)
+
+	_popups_canvas = Node2D.new()
+	_popups_canvas.name = "WorldEquationPopups"
+	_popups_canvas.z_index = 12
+	_popups_canvas.visible = false
+	_popups_canvas.draw.connect(_draw_popups_and_prompts)
+	add_child(_popups_canvas)
+
+	_impact_layer = CanvasLayer.new()
+	_impact_layer.name = "ImpactFlashLayer"
+	_impact_layer.layer = 9
+	add_child(_impact_layer)
+	_impact_rect = ColorRect.new()
+	_impact_rect.name = "ImpactFlashRect"
+	_impact_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_impact_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_impact_rect.color = Color(1.0, 0.92, 0.72, 0.0)
+	_impact_rect.visible = false
+	_impact_layer.add_child(_impact_rect)
 
 
 static func fill_line_mesh(im: ImmediateMesh, pts: PackedVector2Array, cols: PackedColorArray) -> bool:
@@ -900,6 +1106,127 @@ func apply_wind_impulse(pos: Vector2, dir: Vector2, strength: float) -> void:
 		ecosystem.apply_wind_impulse(pos, dir, strength)
 
 
+# ------------------------------------------------------------------------------
+# v3.0 TIER-3 PUBLIC API (ÉQUATION POPUPS, OPTICAL VFX, PROMPTS, IMPACT FLASH, ESPRITS)
+# ------------------------------------------------------------------------------
+func spawn_equation_popup(world_pos: Vector2, popup_text: String, col: Color, major: bool = false) -> void:
+	if _eq_popups.is_empty():
+		return
+	var slot: Dictionary = _eq_popups[_eq_popup_cursor]
+	_eq_popup_cursor = (_eq_popup_cursor + 1) % _eq_popups.size()
+	slot["active"] = true
+	slot["pos"] = world_pos
+	slot["text"] = popup_text
+	slot["col"] = col
+	slot["major"] = major
+	slot["age"] = 0.0
+	slot["dur"] = 1.35 if major else 0.95
+	_popups_dirty = true
+
+
+func spawn_optical_vfx(kind: String, world_pos: Vector2, col: Color, scale_mult: float = 1.0, rot: float = 0.0) -> void:
+	if _opt_vfx.is_empty():
+		return
+	var slot: Dictionary = _opt_vfx[_opt_vfx_cursor]
+	_opt_vfx_cursor = (_opt_vfx_cursor + 1) % _opt_vfx.size()
+	_opt_vfx_seq += 1
+	var dur: float = 0.34
+	match kind:
+		"annihilation_zero": dur = 0.58
+		"slash_crescent": dur = 0.24
+		"impact_star": dur = 0.28
+		"portal_vortex": dur = 0.55
+		"altar_sigil": dur = 0.72
+		"shard_crystal": dur = 0.54
+		"boss_aura": dur = 0.65
+	slot["active"] = true
+	slot["kind"] = kind
+	slot["pos"] = world_pos
+	slot["col"] = col
+	slot["scale"] = maxf(0.2, scale_mult)
+	slot["rot"] = rot
+	slot["age"] = 0.0
+	slot["dur"] = dur
+	slot["seq"] = _opt_vfx_seq
+	if is_instance_valid(_opt_vfx_canvas):
+		_opt_vfx_canvas.visible = true
+		_opt_vfx_canvas.queue_redraw()
+
+
+func set_diegetic_prompt(is_vis: bool, world_pos: Vector2, key_label: String, action_label: String, accent: Color = Color(0.95, 0.82, 0.61)) -> void:
+	if _prompt_visible == is_vis and (not is_vis or (_prompt_pos.distance_squared_to(world_pos) < 1.0 and _prompt_key == key_label and _prompt_action == action_label)):
+		return
+	_prompt_visible = is_vis
+	_prompt_pos = world_pos
+	_prompt_key = key_label
+	_prompt_action = action_label
+	_prompt_accent = accent
+	_popups_dirty = true
+
+
+func set_aim_preview(is_vis: bool, world_pos: Vector2, formula_text: String, accent: Color = Color(0.95, 0.82, 0.61)) -> void:
+	if _aim_prev_visible == is_vis and (not is_vis or (_aim_prev_pos.distance_squared_to(world_pos) < 1.0 and _aim_prev_text == formula_text)):
+		return
+	_aim_prev_visible = is_vis
+	_aim_prev_pos = world_pos
+	_aim_prev_text = formula_text
+	_aim_prev_accent = accent
+	_popups_dirty = true
+
+
+func trigger_impact_flash(col: Color, duration: float = 0.055) -> void:
+	_impact_col = col
+	_impact_dur = maxf(0.025, duration)
+	_impact_timer = _impact_dur
+	if is_instance_valid(_impact_rect):
+		_impact_rect.color = Color(col.r, col.g, col.b, 0.24)
+		_impact_rect.visible = true
+
+
+func set_rescued_spirits(seals: Array[String], topo_mastered: bool) -> void:
+	_rescued_spirits.clear()
+	var map_defs := [
+		{"seal": "algebra", "sym": "x", "col": MathField.COL_ALG, "r": 146.0, "spd": 0.42, "ph": 0.2},
+		{"seal": "analysis", "sym": "∫", "col": MathField.COL_ANA, "r": 156.0, "spd": -0.36, "ph": 1.45},
+		{"seal": "polar", "sym": "i", "col": MathField.COL_TRI, "r": 164.0, "spd": 0.48, "ph": 2.7},
+		{"seal": "dimensions", "sym": "w", "col": MathField.COL_DIM, "r": 152.0, "spd": -0.34, "ph": 3.95},
+		{"seal": "fractal", "sym": "φ", "col": MathField.COL_SEQ, "r": 170.0, "spd": 0.39, "ph": 5.15},
+	]
+	for md in map_defs:
+		if seals.has(str(md["seal"])):
+			_rescued_spirits.append(md)
+	if topo_mastered:
+		_rescued_spirits.append({"seal": "topology", "sym": "∞", "col": MathField.COL_TOPO, "r": 182.0, "spd": -0.45, "ph": 0.85})
+	_badges_dirty = true
+
+
+func set_act0_blockade(active: bool, pos: Vector2 = Vector2(360.0, -44.0), hp_ratio: float = 1.0) -> void:
+	_act0_blockade_active = active
+	_act0_blockade_pos = pos
+	_act0_blockade_hp = clampf(hp_ratio, 0.0, 1.0)
+	_badges_dirty = true
+
+
+func set_title_clean_mode(enabled: bool) -> void:
+	if _title_clean_mode == enabled:
+		return
+	_title_clean_mode = enabled
+	_badges_dirty = true
+	if enabled:
+		_prompt_visible = false
+		_aim_prev_visible = false
+		_popups_dirty = true
+		if is_instance_valid(_world_badges_canvas):
+			_world_badges_canvas.visible = false
+		if is_instance_valid(_popups_canvas):
+			_popups_canvas.visible = false
+
+
+func set_west_compass_stardust(active: bool) -> void:
+	if ecosystem:
+		ecosystem.west_guide_active = active
+
+
 func step_visuals(delta: float, h_pos: Vector2, h_k: int, c_focus: float, rebuild_planes: bool) -> void:
 	_time += delta
 	hero_pos = h_pos
@@ -907,10 +1234,36 @@ func step_visuals(delta: float, h_pos: Vector2, h_k: int, c_focus: float, rebuil
 	combat_focus = lerpf(combat_focus, c_focus, 1.0 - exp(-5.0 * delta))
 	void_energy = maxf(0.0, void_energy - delta * 1.9)
 
+	# 2-frame impact flash (frame-accurate, zero cost when idle)
+	if _impact_timer > 0.0:
+		_impact_timer = maxf(0.0, _impact_timer - delta)
+		if is_instance_valid(_impact_rect):
+			if _impact_timer <= 0.0:
+				_impact_rect.visible = false
+			else:
+				var iu: float = _impact_timer / _impact_dur
+				_impact_rect.color = Color(_impact_col.r, _impact_col.g, _impact_col.b, 0.24 * iu * iu)
+				_impact_rect.visible = true
+
 	var cam_pos: Vector2 = camera_ref.global_position if is_instance_valid(camera_ref) else hero_pos
 	var z_val: float = maxf(0.25, camera_ref.zoom.x if is_instance_valid(camera_ref) else 1.0)
 	var wide_u: float = clampf((1.08 - z_val) / 0.64, 0.0, 1.0)
 	var focus_mult: float = lerpf(1.0, 0.55, combat_focus)
+
+	# Pré-chauffage GL des 14 textures optiques sur les 2 premières frames (0 ms de pic en jeu)
+	if _prewarm_frames_left > 0:
+		_prewarm_frames_left -= 1
+		if is_instance_valid(_prewarm_canvas):
+			_prewarm_canvas.position = cam_pos
+			_prewarm_canvas.visible = true
+			_prewarm_canvas.queue_redraw()
+	elif is_instance_valid(_prewarm_canvas) and _prewarm_canvas.visible:
+		_prewarm_canvas.visible = false
+
+	# Rotation pure GPU (0 redraw!) de la sculpture optique Blender active
+	if is_instance_valid(_sculpture_sprite) and _sculpture_sprite.visible and _active_sculpture_idx >= 0:
+		var sd_rot: Dictionary = SCULPTURE_DEFS[_active_sculpture_idx]
+		_sculpture_sprite.rotation = _time * float(sd_rot["rot_spd"])
 
 	if _bg_static_node:
 		var a: float = (0.045 + wide_u * 0.34 + clampf(void_energy, 0.0, 1.0) * 0.09) * focus_mult
@@ -989,13 +1342,25 @@ func step_visuals(delta: float, h_pos: Vector2, h_k: int, c_focus: float, rebuil
 	_seals_tick += 1
 	var fhw: float = (640.0 / z_val) + 120.0
 	var fhh: float = (360.0 / z_val) + 120.0
+	_fx_vis_rect = Rect2(cam_pos - Vector2(fhw, fhh), Vector2(fhw * 2.0, fhh * 2.0))
 	_fx_show_optical = (cam_pos.x + fhw > 2120.0 and cam_pos.x - fhw < 3080.0 and cam_pos.y + fhh > -420.0 and cam_pos.y - fhh < 60.0)
 	_fx_show_north_pz = (cam_pos.x + fhw > -360.0 and cam_pos.x - fhw < 380.0 and cam_pos.y + fhh > -820.0 and cam_pos.y - fhh < -520.0)
+	_fx_show_tethers = false
+	for td in PUZZLE_TETHERS:
+		var t_a: Vector2 = td["from"]
+		var t_b: Vector2 = td["to"]
+		var tx0: float = minf(t_a.x, t_b.x)
+		var tx1: float = maxf(t_a.x, t_b.x)
+		var ty0: float = minf(t_a.y, t_b.y)
+		var ty1: float = maxf(t_a.y, t_b.y)
+		if tx1 >= _fx_vis_rect.position.x and tx0 <= _fx_vis_rect.end.x and ty1 >= _fx_vis_rect.position.y and ty0 <= _fx_vis_rect.end.y:
+			_fx_show_tethers = true
+			break
 	_fx_slow_tick += 1
-	var any_static_fx: bool = _fx_show_optical or _fx_show_north_pz
+	var any_static_fx: bool = _fx_show_optical or _fx_show_north_pz or _fx_show_tethers
 	var fast_fx: bool = recall_active or active_boss_arena_r > 0.0 or not eq_links_ref.is_empty() or boss_extra_lines_pts.size() >= 2
 	var fx_has_content: bool = fast_fx or any_static_fx
-	var fx_dirty: bool = fast_fx or (any_static_fx and ((_fx_slow_tick & 3) == 0))
+	var fx_dirty: bool = fast_fx or (any_static_fx and ((_fx_slow_tick & 7) == 0))
 	for vj in _double_jumps:
 		if bool(vj["active"]):
 			vj["age"] = float(vj["age"]) + fdt
@@ -1129,7 +1494,49 @@ func step_visuals(delta: float, h_pos: Vector2, h_k: int, c_focus: float, rebuil
 			_fx_was_nonempty = fx_has_content
 			_fx_canvas.queue_redraw()
 
-	# Écosystème vivant (15 Hz) + 7 landmarks (7.5 Hz) + halos (7.5 Hz) + tesseract (7.5 Hz)
+		# Step Tier-3 Equation Popups & Diegetic Prompts / Aim Preview (zero redraw when static!)
+		_popups_tick += 1
+		var popups_active := false
+		var popups_expired := false
+		for ep in _eq_popups:
+			if bool(ep["active"]):
+				ep["age"] = float(ep["age"]) + fdt
+				if float(ep["age"]) >= float(ep["dur"]):
+					ep["active"] = false
+					popups_expired = true
+				else:
+					popups_active = true
+		var need_popups: bool = (not _title_clean_mode) and (popups_active or _prompt_visible or _aim_prev_visible)
+		var state_changed: bool = (need_popups != _popups_was_nonempty) or _popups_dirty or popups_expired
+		var anim_redraw: bool = popups_active and ((_popups_tick & 1) == 0)
+		if state_changed or anim_redraw:
+			_popups_was_nonempty = need_popups
+			_popups_dirty = false
+			if is_instance_valid(_popups_canvas):
+				_popups_canvas.visible = need_popups
+				if need_popups:
+					_popups_canvas.queue_redraw()
+
+		# Step Tier-3 Pooled Blender Optical VFX (<= 4 quads drawn, zero work when idle)
+		var vfx_active := false
+		for ov in _opt_vfx:
+			if bool(ov["active"]):
+				ov["age"] = float(ov["age"]) + fdt
+				if float(ov["age"]) >= float(ov["dur"]):
+					ov["active"] = false
+				else:
+					vfx_active = true
+		if vfx_active or _opt_vfx_was_nonempty:
+			_opt_vfx_was_nonempty = vfx_active
+			if is_instance_valid(_opt_vfx_canvas):
+				_opt_vfx_canvas.visible = vfx_active
+				if vfx_active:
+					_opt_vfx_canvas.queue_redraw()
+
+	if rebuilt_plane_this_tick:
+		_badges_dirty = true
+
+	# Écosystème vivant (15 Hz) + Badges/Spirits (dirty-driven) + Landmarks & Sculpture Sprite2D (7.5 Hz) + Halos (7.5 Hz) + Tesseract (7.5 Hz)
 	# Anneau 8 phases strictement différé d'1 tick si un plan k a été reconstruit ce tick (P99 <= 8 ms).
 	_eco_dt_accum += fdt
 	if ecosystem and not rebuilt_plane_this_tick:
@@ -1146,9 +1553,33 @@ func step_visuals(delta: float, h_pos: Vector2, h_k: int, c_focus: float, rebuil
 			ecosystem.fill_lines(_eco_pts, _eco_col, cam_pos, eco_rect, acc_c, focus_mult, z_val >= 0.56)
 			_eco_has_surf = fill_line_mesh(_im_eco, _eco_pts, _eco_col)
 			_eco_canvas.queue_redraw()
+		elif phase_8 == 1 or phase_8 == 6:
+			if _title_clean_mode:
+				if is_instance_valid(_world_badges_canvas) and _world_badges_canvas.visible:
+					_world_badges_canvas.visible = false
+			else:
+				var w_b: float = geometry.w_value if geometry else 0.0
+				var want_micro: bool = z_val >= 0.56
+				var has_orig_spirits: bool = (not _rescued_spirits.is_empty()) and eco_rect.grow(260.0).has_point(Vector2(0.0, -240.0))
+				var has_act0_vis: bool = _act0_blockade_active and eco_rect.grow(140.0).has_point(_act0_blockade_pos)
+				var cam_b_moved: bool = _badges_last_cam.distance_squared_to(cam_pos) > 9216.0
+				var need_b_redraw: bool = _badges_dirty or cam_b_moved or absf(w_b - _badges_last_w) > 0.005 or hero_k != _badges_last_k or (want_micro != _badges_show_micro) or has_orig_spirits or has_act0_vis
+				if need_b_redraw:
+					_badges_dirty = false
+					_badges_last_cam = cam_pos
+					_badges_last_w = w_b
+					_badges_last_k = hero_k
+					_badges_vis_rect = eco_rect
+					_badges_show_micro = want_micro
+					if is_instance_valid(_world_badges_canvas):
+						_world_badges_canvas.visible = want_micro or has_orig_spirits or has_act0_vis
+						if _world_badges_canvas.visible:
+							_world_badges_canvas.queue_redraw()
 		elif phase_8 == 2:
 			var par_shift: Vector2 = cam_pos * 0.14
-			_rebuild_animated_landmarks(Rect2(eco_rect.position - par_shift, eco_rect.size))
+			var loc_vis := Rect2(eco_rect.position - par_shift, eco_rect.size)
+			_rebuild_animated_landmarks(loc_vis)
+			_update_visible_sculptures(loc_vis, z_val < 0.56, cam_pos)
 		elif phase_8 == 5:
 			_rebuild_glow_layer(eco_rect, focus_mult, z_val)
 		elif phase_8 == 7:
@@ -1170,7 +1601,9 @@ func _rebuild_plane_axes(idx: int, vis: Rect2, feather_w: float) -> void:
 	var tw: float = _plane_tint_w[idx]
 	var base_line: Color = COL_SLATE.lerp(COL_WHITE, tw)
 	base_line.a = pa
-	var echo_line := Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.36 * pa)
+	var dom_acc: Color = math_field.out_accent if math_field else COL_GOLD
+	var echo_line := Color(0.24, 0.40, 0.70, 0.56 * pa).lerp(Color(dom_acc.r, dom_acc.g, dom_acc.b, 0.56 * pa), 0.34)
+	var deep_glow := Color(0.12, 0.26, 0.54, 0.28 * pa)
 
 	var tpts: PackedVector2Array = _plane_axis_thin_pts[idx]
 	var tcol: PackedColorArray = _plane_axis_thin_col[idx]
@@ -1197,7 +1630,9 @@ func _rebuild_plane_axes(idx: int, vis: Rect2, feather_w: float) -> void:
 		var cl0: float = maxf(ax0, vx0)
 		var cl1: float = minf(ax1, vx1)
 		if float(ax["energy"]) < 0.008:
-			_push(tpts, tcol, Vector2(cl0, ay + 2.2), Vector2(cl1, ay + 2.2), echo_line)
+			_push(tpts, tcol, Vector2(cl0, ay + 2.3), Vector2(cl1, ay + 2.3), echo_line)
+			if is_act:
+				_push(tpts, tcol, Vector2(cl0, ay + 5.0), Vector2(cl1, ay + 5.0), deep_glow)
 			_push(_tmp_fg_pts, _tmp_fg_col, Vector2(cl0, ay), Vector2(cl1, ay), base_line)
 		else:
 			var i0: int = clampi(int(floor((cl0 - ax0) / AtlasGeometry.AXIS_DX)), 0, cnt - 2)
@@ -1213,12 +1648,16 @@ func _rebuild_plane_axes(idx: int, vis: Rect2, feather_w: float) -> void:
 						ic += 1
 					var fx0: float = ax0 + float(rs) * AtlasGeometry.AXIS_DX
 					var fx1: float = ax0 + float(ic) * AtlasGeometry.AXIS_DX
-					_push(tpts, tcol, Vector2(fx0, ay + 2.2), Vector2(fx1, ay + 2.2), echo_line)
+					_push(tpts, tcol, Vector2(fx0, ay + 2.3), Vector2(fx1, ay + 2.3), echo_line)
+					if is_act:
+						_push(tpts, tcol, Vector2(fx0, ay + 5.0), Vector2(fx1, ay + 5.0), deep_glow)
 					_push(_tmp_fg_pts, _tmp_fg_col, Vector2(fx0, ay), Vector2(fx1, ay), base_line)
 				else:
 					var sx0: float = ax0 + float(ic) * AtlasGeometry.AXIS_DX
 					var sx1: float = sx0 + AtlasGeometry.AXIS_DX
-					_push(tpts, tcol, Vector2(sx0, ay + y0 * 1.18 + 2.2), Vector2(sx1, ay + y1 * 1.18 + 2.2), echo_line)
+					_push(tpts, tcol, Vector2(sx0, ay + y0 * 1.18 + 2.3), Vector2(sx1, ay + y1 * 1.18 + 2.3), echo_line)
+					if is_act:
+						_push(tpts, tcol, Vector2(sx0, ay + y0 * 1.25 + 5.0), Vector2(sx1, ay + y1 * 1.25 + 5.0), deep_glow)
 					_push(_tmp_fg_pts, _tmp_fg_col, Vector2(sx0, ay + y0), Vector2(sx1, ay + y1), base_line)
 					ic += 1
 
@@ -1245,8 +1684,10 @@ func _rebuild_plane_mesh(idx: int, vis: Rect2, feather_w: float) -> void:
 	var base_line: Color = COL_SLATE.lerp(COL_WHITE, tw)
 	base_line.a = pa
 	var gold_line: Color = COL_SLATE.lerp(COL_GOLD, tw)
-	gold_line.a = pa * 0.90
-	var echo_line := Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.36 * pa)
+	gold_line.a = pa * 0.94
+	var dom_acc_m: Color = math_field.out_accent if math_field else COL_GOLD
+	var echo_line := Color(0.24, 0.40, 0.70, 0.56 * pa).lerp(Color(dom_acc_m.r, dom_acc_m.g, dom_acc_m.b, 0.56 * pa), 0.34)
+	var deep_glow_m := Color(0.12, 0.26, 0.54, 0.28 * pa)
 
 	var tpts: PackedVector2Array = _plane_thin_pts[idx]
 	var tcol: PackedColorArray = _plane_thin_col[idx]
@@ -1262,7 +1703,7 @@ func _rebuild_plane_mesh(idx: int, vis: Rect2, feather_w: float) -> void:
 	var vy0: float = vis.position.y
 	var vy1: float = vis.end.y
 
-	# 2. Purs segments mathématiques flottants [a, b]
+	# 2. Purs segments mathématiques flottants [a, b] + Miroirs optiques 45° (×i)
 	for s in geometry.segments:
 		if int(s["k"]) != kv:
 			continue
@@ -1270,21 +1711,74 @@ func _rebuild_plane_mesh(idx: int, vis: Rect2, feather_w: float) -> void:
 		var hw: float = float(s["hw"])
 		if c.x + hw < vx0 or c.x - hw > vx1 or c.y + hw < vy0 or c.y - hw > vy1:
 			continue
+		var sid: String = str(s["id"])
 		var pa_ang: float = float(s["pivot_angle"])
+		var is_opt_mirror: bool = bool(s["pivotable_i"]) and (sid == optical_mirror_id or sid == optical_mirror_id_2)
+		if is_opt_mirror:
+			# Véritable miroir optique diagonal à 45° (pivotable par ×i de -45° '/' vers +45° '\')
+			var m_ang: float = -PI * 0.25 + pa_ang
+			var m_dir := Vector2(cos(m_ang), sin(m_ang))
+			var m_nrm := Vector2(-m_dir.y, m_dir.x)
+			var ml: float = 56.0
+			var mp_l: Vector2 = c - m_dir * ml
+			var mp_r: Vector2 = c + m_dir * ml
+			var aligned: bool = absf(sin(pa_ang)) > 0.65
+			var m_face_c: Color = COL_GOLD.lerp(COL_WHITE, 0.45) if aligned else COL_WHITE.lerp(MathField.COL_TRI, 0.32)
+			m_face_c.a = pa
+			var m_bevel_c: Color = COL_GOLD if aligned else MathField.COL_TRI
+			m_bevel_c.a = 0.88 * pa
+			var m_back_c := Color(0.28, 0.42, 0.68, 0.68 * pa)
+			# Face réfléchissante lumineuse + biseau optique cyan/or + dos prismatique hachuré
+			_push(_tmp_fg_pts, _tmp_fg_col, mp_l, mp_r, m_face_c)
+			_push(_tmp_mid_pts, _tmp_mid_col, mp_l + m_nrm * 3.8, mp_r + m_nrm * 3.8, m_bevel_c)
+			_push(tpts, tcol, mp_l + m_nrm * 8.5, mp_r + m_nrm * 8.5, m_back_c)
+			_push(_tmp_mid_pts, _tmp_mid_col, mp_l, mp_l + m_nrm * 8.5, m_bevel_c)
+			_push(_tmp_mid_pts, _tmp_mid_col, mp_r, mp_r + m_nrm * 8.5, m_bevel_c)
+			for hi in range(-2, 3):
+				var hp_m: Vector2 = c + m_dir * (float(hi) * 20.0)
+				_push(tpts, tcol, hp_m + m_nrm * 3.8, hp_m + m_nrm * 11.5 - m_dir * 6.0, m_back_c)
+			# Pivot central losange + arcs rotatifs ×i
+			var pc_c: Color = COL_GOLD if aligned else COL_CPLX
+			pc_c.a = 0.92 * pa
+			_push(_tmp_mid_pts, _tmp_mid_col, c + Vector2(0, -7), c + Vector2(7, 0), pc_c)
+			_push(_tmp_mid_pts, _tmp_mid_col, c + Vector2(7, 0), c + Vector2(0, 7), pc_c)
+			_push(_tmp_mid_pts, _tmp_mid_col, c + Vector2(0, 7), c + Vector2(-7, 0), pc_c)
+			_push(_tmp_mid_pts, _tmp_mid_col, c + Vector2(-7, 0), c + Vector2(0, -7), pc_c)
+			_append_arc(tpts, tcol, c, 20.0, 20.0, 0.25, PI * 0.85, 8, Color(COL_CPLX.r, COL_CPLX.g, COL_CPLX.b, 0.82 * pa))
+			_append_arc(tpts, tcol, c, 20.0, 20.0, PI + 0.25, PI * 1.85, 8, Color(COL_CPLX.r, COL_CPLX.g, COL_CPLX.b, 0.82 * pa))
+			if is_act:
+				_dot_positions.append(mp_l)
+				_dot_colors.append(m_bevel_c)
+				_dot_positions.append(mp_r)
+				_dot_colors.append(m_bevel_c)
+			continue
+
 		var dir := Vector2(cos(pa_ang), sin(pa_ang))
 		var nrm := Vector2(-dir.y, dir.x)
 		var p_l: Vector2 = c - dir * hw
 		var p_r: Vector2 = c + dir * hw
 		var glow_b: float = float(s["glow"])
+		var stag: String = str(s["tag"])
 		var lc: Color = base_line
+		var seg_echo: Color = echo_line
 		if float(s["expand_timer"]) > 0.0:
 			lc = COL_WHITE.lerp(COL_GOLD, 0.42)
 			lc.a = pa
+			seg_echo = Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.62 * pa)
 		elif float(s["boost_bounce"]) > 0.0:
 			lc = COL_WHITE.lerp(MathField.COL_ANA, 0.45)
 			lc.a = pa
+			seg_echo = Color(MathField.COL_ANA.r, MathField.COL_ANA.g, MathField.COL_ANA.b, 0.58 * pa)
+		elif stag == "topo_lead":
+			lc = COL_WHITE.lerp(MathField.COL_TOPO, 0.36)
+			lc.a = pa
+			seg_echo = Color(MathField.COL_TOPO.r, MathField.COL_TOPO.g, MathField.COL_TOPO.b, 0.60 * pa)
+		elif stag == "expandable_x2":
+			seg_echo = Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.52 * pa)
 		if absf(float(s["flex_y"])) < 0.05:
-			_push(tpts, tcol, p_l + nrm * 2.2, p_r + nrm * 2.2, echo_line)
+			_push(tpts, tcol, p_l + nrm * 2.3, p_r + nrm * 2.3, seg_echo)
+			if is_act:
+				_push(tpts, tcol, p_l + nrm * 4.8, p_r + nrm * 4.8, deep_glow_m)
 			_push(_tmp_fg_pts, _tmp_fg_col, p_l, p_r, lc)
 		else:
 			var prev_p: Vector2 = p_l
@@ -1294,11 +1788,13 @@ func _rebuild_plane_mesh(idx: int, vis: Rect2, feather_w: float) -> void:
 				var u: float = lerpf(-1.0, 1.0, float(si) / 8.0)
 				var defl: float = fy * (1.0 - u * u) * (1.0 + 0.36 * cu * u)
 				var cur_p: Vector2 = c + dir * (u * hw) + nrm * defl
-				_push(tpts, tcol, prev_p + nrm * 2.2, cur_p + nrm * 2.2, echo_line)
+				_push(tpts, tcol, prev_p + nrm * 2.3, cur_p + nrm * 2.3, seg_echo)
+				if is_act:
+					_push(tpts, tcol, prev_p + nrm * 4.8, cur_p + nrm * 4.8, deep_glow_m)
 				_push(_tmp_fg_pts, _tmp_fg_col, prev_p, cur_p, lc)
 				prev_p = cur_p
 
-		# Bornes fines [ ] + marqueur pivotable ×i / extensible ×2
+		# Bornes fines [ ] + marqueur pivotable ×i / extensible ×2 / guide topologique
 		var bc := Color(gold_line.r, gold_line.g, gold_line.b, minf(1.0, gold_line.a * (0.85 + glow_b * 0.2)))
 		for sv in [-1.0, 1.0]:
 			var ep: Vector2 = c + dir * (float(sv) * hw)
@@ -1312,10 +1808,14 @@ func _rebuild_plane_mesh(idx: int, vis: Rect2, feather_w: float) -> void:
 		if bool(s["pivotable_i"]):
 			_append_arc(tpts, tcol, c, 12.0, 12.0, 0.2, PI * 0.85, 6, Color(COL_CPLX.r, COL_CPLX.g, COL_CPLX.b, 0.85 * pa))
 			_append_arc(tpts, tcol, c, 12.0, 12.0, PI + 0.2, PI * 1.85, 6, Color(COL_CPLX.r, COL_CPLX.g, COL_CPLX.b, 0.85 * pa))
-		elif str(s["tag"]) == "expandable_x2" and float(s["expand_timer"]) <= 0.0:
-			var dc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.55 * pa)
-			_push(tpts, tcol, p_l - dir * 10.0, p_l - dir * 24.0, dc)
-			_push(tpts, tcol, p_r + dir * 10.0, p_r + dir * 24.0, dc)
+		elif stag == "expandable_x2" and float(s["expand_timer"]) <= 0.0:
+			var dc := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.64 * pa)
+			_push(tpts, tcol, p_l - dir * 10.0, p_l - dir * 26.0, dc)
+			_push(tpts, tcol, p_r + dir * 10.0, p_r + dir * 26.0, dc)
+		elif stag == "topo_lead" and is_act:
+			var tc_l := Color(MathField.COL_TOPO.r, MathField.COL_TOPO.g, MathField.COL_TOPO.b, 0.56 * pa)
+			_push(tpts, tcol, c + Vector2(-6.0, -10.0), c + Vector2(0.0, -18.0), tc_l)
+			_push(tpts, tcol, c + Vector2(6.0, -10.0), c + Vector2(0.0, -18.0), tc_l)
 
 	# 2b. Liens '=' de balance entre segments liés
 	if is_act:
@@ -1991,8 +2491,25 @@ func force_refresh_ambient() -> void:
 		ecosystem.fill_lines(_eco_pts, _eco_col, cam_pos, eco_rect, acc_c, focus_mult, z_val >= 0.56)
 		_eco_has_surf = fill_line_mesh(_im_eco, _eco_pts, _eco_col)
 		_eco_canvas.queue_redraw()
-	_rebuild_animated_landmarks(Rect2(eco_rect.position - par_shift, eco_rect.size))
+	var loc_vis := Rect2(eco_rect.position - par_shift, eco_rect.size)
+	_rebuild_animated_landmarks(loc_vis)
+	_formulas_last_cam = Vector2(99999, 99999)
+	_update_visible_sculptures(loc_vis, z_val < 0.56, cam_pos)
 	_rebuild_glow_layer(eco_rect, focus_mult, z_val)
+	_badges_vis_rect = eco_rect
+	_badges_show_micro = z_val >= 0.56
+	_badges_dirty = false
+	_badges_last_cam = cam_pos
+	_badges_last_w = geometry.w_value if geometry else 0.0
+	_badges_last_k = hero_k
+	if is_instance_valid(_world_badges_canvas):
+		_world_badges_canvas.visible = (not _title_clean_mode) and (_badges_show_micro or (not _rescued_spirits.is_empty()) or _act0_blockade_active)
+		if _world_badges_canvas.visible:
+			_world_badges_canvas.queue_redraw()
+	if is_instance_valid(_popups_canvas) and _popups_canvas.visible:
+		_popups_canvas.queue_redraw()
+	if is_instance_valid(_opt_vfx_canvas) and _opt_vfx_canvas.visible:
+		_opt_vfx_canvas.queue_redraw()
 	if _south_tesseract and _south_tesseract.visible:
 		_update_south_tesseract(_time)
 
@@ -2187,54 +2704,104 @@ func _draw_fx() -> void:
 				var ad: Vector2 = Vector2.from_angle(float(ci_a) * PI * 0.5)
 				_push(_fx_thin_pts, _fx_thin_col, active_boss_arena_pos + ad * (active_boss_arena_r - 10.0), active_boss_arena_pos + ad * (active_boss_arena_r + 10.0), ac)
 
-	# Puzzle Optique Est double miroir (émetteur -> miroir 1 ×i -> miroir 2 ×i -> récepteur doré)
+	# Puzzle Optique Est double miroir 45° (vraie réflexion optique R = D - 2*(D·N)*N)
 	if geometry:
 		if _fx_show_optical:
 			var em: Vector2 = optical_emitter
 			var rec: Vector2 = optical_receptor
 			var mir1: Vector2 = geometry.get_segment_center(optical_mirror_id)
 			var mir2: Vector2 = geometry.get_segment_center(optical_mirror_id_2)
-			if mir1 == Vector2.ZERO: mir1 = Vector2(2420.0, -240.0)
-			if mir2 == Vector2.ZERO: mir2 = Vector2(2880.0, -240.0)
+			if mir1 == Vector2.ZERO: mir1 = Vector2(2420.0, -165.0)
+			if mir2 == Vector2.ZERO: mir2 = Vector2(2880.0, -165.0)
+			var ang1: float = geometry.get_segment_pivot_angle(optical_mirror_id)
+			var ang2: float = geometry.get_segment_pivot_angle(optical_mirror_id_2)
 			var p1_ok: bool = geometry.is_segment_pivoted_90(optical_mirror_id)
 			var p2_ok: bool = geometry.is_segment_pivoted_90(optical_mirror_id_2)
 			var b_col: Color = COL_GOLD if optical_solved else MathField.COL_TRI
-			var b_glow := Color(b_col.r, b_col.g, b_col.b, 0.42 + 0.14 * sin(_time * 5.0))
-			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(0, -10), em + Vector2(10, 0), COL_WHITE)
-			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(10, 0), em + Vector2(0, 10), COL_WHITE)
-			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(0, 10), em + Vector2(-10, 0), COL_WHITE)
-			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(-10, 0), em + Vector2(0, -10), COL_WHITE)
+			var b_glow := Color(b_col.r, b_col.g, b_col.b, 0.44 + 0.16 * sin(_time * 5.0))
+
+			# Prisme émetteur orienté vers le miroir 1
+			var d1: Vector2 = (mir1 - em).normalized()
+			var p1_perp := Vector2(-d1.y, d1.x)
+			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(0, -11), em + Vector2(11, 0), COL_WHITE)
+			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(11, 0), em + Vector2(0, 11), COL_WHITE)
+			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(0, 11), em + Vector2(-11, 0), COL_WHITE)
+			_push(_fx_fg_pts, _fx_fg_col, em + Vector2(-11, 0), em + Vector2(0, -11), COL_WHITE)
 			_push(_fx_fg_pts, _fx_fg_col, em, mir1, b_col)
-			_push(_fx_thin_pts, _fx_thin_col, em + Vector2(0, -3), mir1 + Vector2(0, -3), b_glow)
-			# Chevrons lumineux animés sur faisceau émetteur -> miroir 1
-			var ch_u1: float = fmod(_time * 1.25, 1.0)
-			var ch_p1: Vector2 = em.lerp(mir1, ch_u1)
-			_push(_fx_thin_pts, _fx_thin_col, ch_p1 + Vector2(-7, -5), ch_p1, COL_WHITE)
-			_push(_fx_thin_pts, _fx_thin_col, ch_p1 + Vector2(-7, 5), ch_p1, COL_WHITE)
-			if p1_ok:
+			_push(_fx_thin_pts, _fx_thin_col, em + p1_perp * 3.0, mir1 + p1_perp * 3.0, b_glow)
+			_push(_fx_thin_pts, _fx_thin_col, em - p1_perp * 3.0, mir1 - p1_perp * 3.0, b_glow)
+			var ch_p1: Vector2 = em.lerp(mir1, fmod(_time * 1.25, 1.0))
+			_push(_fx_thin_pts, _fx_thin_col, ch_p1 - d1 * 7.0 + p1_perp * 5.0, ch_p1, COL_WHITE)
+			_push(_fx_thin_pts, _fx_thin_col, ch_p1 - d1 * 7.0 - p1_perp * 5.0, ch_p1, COL_WHITE)
+
+			# Réflexion exacte sur le plan miroir 1 (angle = -45° + pivot_angle)
+			var m1_ang: float = -PI * 0.25 + ang1
+			var n1 := Vector2(-sin(m1_ang), cos(m1_ang))
+			var r1: Vector2 = (d1 - 2.0 * d1.dot(n1) * n1).normalized()
+			var to_m2: Vector2 = (mir2 - mir1).normalized()
+			if p1_ok and r1.dot(to_m2) > 0.88:
 				var m_col: Color = COL_GOLD if optical_solved else MathField.COL_TRI
-				_push(_fx_thin_pts, _fx_thin_col, mir1 + Vector2(-9, -9), mir1 + Vector2(9, 9), COL_GOLD)
+				var p2_perp := Vector2(-to_m2.y, to_m2.x)
+				_append_arc(_fx_fg_pts, _fx_fg_col, mir1, 8.0, 8.0, 0.0, TAU, 10, COL_GOLD)
 				_push(_fx_fg_pts, _fx_fg_col, mir1, mir2, m_col)
-				_push(_fx_thin_pts, _fx_thin_col, mir1 + Vector2(0, -3), mir2 + Vector2(0, -3), b_glow)
+				_push(_fx_thin_pts, _fx_thin_col, mir1 + p2_perp * 3.0, mir2 + p2_perp * 3.0, b_glow)
+				_push(_fx_thin_pts, _fx_thin_col, mir1 - p2_perp * 3.0, mir2 - p2_perp * 3.0, b_glow)
 				var ch_p2: Vector2 = mir1.lerp(mir2, fmod(_time * 1.10 + 0.35, 1.0))
-				_push(_fx_thin_pts, _fx_thin_col, ch_p2 + Vector2(-7, -5), ch_p2, COL_WHITE)
-				_push(_fx_thin_pts, _fx_thin_col, ch_p2 + Vector2(-7, 5), ch_p2, COL_WHITE)
-				if p2_ok:
-					_push(_fx_thin_pts, _fx_thin_col, mir2 + Vector2(-9, -9), mir2 + Vector2(9, 9), COL_GOLD)
+				_push(_fx_thin_pts, _fx_thin_col, ch_p2 - to_m2 * 7.0 + p2_perp * 5.0, ch_p2, COL_WHITE)
+				_push(_fx_thin_pts, _fx_thin_col, ch_p2 - to_m2 * 7.0 - p2_perp * 5.0, ch_p2, COL_WHITE)
+
+				# Réflexion exacte sur le plan miroir 2 (angle = -45° + pivot_angle)
+				var m2_ang: float = -PI * 0.25 + ang2
+				var n2 := Vector2(-sin(m2_ang), cos(m2_ang))
+				var r2: Vector2 = (to_m2 - 2.0 * to_m2.dot(n2) * n2).normalized()
+				var to_rec: Vector2 = (rec - mir2).normalized()
+				if p2_ok and r2.dot(to_rec) > 0.88:
+					var p3_perp := Vector2(-to_rec.y, to_rec.x)
+					_append_arc(_fx_fg_pts, _fx_fg_col, mir2, 8.0, 8.0, 0.0, TAU, 10, COL_GOLD)
 					_push(_fx_fg_pts, _fx_fg_col, mir2, rec, COL_GOLD)
-					_push(_fx_thin_pts, _fx_thin_col, mir2 + Vector2(-3, 0), rec + Vector2(-3, 0), b_glow)
+					_push(_fx_thin_pts, _fx_thin_col, mir2 + p3_perp * 3.0, rec + p3_perp * 3.0, b_glow)
+					_push(_fx_thin_pts, _fx_thin_col, mir2 - p3_perp * 3.0, rec - p3_perp * 3.0, b_glow)
 					var ch_p3: Vector2 = mir2.lerp(rec, fmod(_time * 1.35 + 0.65, 1.0))
-					_push(_fx_thin_pts, _fx_thin_col, ch_p3 + Vector2(-5, -7), ch_p3, COL_WHITE)
-					_push(_fx_thin_pts, _fx_thin_col, ch_p3 + Vector2(5, -7), ch_p3, COL_WHITE)
-					var rr_opt: float = 15.0 + sin(_time * 4.0) * 2.0
+					_push(_fx_thin_pts, _fx_thin_col, ch_p3 - to_rec * 7.0 + p3_perp * 5.0, ch_p3, COL_WHITE)
+					_push(_fx_thin_pts, _fx_thin_col, ch_p3 - to_rec * 7.0 - p3_perp * 5.0, ch_p3, COL_WHITE)
+					var rr_opt: float = 15.0 + sin(_time * 4.0) * 2.2
 					_append_arc(_fx_fg_pts, _fx_fg_col, rec, rr_opt, rr_opt, 0.0, TAU, 16, COL_GOLD)
 					_append_arc(_fx_thin_pts, _fx_thin_col, rec, rr_opt + 9.0, rr_opt + 9.0, 0.0, TAU, 16, b_glow)
 				else:
-					_push(_fx_thin_pts, _fx_thin_col, mir2, mir2 + Vector2(160.0, 0.0), Color(MathField.COL_TRI.r, MathField.COL_TRI.g, MathField.COL_TRI.b, 0.42))
-					_append_arc(_fx_thin_pts, _fx_thin_col, rec, 13.0, 13.0, 0.0, TAU, 14, Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.72))
+					var miss2: Vector2 = mir2 + r2 * 165.0
+					_push(_fx_fg_pts, _fx_fg_col, mir2, miss2, Color(MathField.COL_TRI.r, MathField.COL_TRI.g, MathField.COL_TRI.b, 0.65))
+					_append_arc(_fx_thin_pts, _fx_thin_col, rec, 13.0, 13.0, 0.0, TAU, 14, Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.78))
 			else:
-				_push(_fx_thin_pts, _fx_thin_col, mir1, mir1 + Vector2(0.0, -150.0), Color(MathField.COL_TRI.r, MathField.COL_TRI.g, MathField.COL_TRI.b, 0.42))
-				_append_arc(_fx_thin_pts, _fx_thin_col, rec, 13.0, 13.0, 0.0, TAU, 14, Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.72))
+				var miss1: Vector2 = mir1 + r1 * 185.0
+				_push(_fx_fg_pts, _fx_fg_col, mir1, miss1, Color(MathField.COL_TRI.r, MathField.COL_TRI.g, MathField.COL_TRI.b, 0.65))
+				_append_arc(_fx_thin_pts, _fx_thin_col, rec, 13.0, 13.0, 0.0, TAU, 14, Color(COL_SLATE.r, COL_SLATE.g, COL_SLATE.b, 0.78))
+
+		# Filaments lumineux Puzzle -> Barrière d'Axiome (guidage diégétique + pulsation à la résolution)
+		if _fx_show_tethers:
+			for td in PUZZLE_TETHERS:
+				var pa_t: Vector2 = td["from"]
+				var pb_t: Vector2 = td["to"]
+				if maxf(pa_t.x, pb_t.x) < _fx_vis_rect.position.x or minf(pa_t.x, pb_t.x) > _fx_vis_rect.end.x or maxf(pa_t.y, pb_t.y) < _fx_vis_rect.position.y or minf(pa_t.y, pb_t.y) > _fx_vis_rect.end.y:
+					continue
+				var pid_t: String = str(td["pid"])
+				var solved_t: bool = game_state != null and game_state.is_puzzle_solved(pid_t)
+				var base_tc: Color = COL_GOLD if solved_t else (td["col"] as Color)
+				var t_len: float = pa_t.distance_to(pb_t)
+				if t_len < 10.0:
+					continue
+				var t_dir: Vector2 = (pb_t - pa_t) / t_len
+				var dash_s: float = 42.0
+				var cur_s: float = fmod(_time * (85.0 if solved_t else 32.0), dash_s)
+				var line_c := Color(base_tc.r, base_tc.g, base_tc.b, 0.52 if solved_t else 0.24)
+				while cur_s < t_len:
+					var e_s: float = minf(t_len, cur_s + 12.0)
+					_push(_fx_thin_pts, _fx_thin_col, pa_t + t_dir * cur_s, pa_t + t_dir * e_s, line_c)
+					cur_s += dash_s
+				# Impulsion voyageuse mécanisme -> barrière
+				var pulse_u: float = fmod(_time * (0.95 if solved_t else 0.36), 1.0)
+				var pulse_p: Vector2 = pa_t.lerp(pb_t, pulse_u)
+				var p_col := Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, 0.88 if solved_t else 0.50)
+				_push(_fx_fg_pts if solved_t else _fx_thin_pts, _fx_fg_col if solved_t else _fx_thin_col, pulse_p - t_dir * 14.0, pulse_p + t_dir * 8.0, p_col)
 
 		# Puzzle Nord : 2 nœuds de résonance qui s'alignent sur curve_north_ascent inversée
 		if _fx_show_north_pz:
@@ -2560,12 +3127,371 @@ func rebuild_central_actors(enemies: Array, altars: Array, beacons: Array, gates
 	rebuild_central_enemies(enemies)
 
 
+# ------------------------------------------------------------------------------
+# v3.0 DRAW CALLBACKS (TIER 1 SCULPTURE SPRITE2D + FORMULAS, TIER 2 BADGES/4D/SPIRITS, TIER 3 VFX/POPUPS)
+# ------------------------------------------------------------------------------
+func _draw_prewarm_textures() -> void:
+	# Upload GL 1×1 invisible des 14 textures optiques pendant le warmup (0 pic téléportation)
+	var x_off: float = -32.0
+	for tex in _sculpture_tex:
+		if tex != null:
+			_prewarm_canvas.draw_texture_rect(tex, Rect2(Vector2(x_off, -4.0), Vector2(4.0, 4.0)), false, Color(1.0, 1.0, 1.0, 0.01))
+			x_off += 4.0
+	for k in _vfx_tex.keys():
+		var vt: Texture2D = _vfx_tex[k] as Texture2D
+		if vt != null:
+			_prewarm_canvas.draw_texture_rect(vt, Rect2(Vector2(x_off, -4.0), Vector2(4.0, 4.0)), false, Color(1.0, 1.0, 1.0, 0.01))
+			x_off += 4.0
+
+
+func _update_visible_sculptures(local_vis: Rect2, is_wide: bool, cam_pos: Vector2) -> void:
+	# Sélectionne AU PLUS 1 sculpture optique Blender visible (Sprite2D pur, 0 queue_redraw!)
+	var vis_center: Vector2 = local_vis.get_center()
+	var best_i: int = -1
+	var best_d2: float = 1e18
+	for i in range(SCULPTURE_DEFS.size()):
+		if i >= _sculpture_tex.size() or _sculpture_tex[i] == null:
+			continue
+		var sd: Dictionary = SCULPTURE_DEFS[i]
+		var lpos: Vector2 = (sd["world_pos"] as Vector2) * 0.86
+		var rad: float = float(sd["size"]) * 0.55
+		if not local_vis.grow(rad).has_point(lpos):
+			continue
+		if i == 0 and is_wide:
+			best_i = 0
+			break
+		var d2: float = lpos.distance_squared_to(vis_center)
+		if d2 < best_d2:
+			best_i = i
+			best_d2 = d2
+
+	_active_sculpture_idx = best_i
+	if is_instance_valid(_sculpture_sprite):
+		if best_i >= 0:
+			var sd_b: Dictionary = SCULPTURE_DEFS[best_i]
+			var tex: Texture2D = _sculpture_tex[best_i]
+			var lpos_b: Vector2 = (sd_b["world_pos"] as Vector2) * 0.86
+			var sz_f: float = float(sd_b["size"])
+			var alpha: float = float(sd_b["alpha"]) * 0.82
+			if best_i == 0:
+				var seal_boost: float = float(game_state.broken_seals.size()) * 0.035 if game_state else 0.0
+				alpha = clampf(0.34 + seal_boost, 0.28, 0.56)
+				alpha = lerpf(alpha, 0.82, resolved_gold_blend)
+				sz_f *= lerpf(1.0, 1.18, resolved_gold_blend)
+			var tw_px: float = maxf(1.0, float(tex.get_width()))
+			var sc_f: float = sz_f / tw_px
+			if _sculpture_sprite.texture != tex:
+				_sculpture_sprite.texture = tex
+			_sculpture_sprite.position = lpos_b
+			_sculpture_sprite.scale = Vector2(sc_f, sc_f)
+			_sculpture_sprite.rotation = _time * float(sd_b["rot_spd"])
+			_sculpture_sprite.modulate = Color(1.0, 1.0, 1.0, alpha)
+			_sculpture_sprite.visible = true
+		else:
+			_sculpture_sprite.visible = false
+
+	# Formules calligraphiques : redessinées UNIQUEMENT si la caméra a bougé > 180 px ou changement de mode dézoom
+	var need_form: bool = _formulas_last_cam.distance_squared_to(cam_pos) > 32400.0 or (is_wide != _formulas_wide_zoom)
+	if need_form:
+		_formulas_last_cam = cam_pos
+		_formulas_local_vis = local_vis
+		_formulas_wide_zoom = is_wide
+		if is_instance_valid(_formulas_canvas):
+			_formulas_canvas.visible = not is_wide
+			if not is_wide:
+				_formulas_canvas.queue_redraw()
+
+
+func _draw_parallax_formulas() -> void:
+	# Tier 1B : Formules mathématiques calligraphiques statiques en parallaxe profonde (0 rebuild périodique)
+	if _formulas_wide_zoom:
+		return
+	var grow_vis: Rect2 = _formulas_local_vis.grow(160.0)
+	for fd in PARALLAX_FORMULAS:
+		var fp: Vector2 = (fd["pos"] as Vector2) * 0.86
+		if not grow_vis.has_point(fp):
+			continue
+		var fc: Color = MathField.domain_color(str(fd["dom"]))
+		_formulas_canvas.draw_string(FONT_MATH, fp, str(fd["text"]), HORIZONTAL_ALIGNMENT_CENTER, -1, int(fd["size"]), Color(fc.r, fc.g, fc.b, 0.13))
+
+
+func _draw_badge_pill(canvas: Node2D, center: Vector2, txt: String, accent: Color, fsize: int = 13) -> void:
+	var tsz: Vector2 = FONT_MATH.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize)
+	var pad := Vector2(8.0, 4.0)
+	var box_sz := tsz + pad * 2.0
+	var rect := Rect2(center - box_sz * 0.5, box_sz)
+	canvas.draw_rect(rect, Color(0.018, 0.026, 0.052, 0.84), true)
+	canvas.draw_rect(rect, Color(accent.r, accent.g, accent.b, 0.85), false, 1.2)
+	canvas.draw_string(FONT_MATH, Vector2(rect.position.x + pad.x, center.y + tsz.y * 0.30), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, COL_WHITE.lerp(accent, 0.25))
+
+
+func _draw_world_badges_and_spirits() -> void:
+	if geometry and _badges_show_micro:
+		var vis: Rect2 = _badges_vis_rect
+
+		# 1. Badges diégétiques sur les segments interactifs (×2, ×i, j→−j)
+		for s in geometry.segments:
+			if int(s["k"]) != hero_k:
+				continue
+			var c: Vector2 = s["center"]
+			if not vis.has_point(c):
+				continue
+			var stag: String = str(s["tag"])
+			if bool(s["pivotable_i"]):
+				var aligned: bool = absf(sin(float(s["pivot_angle"]))) > 0.65
+				var bc: Color = COL_GOLD if aligned else COL_CPLX
+				_draw_badge_pill(_world_badges_canvas, c + Vector2(0.0, -56.0), "×i ✓" if aligned else "×i ↻", bc, 14)
+			elif stag == "expandable_x2" and float(s["expand_timer"]) <= 0.0:
+				_draw_badge_pill(_world_badges_canvas, c + Vector2(0.0, 20.0), "×2", COL_GOLD, 13)
+			elif stag == "reach_by_j_flip_or_v":
+				_draw_badge_pill(_world_badges_canvas, c + Vector2(0.0, 22.0), "j → −j", MathField.COL_ALG, 13)
+
+		# 2. Encoche d'alignement 4D w en direct sous chaque HyperSlice4D
+		var cur_w: float = geometry.w_value
+		for hs in geometry.hyper_slices:
+			if int(hs["k"]) != hero_k:
+				continue
+			var hpos := Vector2(float(hs["base_cx"]), float(hs["cy"]))
+			if not vis.grow(80.0).has_point(hpos):
+				continue
+			var wc: float = float(hs["w_center"])
+			var whs: float = float(hs["w_half_span"])
+			var is_act_hs: bool = bool(hs["active"])
+			var bar_y: float = hpos.y + 18.0
+			var bar_hw: float = 42.0
+			var bx0: float = hpos.x - bar_hw
+			var bx1: float = hpos.x + bar_hw
+			# Rail de fond w ∈ [-1, +1]
+			_world_badges_canvas.draw_line(Vector2(bx0, bar_y), Vector2(bx1, bar_y), Color(0.28, 0.34, 0.50, 0.68), 2.0)
+			# Fenêtre active [wc - whs, wc + whs]
+			var win_x0: float = hpos.x + clampf(wc - whs, -1.0, 1.0) * bar_hw
+			var win_x1: float = hpos.x + clampf(wc + whs, -1.0, 1.0) * bar_hw
+			var win_c: Color = COL_GOLD if is_act_hs else COL_CPLX
+			_world_badges_canvas.draw_line(Vector2(win_x0, bar_y), Vector2(win_x1, bar_y), Color(win_c.r, win_c.g, win_c.b, 0.85), 4.0)
+			# Encoche cible w_center
+			var tx: float = hpos.x + clampf(wc, -1.0, 1.0) * bar_hw
+			_world_badges_canvas.draw_line(Vector2(tx, bar_y - 6.0), Vector2(tx, bar_y + 6.0), COL_WHITE, 1.6)
+			# Aiguille w actuelle du joueur
+			var px: float = hpos.x + clampf(cur_w, -1.0, 1.0) * bar_hw
+			var needle_c: Color = COL_GOLD if is_act_hs else Color(0.95, 0.45, 0.30, 0.95)
+			_world_badges_canvas.draw_circle(Vector2(px, bar_y), 3.6, needle_c)
+			_world_badges_canvas.draw_string(FONT_MATH, Vector2(bx1 + 6.0, bar_y + 4.0), "w", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(win_c.r, win_c.g, win_c.b, 0.88))
+
+		# 3. Chiffres de Fibonacci (1, 1, 2, 3, 5) sur les marches fractales SW
+		for fs in geometry.fractal_steps:
+			if int(fs["k"]) != hero_k:
+				continue
+			var fpos := Vector2(float(fs["cx"]), float(fs["cy"]))
+			if not vis.has_point(fpos):
+				continue
+			var is_lit_f: bool = bool(fs["lit"])
+			var fc: Color = COL_GOLD if is_lit_f else Color(MathField.COL_SEQ.r, MathField.COL_SEQ.g, MathField.COL_SEQ.b, 0.56)
+			_world_badges_canvas.draw_string(FONT_MATH, fpos + Vector2(-5.0, 20.0), str(int(fs["fib_val"])), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, fc)
+
+		# 4. Badges quantiques [?] / [✓] sur les segments stochastiques NE
+		for st in geometry.stochastic_segments:
+			if int(st["k"]) != hero_k:
+				continue
+			var spos := Vector2(float(st["cx"]), float(st["cy"]))
+			if not vis.has_point(spos):
+				continue
+			var locked_s: bool = bool(st["locked"])
+			_draw_badge_pill(_world_badges_canvas, spos + Vector2(0.0, 18.0), "✓" if locked_s else "?", COL_GOLD if locked_s else MathField.COL_TOPO, 13)
+
+	# 5. Acte 0 — Barrière corrompue [+1] expressive style Animation vs. Math près de [−]
+	if _act0_blockade_active and _badges_vis_rect.grow(140.0).has_point(_act0_blockade_pos):
+		var bp: Vector2 = _act0_blockade_pos + Vector2(0.0, sin(_time * 3.4) * 4.0)
+		var pulse_b: float = 0.5 + 0.5 * sin(_time * 6.0)
+		var col_b: Color = COL_AMBER.lerp(COL_AMBER_HOT, pulse_b * 0.5)
+		# Corps obsidienne + aura cramoisie + barre verticale subtile
+		var oct := PackedVector2Array([
+			bp + Vector2(-24, -34), bp + Vector2(24, -34), bp + Vector2(34, -18),
+			bp + Vector2(34, 18), bp + Vector2(24, 34), bp + Vector2(-24, 34),
+			bp + Vector2(-34, 18), bp + Vector2(-34, -18)
+		])
+		_world_badges_canvas.draw_colored_polygon(oct, Color(0.04, 0.02, 0.05, 0.92))
+		for oi in range(oct.size()):
+			_world_badges_canvas.draw_line(oct[oi], oct[(oi + 1) % oct.size()], col_b, 2.4)
+		# Filaments énergétiques verticaux de blocage (0 mur opaque)
+		_world_badges_canvas.draw_line(bp + Vector2(0, -110), bp + Vector2(0, -38), Color(col_b.r, col_b.g, col_b.b, 0.45), 1.6)
+		_world_badges_canvas.draw_line(bp + Vector2(0, 38), bp + Vector2(0, 44), Color(col_b.r, col_b.g, col_b.b, 0.55), 1.6)
+		# Yeux plissés expressifs AvM au-dessus du +1
+		_world_badges_canvas.draw_line(bp + Vector2(-12, -16), bp + Vector2(-4, -12), COL_WHITE, 2.2)
+		_world_badges_canvas.draw_line(bp + Vector2(12, -16), bp + Vector2(4, -12), COL_WHITE, 2.2)
+		# Symbole massif '+1'
+		var t1_sz: Vector2 = FONT_MATH.get_string_size("+1", HORIZONTAL_ALIGNMENT_LEFT, -1, 30)
+		_world_badges_canvas.draw_string(FONT_MATH, bp + Vector2(-t1_sz.x * 0.5, 16.0), "+1", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, COL_WHITE.lerp(COL_AMBER_HOT, 0.30))
+
+	# 6. Esprits symboliques libérés (x, ∫, i, w, φ, ∞) orbitant joyeusement autour de l'Orrery d'Origine
+	if not _rescued_spirits.is_empty():
+		var orig_c := Vector2(0.0, -240.0)
+		if _badges_vis_rect.grow(260.0).has_point(orig_c):
+			for sp_d in _rescued_spirits:
+				var ang_s: float = _time * float(sp_d["spd"]) + float(sp_d["ph"])
+				var rad_s: float = float(sp_d["r"]) + sin(_time * 1.9 + float(sp_d["ph"])) * 8.0
+				var spos := orig_c + Vector2(cos(ang_s) * rad_s, sin(ang_s) * rad_s * 0.86)
+				var scol: Color = sp_d["col"]
+				var sym_s: String = str(sp_d["sym"])
+				_world_badges_canvas.draw_arc(spos, 15.0, 0.0, TAU, 18, Color(scol.r, scol.g, scol.b, 0.55), 1.6)
+				_world_badges_canvas.draw_circle(spos, 11.0, Color(0.02, 0.03, 0.06, 0.72))
+				var ssz: Vector2 = FONT_MATH.get_string_size(sym_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
+				_world_badges_canvas.draw_string(FONT_MATH, spos + Vector2(-ssz.x * 0.5, ssz.y * 0.30), sym_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, COL_WHITE.lerp(scol, 0.45))
+
+
+func _draw_optical_vfx() -> void:
+	# Dessine au plus 4 quads VFX optiques Blender les plus récents (0 allocation heap + fallback vectoriel)
+	_opt_vfx_top.clear()
+	for _k in range(4):
+		var best_idx: int = -1
+		var best_seq: int = -1
+		for i in range(_opt_vfx.size()):
+			if not bool(_opt_vfx[i]["active"]):
+				continue
+			var already := false
+			for j in range(_opt_vfx_top.size()):
+				if _opt_vfx_top[j] == i:
+					already = true
+					break
+			if already:
+				continue
+			var sq: int = int(_opt_vfx[i]["seq"])
+			if sq > best_seq:
+				best_seq = sq
+				best_idx = i
+		if best_idx < 0:
+			break
+		_opt_vfx_top.append(best_idx)
+
+	for ti in range(_opt_vfx_top.size()):
+		var ov: Dictionary = _opt_vfx[_opt_vfx_top[ti]]
+		var u: float = clampf(float(ov["age"]) / maxf(0.01, float(ov["dur"])), 0.0, 1.0)
+		var kind: String = str(ov["kind"])
+		var pos: Vector2 = ov["pos"]
+		var col: Color = ov["col"]
+		var sm: float = float(ov["scale"])
+		var rot_v: float = float(ov["rot"])
+		var base_sz: float = 150.0
+		var grow_s: float = lerpf(0.45, 1.25, 1.0 - pow(1.0 - u, 2.2))
+		var spin: float = 0.0
+		match kind:
+			"annihilation_zero":
+				base_sz = 270.0
+				grow_s = lerpf(0.28, 1.38, 1.0 - pow(1.0 - u, 2.6))
+				spin = u * 0.85
+			"slash_crescent":
+				base_sz = 155.0
+				grow_s = lerpf(0.75, 1.18, u)
+			"impact_star":
+				base_sz = 145.0
+				grow_s = lerpf(0.40, 1.22, 1.0 - pow(1.0 - u, 3.0))
+				spin = u * 0.5
+			"portal_vortex":
+				base_sz = 185.0
+				grow_s = lerpf(0.65, 1.15, sin(u * PI))
+				spin = u * 2.4
+			"altar_sigil":
+				base_sz = 245.0
+				grow_s = lerpf(0.45, 1.25, 1.0 - pow(1.0 - u, 2.0))
+				spin = u * 0.65
+			"shard_crystal":
+				base_sz = 165.0
+				grow_s = lerpf(0.45, 1.25, u)
+			"boss_aura":
+				base_sz = 310.0
+				grow_s = lerpf(0.70, 1.20, u)
+		var alpha: float = (1.0 - u * u) * 0.92
+		var tex: Texture2D = _vfx_tex.get(kind, null) as Texture2D
+		if tex != null:
+			var dsz: float = base_sz * sm * grow_s
+			var sz_v := Vector2(dsz, dsz)
+			_opt_vfx_canvas.draw_set_transform(pos, rot_v + spin, Vector2.ONE)
+			_opt_vfx_canvas.draw_texture_rect(tex, Rect2(-sz_v * 0.5, sz_v), false, Color(col.r, col.g, col.b, alpha))
+		else:
+			# Fallback vectoriel lumineux si texture non encore importée
+			var fr: float = base_sz * 0.35 * sm * grow_s
+			_opt_vfx_canvas.draw_set_transform(pos, rot_v + spin, Vector2.ONE)
+			_opt_vfx_canvas.draw_arc(Vector2.ZERO, fr, 0.0, TAU, 20, Color(col.r, col.g, col.b, alpha), 2.4)
+			_opt_vfx_canvas.draw_line(Vector2(-fr, 0), Vector2(fr, 0), Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, alpha * 0.7), 1.8)
+			_opt_vfx_canvas.draw_line(Vector2(0, -fr), Vector2(0, fr), Color(COL_WHITE.r, COL_WHITE.g, COL_WHITE.b, alpha * 0.7), 1.8)
+	_opt_vfx_canvas.draw_set_transform(Vector2.ZERO)
+
+
+func _draw_popups_and_prompts() -> void:
+	# 1. Floating World Equation Popups (style Alan Becker Animation vs. Math)
+	for ep in _eq_popups:
+		if not bool(ep["active"]):
+			continue
+		var u: float = clampf(float(ep["age"]) / maxf(0.01, float(ep["dur"])), 0.0, 1.0)
+		var major: bool = bool(ep["major"])
+		var txt: String = str(ep["text"])
+		var col: Color = ep["col"]
+		var rise: float = lerpf(0.0, -56.0 if major else -40.0, 1.0 - pow(1.0 - u, 2.2))
+		var sc: float = 1.0
+		if u < 0.14:
+			sc = lerpf(0.55, 1.26 if major else 1.16, u / 0.14)
+		elif u < 0.28:
+			sc = lerpf(1.26 if major else 1.16, 1.0, (u - 0.14) / 0.14)
+		var alpha: float = 1.0 if u < 0.62 else clampf(1.0 - (u - 0.62) / 0.38, 0.0, 1.0)
+		var fsize: int = 28 if major else 20
+		var pos: Vector2 = (ep["pos"] as Vector2) + Vector2(0.0, rise)
+		var tsz: Vector2 = FONT_MATH.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize)
+		_popups_canvas.draw_set_transform(pos, 0.0, Vector2(sc, sc))
+		var org := Vector2(-tsz.x * 0.5, tsz.y * 0.30)
+		var sh_c := Color(0.012, 0.016, 0.032, alpha * 0.92)
+		_popups_canvas.draw_string(FONT_MATH, org + Vector2(1.5, 1.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, sh_c)
+		_popups_canvas.draw_string(FONT_MATH, org, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color(col.r, col.g, col.b, alpha))
+		if major:
+			var uw: float = tsz.x * 0.56 * (1.0 - u * 0.25)
+			_popups_canvas.draw_line(Vector2(-uw, tsz.y * 0.48), Vector2(uw, tsz.y * 0.48), Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, alpha * 0.85), 2.0)
+	_popups_canvas.draw_set_transform(Vector2.ZERO)
+
+	# 2. Live Aim Formula Preview pill (au-dessus de la cible visée avec [−] / [+] / [=])
+	if _aim_prev_visible and not _aim_prev_text.is_empty():
+		var ap: Vector2 = _aim_prev_pos + Vector2(0.0, -34.0)
+		var fsz_a: int = 18
+		var asz: Vector2 = FONT_MATH.get_string_size(_aim_prev_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz_a)
+		var box_w: float = asz.x + 22.0
+		var box_h: float = asz.y + 10.0
+		var rect_a := Rect2(ap - Vector2(box_w * 0.5, box_h * 0.5), Vector2(box_w, box_h))
+		_popups_canvas.draw_rect(rect_a, Color(0.016, 0.024, 0.052, 0.90), true)
+		_popups_canvas.draw_rect(rect_a, Color(_aim_prev_accent.r, _aim_prev_accent.g, _aim_prev_accent.b, 0.95), false, 1.6)
+		_popups_canvas.draw_string(FONT_MATH, Vector2(rect_a.position.x + 11.0, ap.y + asz.y * 0.28), _aim_prev_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz_a, COL_WHITE)
+		# Petit chevron pointant vers la cible
+		var tip_y: float = rect_a.end.y
+		_popups_canvas.draw_line(Vector2(ap.x - 5.0, tip_y), Vector2(ap.x, tip_y + 6.0), _aim_prev_accent, 1.6)
+		_popups_canvas.draw_line(Vector2(ap.x + 5.0, tip_y), Vector2(ap.x, tip_y + 6.0), _aim_prev_accent, 1.6)
+
+	# 3. Clean Diegetic Floating Keycap Pill Prompt ([E] Saisir −, [R] ×i ↻ 90°, etc.)
+	if _prompt_visible and (not _prompt_key.is_empty() or not _prompt_action.is_empty()):
+		var pp: Vector2 = _prompt_pos
+		var ksz: Vector2 = FONT_MATH.get_string_size(_prompt_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		var acsz: Vector2 = FONT_UI.get_string_size(_prompt_action, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		var cap_w: float = maxf(22.0, ksz.x + 10.0)
+		var cap_h: float = 20.0
+		var total_w: float = cap_w + (acsz.x + 16.0 if not _prompt_action.is_empty() else 10.0)
+		var total_h: float = 28.0
+		var prect := Rect2(pp - Vector2(total_w * 0.5, total_h * 0.5), Vector2(total_w, total_h))
+		_popups_canvas.draw_rect(prect, Color(0.018, 0.026, 0.054, 0.88), true)
+		_popups_canvas.draw_rect(prect, Color(_prompt_accent.r, _prompt_accent.g, _prompt_accent.b, 0.80), false, 1.3)
+		var krect := Rect2(Vector2(prect.position.x + 5.0, pp.y - cap_h * 0.5), Vector2(cap_w, cap_h))
+		_popups_canvas.draw_rect(krect, Color(_prompt_accent.r, _prompt_accent.g, _prompt_accent.b, 0.22), true)
+		_popups_canvas.draw_rect(krect, Color(_prompt_accent.r, _prompt_accent.g, _prompt_accent.b, 0.95), false, 1.2)
+		_popups_canvas.draw_string(FONT_MATH, Vector2(krect.position.x + (cap_w - ksz.x) * 0.5, pp.y + ksz.y * 0.30), _prompt_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, COL_WHITE)
+		if not _prompt_action.is_empty():
+			_popups_canvas.draw_string(FONT_UI, Vector2(krect.end.x + 7.0, pp.y + acsz.y * 0.30), _prompt_action, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, COL_WHITE.lerp(_prompt_accent, 0.22))
+
+
 func clear_and_release() -> void:
 	visible = false
 	if is_instance_valid(_markers_canvas): _markers_canvas.visible = false
 	if is_instance_valid(_actors_canvas): _actors_canvas.visible = false
 	if is_instance_valid(_bg_static_node): _bg_static_node.visible = false
 	if is_instance_valid(_bg_parallax_node): _bg_parallax_node.visible = false
+	if is_instance_valid(_sculpture_sprite):
+		_sculpture_sprite.visible = false
+		_sculpture_sprite.texture = null
+	if is_instance_valid(_formulas_canvas): _formulas_canvas.visible = false
+	if is_instance_valid(_prewarm_canvas): _prewarm_canvas.visible = false
 	if is_instance_valid(_south_tesseract): _south_tesseract.visible = false
 	if is_instance_valid(_landmarks_canvas): _landmarks_canvas.visible = false
 	if is_instance_valid(_eco_canvas): _eco_canvas.visible = false
@@ -2576,6 +3502,10 @@ func clear_and_release() -> void:
 	if is_instance_valid(_seals_canvas): _seals_canvas.visible = false
 	if is_instance_valid(_proj_canvas): _proj_canvas.visible = false
 	if is_instance_valid(_fx_canvas): _fx_canvas.visible = false
+	if is_instance_valid(_world_badges_canvas): _world_badges_canvas.visible = false
+	if is_instance_valid(_opt_vfx_canvas): _opt_vfx_canvas.visible = false
+	if is_instance_valid(_popups_canvas): _popups_canvas.visible = false
+	if is_instance_valid(_impact_rect): _impact_rect.visible = false
 	if is_instance_valid(_dots_canvas): _dots_canvas.visible = false
 	if is_instance_valid(_halos_canvas): _halos_canvas.visible = false
 	for pn in _plane_nodes:
@@ -2587,6 +3517,12 @@ func clear_and_release() -> void:
 	_rings.clear()
 	_death_shards.clear()
 	_surface_waves.clear()
+	_eq_popups.clear()
+	_opt_vfx.clear()
+	_rescued_spirits.clear()
+	_sculpture_tex.clear()
+	_active_sculpture_idx = -1
+	_vfx_tex.clear()
 	_glow_pos.clear()
 	_glow_size.clear()
 	_glow_tex_idx.clear()

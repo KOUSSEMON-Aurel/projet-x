@@ -11,7 +11,9 @@ extends Node2D
 ## - Arcs d'attaque haut/bas (pogo) et traînée de projection éclair Vecteur v.
 
 const VEC_BATCH_SCRIPT := preload("res://labo/slice02_vector_batch.gd")
+const FONT_MATH: Font = preload("res://assets/fonts/STIXTwoMath-Regular.ttf")
 const COL_GOLD := Color(0.949, 0.824, 0.608, 0.98)
+const COL_DARK_PILL := Color(0.018, 0.026, 0.052, 0.88)
 const COL_WHITE := Color(0.955, 0.975, 1.00, 0.96)
 const COL_SLATE := Color(0.361, 0.451, 0.580, 0.78)
 const COL_ANA := Color(0.431, 0.839, 0.659, 0.94)
@@ -46,7 +48,7 @@ var _k_shift_dir: int = -1
 # Épure rotation ×i (0.28 s)
 var _rot_i_t: float = 0.0
 var _rot_i_pos := Vector2.ZERO
-var _rot_i_radius: float = 190.0
+var _rot_i_radius: float = 220.0
 
 # Épure attaque verticale (pogo / haut) + rebond Pogo + portail Möbius
 var _vert_atk_t: float = 0.0
@@ -69,6 +71,25 @@ var frenet_col: Color = COL_ANA
 var w_gauge_timer: float = 0.0
 var w_value: float = 0.0
 var w_anchor := Vector2.ZERO
+
+# Lien magnétique vers opérateur saisissable (rayon 210 px)
+var tether_active: bool = false
+var tether_origin := Vector2.ZERO
+var tether_target := Vector2.ZERO
+var tether_color: Color = COL_GOLD
+
+# Arc / rayon de visée opérateur + réticule de verrouillage + aperçu formule AvM
+var aim_arc_active: bool = false
+var aim_arc_origin := Vector2.ZERO
+var aim_arc_dir := Vector2.RIGHT
+var aim_arc_color: Color = COL_GOLD
+var aim_arc_locked: bool = false
+var aim_arc_lock_pos := Vector2.ZERO
+var aim_arc_slowmo_ratio: float = 0.0
+var aim_preview_text: String = ""
+var aim_preview_pos := Vector2.ZERO
+var aim_preview_color: Color = COL_GOLD
+var _anim_t: float = 0.0
 
 var _vbatch = VEC_BATCH_SCRIPT.new()
 var _thin_pts := PackedVector2Array()
@@ -151,9 +172,40 @@ func show_w_gauge(val: float, anchor: Vector2) -> void:
 	w_gauge_timer = 1.6
 
 
+func set_pickup_tether(active: bool, origin: Vector2 = Vector2.ZERO, target: Vector2 = Vector2.ZERO, col: Color = COL_GOLD) -> void:
+	tether_active = active
+	if active:
+		tether_origin = origin
+		tether_target = target
+		tether_color = col
+
+
+func set_aim_trajectory(active: bool, origin: Vector2 = Vector2.ZERO, dir: Vector2 = Vector2.RIGHT, col: Color = COL_GOLD, locked: bool = false, lock_pos: Vector2 = Vector2.ZERO, slowmo_ratio: float = 0.0) -> void:
+	aim_arc_active = active
+	if active:
+		aim_arc_origin = origin
+		aim_arc_dir = dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT
+		aim_arc_color = col
+		aim_arc_locked = locked
+		aim_arc_lock_pos = lock_pos
+		aim_arc_slowmo_ratio = clampf(slowmo_ratio, 0.0, 1.0)
+	else:
+		aim_arc_locked = false
+		aim_arc_slowmo_ratio = 0.0
+		aim_preview_text = ""
+
+
+func set_aim_preview_text(txt: String, world_pos: Vector2 = Vector2.ZERO, col: Color = COL_GOLD) -> void:
+	aim_preview_text = txt
+	if world_pos != Vector2.ZERO:
+		aim_preview_pos = world_pos
+	aim_preview_color = col
+
+
 func step_visuals(delta: float, hero_pos: Vector2) -> void:
+	_anim_t += delta
 	w_anchor = hero_pos + Vector2(0.0, 26.0)
-	var dirty: bool = vector_aim_active or frenet_active
+	var dirty: bool = vector_aim_active or frenet_active or tether_active or aim_arc_active or not aim_preview_text.is_empty()
 	if _streak_t > 0.0:
 		_streak_t = maxf(0.0, _streak_t - delta)
 		dirty = true
@@ -468,7 +520,90 @@ func _draw() -> void:
 		_push(_fg_pts, _fg_col, Vector2(cur_x, y + 6.0), Vector2(cur_x - 4.0, y), gc)
 		_push(_fg_pts, _fg_col, Vector2(cur_x - 4.0, y), Vector2(cur_x, y - 6.0), gc)
 
+	# 9. Lien magnétique lumineux vers opérateur à portée (<= 210 px)
+	if tether_active:
+		var td: Vector2 = tether_target - tether_origin
+		var tlen: float = td.length()
+		if tlen > 14.0:
+			var tnd: Vector2 = td / tlen
+			var tperp := Vector2(-tnd.y, tnd.x)
+			var tc_dim := Color(tether_color.r, tether_color.g, tether_color.b, 0.34)
+			var tc_hi := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.88)
+			var segs: int = 8
+			var prev_p: Vector2 = tether_origin
+			for si in range(1, segs + 1):
+				var u: float = float(si) / float(segs)
+				var wave: float = sin(u * PI) * sin(_anim_t * 5.6 + u * 4.2) * 5.5
+				var cur_p: Vector2 = tether_origin.lerp(tether_target, u) + tperp * wave
+				if (si & 1) == 1:
+					_push(_thin_pts, _thin_col, prev_p, cur_p, tc_dim)
+				else:
+					_push(_thin_pts, _thin_col, prev_p, cur_p, Color(tc_hi.r, tc_hi.g, tc_hi.b, 0.56))
+				prev_p = cur_p
+			# 2 étincelles voyageant vers le héros
+			for bi in range(2):
+				var bu: float = fposmod(1.0 - _anim_t * 1.15 + float(bi) * 0.5, 1.0)
+				var bw: float = sin(bu * PI) * sin(_anim_t * 5.6 + bu * 4.2) * 5.5
+				var bp: Vector2 = tether_origin.lerp(tether_target, bu) + tperp * bw
+				_push(_fg_pts, _fg_col, bp - tnd * 3.5, bp + tnd * 3.5, tc_hi)
+			# Micro-anneau d'accroche sur l'opérateur
+			_arc(_thin_pts, _thin_col, tether_target, 22.0 + sin(_anim_t * 5.0) * 1.8, 0.0, TAU, 16, Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.42))
+
+	# 10. Trajectoire de lancer d'opérateur + réticule verrouillé (±20° aim-assist)
+	if aim_arc_active:
+		var a_orig: Vector2 = aim_arc_origin
+		var a_dir: Vector2 = aim_arc_dir
+		var a_end: Vector2 = aim_arc_lock_pos if aim_arc_locked else (a_orig + a_dir * 290.0)
+		var ad: Vector2 = a_end - a_orig
+		var alen: float = clampf(ad.length(), 24.0, 760.0)
+		var andir: Vector2 = ad / maxf(ad.length(), 0.001)
+		var aperp := Vector2(-andir.y, andir.x)
+		var ray_col := Color(aim_arc_color.r, aim_arc_color.g, aim_arc_color.b, 0.88 if aim_arc_locked else 0.56)
+		var gold_col := Color(COL_GOLD.r, COL_GOLD.g, COL_GOLD.b, 0.96 if aim_arc_locked else 0.72)
+		# Tirets animés le long de la trajectoire
+		var step_d: float = 16.0
+		var dash_d: float = 8.0
+		var phase_off: float = fposmod(_anim_t * 78.0, step_d)
+		var cur_d: float = 14.0 + phase_off
+		while cur_d < alen - 10.0:
+			var nxt_d: float = minf(alen - 8.0, cur_d + dash_d)
+			var alpha_u: float = clampf(1.0 - (cur_d / maxf(alen, 1.0)) * (0.18 if aim_arc_locked else 0.55), 0.25, 1.0)
+			var c_seg := Color(ray_col.r, ray_col.g, ray_col.b, ray_col.a * alpha_u)
+			_push(_fg_pts if aim_arc_locked else _thin_pts, _fg_col if aim_arc_locked else _thin_col, a_orig + andir * cur_d, a_orig + andir * nxt_d, c_seg)
+			cur_d += step_d
+		# Pointe de trajectoire
+		var tip_p: Vector2 = a_orig + andir * (alen - (16.0 if aim_arc_locked else 0.0))
+		_push(_fg_pts, _fg_col, tip_p - andir * 9.0 + aperp * 4.5, tip_p, gold_col)
+		_push(_fg_pts, _fg_col, tip_p - andir * 9.0 - aperp * 4.5, tip_p, gold_col)
+		# Jauge radiale si ralenti maintien actif
+		if aim_arc_slowmo_ratio > 0.005:
+			var rem_a: float = maxf(0.04, 1.0 - aim_arc_slowmo_ratio)
+			_arc(_thin_pts, _thin_col, a_orig, 18.0, -PI * 0.5, -PI * 0.5 + TAU * rem_a, 16, gold_col)
+		# Réticule losange verrouillé sur cible
+		if aim_arc_locked:
+			var lr: float = 24.0 + sin(_anim_t * 7.0) * 2.2
+			var rot_a: float = _anim_t * 0.85
+			for ci in range(4):
+				var ca0: float = rot_a + float(ci) * (PI * 0.5)
+				var d0 := Vector2(cos(ca0), sin(ca0))
+				var t0 := Vector2(-d0.y, d0.x)
+				var corner_p: Vector2 = aim_arc_lock_pos + d0 * lr
+				_push(_fg_pts, _fg_col, corner_p, corner_p - d0 * 6.5 + t0 * 5.5, gold_col)
+				_push(_fg_pts, _fg_col, corner_p, corner_p - d0 * 6.5 - t0 * 5.5, gold_col)
+			_arc(_thin_pts, _thin_col, aim_arc_lock_pos, lr * 0.72, 0.0, TAU, 18, Color(aim_arc_color.r, aim_arc_color.g, aim_arc_color.b, 0.42))
+
 	_vbatch.begin()
 	_vbatch.add_lines(_thin_pts, _thin_col, 1.0, 0.70)
 	_vbatch.add_lines(_fg_pts, _fg_col, 2.0, 0.95)
 	_vbatch.end_and_draw(self)
+
+	# 11. Aperçu formule AvM optionnel (uniquement si explicitement renseigné via set_aim_preview_text)
+	if aim_arc_active and not aim_preview_text.is_empty():
+		var fpos: Vector2 = aim_preview_pos if aim_preview_pos != Vector2.ZERO else ((aim_arc_lock_pos if aim_arc_locked else (aim_arc_origin + aim_arc_dir * 165.0)) + Vector2(0.0, -44.0))
+		var fsize: int = 16
+		var tsize: Vector2 = FONT_MATH.get_string_size(aim_preview_text, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize)
+		var pad := Vector2(10.0, 5.0)
+		var rect := Rect2(fpos - Vector2(tsize.x * 0.5 + pad.x, tsize.y + pad.y), Vector2(tsize.x + pad.x * 2.0, tsize.y + pad.y * 2.0))
+		draw_rect(rect, COL_DARK_PILL, true)
+		draw_rect(rect, Color(aim_preview_color.r, aim_preview_color.g, aim_preview_color.b, 0.85), false, 1.2)
+		draw_string(FONT_MATH, Vector2(rect.position.x + pad.x, rect.position.y + pad.y + tsize.y * 0.78), aim_preview_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, aim_preview_color)
