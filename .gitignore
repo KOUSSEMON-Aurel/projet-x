@@ -12,5 +12,8 @@ captures-godot-v1-2b/
 captures-godot-v1-2c/
 captures-godot-v1-3a/
 docs/assets-incoming/
+ref/
+.tmp_avm_*
+captures-cinema-avm/animation_vs_math_astrolabe_14m02.mp4
 __pycache__/
 *.pyc
