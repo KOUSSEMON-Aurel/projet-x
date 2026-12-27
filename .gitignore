@@ -17,6 +17,7 @@ ref/
 captures-cinema-avm/animation_vs_math_astrolabe_14m02.mp4
 captures-cinema-avm/*ref_vs_nous*.mp4
 captures-cinema-avm/pilot_*.mp4
+captures-cinema-avm/test1/
 godot-projet-x/cinema_avm/audio/avm_ref_local_only.ogg
 godot-projet-x/cinema_avm/audio/avm_ref_local_only.ogg.import
 __pycache__/
