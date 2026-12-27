@@ -249,15 +249,17 @@ func _draw() -> void:
 	if white_wall_left_u > 0.005:
 		_draw_white_wall_left(vp)
 
-	# 4. Sol dégradé GPU 100 % LISSE (polygone interpolé — ZÉRO banding !)
+	# 4. Sol dégradé GPU 100 % LISSE calibré pixel-exact sur le gradient neutre d'Alan Becker
 	# Note: Colosse ℵ (Aleph) est rendu via _aleph_mask (clip_children) au z_index=0 devant le fond pur.
 	if floor_visibility > 0.005 and whiteout_amount < 0.98:
 		var fv: float = clampf(floor_visibility * (1.0 - whiteout_amount), 0.0, 1.0)
-		var y_top: float = vp.y * clampf(floor_horizon_ratio, 0.48, 0.92)
-		var y_mid: float = lerpf(y_top, vp.y, 0.48)
-		var c0 := Color(0.11, 0.115, 0.13, 0.0)
-		var c1 := Color(0.11, 0.115, 0.13, 0.32 * fv)
-		var c2 := Color(0.145, 0.150, 0.170, 0.88 * fv)
+		var y_top: float = vp.y * clampf(floor_horizon_ratio, 0.42, 0.92)
+		var span_px: float = maxf(1.0, vp.y - y_top)
+		var bot_luma: float = clampf(span_px * (0.095 / 255.0), 0.035, 0.145)
+		var y_mid: float = lerpf(y_top, vp.y, 0.50)
+		var c0 := Color(bot_luma, bot_luma, bot_luma, 0.0)
+		var c1 := Color(bot_luma, bot_luma, bot_luma, 0.50 * fv)
+		var c2 := Color(bot_luma, bot_luma, bot_luma, 1.00 * fv)
 		draw_polygon(
 			PackedVector2Array([Vector2(0.0, y_top), Vector2(vp.x, y_top), Vector2(vp.x, y_mid), Vector2(0.0, y_mid)]),
 			PackedColorArray([c0, c0, c1, c1])

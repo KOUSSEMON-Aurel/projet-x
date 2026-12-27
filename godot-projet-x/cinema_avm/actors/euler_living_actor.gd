@@ -157,8 +157,8 @@ func _draw() -> void:
 			MathGlyphEngine.draw_sigma_series(self, body_center + Vector2(20.0, -18.0), int(round(float(font_size) * 1.45)), "n=0", "∞", "(iπ)ⁿ", "n!", Color(col.r, col.g, col.b, col.a * sig_a), s_sc, 0.0)
 		return
 
-	# Corps 'e' toujours lisible à l'endroit (jamais inversé en 'ϑ' !) ou φ / δ / ζ
-	var use_it: bool = (glyph_body == "e")
+	# Corps 'e' toujours lisible à l'endroit en Noto Sans droit (fidèle à la référence)
+	var use_it: bool = false
 	MathGlyphEngine.draw_glyph(self, glyph_body, body_center, font_size, col, use_it, _squash, _body_rot)
 
 	# Couronne exposant (ex: 'iπ', 'xiπ') mesurée et nichée proprement en haut à droite de 'e'

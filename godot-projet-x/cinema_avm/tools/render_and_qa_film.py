@@ -16,8 +16,10 @@ SCENE_PATH = "res://cinema_avm/AvMCinemaMain.tscn"
 CAPTURES_DIR = "/home/aurel/GAME/captures-cinema-avm"
 QA_TMP_DIR = "/tmp/avm_qa_frames"
 AUDIO_WAV = "/tmp/avm_master_14m02.wav"
-FONT_PATH = "/home/aurel/GAME/godot-projet-x/assets/fonts/STIXTwoMath-Regular.ttf"
-FPS = 30
+FONT_PATH = "/home/aurel/GAME/godot-projet-x/cinema_avm/assets/fonts/NotoSans-Bold.ttf"
+REF_AUDIO_OGG = "/home/aurel/GAME/godot-projet-x/cinema_avm/audio/avm_ref_local_only.ogg"
+MASTER_AUDIO_OGG = "/home/aurel/GAME/godot-projet-x/cinema_avm/audio/avm_master_14m02.ogg"
+FPS = 24
 
 QA_SHEETS = [
     ("01_qa_acts_01_03.png", [
@@ -141,8 +143,13 @@ def run_qa_sheets(keep_tmp: bool = False) -> int:
 
 def render_full_movie(keep_tmp: bool = False) -> int:
     os.makedirs(CAPTURES_DIR, exist_ok=True)
-    if not os.path.exists(AUDIO_WAV):
-        print(f"Missing audio WAV {AUDIO_WAV} — run generate_avm_soundtrack.py first!", file=sys.stderr)
+    full_audio_src = REF_AUDIO_OGG if os.path.exists(REF_AUDIO_OGG) else (AUDIO_WAV if os.path.exists(AUDIO_WAV) else MASTER_AUDIO_OGG)
+    trailer_audio_src = MASTER_AUDIO_OGG if os.path.exists(MASTER_AUDIO_OGG) else AUDIO_WAV
+    if not os.path.exists(full_audio_src):
+        print(f"Missing audio file {full_audio_src} — run generate_avm_soundtrack.py first!", file=sys.stderr)
+        return 1
+    if not os.path.exists(trailer_audio_src):
+        print(f"Missing public trailer audio {trailer_audio_src}!", file=sys.stderr)
         return 1
 
     # Nettoie d'éventuels anciens fichiers temporaires à la racine du dépôt ou dans /tmp
@@ -221,7 +228,7 @@ def render_full_movie(keep_tmp: bool = False) -> int:
             return 1
         seg_files.append(seg_mp4)
 
-    assert total_expected_frames == 25260, f"Unexpected total frames {total_expected_frames}"
+    assert total_expected_frames == 20208, f"Unexpected total frames {total_expected_frames}"
 
     concat_list = "/tmp/avm_concat.txt"
     with open(concat_list, "w", encoding="utf-8") as fh:
@@ -232,14 +239,14 @@ def render_full_movie(keep_tmp: bool = False) -> int:
     mux_cmd = [
         "ffmpeg", "-y",
         "-f", "concat", "-safe", "0", "-i", concat_list,
-        "-i", AUDIO_WAV,
+        "-i", full_audio_src,
         "-map", "0:v:0", "-map", "1:a:0",
         "-c:v", "copy",
-        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
         "-shortest", "-movflags", "+faststart",
         out_full,
     ]
-    print(f"Concatenating {n_chunks} chunks & muxing 48kHz AAC audio -> 14:02 MP4...", flush=True)
+    print(f"Concatenating {n_chunks} chunks & muxing 48kHz AAC audio ({os.path.basename(full_audio_src)}) -> 14:02 MP4...", flush=True)
     subprocess.run(mux_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     print("Encoded final 14:02 film:", out_full, flush=True)
 
@@ -251,7 +258,7 @@ def render_full_movie(keep_tmp: bool = False) -> int:
         print("ERROR: Final 14:02 MP4 missing video or audio stream!", file=sys.stderr)
         return 1
     full_nb = int(full_v[0].get("nb_frames", 0))
-    if full_nb != 25260 or abs(full_dur - 842.0) > 0.05:
+    if full_nb != 20208 or abs(full_dur - 842.0) > 0.08:
         print(f"ERROR: Final 14:02 MP4 mismatch nb_frames={full_nb}, duration={full_dur:.3f}s", file=sys.stderr)
         return 1
     if int(full_a[0].get("sample_rate", 0)) != 48000 or int(full_a[0].get("channels", 0)) != 2:
@@ -260,6 +267,7 @@ def render_full_movie(keep_tmp: bool = False) -> int:
     print(f"Verified 14:02 MP4: {full_v[0].get('width')}x{full_v[0].get('height')}, {full_nb} frames, {full_dur:.3f}s, 48kHz stereo AAC", flush=True)
 
     # Construit l'extrait highlight 60 s (12 clips iconiques de 5 s chacun = 60.0 s exact, < 50 MB)
+    # Utilise strictement avm_master_14m02.ogg (piste procédurale libre) pour rester 100 % distribuable sur GitHub !
     clips = [10, 58, 98, 169, 249, 292, 338, 423, 453, 598, 676, 785]
     out_trailer = os.path.join(CAPTURES_DIR, "animation_vs_math_astrolabe_trailer_60s.mp4")
     fc_parts = []
@@ -267,23 +275,23 @@ def render_full_movie(keep_tmp: bool = False) -> int:
     for idx, st in enumerate(clips):
         fc_parts.append(
             f"[0:v]trim=start={st}:duration=5.0,setpts=PTS-STARTPTS[v{idx}];"
-            f"[0:a]atrim=start={st}:duration=5.0,asetpts=PTS-STARTPTS,"
+            f"[1:a]atrim=start={st}:duration=5.0,asetpts=PTS-STARTPTS,"
             f"afade=t=in:st=0:d=0.18,afade=t=out:st=4.82:d=0.18[a{idx}]"
         )
         concat_in.append(f"[v{idx}][a{idx}]")
     fc = ";".join(fc_parts) + ";" + "".join(concat_in) + f"concat=n={len(clips)}:v=1:a=1[vout][aout]"
     for crf_val in (20, 23, 26):
         trailer_cmd = [
-            "ffmpeg", "-y", "-i", out_full,
+            "ffmpeg", "-y", "-i", out_full, "-i", trailer_audio_src,
             "-filter_complex", fc,
             "-map", "[vout]", "-map", "[aout]",
             "-c:v", "libx264", "-preset", "medium", "-crf", str(crf_val),
             "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-            "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+            "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
             "-movflags", "+faststart",
             out_trailer,
         ]
-        print(f"Building 60s highlight trailer (12 x 5s, crf={crf_val})...", flush=True)
+        print(f"Building 60s highlight trailer (12 x 5s, crf={crf_val}, audio={os.path.basename(trailer_audio_src)})...", flush=True)
         subprocess.run(trailer_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
         if os.path.getsize(out_trailer) < 50_000_000:
             break
@@ -303,13 +311,73 @@ def render_full_movie(keep_tmp: bool = False) -> int:
     return 0
 
 
+def render_pilot_dual(start_sec: float = 0.0, end_sec: float = 122.0, keep_tmp: bool = False) -> int:
+    os.makedirs(CAPTURES_DIR, exist_ok=True)
+    audio_src = REF_AUDIO_OGG if os.path.exists(REF_AUDIO_OGG) else AUDIO_WAV
+    if not os.path.exists(audio_src):
+        print(f"Missing audio file {audio_src}", file=sys.stderr)
+        return 1
+    env = os.environ.copy()
+    env.setdefault("DISPLAY", ":0")
+    expected_frames = int(round((end_sec - start_sec) * FPS))
+    targets = [
+        ("original", os.path.join(CAPTURES_DIR, "pilot_00m00_02m02_original_1to1.mp4")),
+        ("astrolabe", os.path.join(CAPTURES_DIR, "pilot_00m00_02m02_astrolabe.mp4")),
+    ]
+    for skin, out_mp4 in targets:
+        raw_avi = f"/tmp/avm_pilot_{skin}.avi"
+        if os.path.exists(raw_avi):
+            os.remove(raw_avi)
+        cmd = [
+            GODOT_BIN, "--path", PROJECT_DIR, SCENE_PATH,
+            "--audio-driver", "Dummy",
+            "--write-movie", raw_avi, "--fixed-fps", str(FPS),
+            "--", "--render-movie", f"--start-sec={start_sec:.3f}", f"--end-sec={end_sec:.3f}",
+            f"--skin={skin}",
+        ]
+        print(f"[Pilot {skin}] Rendering {start_sec:.1f}s -> {end_sec:.1f}s ({expected_frames} frames @ {FPS} FPS)...", flush=True)
+        res = subprocess.run(cmd, env=env, capture_output=True, text=True)
+        if res.returncode != 0 or "AVM_MOVIE_RENDER_DONE" not in res.stdout or not os.path.exists(raw_avi):
+            print(f"ERROR: Pilot {skin} failed (rc={res.returncode})\nSTDOUT:\n{res.stdout[-1500:]}\nSTDERR:\n{res.stderr[-1500:]}", file=sys.stderr)
+            return 1
+        if not _check_console_clean(res.stdout, res.stderr, f"Pilot-{skin}"):
+            return 1
+        print(f"[Pilot {skin}] Godot clean -> encoding H.264 + muxing 48kHz audio -> {out_mp4}", flush=True)
+        subprocess.run([
+            "ffmpeg", "-v", "error", "-y",
+            "-i", raw_avi,
+            "-ss", f"{start_sec:.4f}", "-t", f"{end_sec - start_sec:.4f}", "-i", audio_src,
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-frames:v", str(expected_frames),
+            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+            "-shortest", "-movflags", "+faststart",
+            out_mp4,
+        ], check=True)
+        if not keep_tmp and os.path.exists(raw_avi):
+            os.remove(raw_avi)
+        info = _ffprobe_info(out_mp4)
+        v_s = [s for s in info.get("streams", []) if s.get("codec_type") == "video"]
+        nb = int(v_s[0].get("nb_frames", 0)) if v_s else 0
+        print(f"[Pilot {skin}] Verified: {nb} frames, {float(info['format']['duration']):.2f}s", flush=True)
+        if nb != expected_frames:
+            print(f"ERROR: Pilot {skin} nb_frames={nb} != {expected_frames}", file=sys.stderr)
+            return 1
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--qa-only", action="store_true")
     ap.add_argument("--movie-only", action="store_true")
     ap.add_argument("--render-all", action="store_true")
+    ap.add_argument("--pilot", action="store_true")
     ap.add_argument("--keep-tmp", action="store_true")
     args = ap.parse_args()
+    if args.pilot:
+        return render_pilot_dual(0.0, 122.0, keep_tmp=args.keep_tmp)
     if args.qa_only:
         return run_qa_sheets(keep_tmp=args.keep_tmp)
     if args.movie_only:

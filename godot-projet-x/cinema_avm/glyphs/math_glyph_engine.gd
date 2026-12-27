@@ -11,22 +11,36 @@ static var _font_text: FontFile = null
 
 static func ensure_fonts() -> void:
 	if _font_math == null:
-		var f: FontFile = load("res://assets/fonts/STIXTwoMath-Regular.ttf") as FontFile
+		var f: FontFile = load("res://cinema_avm/assets/fonts/NotoSans-Regular.ttf") as FontFile
+		var f_math: FontFile = load("res://cinema_avm/assets/fonts/NotoSansMath-Regular.ttf") as FontFile
 		if f != null:
 			_font_math = f.duplicate() as FontFile
 			_font_math.oversampling = 2.0
+			if f_math != null:
+				var fm_dup: FontFile = f_math.duplicate() as FontFile
+				fm_dup.oversampling = 2.0
+				_font_math.fallbacks = [fm_dup]
+		else:
+			var fallback_stix: FontFile = load("res://assets/fonts/STIXTwoMath-Regular.ttf") as FontFile
+			if fallback_stix != null:
+				_font_math = fallback_stix.duplicate() as FontFile
+				_font_math.oversampling = 2.0
 	if _font_italic == null:
-		var fi: FontFile = load("res://assets/fonts/STIXTwoText-Italic.ttf") as FontFile
+		var fi: FontFile = load("res://cinema_avm/assets/fonts/NotoSans-Italic.ttf") as FontFile
 		if fi != null:
 			_font_italic = fi.duplicate() as FontFile
 			_font_italic.oversampling = 2.0
+			if _font_math != null and _font_math.fallbacks.size() > 0:
+				_font_italic.fallbacks = _font_math.fallbacks
 		else:
 			_font_italic = _font_math
 	if _font_text == null:
-		var ft: FontFile = load("res://assets/fonts/STIXTwoText-Regular.ttf") as FontFile
+		var ft: FontFile = load("res://cinema_avm/assets/fonts/NotoSans-Regular.ttf") as FontFile
 		if ft != null:
 			_font_text = ft.duplicate() as FontFile
 			_font_text.oversampling = 2.0
+			if _font_math != null and _font_math.fallbacks.size() > 0:
+				_font_text.fallbacks = _font_math.fallbacks
 		else:
 			_font_text = _font_math
 

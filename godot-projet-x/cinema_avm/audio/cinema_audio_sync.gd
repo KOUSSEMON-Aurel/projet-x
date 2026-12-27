@@ -4,6 +4,7 @@ extends Node
 ## Lecteur audio synchronisé sur director_time (seek exact en temps réel).
 ## Désactivé en mode --qa-sheets / Movie Maker (le muxing final 48 kHz est fait via FFmpeg).
 
+const LOCAL_REF_OGG_PATH := "res://cinema_avm/audio/avm_ref_local_only.ogg"
 const MASTER_OGG_PATH := "res://cinema_avm/audio/avm_master_14m02.ogg"
 
 var _player: AudioStreamPlayer = null
@@ -15,21 +16,39 @@ func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.name = "MasterSoundtrackPlayer"
 	add_child(_player)
-	if ResourceLoader.exists(MASTER_OGG_PATH):
-		var stream: AudioStream = load(MASTER_OGG_PATH) as AudioStream
+
+
+func _ensure_stream_loaded() -> void:
+	if _loaded or _player == null:
+		return
+	var chosen_path: String = LOCAL_REF_OGG_PATH if ResourceLoader.exists(LOCAL_REF_OGG_PATH) else MASTER_OGG_PATH
+	if ResourceLoader.exists(chosen_path):
+		var stream: AudioStream = load(chosen_path) as AudioStream
 		if stream != null:
 			_player.stream = stream
 			_loaded = true
 
 
+func _exit_tree() -> void:
+	if _player != null:
+		_player.stop()
+		_player.stream = null
+	_loaded = false
+
+
 func set_audio_enabled(enabled: bool) -> void:
 	_enabled = enabled
-	if not _enabled and _player != null and _player.playing:
+	if not _enabled and _player != null:
 		_player.stop()
+		_player.stream = null
+		_loaded = false
 
 
 func sync_to(director_time: float, is_playing: bool, force_seek: bool = false) -> void:
-	if not _enabled or not _loaded or _player == null:
+	if not _enabled or _player == null:
+		return
+	_ensure_stream_loaded()
+	if not _loaded:
 		return
 	if not is_playing:
 		if _player.playing:

@@ -15,7 +15,14 @@ extends Node2D
 const VEC_BATCH_SCRIPT := preload("res://labo/slice02_vector_batch.gd")
 const TEX_GOLD_HALO: Texture2D = preload("res://labo/assets/gold_halo.png")
 const MOCAP_BIN_PATH := "res://cinema_avm/data/avm_hero_mocap.bin"
+const PILOT_HERO_BIN_PATH := "res://cinema_avm/data/avm_hero_24fps.bin"
 
+enum SkinMode {
+	ORIGINAL_STICK = 0,
+	ASTROLABE_THICK = 1,
+}
+
+const COL_ORIGINAL_ORANGE := Color(1.0, 0.4314, 0.0, 1.0)
 const COL_WHITE_FG := Color(0.98, 0.99, 1.00, 1.00)
 const COL_WHITE_BG := Color(0.56, 0.65, 0.78, 0.56)
 const COL_DARK_FG := Color(0.05, 0.06, 0.09, 1.00)
@@ -38,6 +45,28 @@ static var _track_loaded: bool = false
 static var _track_fps: float = 24.0
 static var _track_count: int = 0
 static var _raw_data := PackedByteArray()
+
+# Cache statique partagé de la piste vérité terrain v2 24 FPS (pilot_hero_24fps.bin, AVMHERO2)
+static var _pilot_loaded: bool = false
+static var _pilot_fps: float = 24.0
+static var _pilot_count: int = 0
+static var _pilot_raw := PackedByteArray()
+static var _pilot_offsets := PackedInt32Array()
+
+var skin_mode: int = SkinMode.ASTROLABE_THICK
+var _pilot_active: bool = false
+var _pilot_cached_frame: int = -1
+var _pilot_is_smear: bool = false
+var _pilot_head_rx: float = 22.0
+var _pilot_head_ry: float = 22.0
+var _pilot_head_ang: float = 0.0
+var _pilot_stroke_w: float = 8.0
+var _pilot_branches: Array = []
+var _pilot_tips := PackedVector2Array()
+var _pilot_mesh: ArrayMesh = null
+var _pilot_has_mesh: bool = false
+var _prev_pilot_head := Vector2.ZERO
+var _prev_pilot_idx: int = -100
 
 # Articulations courantes en coordonnées écran 1280x720
 var j_head := Vector2(640.0, 320.0)
@@ -108,6 +137,190 @@ static func ensure_mocap_loaded() -> bool:
 	return true
 
 
+static func ensure_pilot_loaded() -> bool:
+	if _pilot_loaded:
+		return _pilot_count > 0
+	_pilot_loaded = true
+	if not FileAccess.file_exists(PILOT_HERO_BIN_PATH):
+		return false
+	var f: FileAccess = FileAccess.open(PILOT_HERO_BIN_PATH, FileAccess.READ)
+	if f == null:
+		return false
+	var magic: String = f.get_buffer(8).get_string_from_ascii()
+	if magic != "AVMHERO2":
+		push_warning("AstrolabeCinemaActor: bad pilot magic '%s'" % magic)
+		f.close()
+		return false
+	var _ver: int = f.get_16()
+	_pilot_fps = float(f.get_16())
+	_pilot_count = int(f.get_32())
+	var raw_len: int = int(f.get_32())
+	var _res: int = int(f.get_32())
+	var comp: PackedByteArray = f.get_buffer(f.get_length() - 24)
+	f.close()
+	_pilot_raw = comp.decompress(raw_len, FileAccess.COMPRESSION_DEFLATE)
+	if _pilot_raw.size() < _pilot_count * 4:
+		push_warning("AstrolabeCinemaActor: pilot decompress failed (%d / %d)" % [_pilot_raw.size(), raw_len])
+		_pilot_count = 0
+		return false
+	_pilot_offsets.resize(_pilot_count)
+	for i in range(_pilot_count):
+		_pilot_offsets[i] = int(_pilot_raw.decode_u32(i * 4))
+	return true
+
+
+static func has_pilot_frame(t_sec: float) -> bool:
+	if not ensure_pilot_loaded():
+		return false
+	var idx: int = clampi(int(round(t_sec * _pilot_fps)), 0, _pilot_count - 1)
+	return idx >= 0 and idx < _pilot_count
+
+
+func _resolve_pilot_non_hold(idx: int) -> int:
+	var cur: int = clampi(idx, 0, _pilot_count - 1)
+	var guard: int = 0
+	while cur > 0 and guard < 4000:
+		var off: int = _pilot_offsets[cur]
+		var fl: int = _pilot_raw.decode_u8(off)
+		if (fl & 2) == 0:
+			break
+		cur -= 1
+		guard += 1
+	return cur
+
+
+func _evaluate_pilot_v2(t_sec: float, alpha_override: float, ink_override: float) -> bool:
+	if not has_pilot_frame(t_sec):
+		_pilot_active = false
+		return false
+	_pilot_active = true
+	actor_alpha = clampf(alpha_override, 0.0, 1.0)
+	var idx: int = clampi(int(round(t_sec * _pilot_fps)), 0, _pilot_count - 1)
+	var off_cur: int = _pilot_offsets[idx]
+	var fl_cur: int = _pilot_raw.decode_u8(off_cur)
+	bg_luma = float(_pilot_raw.decode_u8(off_cur + 1)) / 255.0
+	horizon_y = float(_pilot_raw.decode_u16(off_cur + 2))
+	is_whiteout = (fl_cur & 4) != 0
+	ink_invert = ink_override if ink_override >= 0.0 else clampf((bg_luma - 0.42) / 0.18, 0.0, 1.0)
+
+	hero_visible_frame = (fl_cur & 1) != 0
+	if not hero_visible_frame or actor_alpha <= 0.004:
+		visible = false
+		_pilot_tips.clear()
+		queue_redraw()
+		return true
+
+	visible = true
+	var resolved: int = _resolve_pilot_non_hold(idx)
+	if resolved != _pilot_cached_frame:
+		_load_pilot_frame_geometry(resolved)
+
+	# Respecte la cadence exacte on-1s/on-2s d'Alan Becker : l'Astrolabe ne vibre pas sur une pose tenue !
+	ring_phase = (float(resolved) / _pilot_fps) * 1.15
+	queue_redraw()
+	return true
+
+
+func _load_pilot_frame_geometry(resolved: int) -> void:
+	_pilot_cached_frame = resolved
+	var off: int = _pilot_offsets[resolved]
+	var fl: int = _pilot_raw.decode_u8(off)
+	_pilot_is_smear = (fl & 8) != 0
+
+	var hx: float = float(_pilot_raw.decode_s16(off + 4)) * 0.25
+	var hy_c: float = float(_pilot_raw.decode_s16(off + 6)) * 0.25
+	_pilot_head_rx = maxf(2.5, float(_pilot_raw.decode_s16(off + 8)) * 0.25)
+	_pilot_head_ry = maxf(2.5, float(_pilot_raw.decode_s16(off + 10)) * 0.25)
+	_pilot_head_ang = float(_pilot_raw.decode_s16(off + 12)) * 0.001
+	_pilot_stroke_w = maxf(2.4, float(_pilot_raw.decode_s16(off + 14)) * 0.25)
+	var n_branches: int = _pilot_raw.decode_u8(off + 16)
+
+	var new_head := Vector2(hx, hy_c)
+	if abs(resolved - _prev_pilot_idx) <= 4 and _prev_pilot_head != Vector2.ZERO:
+		var dt_frames: float = float(maxi(1, abs(resolved - _prev_pilot_idx))) / _pilot_fps
+		head_vel = (new_head - _prev_pilot_head) / dt_frames
+	else:
+		head_vel = Vector2.ZERO
+	_prev_pilot_head = new_head
+	_prev_pilot_idx = resolved
+
+	j_head = new_head
+	head_r = 0.5 * (_pilot_head_rx + _pilot_head_ry)
+	head_tilt = _pilot_head_ang
+	var speed_norm: float = head_vel.length() / maxf(10.0, head_r)
+	if speed_norm > 16.0 and ink_invert < 0.5:
+		var echo_mag: float = clampf((speed_norm - 16.0) / 36.0, 0.0, 1.0) * head_r * 0.55
+		echo_offset = -head_vel.normalized() * echo_mag
+	else:
+		echo_offset = Vector2.ZERO
+
+	_pilot_branches.clear()
+	_pilot_tips.clear()
+	var cur: int = off + 17
+	for _bi in range(n_branches):
+		var role: int = _pilot_raw.decode_u8(cur)
+		var tip_flags: int = _pilot_raw.decode_u8(cur + 1)
+		var n_pts: int = _pilot_raw.decode_u8(cur + 2)
+		cur += 3
+		var pts: Array[Vector3] = []
+		pts.resize(n_pts)
+		for pi in range(n_pts):
+			var px: float = float(_pilot_raw.decode_s16(cur)) * 0.25
+			var py: float = float(_pilot_raw.decode_s16(cur + 2)) * 0.25
+			var hw: float = maxf(1.2, float(_pilot_raw.decode_u8(cur + 4)) * 0.25)
+			pts[pi] = Vector3(px, py, hw)
+			cur += 5
+		_pilot_branches.append({"role": role, "tip_flags": tip_flags, "pts": pts})
+		if n_pts >= 1:
+			if (tip_flags & 1) != 0:
+				_pilot_tips.append(Vector2(pts[0].x, pts[0].y))
+			if (tip_flags & 2) != 0:
+				_pilot_tips.append(Vector2(pts[n_pts - 1].x, pts[n_pts - 1].y))
+
+	if _pilot_tips.size() >= 1:
+		j_tip_f = _pilot_tips[0]
+		j_tip_b = _pilot_tips[1] if _pilot_tips.size() >= 2 else _pilot_tips[0]
+	else:
+		j_tip_f = j_head
+		j_tip_b = j_head
+
+	var n_verts: int = _pilot_raw.decode_u16(cur)
+	var n_tris: int = _pilot_raw.decode_u16(cur + 2)
+	cur += 4
+	if n_verts > 0 and n_tris > 0:
+		var verts := PackedVector2Array()
+		verts.resize(n_verts)
+		for vi in range(n_verts):
+			verts[vi] = Vector2(
+				float(_pilot_raw.decode_s16(cur)) * 0.25,
+				float(_pilot_raw.decode_s16(cur + 2)) * 0.25
+			)
+			cur += 4
+		var indices := PackedInt32Array()
+		indices.resize(n_tris * 3)
+		for ti in range(n_tris * 3):
+			indices[ti] = int(_pilot_raw.decode_u16(cur))
+			cur += 2
+		if _pilot_mesh == null:
+			_pilot_mesh = ArrayMesh.new()
+		else:
+			_pilot_mesh.clear_surfaces()
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_INDEX] = indices
+		_pilot_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_pilot_has_mesh = true
+	else:
+		_pilot_has_mesh = false
+
+
+func get_all_tips_screen() -> PackedVector2Array:
+	if _pilot_active:
+		return _pilot_tips
+	return PackedVector2Array([j_tip_f, j_tip_b, j_ft_f, j_ft_b])
+
+
 static func _read_frame_flags(idx: int) -> int:
 	return _raw_data.decode_u8(idx * FRAME_BYTES)
 
@@ -151,6 +364,9 @@ func sample_frame_telemetry(t_sec: float) -> Dictionary:
 
 
 func evaluate_mocap(t_sec: float, alpha_override: float = 1.0, ink_override: float = -1.0, pose_hint: String = "") -> void:
+	if _evaluate_pilot_v2(t_sec, alpha_override, ink_override):
+		return
+	_pilot_active = false
 	ensure_mocap_loaded()
 	actor_alpha = clampf(alpha_override, 0.0, 1.0)
 	if _track_count <= 0:
@@ -486,8 +702,208 @@ func _append_joint_arc(p_prev: Vector2, p_joint: Vector2, p_next: Vector2, radiu
 	_append_arc(_thin_pts, _thin_col, p_joint, radius, radius, 0.0, a0 + signf(diff) * 0.16, a0 + diff * 0.84, 5, c)
 
 
+func _draw_pilot_v2() -> void:
+	var inv: float = clampf(ink_invert, 0.0, 1.0)
+	var a: float = clampf(actor_alpha, 0.0, 1.0)
+
+	# Mode 1 : ORIGINAL_STICK (parité 1:1 exacte avec le stickman orange courbe d'Alan Becker)
+	if skin_mode == SkinMode.ORIGINAL_STICK:
+		if _pilot_has_mesh and _pilot_mesh != null:
+			var col_o: Color = COL_ORIGINAL_ORANGE.lerp(COL_DARK_FG, inv)
+			col_o.a *= a
+			draw_mesh(_pilot_mesh, null, Transform2D.IDENTITY, col_o)
+		return
+
+	# Mode 2 : ASTROLABE_THICK (rubans courbes pleins épaisseur exacte + tête Astrolabe ouverte)
+	var w_fg: Color = COL_WHITE_FG.lerp(COL_DARK_FG, inv)
+	w_fg.a *= a
+	var g_col: Color = COL_GOLD.lerp(COL_GOLD_DARK, inv)
+	g_col.a *= a
+	var g_soft := Color(g_col.r, g_col.g, g_col.b, 0.42 * a)
+	var inner_void: Color = Color(0.0, 0.0, 0.0, 0.46).lerp(Color(1.0, 1.0, 1.0, 0.46), inv)
+	inner_void.a *= a
+
+	# Sur smear très rapide ou branche vide, rend le maillage de silhouette en smear calligraphique craie-or !
+	if _pilot_is_smear or _pilot_branches.is_empty():
+		if _pilot_has_mesh and _pilot_mesh != null:
+			var col_sm: Color = Color(0.97, 0.94, 0.87, 0.94).lerp(COL_DARK_FG, inv)
+			col_sm.a *= a
+			draw_mesh(_pilot_mesh, null, Transform2D.IDENTITY, col_sm)
+		return
+
+	# 1. Ombre cinétique brève #3B4F6E uniquement sur vitesses rapides + contour sombre de séparation
+	# (garantit que l'Astrolabe blanc/or reste 100 % lisible même lorsqu'il croise des équations blanches !)
+	var has_echo: bool = echo_offset.length_squared() > 6.0 and inv < 0.5
+	var sh_col := Color(COL_SHADOW.r, COL_SHADOW.g, COL_SHADOW.b, 0.30 * a)
+	var sep_col: Color = Color(0.01, 0.012, 0.02, 0.94).lerp(Color(0.99, 0.99, 1.00, 0.94), inv)
+	sep_col.a *= a
+
+	# 2. Rubans courbes continus à épaisseur calibrée (zéro segment cassé, zéro pointillé maigre)
+	_thin_pts.clear(); _thin_col.clear()
+	_bg_pts.clear(); _bg_col.clear()
+	_mid_pts.clear(); _mid_col.clear()
+	_fg_pts.clear(); _fg_col.clear()
+
+	var rx: float = _pilot_head_rx
+	var ry: float = _pilot_head_ry
+	var ang: float = _pilot_head_ang
+	var r_avg: float = 0.5 * (rx + ry)
+	var use_sep: bool = r_avg >= 7.5
+	var hw_floor: float = clampf(r_avg * 0.14, 0.75, 1.5)
+
+	var sub_branches: Array = []
+	for br in _pilot_branches:
+		var pts: Array = br["pts"]
+		if pts.size() < 2:
+			continue
+		var sub: Array[Vector3] = _subdivide_branch_catmull(pts, 3)
+		sub_branches.append({"sub": sub, "is_core": int(br["role"]) == 0})
+		# Passe 0 : contour sombre de séparation sous les rubans (invisible sur fond noir, net sur équations blanches)
+		if use_sep:
+			_draw_tapered_ribbon(sub, sep_col, Vector2.ZERO, 1.36, hw_floor)
+		if has_echo:
+			_draw_tapered_ribbon(sub, sh_col, echo_offset, 0.86, hw_floor)
+
+	for entry in sub_branches:
+		var sub: Array[Vector3] = entry["sub"]
+		_draw_tapered_ribbon(sub, w_fg, Vector2.ZERO, 1.0, hw_floor)
+		if bool(entry["is_core"]) and _pilot_stroke_w >= 4.5 and r_avg >= 9.0:
+			for si in range(sub.size() - 1):
+				_push_seg(_thin_pts, _thin_col, Vector2(sub[si].x, sub[si].y), Vector2(sub[si + 1].x, sub[si + 1].y), g_soft)
+
+	# 3. Tête Astrolabe ouverte épaisse calée sur l'ellipse exacte (head_rx, head_ry, head_angle) — préserve le squash & stretch !
+	# Masque intérieur translucide de la tête (laisse deviner la géométrie derrière l'instrument optique ouvert)
+	var ct: float = cos(ang)
+	var st: float = sin(ang)
+	if use_sep:
+		var inner_poly := PackedVector2Array()
+		var irx: float = rx * 0.80
+		var iry: float = ry * 0.80
+		for ei in range(20):
+			var ea: float = TAU * float(ei) / 20.0
+			var lx: float = cos(ea) * irx
+			var ly: float = sin(ea) * iry
+			inner_poly.append(j_head + Vector2(lx * ct - ly * st, lx * st + ly * ct))
+		draw_colored_polygon(inner_poly, inner_void)
+
+	# Anneau principal blanc craie épais (2 arcs brisés amples) + anneau extérieur or champagne
+	var ri: float = ring_phase
+	var ro: float = -ring_phase * 0.72
+	# Sous-couche sombre de séparation derrière les 2 arcs principaux de la tête
+	if use_sep:
+		_append_arc(_bg_pts, _bg_col, j_head, rx, ry, ang, ri + 0.24, ri + 2.78, 14, sep_col)
+		_append_arc(_bg_pts, _bg_col, j_head, rx, ry, ang, ri + 3.38, ri + 5.92, 14, sep_col)
+	_append_arc(_fg_pts, _fg_col, j_head, rx, ry, ang, ri + 0.28, ri + 2.74, 14, w_fg)
+	_append_arc(_fg_pts, _fg_col, j_head, rx, ry, ang, ri + 3.42, ri + 5.88, 14, w_fg)
+	_append_arc(_mid_pts, _mid_col, j_head, rx * 1.13, ry * 1.13, ang, ro - 0.52, ro + 1.08, 10, g_col)
+	_append_arc(_mid_pts, _mid_col, j_head, rx * 1.13, ry * 1.13, ang, ro + 1.80, ro + 3.38, 10, g_col)
+	_append_arc(_mid_pts, _mid_col, j_head, rx * 1.13, ry * 1.13, ang, ro + 4.12, ro + 5.18, 8, g_col)
+	if r_avg >= 6.0:
+		for ci in range(4):
+			var ca: float = float(CARDINAL_ANGLES[ci]) + ang * 0.6
+			var lx0: float = cos(ca) * rx * 0.80
+			var ly0: float = sin(ca) * ry * 0.80
+			var lx1: float = cos(ca) * rx * 1.24
+			var ly1: float = sin(ca) * ry * 1.24
+			var p0 := j_head + Vector2(lx0 * ct - ly0 * st, lx0 * st + ly0 * ct)
+			var p1 := j_head + Vector2(lx1 * ct - ly1 * st, lx1 * st + ly1 * ct)
+			_push_seg(_thin_pts, _thin_col, p0, p1, g_col if (ci % 2 == 0) else w_fg)
+
+	var w_main: float = clampf(_pilot_stroke_w * 0.84, maxf(1.1, r_avg * 0.34), 15.5)
+	var w_sep: float = w_main + clampf(_pilot_stroke_w * 0.36, maxf(1.0, r_avg * 0.22), 5.2)
+	var w_gold: float = clampf(_pilot_stroke_w * 0.42, maxf(0.8, r_avg * 0.18), 7.5)
+	var w_thin: float = clampf(_pilot_stroke_w * 0.28, maxf(0.7, r_avg * 0.12), 4.2)
+	_vbatch.begin()
+	if use_sep:
+		_vbatch.add_lines(_bg_pts, _bg_col, w_sep, 0.90)
+	_vbatch.add_lines(_thin_pts, _thin_col, w_thin, 0.85)
+	_vbatch.add_lines(_mid_pts, _mid_col, w_gold, 0.90)
+	_vbatch.add_lines(_fg_pts, _fg_col, w_main, 0.95)
+	_vbatch.end_and_draw(self)
+
+	# 4. Points focaux dorés (#F2D29B) sur extrémités libres, articulations et centre de tête + halo discret
+	var halo_r: float = clampf(r_avg * 0.88, 5.0, 28.0)
+	if inv < 0.6 and TEX_GOLD_HALO != null and r_avg >= 7.0:
+		var hc := Color(1.0, 0.90, 0.66, (1.0 - inv) * 0.24 * a)
+		draw_texture_rect(TEX_GOLD_HALO, Rect2(j_head - Vector2(halo_r, halo_r), Vector2(halo_r * 2.0, halo_r * 2.0)), false, hc)
+		for tip in _pilot_tips:
+			var hr: float = halo_r * 0.68
+			draw_texture_rect(TEX_GOLD_HALO, Rect2(tip - Vector2(hr, hr), Vector2(hr * 2.0, hr * 2.0)), false, hc)
+
+	draw_circle(j_head, clampf(r_avg * 0.22, maxf(1.0, r_avg * 0.18), 7.5), g_col)
+	var tip_min_r: float = clampf(r_avg * 0.16, 0.9, 2.2)
+	for br in _pilot_branches:
+		var pts: Array = br["pts"]
+		if pts.is_empty():
+			continue
+		var tf: int = int(br["tip_flags"])
+		var p_start: Vector3 = pts[0]
+		var p_end: Vector3 = pts[pts.size() - 1]
+		if (tf & 1) != 0:
+			draw_circle(Vector2(p_start.x, p_start.y), clampf(p_start.z * 1.12, tip_min_r, 7.5), g_col)
+		elif (tf & 4) != 0 and r_avg >= 10.0:
+			draw_circle(Vector2(p_start.x, p_start.y), clampf(p_start.z * 0.68, 1.5, 4.5), Color(g_col.r, g_col.g, g_col.b, 0.80 * a))
+		if (tf & 2) != 0:
+			draw_circle(Vector2(p_end.x, p_end.y), clampf(p_end.z * 1.12, tip_min_r, 7.5), g_col)
+		elif (tf & 8) != 0 and r_avg >= 10.0:
+			draw_circle(Vector2(p_end.x, p_end.y), clampf(p_end.z * 0.68, 1.5, 4.5), Color(g_col.r, g_col.g, g_col.b, 0.80 * a))
+
+
+func _subdivide_branch_catmull(pts: Array, steps: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var n: int = pts.size()
+	if n <= 2:
+		for p in pts:
+			out.append(p as Vector3)
+		return out
+	for i in range(n - 1):
+		var p0: Vector3 = pts[maxi(0, i - 1)]
+		var p1: Vector3 = pts[i]
+		var p2: Vector3 = pts[i + 1]
+		var p3: Vector3 = pts[mini(n - 1, i + 2)]
+		for s in range(steps):
+			var u: float = float(s) / float(steps)
+			var xy: Vector2 = _catmull_vec2(Vector2(p0.x, p0.y), Vector2(p1.x, p1.y), Vector2(p2.x, p2.y), Vector2(p3.x, p3.y), u)
+			var hw: float = lerpf(p1.z, p2.z, u)
+			out.append(Vector3(xy.x, xy.y, hw))
+	out.append(pts[n - 1] as Vector3)
+	return out
+
+
+func _draw_tapered_ribbon(sub: Array[Vector3], col: Color, offset: Vector2, width_scale: float, hw_floor: float = 1.4) -> void:
+	var n: int = sub.size()
+	if n < 2:
+		return
+	var quad := PackedVector2Array()
+	quad.resize(4)
+	for i in range(n - 1):
+		var a := Vector2(sub[i].x, sub[i].y) + offset
+		var b := Vector2(sub[i + 1].x, sub[i + 1].y) + offset
+		var d: Vector2 = b - a
+		var lsq: float = d.length_squared()
+		if lsq < 0.04:
+			continue
+		var dir: Vector2 = d / sqrt(lsq)
+		var nrm := Vector2(-dir.y, dir.x)
+		var hw0: float = clampf(sub[i].z * width_scale, hw_floor, 11.5)
+		var hw1: float = clampf(sub[i + 1].z * width_scale, hw_floor, 11.5)
+		quad[0] = a + nrm * hw0
+		quad[1] = a - nrm * hw0
+		quad[2] = b - nrm * hw1
+		quad[3] = b + nrm * hw1
+		draw_colored_polygon(quad, col)
+		draw_circle(a, hw0, col)
+	var last_p := Vector2(sub[n - 1].x, sub[n - 1].y) + offset
+	draw_circle(last_p, clampf(sub[n - 1].z * width_scale, hw_floor, 11.5), col)
+
+
 func _draw() -> void:
-	if not visible or actor_alpha <= 0.005 or head_r < 2.0:
+	if not visible or actor_alpha <= 0.005:
+		return
+	if _pilot_active:
+		_draw_pilot_v2()
+		return
+	if head_r < 2.0:
 		return
 
 	_thin_pts.clear(); _thin_col.clear()

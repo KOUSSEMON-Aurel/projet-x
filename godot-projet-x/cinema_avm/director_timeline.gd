@@ -7,7 +7,7 @@ extends Node2D
 ##   - Movie Maker (--write-movie / --render-movie) : rendu fixe 30 FPS de 0.0 -> 842.0 s (25 260 frames)
 
 const FILM_DURATION := 842.0
-const MOVIE_FPS := 30.0
+const MOVIE_FPS := 24.0
 
 const ACT_STARTS := [
 	0.0, 24.0, 72.0, 122.0, 180.0,
@@ -62,8 +62,10 @@ var _movie_frame: int = 0
 var _movie_start_sec: float = 0.0
 var _movie_end_sec: float = FILM_DURATION
 var _movie_target_frames: int = 0
+var _cli_skin_mode: int = AstrolabeCinemaActor.SkinMode.ASTROLABE_THICK
 
 var _backdrop: VoidBackdrop = null
+var _tone_sprite: Sprite2D = null
 var _camera: CinemaCamera = null
 var _circle: UnitCircleRig = null
 var _back_canvas: Node2D = null
@@ -73,6 +75,10 @@ var _euler: EulerLivingActor = null
 var _titan: EulerTitanRig = null
 var _constants: Array[EulerLivingActor] = []
 var _audio: CinemaAudioSync = null
+
+var _vector_stage := CinemaVectorStage.new()
+var _physics := CinemaPhysicsWorld.new()
+var _using_full_stage: bool = false
 
 var _hud_layer: CanvasLayer = null
 var _hud_panel: Control = null
@@ -120,8 +126,8 @@ func _ready() -> void:
 		_movie_target_frames = maxi(1, int(round((_movie_end_sec - _movie_start_sec) * MOVIE_FPS)))
 		seek_to(_movie_start_sec)
 	else:
-		seek_to(0.0)
-		_audio.sync_to(0.0, true, true)
+		seek_to(director_time)
+		_audio.sync_to(director_time, true, true)
 
 
 func _parse_cli_modes() -> void:
@@ -141,6 +147,10 @@ func _parse_cli_modes() -> void:
 			_movie_start_sec = clampf(float(a.substr("--start-sec=".length())), 0.0, FILM_DURATION)
 		elif a.begins_with("--end-sec="):
 			_movie_end_sec = clampf(float(a.substr("--end-sec=".length())), 0.0, FILM_DURATION)
+		elif a == "--skin=original":
+			_cli_skin_mode = AstrolabeCinemaActor.SkinMode.ORIGINAL_STICK
+		elif a == "--skin=astrolabe":
+			_cli_skin_mode = AstrolabeCinemaActor.SkinMode.ASTROLABE_THICK
 	if OS.has_feature("movie"):
 		_mode_movie = true
 
@@ -155,6 +165,22 @@ func _build_stage() -> void:
 	_backdrop = VoidBackdrop.new()
 	_backdrop.name = "VoidBackdrop"
 	bg_layer.add_child(_backdrop)
+
+	# 1b. Champ de luminance 80x45 bilinéaire GPU (mode vérité terrain 24 FPS complet)
+	_tone_sprite = Sprite2D.new()
+	_tone_sprite.name = "StageToneSprite"
+	_tone_sprite.z_index = -5
+	_tone_sprite.centered = false
+	_tone_sprite.position = Vector2.ZERO
+	_tone_sprite.scale = Vector2(16.0, 16.0)
+	_tone_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_tone_sprite.visible = false
+	var tone_sh: Shader = load("res://cinema_avm/stage_tone_field.gdshader") as Shader
+	if tone_sh != null:
+		var tone_mat := ShaderMaterial.new()
+		tone_mat.shader = tone_sh
+		_tone_sprite.material = tone_mat
+	add_child(_tone_sprite)
 
 	# 2. Scène monde
 	_circle = UnitCircleRig.new()
@@ -188,6 +214,7 @@ func _build_stage() -> void:
 
 	_hero = AstrolabeCinemaActor.new()
 	_hero.name = "AstrolabeCinemaActor"
+	_hero.skin_mode = _cli_skin_mode
 	_hero.z_index = 15
 	add_child(_hero)
 
@@ -253,6 +280,30 @@ func _get_act_index(t: float) -> int:
 
 func seek_to(t_sec: float) -> void:
 	director_time = clampf(t_sec, 0.0, FILM_DURATION)
+	_using_full_stage = CinemaVectorStage.has_frame_for_time(director_time)
+	if _using_full_stage:
+		_backdrop.visible = false
+		_circle.visible = false
+		_euler.visible = false
+		_titan.visible = false
+		for c_node in _constants:
+			c_node.visible = false
+		_hero.position = Vector2.ZERO
+		_hero.rotation = 0.0
+		_hero.scale = Vector2.ONE
+		_hero.evaluate_mocap(director_time)
+		_vector_stage.update_for_time(director_time, _tone_sprite)
+		_physics.evaluate(director_time, _hero.get_all_tips_screen(), _hero.horizon_y)
+		_camera.set_screen_shake(0.0)
+		_camera.apply_immediate(director_time)
+		_back_canvas.queue_redraw()
+		_front_canvas.queue_redraw()
+		_update_hud()
+		return
+
+	_backdrop.visible = true
+	if _tone_sprite != null:
+		_tone_sprite.visible = false
 	if director_time < 235.0:
 		_active_group = _g1
 	elif director_time < 510.0:
@@ -277,18 +328,26 @@ func _update_hud() -> void:
 	var m: int = int(director_time) / 60
 	var s: int = int(director_time) % 60
 	var state_str: String = "PLAY" if is_playing else "PAUSE"
-	_hud_label.text = "[%s]  %02d:%02d / 14:02  —  %s    |    Espace: Pause · ←/→: ±5s · 1..9: Actes · H: Masquer HUD · F11: Plein écran" % [
-		state_str, m, s, str(ACT_TITLES[act_i])
+	var skin_str: String = "ORIGINAL 1:1" if (_hero != null and _hero.skin_mode == AstrolabeCinemaActor.SkinMode.ORIGINAL_STICK) else "ASTROLABE"
+	_hud_label.text = "[%s | %s]  %02d:%02d / 14:02  —  %s    |    Espace: Pause · ←/→: ±5s · T: Skin · 1..9: Actes · H: HUD" % [
+		state_str, skin_str, m, s, str(ACT_TITLES[act_i])
 	]
 	_hud_bar_fill.size.x = 1244.0 * clampf(director_time / FILM_DURATION, 0.0, 1.0)
 
 
 func _on_draw_back() -> void:
+	if _using_full_stage:
+		_vector_stage.draw_to(_back_canvas)
+		return
 	if _active_group != null:
 		_active_group.draw_back(_back_canvas, director_time, _ctx)
 
 
 func _on_draw_front() -> void:
+	if _using_full_stage:
+		if _hero != null and _hero.skin_mode == AstrolabeCinemaActor.SkinMode.ASTROLABE_THICK and _hero.ink_invert < 0.5:
+			_physics.draw_contact_physics(_front_canvas, Color(0.949, 0.824, 0.608, 1.0))
+		return
 	if _active_group != null:
 		_active_group.draw_front(_front_canvas, director_time, _ctx)
 
@@ -367,6 +426,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif kc == KEY_H:
 			hud_visible = not hud_visible
 			_hud_layer.visible = hud_visible
+		elif kc == KEY_T:
+			if _hero != null:
+				_hero.skin_mode = AstrolabeCinemaActor.SkinMode.ORIGINAL_STICK if _hero.skin_mode == AstrolabeCinemaActor.SkinMode.ASTROLABE_THICK else AstrolabeCinemaActor.SkinMode.ASTROLABE_THICK
+				_hero.queue_redraw()
+				_front_canvas.queue_redraw()
+				_update_hud()
 		elif kc == KEY_F11:
 			var cur_mode: int = DisplayServer.window_get_mode()
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if cur_mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
