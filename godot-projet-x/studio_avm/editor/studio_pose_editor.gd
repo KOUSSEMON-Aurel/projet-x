@@ -37,8 +37,8 @@ var _drag_idx: int = -1
 var _panning: bool = false
 var _pan_last := Vector2.ZERO
 var _zoomed: bool = false
-var _root_world := Vector2(640.0, 540.0)
-var _scale_f: float = 1.6
+var _root_world := Vector2(640.0, 565.0)
+var _scale_f: float = 1.25
 
 
 func _ready() -> void:
@@ -177,8 +177,8 @@ func _save_pose() -> void:
 	for k in StudioPoseLibrary.POINT_KEYS:
 		var v: Vector2 = _local_pose[k]
 		out[k] = [snappedf(v.x, 0.1), snappedf(v.y, 0.1)]
-	out["head_rx"] = float(_local_pose.get("head_rx", 20.0))
-	out["head_ry"] = float(_local_pose.get("head_ry", 20.0))
+	out["head_rx"] = float(_local_pose.get("head_rx", 32.0))
+	out["head_ry"] = float(_local_pose.get("head_ry", 32.0))
 	out["head_tilt"] = snappedf(float(_local_pose.get("head_tilt", 0.0)), 0.001)
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:

@@ -1,110 +1,112 @@
 {
-  "id": "pilot_s01_origin_theft",
+  "id": "pilot_s01_origin_ambush",
   "fps": 24,
-  "duration_s": 5.0,
-  "ground_y": 544.0,
+  "duration_s": 5.5,
+  "ground_y": 565.0,
+  "show_floor": true,
+  "floor_peak_gray": 0.122,
   "music_bed": "amb_origin_void.ogg",
   "entities": [
     {
       "id": "eq_112",
       "kind": "equation",
-      "typst": "1 + 1 = 2",
+      "render_mode": "avm_sans",
       "text": "1 + 1 = 2",
-      "font_size": 58,
-      "grip_half_w": 112,
-      "pos": [705, 442],
+      "font_size": 124,
+      "grip_half_w": 170,
+      "pos": [795.0, 445.0],
       "t0": 0.0,
-      "t1": 5.0
-    },
-    {
-      "id": "stolen_one",
-      "kind": "symbol",
-      "typst": "+ 1",
-      "text": "+1",
-      "font_size": 46,
-      "gold": true,
-      "pos_keys": [
-        { "t": 0.0, "pos": [690, 442] },
-        { "t": 2.95, "pos": [690, 442] },
-        { "t": 3.45, "pos": [960, 342], "curve": "SNAP_OUT", "arc_height": 70 },
-        { "t": 5.0, "pos": [1095, 342], "curve": "SMOOTH" }
-      ],
-      "alpha_keys": [
-        { "t": 0.0, "v": 0.0 },
-        { "t": 2.9, "v": 0.0 },
-        { "t": 2.95, "v": 1.0 },
-        { "t": 5.0, "v": 1.0 }
-      ],
-      "t0": 0.0,
-      "t1": 5.0
+      "t1": 5.5
     },
     {
       "id": "euler",
       "kind": "living_rival",
       "glyph_body": "e",
       "glyph_crown": "iπ",
-      "font_size": 94,
+      "font_size": 136,
       "facing": -1,
       "mood": "IDLE",
+      "arm_len": 115.0,
+      "arm_stroke_w": 11.0,
+      "arm_active_keys": [
+        { "t": 0.0, "v": 0.0 },
+        { "t": 3.30, "v": 0.0 },
+        { "t": 3.55, "v": 1.0, "curve": "SNAP_OUT" },
+        { "t": 5.5, "v": 1.0 }
+      ],
+      "arm_angle_deg_keys": [
+        { "t": 0.0, "v": -105.0 },
+        { "t": 3.55, "v": -105.0 },
+        { "t": 3.88, "v": -58.0, "curve": "SMOOTH" },
+        { "t": 4.12, "v": -192.0, "curve": "SNAP_IN" },
+        { "t": 4.70, "v": -115.0, "curve": "SMOOTH" },
+        { "t": 5.5, "v": -108.0 }
+      ],
       "pos_keys": [
-        { "t": 0.0, "pos": [1420, 544] },
-        { "t": 1.3, "pos": [1420, 544] },
-        { "t": 2.65, "pos": [935, 544], "curve": "SMOOTH", "arc_height": 58 },
-        { "t": 2.95, "pos": [845, 544], "curve": "SNAP_OUT", "arc_height": 64 },
-        { "t": 3.45, "pos": [975, 544], "curve": "SNAP_OUT", "arc_height": 85 },
-        { "t": 5.0, "pos": [1095, 544], "curve": "SMOOTH" }
+        { "t": 0.0, "pos": [1410.0, 565.0] },
+        { "t": 1.65, "pos": [1410.0, 565.0] },
+        { "t": 2.55, "pos": [995.0, 565.0], "curve": "SMOOTH", "arc_height": 68.0 },
+        { "t": 2.85, "pos": [865.0, 565.0], "curve": "SNAP_OUT", "arc_height": 74.0 },
+        { "t": 3.60, "pos": [805.0, 565.0], "curve": "SMOOTH" },
+        { "t": 4.12, "pos": [655.0, 565.0], "curve": "SNAP_OUT", "arc_height": 34.0 },
+        { "t": 5.5, "pos": [820.0, 565.0], "curve": "SMOOTH" }
       ],
       "t0": 0.0,
-      "t1": 5.0
+      "t1": 5.5
     }
   ],
   "actors": [
     {
       "id": "astrolabe",
       "style": "astrolabe",
-      "scale": 0.88,
-      "stroke_scale": 1.08,
+      "scale": 1.0,
+      "stroke_scale": 1.0,
       "z_index": 10,
       "root_keys": [
-        { "t": 0.0, "pos": [290, 544], "facing": 1 },
-        { "t": 1.0, "pos": [435, 544], "facing": 1, "curve": "SMOOTH" },
-        { "t": 3.1, "pos": [435, 544], "facing": 1 },
-        { "t": 5.0, "pos": [470, 544], "facing": 1, "curve": "SMOOTH" }
+        { "t": 0.0, "pos": [235, 565], "facing": 1 },
+        { "t": 1.05, "pos": [405, 565], "facing": 1, "curve": "SMOOTH" },
+        { "t": 1.95, "pos": [405, 565], "facing": 1 },
+        { "t": 2.85, "pos": [450, 565], "facing": 1, "curve": "SMOOTH" },
+        { "t": 3.65, "pos": [380, 565], "facing": 1, "curve": "SNAP_OUT" },
+        { "t": 4.55, "pos": [310, 565], "facing": 1, "curve": "SNAP_OUT" },
+        { "t": 5.5, "pos": [350, 565], "facing": 1, "curve": "SMOOTH" }
       ],
       "segments": [
-        { "t0": 0.0, "t1": 1.0, "kind": "primitive", "name": "walk", "params": { "speed": 1.1 } },
-        { "t0": 1.0, "t1": 2.4, "kind": "pose_blend", "from": "idle_curious", "to": "reach_forward", "curve": "SMOOTH" },
-        { "t0": 2.4, "t1": 3.05, "kind": "pose_blend", "from": "reach_forward", "to": "idle_curious", "curve": "SMOOTH" },
-        { "t0": 3.05, "t1": 3.55, "kind": "pose_blend", "from": "idle_curious", "to": "recoil_hit", "curve": "SNAP_OUT" },
-        { "t0": 3.55, "t1": 4.25, "kind": "pose_blend", "from": "recoil_hit", "to": "guard_low", "curve": "SMOOTH" },
-        { "t0": 4.25, "t1": 5.0, "kind": "pose", "name": "windup_punch" }
+        { "t0": 0.0, "t1": 1.05, "kind": "primitive", "name": "walk" },
+        { "t0": 1.05, "t1": 1.95, "kind": "primitive", "name": "think_chin" },
+        { "t0": 1.95, "t1": 2.85, "kind": "primitive", "name": "reach_tap" },
+        { "t0": 2.85, "t1": 3.70, "kind": "primitive", "name": "sword_parry_slide" },
+        { "t0": 3.70, "t1": 4.65, "kind": "primitive", "name": "snap_lunge" },
+        { "t0": 4.65, "t1": 5.5, "kind": "primitive", "name": "sword_ready" }
       ],
       "constraints": [
-        { "t0": 1.5, "t1": 2.25, "type": "ik_hand_R", "target": "eq_112.grip_L", "weight": 0.85, "allow_step": true },
-        { "t0": 1.3, "t1": 5.0, "type": "look_at", "target": "euler.center", "weight": 0.75 }
+        { "t0": 1.80, "t1": 5.5, "type": "look_at", "target": "euler.center", "weight": 0.65 }
       ]
     }
   ],
   "camera": [
-    { "t": 0.0, "pos": [610, 415], "zoom": 1.0 },
-    { "t": 2.4, "pos": [635, 420], "zoom": 1.06, "curve": "SMOOTH" },
-    { "t": 3.2, "pos": [715, 422], "zoom": 1.02, "curve": "SNAP_OUT" },
-    { "t": 5.0, "pos": [735, 418], "zoom": 0.98, "curve": "SMOOTH" }
+    { "t": 0.0, "pos": [615, 425], "zoom": 1.02 },
+    { "t": 2.25, "pos": [625, 428], "zoom": 1.08, "curve": "SMOOTH" },
+    { "t": 2.95, "pos": [645, 422], "zoom": 1.04, "curve": "SNAP_OUT" },
+    { "t": 4.15, "pos": [555, 428], "zoom": 1.12, "curve": "SNAP_OUT" },
+    { "t": 5.5, "pos": [595, 425], "zoom": 1.02, "curve": "SMOOTH" }
   ],
   "events": [
-    { "t": 1.3, "type": "rival_mood", "entity": "euler", "mood": "HOP_FLEE" },
-    { "t": 2.15, "type": "ground_wave", "x": 860, "strength": 240 },
-    { "t": 2.95, "type": "math_op", "op": "break_equation", "entity": "eq_112" },
-    { "t": 2.95, "type": "camera_punch", "impulse": [220, -100], "trauma": 0.42 },
-    { "t": 2.95, "type": "ground_wave", "x": 650, "strength": 420, "radius": 130 },
-    { "t": 3.45, "type": "rival_mood", "entity": "euler", "mood": "HAPPY_CHIRP", "chirp": true }
+    { "t": 1.65, "type": "rival_mood", "entity": "euler", "mood": "HOP_FLEE" },
+    { "t": 2.85, "type": "math_op", "op": "break_equation", "entity": "eq_112" },
+    { "t": 2.85, "type": "hitstop", "duration_s": 0.07 },
+    { "t": 2.85, "type": "camera_punch", "impulse": [-240, 80], "trauma": 0.45 },
+    { "t": 3.55, "type": "rival_mood", "entity": "euler", "mood": "FIGHT_BOUNCE" },
+    { "t": 4.12, "type": "clash_sparks", "pos": [520, 450], "count": 13, "speed": 440 },
+    { "t": 4.12, "type": "camera_punch", "impulse": [-320, 45], "trauma": 0.42 }
   ],
   "audio_cues": [
-    { "t": 0.35, "sfx": "foot", "gain": 0.45 },
-    { "t": 0.75, "sfx": "foot", "gain": 0.45 },
-    { "t": 1.45, "sfx": "rival_appear", "gain": 0.72 },
-    { "t": 2.15, "sfx": "chirp", "gain": 0.52 },
-    { "t": 2.95, "sfx": "formula_snap", "gain": 0.88 },
-    { "t": 3.45, "sfx": "chirp_hi", "gain": 0.65 }
+    { "t": 0.35, "sfx": "foot", "gain": 0.42 },
+    { "t": 0.80, "sfx": "foot", "gain": 0.42 },
+    { "t": 1.70, "sfx": "rival_appear", "gain": 0.72 },
+    { "t": 2.35, "sfx": "chirp", "gain": 0.50 },
+    { "t": 2.85, "sfx": "formula_snap", "gain": 0.90 },
+    { "t": 3.96, "sfx": "strike_1", "gain": 0.80 },
+    { "t": 4.12, "sfx": "parry", "gain": 0.74 }
   ]
 }

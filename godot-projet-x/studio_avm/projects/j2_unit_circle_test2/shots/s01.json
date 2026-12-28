@@ -4,6 +4,7 @@
   "duration_s": 6.0,
   "bg_hex": "#000000",
   "show_ground": false,
+  "show_atmosphere": false,
   "ground_y": 625.0,
   "entities": [
     {
