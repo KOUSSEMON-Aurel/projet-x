@@ -1,0 +1,73 @@
+{
+  "id": "j2_s01_unit_circle_test2",
+  "fps": 24,
+  "duration_s": 6.0,
+  "bg_hex": "#000000",
+  "show_ground": false,
+  "ground_y": 625.0,
+  "entities": [
+    {
+      "id": "uc_main",
+      "kind": "unit_circle",
+      "pos": [978.0, 356.5],
+      "radius": 268.25,
+      "grid_cell_px": 89.0,
+      "grid_alpha": 0.90,
+      "show_radius": true,
+      "show_axes_labels": false,
+      "radius_angle_keys": [
+        { "t": 0.0, "v": 0.0 },
+        { "t": 1.0, "v": 0.0 },
+        { "t": 3.5, "v": -3.14159265, "curve": "SMOOTH" },
+        { "t": 6.0, "v": -3.14159265 }
+      ],
+      "show_trig": true,
+      "t0": 0.0,
+      "t1": 6.0
+    },
+    {
+      "id": "euler_eq",
+      "kind": "equation",
+      "typst": "e^(i pi) + 1 = 0",
+      "font_size": 44,
+      "pos": [470.0, 356.5],
+      "t0": 1.0,
+      "t1": 6.0,
+      "alpha_keys": [
+        { "t": 1.0, "v": 0.0 },
+        { "t": 1.45, "v": 1.0, "curve": "SNAP_OUT" },
+        { "t": 6.0, "v": 1.0 }
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "id": "astrolabe",
+      "style": "astrolabe",
+      "scale": 0.85,
+      "z_index": 10,
+      "root_keys": [
+        { "t": 0.0, "pos": [-260, 625], "facing": 1 },
+        { "t": 3.45, "pos": [-260, 625], "facing": 1 },
+        { "t": 4.45, "pos": [860, 625], "facing": 1, "curve": "SMOOTH" },
+        { "t": 5.35, "pos": [1160, 625], "facing": 1, "curve": "LINEAR_BALLISTIC", "arc_height": 290.0 },
+        { "t": 6.0, "pos": [1220, 625], "facing": 1 }
+      ],
+      "segments": [
+        { "t0": 0.0, "t1": 3.45, "kind": "pose", "name": "idle_ready" },
+        { "t0": 3.45, "t1": 4.45, "kind": "primitive", "name": "run_lean", "params": { "speed": 1.25 } },
+        { "t0": 4.45, "t1": 5.35, "kind": "primitive", "name": "jump_arc" },
+        { "t0": 5.35, "t1": 6.0, "kind": "primitive", "name": "land_recover" }
+      ]
+    }
+  ],
+  "camera": [
+    { "t": 0.0, "pos": [640, 360], "zoom": 1.0 },
+    { "t": 1.0, "pos": [640, 360], "zoom": 1.0 },
+    { "t": 2.0, "pos": [760, 356], "zoom": 1.32, "curve": "SMOOTH" },
+    { "t": 3.0, "pos": [640, 360], "zoom": 0.88, "curve": "SMOOTH" },
+    { "t": 3.55, "pos": [640, 360], "zoom": 1.0, "curve": "SMOOTH" },
+    { "t": 6.0, "pos": [640, 360], "zoom": 1.0 }
+  ],
+  "events": []
+}

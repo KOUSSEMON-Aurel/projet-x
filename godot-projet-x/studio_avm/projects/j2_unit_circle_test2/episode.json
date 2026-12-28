@@ -1,0 +1,6 @@
+{
+  "id": "j2_unit_circle_test2",
+  "title": "Jalon 2 — Test 2 Unit Circle & Clipped Grid",
+  "fps": 24,
+  "shots": ["shots/s01.json"]
+}

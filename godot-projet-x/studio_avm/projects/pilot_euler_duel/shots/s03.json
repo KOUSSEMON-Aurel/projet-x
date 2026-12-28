@@ -1,0 +1,119 @@
+{
+  "id": "pilot_s03_unit_circle_trap",
+  "fps": 24,
+  "duration_s": 7.0,
+  "ground_y": 544.0,
+  "music_bed": "music_boss_tension.ogg",
+  "entities": [
+    {
+      "id": "uc_trap",
+      "kind": "unit_circle",
+      "pos": [640, 398],
+      "radius": 192,
+      "grid_cell_px": 64.0,
+      "show_radius": true,
+      "show_trig": true,
+      "show_axes_labels": true,
+      "radians_count": 3,
+      "draw_progress_keys": [
+        { "t": 0.0, "v": 0.0 },
+        { "t": 1.0, "v": 1.0, "curve": "SNAP_OUT" },
+        { "t": 7.0, "v": 1.0 }
+      ],
+      "grid_alpha_keys": [
+        { "t": 0.0, "v": 0.0 },
+        { "t": 1.15, "v": 0.82, "curve": "SMOOTH" },
+        { "t": 7.0, "v": 0.82 }
+      ],
+      "radius_angle_keys": [
+        { "t": 0.0, "v": 0.0 },
+        { "t": 1.6, "v": 0.0 },
+        { "t": 2.9, "v": -1.5707963, "curve": "ANTICIPATE_OVERSHOOT" },
+        { "t": 4.3, "v": -3.14159265, "curve": "SNAP_OUT" },
+        { "t": 7.0, "v": -3.14159265 }
+      ],
+      "t0": 0.0,
+      "t1": 7.0
+    },
+    {
+      "id": "eq_mul_i",
+      "kind": "equation",
+      "typst": "1 times i = i -> i^2 = -1",
+      "font_size": 36,
+      "gold": true,
+      "pos": [640, 88],
+      "alpha_keys": [
+        { "t": 0.0, "v": 0.0 },
+        { "t": 2.1, "v": 0.0 },
+        { "t": 2.65, "v": 1.0, "curve": "SNAP_OUT" },
+        { "t": 7.0, "v": 1.0 }
+      ],
+      "t0": 0.0,
+      "t1": 7.0
+    },
+    {
+      "id": "euler",
+      "kind": "living_rival",
+      "glyph_body": "e",
+      "glyph_crown": "iπ",
+      "font_size": 94,
+      "facing": -1,
+      "mood": "FIGHT_BOUNCE",
+      "pos_keys": [
+        { "t": 0.0, "pos": [975, 544] },
+        { "t": 2.0, "pos": [960, 544], "curve": "SMOOTH" },
+        { "t": 4.3, "pos": [945, 544], "curve": "SMOOTH" },
+        { "t": 7.0, "pos": [945, 544] }
+      ],
+      "t0": 0.0,
+      "t1": 7.0
+    }
+  ],
+  "actors": [
+    {
+      "id": "astrolabe",
+      "style": "astrolabe",
+      "scale": 0.88,
+      "stroke_scale": 1.08,
+      "z_index": 10,
+      "root_keys": [
+        { "t": 0.0, "pos": [505, 544], "facing": 1 },
+        { "t": 4.25, "pos": [505, 544], "facing": 1 },
+        { "t": 5.05, "pos": [290, 544], "facing": 1, "curve": "SNAP_OUT", "arc_height": 78 },
+        { "t": 6.1, "pos": [345, 544], "facing": 1, "curve": "SMOOTH" },
+        { "t": 7.0, "pos": [345, 544], "facing": 1 }
+      ],
+      "segments": [
+        { "t0": 0.0, "t1": 1.8, "kind": "pose_blend", "from": "guard_high", "to": "idle_curious", "curve": "SMOOTH" },
+        { "t0": 1.8, "t1": 4.2, "kind": "primitive", "name": "guard_brace", "params": { "variant": "guard_low" } },
+        { "t0": 4.2, "t1": 5.05, "kind": "primitive", "name": "recoil_knockback" },
+        { "t0": 5.05, "t1": 5.65, "kind": "primitive", "name": "land_recover" },
+        { "t0": 5.65, "t1": 7.0, "kind": "primitive", "name": "idle_breathe", "params": { "base_pose": "idle_ready" } }
+      ],
+      "constraints": [
+        { "t0": 0.0, "t1": 7.0, "type": "look_at", "target": "uc_trap.radius_tip", "weight": 0.7 }
+      ]
+    }
+  ],
+  "camera": [
+    { "t": 0.0, "pos": [640, 360], "zoom": 0.94 },
+    { "t": 2.4, "pos": [640, 355], "zoom": 1.06, "curve": "SMOOTH" },
+    { "t": 4.35, "pos": [595, 365], "zoom": 0.95, "curve": "SNAP_OUT" },
+    { "t": 7.0, "pos": [640, 365], "zoom": 0.92, "curve": "SMOOTH" }
+  ],
+  "events": [
+    { "t": 2.9, "type": "camera_punch", "impulse": [0, -240], "trauma": 0.35 },
+    { "t": 4.3, "type": "impact_flash", "intensity": 0.85 },
+    { "t": 4.3, "type": "hitstop", "duration_s": 0.08 },
+    { "t": 4.3, "type": "camera_punch", "impulse": [-480, 120], "trauma": 0.58 },
+    { "t": 4.3, "type": "ground_wave", "x": 425, "strength": 520, "radius": 150 },
+    { "t": 5.05, "type": "ground_wave", "x": 290, "strength": 420 }
+  ],
+  "audio_cues": [
+    { "t": 0.15, "sfx": "portal_whoosh", "gain": 0.75 },
+    { "t": 2.25, "sfx": "complex_rot", "gain": 0.82 },
+    { "t": 3.85, "sfx": "complex_rot", "gain": 0.90 },
+    { "t": 4.3, "sfx": "impact_frame", "gain": 0.92 },
+    { "t": 5.05, "sfx": "land", "gain": 0.68 }
+  ]
+}

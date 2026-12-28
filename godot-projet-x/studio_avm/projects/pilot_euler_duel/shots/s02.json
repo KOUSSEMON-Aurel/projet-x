@@ -1,0 +1,147 @@
+{
+  "id": "pilot_s02_sine_chase_strike",
+  "fps": 24,
+  "duration_s": 6.0,
+  "ground_y": 544.0,
+  "music_bed": "amb_duel_pulse.ogg",
+  "entities": [
+    {
+      "id": "sin_rail",
+      "kind": "curve_rail",
+      "fn": "sin",
+      "x0": 180,
+      "x1": 1160,
+      "base_y": 438,
+      "amp": 48,
+      "freq": 0.009,
+      "phase": 0.3,
+      "alpha_keys": [
+        { "t": 0.0, "v": 0.0 },
+        { "t": 0.55, "v": 0.92, "curve": "SNAP_OUT" },
+        { "t": 6.0, "v": 0.92 }
+      ],
+      "t0": 0.0,
+      "t1": 6.0
+    },
+    {
+      "id": "eq_sin_label",
+      "kind": "equation",
+      "typst": "y = sin(x)",
+      "font_size": 36,
+      "pos": [465, 302],
+      "alpha_keys": [
+        { "t": 0.0, "v": 0.0 },
+        { "t": 0.8, "v": 0.82, "curve": "SMOOTH" },
+        { "t": 6.0, "v": 0.82 }
+      ],
+      "t0": 0.0,
+      "t1": 6.0
+    },
+    {
+      "id": "minus_bar",
+      "kind": "symbol",
+      "typst": "-",
+      "text": "−",
+      "font_size": 86,
+      "gold": true,
+      "pos_keys": [
+        { "t": 0.0, "pos": [640, 472] },
+        { "t": 3.30, "pos": [640, 472] },
+        { "t": 3.60, "pos": [855, 468], "curve": "SNAP_OUT" },
+        { "t": 6.0, "pos": [855, 468] }
+      ],
+      "alpha_keys": [
+        { "t": 0.0, "v": 0.0 },
+        { "t": 1.2, "v": 1.0 },
+        { "t": 4.2, "v": 1.0 },
+        { "t": 5.2, "v": 0.0 }
+      ],
+      "t0": 0.0,
+      "t1": 6.0
+    },
+    {
+      "id": "euler",
+      "kind": "living_rival",
+      "glyph_body": "e",
+      "glyph_crown": "iπ",
+      "font_size": 94,
+      "facing": -1,
+      "mood": "FIGHT_BOUNCE",
+      "pos_keys": [
+        { "t": 0.0, "pos": [980, 544] },
+        { "t": 3.15, "pos": [865, 544], "curve": "SMOOTH" },
+        { "t": 3.55, "pos": [865, 544] },
+        { "t": 4.25, "pos": [1085, 544], "curve": "SNAP_OUT", "arc_height": 95 },
+        { "t": 6.0, "pos": [1040, 544], "curve": "SMOOTH" }
+      ],
+      "t0": 0.0,
+      "t1": 6.0
+    }
+  ],
+  "actors": [
+    {
+      "id": "astrolabe",
+      "style": "astrolabe",
+      "scale": 0.88,
+      "stroke_scale": 1.08,
+      "z_index": 10,
+      "root_keys": [
+        { "t": 0.0, "pos": [190, 544], "facing": 1 },
+        { "t": 1.25, "pos": [500, 544], "facing": 1, "curve": "SMOOTH" },
+        { "t": 2.05, "pos": [615, 544], "facing": 1, "curve": "LINEAR_BALLISTIC", "arc_height": 155 },
+        { "t": 3.0, "pos": [690, 544], "facing": 1, "curve": "SMOOTH" },
+        { "t": 4.4, "pos": [690, 544], "facing": 1 },
+        { "t": 5.3, "pos": [595, 544], "facing": 1, "curve": "SMOOTH" },
+        { "t": 6.0, "pos": [595, 544], "facing": 1 }
+      ],
+      "segments": [
+        { "t0": 0.0, "t1": 1.25, "kind": "primitive", "name": "run_lean", "params": { "speed": 1.2 } },
+        { "t0": 1.25, "t1": 2.05, "kind": "primitive", "name": "jump_arc" },
+        { "t0": 2.05, "t1": 2.55, "kind": "primitive", "name": "land_recover" },
+        { "t0": 2.55, "t1": 3.05, "kind": "pose_blend", "from": "idle_ready", "to": "windup_punch", "curve": "ANTICIPATE_OVERSHOOT" },
+        { "t0": 3.05, "t1": 3.60, "kind": "pose_blend", "from": "windup_punch", "to": "strike_lunge", "curve": "SNAP_OUT" },
+        { "t0": 3.60, "t1": 4.35, "kind": "pose_blend", "from": "strike_lunge", "to": "guard_low", "curve": "SMOOTH" },
+        { "t0": 4.35, "t1": 5.3, "kind": "primitive", "name": "walk", "params": { "speed": 1.0 } },
+        { "t0": 5.3, "t1": 6.0, "kind": "primitive", "name": "guard_brace", "params": { "variant": "guard_high" } }
+      ],
+      "constraints": [
+        { "t0": 2.55, "t1": 4.25, "type": "pin_foot_L", "target": [648, 544], "weight": 1.0 },
+        { "t0": 2.55, "t1": 4.25, "type": "pin_foot_R", "target": [728, 544], "weight": 1.0 },
+        { "t0": 2.6, "t1": 6.0, "type": "look_at", "target": "euler.center", "weight": 0.7 }
+      ],
+      "smears": [
+        { "t0": 3.35, "t1": 3.64, "anchor": "hand_R", "from_off": [-38, -76], "ctrl_off": [38, -32], "to_off": [46, 36], "width": 28 }
+      ]
+    }
+  ],
+  "camera": [
+    { "t": 0.0, "pos": [640, 415], "zoom": 0.96 },
+    { "t": 2.1, "pos": [660, 405], "zoom": 1.02, "curve": "SMOOTH" },
+    { "t": 3.55, "pos": [760, 430], "zoom": 1.22, "curve": "SNAP_OUT" },
+    { "t": 4.6, "pos": [710, 415], "zoom": 1.04, "curve": "SMOOTH" },
+    { "t": 6.0, "pos": [660, 412], "zoom": 1.0, "curve": "SMOOTH" }
+  ],
+  "events": [
+    { "t": 0.45, "type": "ground_wave", "x": 300, "strength": 180 },
+    { "t": 0.95, "type": "ground_wave", "x": 420, "strength": 210 },
+    { "t": 1.25, "type": "ground_wave", "x": 500, "strength": 310 },
+    { "t": 2.05, "type": "ground_wave", "x": 615, "strength": 420 },
+    { "t": 3.55, "type": "impact_flash", "intensity": 0.96 },
+    { "t": 3.55, "type": "hitstop", "duration_s": 0.085 },
+    { "t": 3.55, "type": "camera_punch", "impulse": [480, -80], "trauma": 0.62 },
+    { "t": 3.55, "type": "ground_wave", "x": 850, "strength": 560, "radius": 145 },
+    { "t": 3.56, "type": "rival_mood", "entity": "euler", "mood": "STARTLED" },
+    { "t": 4.25, "type": "ground_wave", "x": 1085, "strength": 380 },
+    { "t": 4.5, "type": "rival_mood", "entity": "euler", "mood": "SHIVER_SCARED" }
+  ],
+  "audio_cues": [
+    { "t": 0.45, "sfx": "foot", "gain": 0.50 },
+    { "t": 0.95, "sfx": "foot", "gain": 0.52 },
+    { "t": 1.25, "sfx": "jump", "gain": 0.72 },
+    { "t": 2.05, "sfx": "land", "gain": 0.65 },
+    { "t": 3.45, "sfx": "strike_2", "gain": 0.85 },
+    { "t": 3.55, "sfx": "impact_frame", "gain": 0.95 },
+    { "t": 4.25, "sfx": "land", "gain": 0.58 },
+    { "t": 4.55, "sfx": "chirp_lo", "gain": 0.50 }
+  ]
+}

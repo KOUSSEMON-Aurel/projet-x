@@ -1,0 +1,13 @@
+{
+  "id": "pilot_euler_duel",
+  "title": "Projet X Studio — Le Duel d'Euler (Pilote Original 30 s)",
+  "fps": 24,
+  "music_bed": "amb_origin_void.ogg",
+  "shots": [
+    "shots/s01.json",
+    "shots/s02.json",
+    "shots/s03.json",
+    "shots/s04.json",
+    "shots/s05.json"
+  ]
+}

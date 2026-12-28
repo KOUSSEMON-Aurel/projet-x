@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "version": "1.0",
+    "facing": 1,
+    "units": "px at scale=1.0, root (0,0) = floor below hip",
+    "rest_lengths": {
+      "spine_lo": 27.0,
+      "spine_hi": 27.0,
+      "neck_to_head": 23.0,
+      "thigh": 40.0,
+      "shin": 40.0,
+      "upper_arm": 30.0,
+      "forearm": 30.0,
+      "head_r": 20.0
+    }
+  },
+  "poses": {
+    "idle_ready": {
+      "head_c": [3, -155], "head_rx": 20, "head_ry": 20, "head_tilt": 0.04,
+      "neck": [2, -132], "mid_spine": [1, -105], "hip": [0, -78],
+      "el_L": [-18, -99], "hand_L": [-12, -71],
+      "el_R": [16, -98], "hand_R": [28, -74],
+      "kn_L": [-6, -39], "foot_L": [-15, 0],
+      "kn_R": [16, -39], "foot_R": [14, 0]
+    },
+    "idle_curious": {
+      "head_c": [12, -153], "head_rx": 20, "head_ry": 20, "head_tilt": 0.22,
+      "neck": [7, -131], "mid_spine": [3, -104], "hip": [0, -78],
+      "el_L": [-17, -102], "hand_L": [-14, -74],
+      "el_R": [18, -105], "hand_R": [34, -124],
+      "kn_L": [-6, -39], "foot_L": [-14, 0],
+      "kn_R": [16, -39], "foot_R": [13, 0]
+    },
+    "idle_confident": {
+      "head_c": [-1, -156], "head_rx": 20, "head_ry": 20, "head_tilt": -0.06,
+      "neck": [0, -133], "mid_spine": [1, -106], "hip": [0, -79],
+      "el_L": [-28, -104], "hand_L": [-11, -82],
+      "el_R": [26, -104], "hand_R": [10, -82],
+      "kn_L": [-10, -40], "foot_L": [-18, 0],
+      "kn_R": [16, -40], "foot_R": [18, 0]
+    },
+    "crouch_anticipation": {
+      "head_c": [16, -122], "head_rx": 21, "head_ry": 19, "head_tilt": 0.18,
+      "neck": [12, -101], "mid_spine": [5, -78], "hip": [-4, -54],
+      "el_L": [-24, -72], "hand_L": [-34, -50],
+      "el_R": [16, -66], "hand_R": [36, -54],
+      "kn_L": [2, -26], "foot_L": [-26, 0],
+      "kn_R": [28, -28], "foot_R": [22, 0]
+    },
+    "run_contact_L": {
+      "head_c": [34, -142], "head_rx": 20, "head_ry": 20, "head_tilt": 0.20,
+      "neck": [26, -121], "mid_spine": [13, -98], "hip": [0, -75],
+      "el_L": [4, -89], "hand_L": [32, -88],
+      "el_R": [-6, -92], "hand_R": [-32, -78],
+      "kn_L": [28, -46], "foot_L": [42, -9],
+      "kn_R": [-18, -40], "foot_R": [-46, -14]
+    },
+    "run_passing_L": {
+      "head_c": [30, -148], "head_rx": 20, "head_ry": 20, "head_tilt": 0.16,
+      "neck": [23, -126], "mid_spine": [12, -103], "hip": [0, -80],
+      "el_L": [10, -96], "hand_L": [26, -74],
+      "el_R": [6, -97], "hand_R": [-10, -74],
+      "kn_L": [4, -41], "foot_L": [-2, -2],
+      "kn_R": [26, -48], "foot_R": [6, -24]
+    },
+    "run_air_L": {
+      "head_c": [38, -149], "head_rx": 20, "head_ry": 20, "head_tilt": 0.22,
+      "neck": [29, -128], "mid_spine": [15, -105], "hip": [0, -83],
+      "el_L": [-4, -97], "hand_L": [-30, -82],
+      "el_R": [14, -93], "hand_R": [44, -98],
+      "kn_L": [-20, -50], "foot_L": [-50, -34],
+      "kn_R": [34, -56], "foot_R": [28, -22]
+    },
+    "run_contact_R": {
+      "head_c": [34, -142], "head_rx": 20, "head_ry": 20, "head_tilt": 0.20,
+      "neck": [26, -121], "mid_spine": [13, -98], "hip": [0, -75],
+      "el_L": [-6, -92], "hand_L": [-32, -78],
+      "el_R": [4, -89], "hand_R": [32, -88],
+      "kn_L": [-18, -40], "foot_L": [-46, -14],
+      "kn_R": [28, -46], "foot_R": [42, -9]
+    },
+    "run_passing_R": {
+      "head_c": [30, -148], "head_rx": 20, "head_ry": 20, "head_tilt": 0.16,
+      "neck": [23, -126], "mid_spine": [12, -103], "hip": [0, -80],
+      "el_L": [6, -97], "hand_L": [-10, -74],
+      "el_R": [10, -96], "hand_R": [26, -74],
+      "kn_L": [26, -48], "foot_L": [6, -24],
+      "kn_R": [4, -41], "foot_R": [-2, -2]
+    },
+    "run_air_R": {
+      "head_c": [38, -149], "head_rx": 20, "head_ry": 20, "head_tilt": 0.22,
+      "neck": [29, -128], "mid_spine": [15, -105], "hip": [0, -83],
+      "el_L": [14, -93], "hand_L": [44, -98],
+      "el_R": [-4, -97], "hand_R": [-30, -82],
+      "kn_L": [34, -56], "foot_L": [28, -22],
+      "kn_R": [-20, -50], "foot_R": [-50, -34]
+    },
+    "skid_brake": {
+      "head_c": [-24, -129], "head_rx": 20, "head_ry": 20, "head_tilt": -0.22,
+      "neck": [-17, -109], "mid_spine": [-9, -86], "hip": [0, -64],
+      "el_L": [-38, -86], "hand_L": [-56, -70],
+      "el_R": [4, -84], "hand_R": [26, -76],
+      "kn_L": [2, -32], "foot_L": [-18, 0],
+      "kn_R": [34, -36], "foot_R": [52, 0]
+    },
+    "turn_pivot_mid": {
+      "head_c": [4, -140], "head_rx": 18, "head_ry": 21, "head_tilt": 0.08,
+      "neck": [2, -118], "mid_spine": [1, -93], "hip": [0, -67],
+      "el_L": [-20, -90], "hand_L": [-6, -70],
+      "el_R": [22, -88], "hand_R": [12, -68],
+      "kn_L": [8, -33], "foot_L": [-12, 0],
+      "kn_R": [14, -34], "foot_R": [16, 0]
+    },
+    "jump_launch": {
+      "head_c": [20, -162], "head_rx": 18, "head_ry": 22, "head_tilt": -0.08,
+      "neck": [15, -139], "mid_spine": [7, -114], "hip": [0, -88],
+      "el_L": [-6, -114], "hand_L": [-20, -140],
+      "el_R": [26, -146], "hand_R": [36, -174],
+      "kn_L": [-6, -50], "foot_L": [-22, -12],
+      "kn_R": [34, -64], "foot_R": [18, -32]
+    },
+    "jump_apex": {
+      "head_c": [20, -138], "head_rx": 21, "head_ry": 19, "head_tilt": 0.14,
+      "neck": [14, -118], "mid_spine": [6, -96], "hip": [0, -76],
+      "el_L": [-14, -92], "hand_L": [-24, -74],
+      "el_R": [28, -94], "hand_R": [44, -112],
+      "kn_L": [24, -46], "foot_L": [4, -22],
+      "kn_R": [36, -54], "foot_R": [14, -28]
+    },
+    "fall_dive": {
+      "head_c": [18, -146], "head_rx": 19, "head_ry": 22, "head_tilt": 0.24,
+      "neck": [12, -125], "mid_spine": [4, -102], "hip": [-4, -78],
+      "el_L": [-20, -128], "hand_L": [-40, -152],
+      "el_R": [18, -128], "hand_R": [36, -150],
+      "kn_L": [14, -42], "foot_L": [4, -6],
+      "kn_R": [28, -48], "foot_R": [22, -12]
+    },
+    "land_absorb": {
+      "head_c": [16, -114], "head_rx": 22, "head_ry": 18, "head_tilt": 0.20,
+      "neck": [11, -95], "mid_spine": [4, -72], "hip": [-4, -48],
+      "el_L": [-20, -68], "hand_L": [-30, -44],
+      "el_R": [24, -64], "hand_R": [36, -38],
+      "kn_L": [12, -24], "foot_L": [-20, 0],
+      "kn_R": [32, -28], "foot_R": [18, 0]
+    },
+    "dash_streak": {
+      "head_c": [52, -114], "head_rx": 23, "head_ry": 17, "head_tilt": 0.42,
+      "neck": [36, -98], "mid_spine": [18, -86], "hip": [0, -72],
+      "el_L": [0, -90], "hand_L": [-28, -80],
+      "el_R": [8, -76], "hand_R": [-18, -60],
+      "kn_L": [-34, -50], "foot_L": [-68, -42],
+      "kn_R": [30, -46], "foot_R": [4, -18]
+    },
+    "guard_high": {
+      "head_c": [-4, -148], "head_rx": 20, "head_ry": 20, "head_tilt": -0.04,
+      "neck": [-2, -126], "mid_spine": [-1, -100], "hip": [0, -74],
+      "el_L": [18, -112], "hand_L": [24, -142],
+      "el_R": [24, -106], "hand_R": [28, -138],
+      "kn_L": [-4, -36], "foot_L": [-26, 0],
+      "kn_R": [26, -38], "foot_R": [28, 0]
+    },
+    "guard_low": {
+      "head_c": [4, -132], "head_rx": 20, "head_ry": 20, "head_tilt": 0.12,
+      "neck": [3, -110], "mid_spine": [1, -86], "hip": [-2, -62],
+      "el_L": [12, -88], "hand_L": [36, -96],
+      "el_R": [20, -78], "hand_R": [42, -92],
+      "kn_L": [-2, -30], "foot_L": [-28, 0],
+      "kn_R": [28, -32], "foot_R": [28, 0]
+    },
+    "windup_punch": {
+      "head_c": [-10, -144], "head_rx": 20, "head_ry": 20, "head_tilt": -0.10,
+      "neck": [-8, -122], "mid_spine": [-4, -97], "hip": [0, -71],
+      "el_L": [14, -104], "hand_L": [38, -114],
+      "el_R": [-36, -108], "hand_R": [-46, -86],
+      "kn_L": [28, -38], "foot_L": [36, 0],
+      "kn_R": [-10, -34], "foot_R": [-32, 0]
+    },
+    "strike_lunge": {
+      "head_c": [34, -132], "head_rx": 21, "head_ry": 19, "head_tilt": 0.28,
+      "neck": [26, -112], "mid_spine": [12, -90], "hip": [0, -64],
+      "el_L": [-2, -88], "hand_L": [-28, -76],
+      "el_R": [52, -108], "hand_R": [84, -108],
+      "kn_L": [-18, -34], "foot_L": [-48, 0],
+      "kn_R": [34, -36], "foot_R": [42, 0]
+    },
+    "uppercut_slash": {
+      "head_c": [12, -158], "head_rx": 20, "head_ry": 20, "head_tilt": -0.14,
+      "neck": [10, -136], "mid_spine": [5, -109], "hip": [0, -82],
+      "el_L": [-18, -106], "hand_L": [-30, -82],
+      "el_R": [28, -142], "hand_R": [38, -172],
+      "kn_L": [-6, -42], "foot_L": [-28, 0],
+      "kn_R": [24, -46], "foot_R": [32, 0]
+    },
+    "kick_high": {
+      "head_c": [-18, -144], "head_rx": 20, "head_ry": 20, "head_tilt": -0.22,
+      "neck": [-12, -124], "mid_spine": [-6, -100], "hip": [0, -76],
+      "el_L": [-32, -98], "hand_L": [-48, -80],
+      "el_R": [10, -96], "hand_R": [22, -74],
+      "kn_L": [2, -38], "foot_L": [-2, 0],
+      "kn_R": [38, -90], "foot_R": [72, -108]
+    },
+    "throw_windup": {
+      "head_c": [-14, -146], "head_rx": 20, "head_ry": 20, "head_tilt": -0.18,
+      "neck": [-11, -125], "mid_spine": [-5, -99], "hip": [0, -73],
+      "el_L": [12, -110], "hand_L": [38, -118],
+      "el_R": [-36, -128], "hand_R": [-60, -142],
+      "kn_L": [26, -38], "foot_L": [34, 0],
+      "kn_R": [-8, -36], "foot_R": [-32, 0]
+    },
+    "throw_release": {
+      "head_c": [36, -134], "head_rx": 20, "head_ry": 20, "head_tilt": 0.24,
+      "neck": [28, -114], "mid_spine": [13, -92], "hip": [0, -68],
+      "el_L": [0, -90], "hand_L": [-28, -76],
+      "el_R": [52, -124], "hand_R": [78, -138],
+      "kn_L": [-16, -34], "foot_L": [-42, 0],
+      "kn_R": [32, -36], "foot_R": [44, 0]
+    },
+    "recoil_hit": {
+      "head_c": [-26, -140], "head_rx": 21, "head_ry": 19, "head_tilt": -0.32,
+      "neck": [-19, -120], "mid_spine": [-8, -98], "hip": [0, -74],
+      "el_L": [-4, -118], "hand_L": [18, -138],
+      "el_R": [6, -110], "hand_R": [30, -124],
+      "kn_L": [4, -36], "foot_L": [-18, 0],
+      "kn_R": [24, -40], "foot_R": [20, 0]
+    },
+    "push_heavy": {
+      "head_c": [36, -128], "head_rx": 20, "head_ry": 20, "head_tilt": 0.30,
+      "neck": [28, -109], "mid_spine": [14, -89], "hip": [0, -68],
+      "el_L": [42, -96], "hand_L": [68, -108],
+      "el_R": [48, -92], "hand_R": [74, -102],
+      "kn_L": [-24, -34], "foot_L": [-56, 0],
+      "kn_R": [26, -38], "foot_R": [16, 0]
+    },
+    "reach_forward": {
+      "head_c": [18, -148], "head_rx": 20, "head_ry": 20, "head_tilt": 0.12,
+      "neck": [13, -126], "mid_spine": [6, -102], "hip": [0, -77],
+      "el_L": [-10, -98], "hand_L": [-16, -72],
+      "el_R": [40, -114], "hand_R": [68, -118],
+      "kn_L": [-4, -39], "foot_L": [-20, 0],
+      "kn_R": [22, -40], "foot_R": [24, 0]
+    },
+    "celebrate_eureka": {
+      "head_c": [0, -162], "head_rx": 20, "head_ry": 20, "head_tilt": -0.06,
+      "neck": [0, -138], "mid_spine": [0, -110], "hip": [0, -82],
+      "el_L": [-20, -146], "hand_L": [-32, -172],
+      "el_R": [20, -146], "hand_R": [32, -172],
+      "kn_L": [-10, -42], "foot_L": [-18, 0],
+      "kn_R": [10, -42], "foot_R": [18, 0]
+    }
+  }
+}
