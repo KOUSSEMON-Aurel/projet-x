@@ -34,9 +34,17 @@ def export_baked_timeline_json(
             }
         if st.sword is not None and st.sword.active:
             entry["sword"] = {
+                "kind": st.sword.kind,
                 "hilt": [round(st.sword.hilt[0], 2), round(st.sword.hilt[1], 2)],
                 "angle": round(st.sword.angle, 4),
                 "smear": st.sword.smear_active,
+            }
+        if st.offhand_sword is not None and st.offhand_sword.active:
+            entry["offhand_sword"] = {
+                "kind": st.offhand_sword.kind,
+                "hilt": [round(st.offhand_sword.hilt[0], 2), round(st.offhand_sword.hilt[1], 2)],
+                "angle": round(st.offhand_sword.angle, 4),
+                "smear": st.offhand_sword.smear_active,
             }
         if st.euler is not None and st.euler.alpha > 0.01:
             entry["euler"] = {
@@ -46,14 +54,21 @@ def export_baked_timeline_json(
                 "whip": round(st.euler.whip_bend, 3),
                 "w_leg": round(st.euler.w_leg, 3),
                 "w_arm": round(st.euler.w_arm, 3),
+                "tail_glyph": st.euler.tail_glyph,
+                "tail_squash": round(st.euler.tail_squash, 3),
                 "blade_angle": round(st.euler.blade_angle, 4),
                 "blade_active": round(st.euler.blade_active, 3),
                 "crown": [round(st.euler.crown_pos[0], 2), round(st.euler.crown_pos[1], 2)],
             }
+        if st.zero_glyphs:
+            entry["zero_glyphs"] = [
+                {"glyph": z["glyph"], "pos": [round(z["pos"][0], 1), round(z["pos"][1], 1)], "alpha": round(z["alpha"], 3)}
+                for z in st.zero_glyphs
+            ]
         baked_frames.append(entry)
 
     payload = {
-        "format": "avm_cairo_baked_timeline_v1",
+        "format": "avm_cairo_baked_timeline_v2",
         "fps": fps,
         "frame_count": len(baked_frames),
         "audio_cues": audio_cues,

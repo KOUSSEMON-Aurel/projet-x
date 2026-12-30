@@ -20,7 +20,7 @@ import cairo
 import numpy as np
 
 from .euler_actor import BezierEulerActor, EulerState
-from .glyph_bezier import draw_math_text
+from .glyph_bezier import draw_glyphs_cairo, draw_math_text, get_font_bank
 from .kinematics_physics import SwordState, wrap_angle
 from .motion_db import STROKE_W, HeroPose
 
@@ -73,9 +73,11 @@ class FrameState:
     hero: HeroPose | None = None
     hero_style: str = "astrolabe"  # "astrolabe" | "avm_orange"
     sword: SwordState | None = None
+    offhand_sword: SwordState | None = None
     euler: EulerState | None = None
     unit_circle: UnitCircleState | None = None
     equations: list[EquationVisual] = field(default_factory=list)
+    zero_glyphs: list[dict[str, Any]] = field(default_factory=list)
     clash_puffs: list[dict[str, Any]] = field(default_factory=list)
     sparks: list[dict[str, Any]] = field(default_factory=list)
     rings: list[dict[str, Any]] = field(default_factory=list)
@@ -90,44 +92,34 @@ def draw_sweep_fan(
     ang_cur: float,
     alpha: float,
 ) -> None:
-    """Crisp translucent curved white blade sweep fan (exact duel/f_030.png look!)."""
+    """Sleek tapered crescent annulus blade smear (capped <= 53 deg, ZERO 170 deg grey pie!)."""
     diff = wrap_angle(ang_cur - ang_prev)
-    if abs(diff) < 0.16 or alpha <= 0.01:
+    if abs(diff) < 0.14 or alpha <= 0.01:
         return
-    # Draw layered curved fan slices for smooth angular alpha falloff from trail -> leading edge!
-    n_slices = 10
-    span_start = ang_cur - diff * 1.35
+    span = max(-0.92, min(0.92, diff * 0.85))
+    span_start = ang_cur - span
+    n_slices = 20
+    r_out = length * 0.99
     for si in range(n_slices):
         u0 = si / float(n_slices)
         u1 = (si + 1) / float(n_slices)
-        a0 = span_start + (ang_cur - span_start) * u0
-        a1 = span_start + (ang_cur - span_start) * u1
-        sl_alpha = (0.03 + (u1 * u1) * 0.34) * alpha
+        a0 = span_start + span * u0
+        a1 = span_start + span * u1
+        # Inner radius tapers gracefully from near-tip at trail -> wider crescent near leading edge
+        r_in = length * (0.56 - 0.30 * u1)
+        sl_alpha = (u1 ** 2.2) * 0.30 * alpha
         ctx.save()
         ctx.set_source_rgba(1.0, 1.0, 1.0, sl_alpha)
         ctx.new_path()
-        ctx.move_to(pivot[0], pivot[1])
         if a1 >= a0:
-            ctx.arc(pivot[0], pivot[1], length, a0, a1)
+            ctx.arc(pivot[0], pivot[1], r_out, a0, a1)
+            ctx.arc_negative(pivot[0], pivot[1], r_in, a1, a0)
         else:
-            ctx.arc_negative(pivot[0], pivot[1], length, a0, a1)
+            ctx.arc_negative(pivot[0], pivot[1], r_out, a0, a1)
+            ctx.arc(pivot[0], pivot[1], r_in, a1, a0)
         ctx.close_path()
         ctx.fill()
         ctx.restore()
-
-
-def _quad_to_cubic(
-    p0: tuple[float, float],
-    p1: tuple[float, float],
-    p2: tuple[float, float],
-) -> tuple[tuple[float, float], tuple[float, float]]:
-    """Convert a 3-point curve passing EXACTLY through p1 at t=0.5 into Cairo cubic (c1, c2)."""
-    # Quadratic control q = 2*p1 - 0.5*(p0 + p2); then exact degree elevation to cubic!
-    qx = 2.0 * p1[0] - 0.5 * (p0[0] + p2[0])
-    qy = 2.0 * p1[1] - 0.5 * (p0[1] + p2[1])
-    c1 = (p0[0] + (2.0 / 3.0) * (qx - p0[0]), p0[1] + (2.0 / 3.0) * (qy - p0[1]))
-    c2 = (p2[0] + (2.0 / 3.0) * (qx - p2[0]), p2[1] + (2.0 / 3.0) * (qy - p2[1]))
-    return c1, c2
 
 
 def _stroke_limb_curve(
@@ -138,14 +130,22 @@ def _stroke_limb_curve(
     width: float,
     color: tuple[float, float, float, float],
 ) -> None:
-    c1, c2 = _quad_to_cubic(p0, p1, p2)
+    """Taut 2-cubic Cardinal spline passing EXACTLY through p0, p1, p2 (zero rubber-hose bulge!)."""
+    tx = 0.21 * (p2[0] - p0[0])
+    ty = 0.21 * (p2[1] - p0[1])
+    c1a = (p0[0] + 0.34 * (p1[0] - p0[0]), p0[1] + 0.34 * (p1[1] - p0[1]))
+    c2a = (p1[0] - tx, p1[1] - ty)
+    c1b = (p1[0] + tx, p1[1] + ty)
+    c2b = (p2[0] - 0.34 * (p2[0] - p1[0]), p2[1] - 0.34 * (p2[1] - p1[1]))
+
     ctx.set_source_rgba(*color)
     ctx.set_line_width(width)
     ctx.set_line_cap(cairo.LINE_CAP_ROUND)
     ctx.set_line_join(cairo.LINE_JOIN_ROUND)
     ctx.new_path()
     ctx.move_to(*p0)
-    ctx.curve_to(c1[0], c1[1], c2[0], c2[1], p2[0], p2[1])
+    ctx.curve_to(c1a[0], c1a[1], c2a[0], c2a[1], p1[0], p1[1])
+    ctx.curve_to(c1b[0], c1b[1], c2b[0], c2b[1], p2[0], p2[1])
     ctx.stroke()
 
 
@@ -175,6 +175,7 @@ class CairoSceneRenderer:
         self.height = height
         self.fps = fps
         self.euler_actor = BezierEulerActor()
+        self._plus2_glyphs, _ = get_font_bank().layout_math_string("2", 92.0)
         # Deterministic subtle Bayer-like dither matrix (eliminates 8-bit H.264 floor gradient banding!)
         rng = np.random.default_rng(42)
         self._dither = rng.integers(0, 2, size=(height - 400, width, 1), dtype=np.uint8)
@@ -304,39 +305,68 @@ class CairoSceneRenderer:
         ctx.restore()
 
     def _draw_sword(self, ctx: cairo.Context, sw: SwordState) -> None:
+        """Crisp typographic math weapon ('+1', '+2', '1', '-1') with flat butt caps & '+'/'digit' gap."""
         if not sw.active or sw.alpha <= 0.005:
             return
         ctx.save()
         if sw.smear_active:
             draw_sweep_fan(ctx, sw.hilt, sw.length, sw.prev_angle, sw.angle, sw.alpha)
 
-        ax, ay = math.cos(sw.angle), math.sin(sw.angle)
-        px, py = -ay, ax
-        pommel = (sw.hilt[0] - ax * 28.0, sw.hilt[1] - ay * 28.0)
-        tip = sw.tip()
-        w = 11.4
+        ctx.translate(sw.hilt[0], sw.hilt[1])
+        ctx.rotate(sw.angle)
 
+        w = 8.2
         ctx.set_source_rgba(1.0, 1.0, 1.0, sw.alpha)
         ctx.set_line_width(w)
-        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
-        # Main shaft + '1' blade beak
-        beak_dx = -ax * 0.72 - px * 0.69
-        beak_dy = -ay * 0.72 - py * 0.69
-        bl = math.hypot(beak_dx, beak_dy) or 1.0
-        beak_end = (tip[0] + (beak_dx / bl) * 32.0, tip[1] + (beak_dy / bl) * 32.0)
-        ctx.new_path()
-        ctx.move_to(*pommel)
-        ctx.line_to(*tip)
-        ctx.line_to(*beak_end)
-        ctx.stroke()
+        ctx.set_line_cap(cairo.LINE_CAP_BUTT)
+        ctx.set_line_join(cairo.LINE_JOIN_MITER)
 
-        # '+' crossguard centered cleanly at grip
-        ctx.set_line_width(w * 0.90)
-        ctx.new_path()
-        ctx.move_to(sw.hilt[0] - px * 30.0, sw.hilt[1] - py * 30.0)
-        ctx.line_to(sw.hilt[0] + px * 30.0, sw.hilt[1] + py * 30.0)
-        ctx.stroke()
+        has_plus = sw.kind in ("+1", "+2")
+        if has_plus:
+            # Crisp typographic '+' cross-hilt centered at grip (0, 0)
+            ctx.new_path()
+            ctx.move_to(-19.0, 0.0)
+            ctx.line_to(15.0, 0.0)
+            ctx.stroke()
+            ctx.new_path()
+            ctx.move_to(0.0, -16.5)
+            ctx.line_to(0.0, 16.5)
+            ctx.stroke()
+
+        # 4.5 px clean structural gap above '+' so '+' and '1'/'2' ALWAYS read as distinct symbols!
+        x0 = 19.5 if has_plus else -10.0
+
+        if sw.kind == "+2":
+            # Bold upright NotoSans vector `'2'` blade cleanly detached above `+`!
+            cx_2 = x0 + 42.0
+            draw_glyphs_cairo(
+                ctx,
+                self._plus2_glyphs,
+                cx_2,
+                0.0,
+                scale_x=1.0,
+                scale_y=1.0,
+                rot_rad=math.pi * 0.5,
+                color=(1.0, 1.0, 1.0, sw.alpha),
+            )
+        else:
+            # Authentic wide-open mitered `'1'` blade (50 deg open hook -> crisp digit '1', zero spearhead!)
+            side = -1.0 * sw.beak_side
+            c50, s50 = math.cos(0.87), math.sin(0.87)
+            nose_len = 27.0
+            ctx.new_path()
+            ctx.move_to(x0, 0.0)
+            ctx.line_to(sw.length, 0.0)
+            ctx.line_to(sw.length - c50 * nose_len, side * s50 * nose_len)
+            ctx.stroke()
+
+            if sw.kind == "-1":
+                ctx.set_line_width(w * 0.90)
+                ctx.new_path()
+                ctx.move_to(x0 - 16.0, 0.0)
+                ctx.line_to(x0 - 5.0, 0.0)
+                ctx.stroke()
+
         ctx.restore()
 
     def _draw_hero(self, ctx: cairo.Context, pose: HeroPose, prev_pose: HeroPose | None, style: str) -> None:
@@ -388,7 +418,7 @@ class CairoSceneRenderer:
         _stroke_limb_curve(ctx, sh, el_r, hn_r, STROKE_W, COL_WHITE)
 
         # Delicate gold dorsal filament along spine
-        _stroke_limb_curve(ctx, nk, md, hp, 2.2, (COL_GOLD[0], COL_GOLD[1], COL_GOLD[2], 0.44))
+        _stroke_limb_curve(ctx, nk, md, hp, 1.8, (COL_GOLD[0], COL_GOLD[1], COL_GOLD[2], 0.44))
 
         # Open double-arc Astrolabe Head
         hr = pose.head_rx
@@ -445,8 +475,8 @@ class CairoSceneRenderer:
         for tip in (hn_l, hn_r, ft_l, ft_r):
             ctx.new_path(); ctx.arc(tip[0], tip[1], STROKE_W * 0.53, 0.0, math.tau); ctx.fill()
         ctx.set_source_rgba(COL_GOLD[0], COL_GOLD[1], COL_GOLD[2], 0.78)
-        ctx.new_path(); ctx.arc(hp[0], hp[1], 3.8, 0.0, math.tau); ctx.fill()
-        ctx.new_path(); ctx.arc(sh[0], sh[1], 3.8, 0.0, math.tau); ctx.fill()
+        ctx.new_path(); ctx.arc(hp[0], hp[1], 3.0, 0.0, math.tau); ctx.fill()
+        ctx.new_path(); ctx.arc(sh[0], sh[1], 3.0, 0.0, math.tau); ctx.fill()
         ctx.restore()
 
     def _draw_vfx(self, ctx: cairo.Context, st: FrameState) -> None:
@@ -530,8 +560,24 @@ class CairoSceneRenderer:
                     rot_rad=eq.rot_rad, scale=eq.scale,
                 )
 
+        # Giant translucent clash cancellation glyphs ('0' for e^(iπ)+1=0, '1' for e^(iπ)+2=1)
+        for zg in st.zero_glyphs:
+            if zg["alpha"] > 0.004:
+                draw_math_text(
+                    ctx,
+                    zg["glyph"],
+                    zg["pos"][0],
+                    zg["pos"][1],
+                    zg["font_size"],
+                    color=(0.76, 0.78, 0.84, zg["alpha"]),
+                    scale=zg["scale"],
+                )
+
         if st.euler is not None:
             self.euler_actor.draw_cairo(ctx, st.euler, draw_sweep_fan_fn=draw_sweep_fan)
+
+        if st.offhand_sword is not None:
+            self._draw_sword(ctx, st.offhand_sword)
 
         if st.sword is not None:
             self._draw_sword(ctx, st.sword)

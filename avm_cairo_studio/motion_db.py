@@ -31,15 +31,18 @@ POINT_KEYS = [
 # Known d95 failure frames in tracks_raw["duel"] (from test1b_v4_all4_report.json)
 DUEL_BAD_FRAMES = {40, 47, 48, 49, 89, 97, 99, 105, 110, 111, 114, 115, 118, 119}
 
-HEAD_R = 32.0
-STROKE_W = 13.2
-SPINE_LO = 34.0
-SPINE_HI = 34.0
-NECK_HEAD = 34.0
-UARM = 38.0
-FARM = 38.0
-THIGH = 44.0
-SHIN = 44.0
+HEAD_R = 24.5
+STROKE_W = 9.8
+SPINE_LO = 28.0
+SPINE_HI = 28.0
+NECK_HEAD = 28.0
+UARM = 32.0
+FARM = 32.0
+THIGH = 38.0
+SHIN = 38.0
+STANDING_HIP_H = 68.0
+GUARD_HIP_H = 58.0
+CROUCH_HIP_H = 44.0
 
 
 @dataclass
@@ -79,8 +82,10 @@ def solve_two_bone_soft(
     l2: float,
     bend_dir: tuple[float, float],
     max_stretch: float = 1.12,
+    prev_mid: tuple[float, float] | None = None,
+    allow_continuity_override: bool = True,
 ) -> tuple[tuple[float, float], tuple[float, float]]:
-    """Analytical 2-bone IK with soft elastic extension up to max_stretch.
+    """Analytical 2-bone IK with soft elastic extension and optional temporal pole continuity.
     Returns (mid_joint, resolved_end_effector).
     """
     dx = target[0] - root[0]
@@ -116,10 +121,21 @@ def solve_two_bone_soft(
     if px * bend_dir[0] + py * bend_dir[1] < 0.0:
         px, py = -px, -py
 
-    mid = (
+    mid_pos = (
         root[0] + (ux * cos_a + px * sin_a) * a1,
         root[1] + (uy * cos_a + py * sin_a) * a1,
     )
+    mid = mid_pos
+    if prev_mid is not None and allow_continuity_override and sin_a > 0.08:
+        mid_alt = (
+            root[0] + (ux * cos_a - px * sin_a) * a1,
+            root[1] + (uy * cos_a - py * sin_a) * a1,
+        )
+        d_pos = math.hypot(mid_pos[0] - prev_mid[0], mid_pos[1] - prev_mid[1])
+        d_alt = math.hypot(mid_alt[0] - prev_mid[0], mid_alt[1] - prev_mid[1])
+        if d_alt + 8.0 < d_pos:
+            mid = mid_alt
+
     return mid, end
 
 
@@ -261,21 +277,21 @@ def _synth_hands_hips_clip() -> dict[str, Any]:
     for i in range(24):
         th = (i / 24.0) * math.tau
         br = math.sin(th)
-        hip = (0.0, -85.0 - 2.0 * br)
+        hip = (0.0, -STANDING_HIP_H - 1.6 * br)
         lean = math.radians(4.0 + 1.0 * br)
         dx, dy = math.sin(lean), -math.cos(lean)
         mid = (hip[0] + dx * SPINE_LO, hip[1] + dy * SPINE_LO)
         nk = (mid[0] + dx * SPINE_HI, mid[1] + dy * SPINE_HI)
         hc = (nk[0] + dx * NECK_HEAD, nk[1] + dy * NECK_HEAD)
         sh = (nk[0] * 0.72 + mid[0] * 0.28, nk[1] * 0.72 + mid[1] * 0.28)
-        hl = (-17.0, -82.0 - 1.5 * br)
-        hr = (17.0, -82.0 - 1.5 * br)
-        fl = (-24.0, 0.0)
-        fr = (24.0, 0.0)
+        hl = (-14.0, -65.0 - 1.2 * br)
+        hr = (14.0, -65.0 - 1.2 * br)
+        fl = (-19.0, 0.0)
+        fr = (19.0, 0.0)
         el_l, hl = solve_two_bone_soft(sh, hl, UARM, FARM, (-1.0, 0.08))
         el_r, hr = solve_two_bone_soft(sh, hr, UARM, FARM, (1.0, 0.08))
-        kn_l, fl = solve_two_bone_soft(hip, fl, THIGH, SHIN, (1.0, -0.10))
-        kn_r, fr = solve_two_bone_soft(hip, fr, THIGH, SHIN, (1.0, -0.10))
+        kn_l, fl = solve_two_bone_soft(hip, fl, THIGH, SHIN, (1.0, -0.10), allow_continuity_override=False)
+        kn_r, fr = solve_two_bone_soft(hip, fr, THIGH, SHIN, (1.0, -0.10), allow_continuity_override=False)
         frames.append({
             "joints": {
                 "head_c": [round(hc[0], 2), round(hc[1], 2)],
@@ -318,7 +334,7 @@ def build_or_load_motion_db(force_rebuild: bool = False) -> dict[str, Any]:
         "hands_hips": _synth_hands_hips_clip(),
     }
 
-    db = {"meta": {"version": "4.0-root-motion", "fps": 24, "banned": ["tracks_raw.combat"]}, "clips": clips}
+    db = {"meta": {"version": "4.2-avm-sleek-root-motion", "fps": 24, "head_r": HEAD_R, "banned": ["tracks_raw.combat"]}, "clips": clips}
     DATA_CACHE.parent.mkdir(parents=True, exist_ok=True)
     DATA_CACHE.write_text(json.dumps(db, separators=(",", ":")), encoding="utf-8")
     return db
@@ -359,7 +375,9 @@ def play_root_motion_clip(
                     if pinned_L is None:
                         pinned_L = (wj["foot_L"][0], ground_y)
                     wj["foot_L"] = pinned_L
-                    wj["kn_L"], fl_sol = solve_two_bone_soft(wj["hip"], pinned_L, THIGH, SHIN, (fs, -0.14), max_stretch=1.28)
+                    wj["kn_L"], fl_sol = solve_two_bone_soft(
+                        wj["hip"], pinned_L, THIGH, SHIN, (fs, -0.14), max_stretch=1.28, allow_continuity_override=False
+                    )
                     wj["foot_L"] = fl_sol
                     c_l = (math.hypot(fl_sol[0] - pinned_L[0], fl_sol[1] - pinned_L[1]) < 0.2)
                 else:
@@ -369,11 +387,28 @@ def play_root_motion_clip(
                     if pinned_R is None:
                         pinned_R = (wj["foot_R"][0], ground_y)
                     wj["foot_R"] = pinned_R
-                    wj["kn_R"], fr_sol = solve_two_bone_soft(wj["hip"], pinned_R, THIGH, SHIN, (fs, -0.14), max_stretch=1.28)
+                    wj["kn_R"], fr_sol = solve_two_bone_soft(
+                        wj["hip"], pinned_R, THIGH, SHIN, (fs, -0.14), max_stretch=1.28, allow_continuity_override=False
+                    )
                     wj["foot_R"] = fr_sol
                     c_r = (math.hypot(fr_sol[0] - pinned_R[0], fr_sol[1] - pinned_R[1]) < 0.2)
                 else:
                     pinned_R = None
+
+            # Enforce anatomical forward knee on standing clips (repairs raw calm tracking noise!)
+            if not bool(sf.get("allow_prone", False)):
+                hp_pt = wj["hip"]
+                for kn_k, ft_k in (("kn_L", "foot_L"), ("kn_R", "foot_R")):
+                    ft_pt = wj[ft_k]
+                    vx, vy = ft_pt[0] - hp_pt[0], ft_pt[1] - hp_pt[1]
+                    vl = math.hypot(vx, vy)
+                    if vl > 12.0 and vy > 8.0:
+                        kn_pt = wj[kn_k]
+                        fwd_d = ((kn_pt[0] - hp_pt[0]) * (vy * fs) + (kn_pt[1] - hp_pt[1]) * (-vx * fs)) / vl
+                        if fwd_d < -3.5:
+                            wj[kn_k], wj[ft_k] = solve_two_bone_soft(
+                                hp_pt, ft_pt, THIGH, SHIN, (fs, -0.14), max_stretch=1.28, allow_continuity_override=False
+                            )
 
             out.append(HeroPose(
                 joints=wj,
@@ -407,31 +442,33 @@ def plan_foot_locked_locomotion(
     adist = abs(dist)
 
     if mode == "sprint":
-        step_len = 112.0
-        frames_per_step = 6  # brisk athletic Becker sprint (~450 px/s at 24fps, zero leg over-stretch!)
-        hip_base_h = 72.0
-        bounce_amp = 11.0
-        lean_deg = 32.0
-        swing_lift = 44.0
-        arm_amp = 54.0
+        step_len = 96.0
+        frames_per_step = 6  # brisk athletic Becker sprint (~384 px/s at 24fps, zero leg over-stretch!)
+        hip_base_h = 58.0
+        bounce_amp = 9.0
+        lean_deg = 30.0
+        swing_lift = 35.0
+        arm_amp = 42.0
     else:
-        step_len = 76.0
-        frames_per_step = 10  # natural unhurried Becker walk (~182 px/s)
-        hip_base_h = 80.0
-        bounce_amp = 5.5
-        lean_deg = 10.0
-        swing_lift = 20.0
-        arm_amp = 28.0
+        step_len = 64.0
+        frames_per_step = 10  # natural unhurried Becker walk (~154 px/s)
+        hip_base_h = 66.0
+        bounce_amp = 4.2
+        lean_deg = 9.0
+        swing_lift = 16.0
+        arm_amp = 22.0
 
     n_steps = max(2, int(round(adist / step_len)))
     actual_step = dist / float(n_steps)
 
     # Pre-plan exact world foot anchors: alternating L and R
-    # Start stance: foot_L at x_start - 18*fs, foot_R at x_start + 18*fs
-    foot_pos = {"L": x_start - 18.0 * fs, "R": x_start + 18.0 * fs}
+    # Start stance: foot_L at x_start - 15*fs, foot_R at x_start + 15*fs
+    foot_pos = {"L": x_start - 15.0 * fs, "R": x_start + 15.0 * fs}
     poses: list[HeroPose] = []
     step_frames: list[int] = []
     prev_hip_x = x_start
+    prev_el_l: tuple[float, float] | None = None
+    prev_el_r: tuple[float, float] | None = None
 
     for si in range(n_steps):
         swing_side = "L" if (si % 2 == 0) else "R"
@@ -439,7 +476,7 @@ def plan_foot_locked_locomotion(
         swing_from = foot_pos[swing_side]
         # Last step brings feet cleanly together under x_end
         if si == n_steps - 1:
-            swing_to = x_end + (18.0 * fs if swing_side == "R" else -18.0 * fs)
+            swing_to = x_end + (15.0 * fs if swing_side == "R" else -15.0 * fs)
         else:
             swing_to = foot_pos[stance_side] + actual_step
         stance_x = foot_pos[stance_side]
@@ -454,10 +491,7 @@ def plan_foot_locked_locomotion(
             hx = hip_from + (hip_to - hip_from) * u_hip
 
             # Asymmetric Becker bounce (sprint drops on contact & springs high mid-stride)
-            if mode == "sprint":
-                hy = ground_y - hip_base_h - bounce_amp * math.sin(u * math.pi)
-            else:
-                hy = ground_y - hip_base_h - bounce_amp * math.sin(u * math.pi)
+            hy = ground_y - hip_base_h - bounce_amp * math.sin(u * math.pi)
 
             # Swing foot: fast whip forward with high knee drive
             u_sw = 0.5 - 0.5 * math.cos(min(1.0, u * 1.04) * math.pi)
@@ -483,17 +517,18 @@ def plan_foot_locked_locomotion(
             ph_arm = math.cos(u * math.pi) * sw_sign
             if armed_angle is not None:
                 # Carrying +1 Sword aggressively angled back/ready while sprinting
-                hl = (sh[0] + 18.0 * fs, sh[1] + 22.0 + 5.0 * ph_arm)
-                hr = (sh[0] + 34.0 * fs, sh[1] + 18.0 + 5.0 * ph_arm)
+                hl = (sh[0] + 14.0 * fs, sh[1] + 18.0 + 4.0 * ph_arm)
+                hr = (sh[0] + 28.0 * fs, sh[1] + 14.0 + 4.0 * ph_arm)
             else:
-                hl = (sh[0] - ph_arm * arm_amp * fs, sh[1] + 36.0 - abs(ph_arm) * 14.0)
-                hr = (sh[0] + ph_arm * arm_amp * fs, sh[1] + 36.0 - abs(ph_arm) * 14.0)
+                hl = (sh[0] - ph_arm * arm_amp * fs, sh[1] + 30.0 - abs(ph_arm) * 11.0)
+                hr = (sh[0] + ph_arm * arm_amp * fs, sh[1] + 30.0 - abs(ph_arm) * 11.0)
 
-            el_l, hl = solve_two_bone_soft(sh, hl, UARM, FARM, (-0.75 * fs, 0.65), max_stretch=1.08)
-            el_r, hr = solve_two_bone_soft(sh, hr, UARM, FARM, (-0.55 * fs, 0.80), max_stretch=1.08)
+            el_l, hl = solve_two_bone_soft(sh, hl, UARM, FARM, (-0.75 * fs, 0.65), max_stretch=1.08, prev_mid=prev_el_l)
+            el_r, hr = solve_two_bone_soft(sh, hr, UARM, FARM, (-0.55 * fs, 0.80), max_stretch=1.08, prev_mid=prev_el_r)
+            prev_el_l, prev_el_r = el_l, el_r
             fl_tgt, fr_tgt = fl, fr
-            kn_l, fl = solve_two_bone_soft(hip, fl_tgt, THIGH, SHIN, (fs, -0.15), max_stretch=1.24)
-            kn_r, fr = solve_two_bone_soft(hip, fr_tgt, THIGH, SHIN, (fs, -0.15), max_stretch=1.24)
+            kn_l, fl = solve_two_bone_soft(hip, fl_tgt, THIGH, SHIN, (fs, -0.15), max_stretch=1.24, allow_continuity_override=False)
+            kn_r, fr = solve_two_bone_soft(hip, fr_tgt, THIGH, SHIN, (fs, -0.15), max_stretch=1.24, allow_continuity_override=False)
             c_l = c_l and (math.hypot(fl[0] - fl_tgt[0], fl[1] - fl_tgt[1]) < 0.2)
             c_r = c_r and (math.hypot(fr[0] - fr_tgt[0], fr[1] - fr_tgt[1]) < 0.2)
 
