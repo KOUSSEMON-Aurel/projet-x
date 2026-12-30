@@ -46,16 +46,24 @@ def export_baked_timeline_json(
                 "angle": round(st.offhand_sword.angle, 4),
                 "smear": st.offhand_sword.smear_active,
             }
+        if st.bow_2x2 is not None and st.bow_2x2.active:
+            entry["bow_2x2"] = {
+                "grip": [round(st.bow_2x2.grip_pos[0], 2), round(st.bow_2x2.grip_pos[1], 2)],
+                "aim": round(st.bow_2x2.aim_angle, 4),
+                "draw_pull": round(st.bow_2x2.draw_pull, 2),
+            }
         if st.euler is not None and st.euler.alpha > 0.01:
             entry["euler"] = {
                 "pos": [round(st.euler.pos[0], 2), round(st.euler.pos[1], 2)],
                 "squash": [round(st.euler.squash_x, 3), round(st.euler.squash_y, 3)],
                 "lean": round(st.euler.lean_rad, 3),
                 "whip": round(st.euler.whip_bend, 3),
+                "body_rot": round(st.euler.body_rot, 3),
                 "w_leg": round(st.euler.w_leg, 3),
                 "w_arm": round(st.euler.w_arm, 3),
                 "tail_glyph": st.euler.tail_glyph,
                 "tail_squash": round(st.euler.tail_squash, 3),
+                "blade_kind": st.euler.blade_kind,
                 "blade_angle": round(st.euler.blade_angle, 4),
                 "blade_active": round(st.euler.blade_active, 3),
                 "crown": [round(st.euler.crown_pos[0], 2), round(st.euler.crown_pos[1], 2)],
@@ -68,7 +76,7 @@ def export_baked_timeline_json(
         baked_frames.append(entry)
 
     payload = {
-        "format": "avm_cairo_baked_timeline_v2",
+        "format": "avm_cairo_baked_timeline_v3",
         "fps": fps,
         "frame_count": len(baked_frames),
         "audio_cues": audio_cues,

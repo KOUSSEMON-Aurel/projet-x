@@ -1,11 +1,11 @@
-"""cairo_renderer.py — High-Speed Pure Vector PyCairo Renderer (1280x720 -> FFmpeg H.264).
+"""cairo_renderer.py — High-Speed Pure Vector PyCairo Renderer (v3: 2.5D Grip Z-Order & 2x2 Bow).
 
 Renders Alan Becker's exact Animation vs. Math aesthetic at >300 FPS on CPU:
   - Dithered test1 neutral charcoal horizon gradient (#000000 -> RGB 33/33/33, 0 banding)
-  - Curved quadratic Bezier ribbons passing through joints (Astrolabe or avm_orange)
-  - 6-substep analytical curved blade/limb motion smears (strictly 0 during hitstop!)
-  - Living Bezier e^(iπ), fontTools vector equations, clipped analytical Unit Circle
-  - Organic multi-lobe white clash bursts + smooth cairo.RadialGradient glow + crisp sparks
+  - True 2.5D depth layering so front gripping hand wraps OVER the lower stem of `+`
+  - Typographic weapons (`+` bare hilt, `+1`, `+2`, `1`, `-1`) & symmetrical `2 × 2` Bow
+  - Living Bezier e^(iπ) with coiled-tail weapon grip, full body_rot, and 4/3/2 numeric forms
+  - Clipped analytical Unit Circle, giant translucent `0`/`1` clash glyphs, crescent smears
 """
 from __future__ import annotations
 
@@ -38,9 +38,9 @@ COL_ORANGE = (1.0, 0.4314, 0.0, 1.0)
 @dataclass
 class UnitCircleState:
     active: bool = False
-    center: tuple[float, float] = (640.0, 395.0)
-    radius: float = 185.0
-    grid_cell_px: float = 61.66
+    center: tuple[float, float] = (640.0, 412.0)
+    radius: float = 165.0
+    grid_cell_px: float = 55.0
     draw_progress: float = 1.0
     grid_alpha: float = 0.82
     radius_angle: float = 0.0
@@ -48,6 +48,16 @@ class UnitCircleState:
     show_trig: bool = True
     show_axes_labels: bool = True
     radians_count: int = 3
+    alpha: float = 1.0
+
+
+@dataclass
+class Bow2x2State:
+    """Alan Becker's symmetrical `2 × 2` Bow (top `2`, mirrored bottom `2`, elastic `×` draw string)."""
+    active: bool = False
+    grip_pos: tuple[float, float] = (0.0, 0.0)
+    aim_angle: float = 0.0
+    draw_pull: float = 0.0     # 0..38 px backward string pull by drawing hand
     alpha: float = 1.0
 
 
@@ -74,6 +84,7 @@ class FrameState:
     hero_style: str = "astrolabe"  # "astrolabe" | "avm_orange"
     sword: SwordState | None = None
     offhand_sword: SwordState | None = None
+    bow_2x2: Bow2x2State | None = None
     euler: EulerState | None = None
     unit_circle: UnitCircleState | None = None
     equations: list[EquationVisual] = field(default_factory=list)
@@ -94,7 +105,7 @@ def draw_sweep_fan(
 ) -> None:
     """Sleek tapered crescent annulus blade smear (capped <= 53 deg, ZERO 170 deg grey pie!)."""
     diff = wrap_angle(ang_cur - ang_prev)
-    if abs(diff) < 0.14 or alpha <= 0.01:
+    if abs(diff) < 0.14 or alpha <= 0.01 or length <= 25.0:
         return
     span = max(-0.92, min(0.92, diff * 0.85))
     span_start = ang_cur - span
@@ -105,7 +116,6 @@ def draw_sweep_fan(
         u1 = (si + 1) / float(n_slices)
         a0 = span_start + span * u0
         a1 = span_start + span * u1
-        # Inner radius tapers gracefully from near-tip at trail -> wider crescent near leading edge
         r_in = length * (0.56 - 0.30 * u1)
         sl_alpha = (u1 ** 2.2) * 0.30 * alpha
         ctx.save()
@@ -175,8 +185,9 @@ class CairoSceneRenderer:
         self.height = height
         self.fps = fps
         self.euler_actor = BezierEulerActor()
-        self._plus2_glyphs, _ = get_font_bank().layout_math_string("2", 92.0)
-        # Deterministic subtle Bayer-like dither matrix (eliminates 8-bit H.264 floor gradient banding!)
+        bank = get_font_bank()
+        self._plus2_glyphs, _ = bank.layout_math_string("2", 92.0)
+        self._bow2_glyphs, _ = bank.layout_math_string("2", 76.0)
         rng = np.random.default_rng(42)
         self._dither = rng.integers(0, 2, size=(height - 400, width, 1), dtype=np.uint8)
 
@@ -185,7 +196,6 @@ class CairoSceneRenderer:
         ctx.paint()
         if not st.show_floor:
             return
-        # Project ground_y through camera into screen Y
         ground_sy = self.height * 0.5 + (st.ground_y - st.cam_pos[1]) * st.cam_zoom
         y_start = max(0.0, ground_sy - 58.0 * st.cam_zoom)
         y_end = float(self.height)
@@ -209,14 +219,12 @@ class CairoSceneRenderer:
         a = uc.alpha
         ctx.save()
 
-        # Clipped internal grid + radian sectors (zero bleed outside circle!)
         if uc.draw_progress > 0.45:
             ctx.save()
             ctx.new_path()
             ctx.arc(cx, cy, r - 0.8, 0.0, math.tau)
             ctx.clip()
 
-            # Translucent radian wedges
             rad_fade = max(0.0, min(1.0, (uc.draw_progress - 0.68) / 0.32))
             if uc.radians_count > 0 and rad_fade > 0.01:
                 for k in range(min(6, uc.radians_count)):
@@ -229,7 +237,6 @@ class CairoSceneRenderer:
                     ctx.close_path()
                     ctx.fill()
 
-            # Grid lines + intersection dots
             ga = uc.grid_alpha * a
             if ga > 0.01:
                 step = max(20.0, uc.grid_cell_px)
@@ -258,17 +265,14 @@ class CairoSceneRenderer:
                             ctx.fill()
             ctx.restore()
 
-        # Radius whip sweep fan
         draw_sweep_fan(ctx, (cx, cy), r - 1.5, uc.prev_radius_angle, uc.radius_angle, a)
 
-        # Main circle outline
         ctx.set_source_rgba(1.0, 1.0, 1.0, 0.96 * a)
         ctx.set_line_width(2.7)
         ctx.new_path()
         ctx.arc_negative(cx, cy, r, 0.0, -math.tau * uc.draw_progress)
         ctx.stroke()
 
-        # Radius & trig triangle
         tip_x = cx + math.cos(uc.radius_angle) * r
         tip_y = cy + math.sin(uc.radius_angle) * r
         if uc.show_trig:
@@ -305,11 +309,11 @@ class CairoSceneRenderer:
         ctx.restore()
 
     def _draw_sword(self, ctx: cairo.Context, sw: SwordState) -> None:
-        """Crisp typographic math weapon ('+1', '+2', '1', '-1') with flat butt caps & '+'/'digit' gap."""
+        """Crisp typographic math weapon (`+` bare hilt, `+1`, `+2`, `1`, `-1`) with real handle stem [-26..0]."""
         if not sw.active or sw.alpha <= 0.005:
             return
         ctx.save()
-        if sw.smear_active:
+        if sw.smear_active and sw.kind != "+":
             draw_sweep_fan(ctx, sw.hilt, sw.length, sw.prev_angle, sw.angle, sw.alpha)
 
         ctx.translate(sw.hilt[0], sw.hilt[1])
@@ -321,23 +325,26 @@ class CairoSceneRenderer:
         ctx.set_line_cap(cairo.LINE_CAP_BUTT)
         ctx.set_line_join(cairo.LINE_JOIN_MITER)
 
-        has_plus = sw.kind in ("+1", "+2")
+        has_plus = sw.kind in ("+", "+1", "+2")
         if has_plus:
-            # Crisp typographic '+' cross-hilt centered at grip (0, 0)
+            # Lower handle stem [-26..0] gripped by hands + upper stub [0..+14] + crossbar at x=0!
             ctx.new_path()
-            ctx.move_to(-19.0, 0.0)
-            ctx.line_to(15.0, 0.0)
+            ctx.move_to(-26.0, 0.0)
+            ctx.line_to(14.0, 0.0)
             ctx.stroke()
             ctx.new_path()
             ctx.move_to(0.0, -16.5)
             ctx.line_to(0.0, 16.5)
             ctx.stroke()
 
-        # 4.5 px clean structural gap above '+' so '+' and '1'/'2' ALWAYS read as distinct symbols!
-        x0 = 19.5 if has_plus else -10.0
+        if sw.kind == "+":
+            # Disarmed bare '+' cross after (+1) + (-1) = 0 annihilation!
+            ctx.restore()
+            return
+
+        x0 = 18.5 if has_plus else -14.0
 
         if sw.kind == "+2":
-            # Bold upright NotoSans vector `'2'` blade cleanly detached above `+`!
             cx_2 = x0 + 42.0
             draw_glyphs_cairo(
                 ctx,
@@ -350,10 +357,9 @@ class CairoSceneRenderer:
                 color=(1.0, 1.0, 1.0, sw.alpha),
             )
         else:
-            # Authentic wide-open mitered `'1'` blade (50 deg open hook -> crisp digit '1', zero spearhead!)
             side = -1.0 * sw.beak_side
             c50, s50 = math.cos(0.87), math.sin(0.87)
-            nose_len = 27.0
+            nose_len = 27.0 if has_plus else 25.0
             ctx.new_path()
             ctx.move_to(x0, 0.0)
             ctx.line_to(sw.length, 0.0)
@@ -369,17 +375,66 @@ class CairoSceneRenderer:
 
         ctx.restore()
 
-    def _draw_hero(self, ctx: cairo.Context, pose: HeroPose, prev_pose: HeroPose | None, style: str) -> None:
+    def _draw_bow_2x2(self, ctx: cairo.Context, bow: Bow2x2State) -> None:
+        """Symmetrical `2 × 2` mathematical bow (exact 04:53.67 - 04:54.33 Alan Becker form!)."""
+        if not bow.active or bow.alpha <= 0.005:
+            return
+        ctx.save()
+        ctx.translate(bow.grip_pos[0], bow.grip_pos[1])
+        ctx.rotate(bow.aim_angle)
+
+        pull = max(0.0, min(42.0, bow.draw_pull))
+        col = (1.0, 1.0, 1.0, bow.alpha)
+
+        # 1. Authentic Alan Becker `2 × 2` recurve bow (04:53.75-04:54.50 mirrored right):
+        #    No separate wire string — both `'2'` limbs mirror horizontally (`scale_x = -sx_mag`)
+        #    so their flat bases form the front horizontal arrow shelf `=` held by hand_L at (0, 0),
+        #    their acute noses stay pinned at +17 px, and their curved bellies stretch backward `)`.
+        sx_mag = 1.0 + pull / 26.0
+        limb_cx = 17.0 - 19.0 * sx_mag
+        draw_glyphs_cairo(
+            ctx, self._bow2_glyphs, limb_cx, -30.0,
+            scale_x=-sx_mag, scale_y=1.0, rot_rad=0.0, color=col,
+        )
+        draw_glyphs_cairo(
+            ctx, self._bow2_glyphs, limb_cx, 30.0,
+            scale_x=-sx_mag, scale_y=-1.0, rot_rad=0.0, color=col,
+        )
+
+        # 2. Crisp elastic `×` centerpiece: sits at front nose (+15, 0) at rest,
+        #    stretches smoothly back to hand_R when drawn!
+        ctx.save()
+        ctx.translate(15.0 - pull * 0.85, 0.0)
+        ctx.scale(1.0 + pull / 22.0, 1.0 - pull / 160.0)
+        ctx.set_source_rgba(*col)
+        ctx.set_line_width(7.6)
+        ctx.set_line_cap(cairo.LINE_CAP_BUTT)
+        arm = 13.5
+        ctx.new_path()
+        ctx.move_to(-arm, -arm); ctx.line_to(arm, arm)
+        ctx.move_to(-arm, arm); ctx.line_to(arm, -arm)
+        ctx.stroke()
+        ctx.restore()
+
+        ctx.restore()
+
+    def _draw_hero_back_and_body(
+        self,
+        ctx: cairo.Context,
+        pose: HeroPose,
+        prev_pose: HeroPose | None,
+        style: str,
+        offhand_sword: SwordState | None = None,
+    ) -> None:
+        """Pass 1 of 2.5D depth layering: smears, back leg, offhand weapon, back arm, spine, head, front leg."""
         j = pose.joints
         hc, nk, md, hp = j["head_c"], j["neck"], j["mid_spine"], j["hip"]
         sh = (nk[0] * 0.72 + md[0] * 0.28, nk[1] * 0.72 + md[1] * 0.28)
         el_l, hn_l = j["el_L"], j["hand_L"]
-        el_r, hn_r = j["el_R"], j["hand_R"]
         kn_l, ft_l = j["kn_L"], j["foot_L"]
         kn_r, ft_r = j["kn_R"], j["foot_R"]
 
         ctx.save()
-        # Subtle 1-frame velocity limb smear on explosive snaps (NEVER during hitstop!)
         if prev_pose is not None and not pose.is_hitstop:
             sm_rgb = (1.0, 0.43, 0.0) if style == "avm_orange" else (1.0, 1.0, 1.0)
             for root_pt, key in ((sh, "hand_R"), (hp, "foot_R")):
@@ -396,8 +451,12 @@ class CairoSceneRenderer:
                     ctx.fill()
 
         if style == "avm_orange":
-            for p0, p1, p2 in ((hp, kn_l, ft_l), (sh, el_l, hn_l), (nk, md, hp), (hp, kn_r, ft_r), (sh, el_r, hn_r)):
-                _stroke_limb_curve(ctx, p0, p1, p2, STROKE_W, COL_ORANGE)
+            _stroke_limb_curve(ctx, hp, kn_l, ft_l, STROKE_W, COL_ORANGE)
+            if offhand_sword is not None:
+                self._draw_sword(ctx, offhand_sword)
+            _stroke_limb_curve(ctx, sh, el_l, hn_l, STROKE_W, COL_ORANGE)
+            _stroke_limb_curve(ctx, nk, md, hp, STROKE_W, COL_ORANGE)
+            _stroke_limb_curve(ctx, hp, kn_r, ft_r, STROKE_W, COL_ORANGE)
             ctx.set_source_rgba(*COL_ORANGE)
             ctx.set_line_width(STROKE_W)
             ctx.new_path()
@@ -406,18 +465,24 @@ class CairoSceneRenderer:
             ctx.restore()
             return
 
-        # Style "astrolabe" — Exact FixedCurvedRig look in crisp sub-pixel PyCairo!
         w_sep = STROKE_W * 1.36
-        for p0, p1, p2 in ((hp, kn_l, ft_l), (sh, el_l, hn_l), (nk, md, hp), (hp, kn_r, ft_r), (sh, el_r, hn_r)):
-            _stroke_limb_curve(ctx, p0, p1, p2, w_sep, COL_SEP)
-
+        # Back leg
+        _stroke_limb_curve(ctx, hp, kn_l, ft_l, w_sep, COL_SEP)
         _stroke_limb_curve(ctx, hp, kn_l, ft_l, STROKE_W * 0.95, COL_BACK)
+
+        # Offhand sword sits naturally behind back gripping hand (hand_L wraps OVER its handle!)
+        if offhand_sword is not None:
+            self._draw_sword(ctx, offhand_sword)
+
+        # Back arm + gripping gold tip
+        _stroke_limb_curve(ctx, sh, el_l, hn_l, w_sep, COL_SEP)
         _stroke_limb_curve(ctx, sh, el_l, hn_l, STROKE_W * 0.95, COL_BACK)
+
+        # Spine & Front leg
+        _stroke_limb_curve(ctx, nk, md, hp, w_sep, COL_SEP)
+        _stroke_limb_curve(ctx, hp, kn_r, ft_r, w_sep, COL_SEP)
         _stroke_limb_curve(ctx, nk, md, hp, STROKE_W, COL_WHITE)
         _stroke_limb_curve(ctx, hp, kn_r, ft_r, STROKE_W, COL_WHITE)
-        _stroke_limb_curve(ctx, sh, el_r, hn_r, STROKE_W, COL_WHITE)
-
-        # Delicate gold dorsal filament along spine
         _stroke_limb_curve(ctx, nk, md, hp, 1.8, (COL_GOLD[0], COL_GOLD[1], COL_GOLD[2], 0.44))
 
         # Open double-arc Astrolabe Head
@@ -425,37 +490,29 @@ class CairoSceneRenderer:
         ctx.save()
         ctx.translate(hc[0], hc[1])
         ctx.rotate(pose.head_tilt)
-
-        # Dark hollow core
         ctx.set_source_rgba(0.0, 0.0, 0.0, 0.62)
-        ctx.new_path()
-        ctx.arc(0.0, 0.0, hr * 0.78, 0.0, math.tau)
-        ctx.fill()
+        ctx.new_path(); ctx.arc(0.0, 0.0, hr * 0.78, 0.0, math.tau); ctx.fill()
 
         ri = pose.ring_phase
         ro = -pose.ring_phase * 0.72
         w_main = STROKE_W * 0.80
         ctx.set_line_cap(cairo.LINE_CAP_ROUND)
 
-        # Separation outline under white arcs
         ctx.set_source_rgba(*COL_SEP)
         ctx.set_line_width(w_main + 4.4)
         for a0, a1 in ((ri + 0.24, ri + 2.78), (ri + 3.38, ri + 5.92)):
             ctx.new_path(); ctx.arc(0.0, 0.0, hr, a0, a1); ctx.stroke()
 
-        # Main white broken rings
         ctx.set_source_rgba(*COL_WHITE)
         ctx.set_line_width(w_main)
         for a0, a1 in ((ri + 0.28, ri + 2.74), (ri + 3.42, ri + 5.88)):
             ctx.new_path(); ctx.arc(0.0, 0.0, hr, a0, a1); ctx.stroke()
 
-        # Outer golden astrolabe calibration arcs
         ctx.set_source_rgba(*COL_GOLD)
         ctx.set_line_width(STROKE_W * 0.36)
         for a0, a1 in ((ro - 0.52, ro + 1.08), (ro + 1.80, ro + 3.38), (ro + 4.12, ro + 5.18)):
             ctx.new_path(); ctx.arc(0.0, 0.0, hr * 1.13, a0, a1); ctx.stroke()
 
-        # 4 cardinal calibration ticks
         ctx.set_line_width(2.4)
         for ci in range(4):
             ca = ci * math.pi * 0.5 + pose.head_tilt * 0.5
@@ -466,21 +523,44 @@ class CairoSceneRenderer:
             ctx.stroke()
         ctx.restore()
 
-        # Smooth radial golden halos + 4 permanent golden tips + head focal core
+        # Golden focal halos & tips for head, back hand, and both feet
         _draw_radial_halo(ctx, hc[0], hc[1], hr * 0.82, COL_GOLD[:3], 0.24)
-        for tip in (hn_l, hn_r, ft_l, ft_r):
-            _draw_radial_halo(ctx, tip[0], tip[1], hr * 0.48, COL_GOLD[:3], 0.22)
+        for tip in (hn_l, ft_l, ft_r):
+            _draw_radial_halo(ctx, tip[0], tip[1], hr * 0.44, COL_GOLD[:3], 0.20)
         ctx.set_source_rgba(*COL_GOLD)
         ctx.new_path(); ctx.arc(hc[0], hc[1], hr * 0.20, 0.0, math.tau); ctx.fill()
-        for tip in (hn_l, hn_r, ft_l, ft_r):
-            ctx.new_path(); ctx.arc(tip[0], tip[1], STROKE_W * 0.53, 0.0, math.tau); ctx.fill()
+        for tip in (hn_l, ft_l, ft_r):
+            ctx.new_path(); ctx.arc(tip[0], tip[1], STROKE_W * 0.46, 0.0, math.tau); ctx.fill()
         ctx.set_source_rgba(COL_GOLD[0], COL_GOLD[1], COL_GOLD[2], 0.78)
         ctx.new_path(); ctx.arc(hp[0], hp[1], 3.0, 0.0, math.tau); ctx.fill()
         ctx.new_path(); ctx.arc(sh[0], sh[1], 3.0, 0.0, math.tau); ctx.fill()
         ctx.restore()
 
+    def _draw_hero_front_arm(self, ctx: cairo.Context, pose: HeroPose, style: str) -> None:
+        """Pass 2 of 2.5D depth layering: front gripping arm & hand drawn OVER the weapon handle!"""
+        j = pose.joints
+        nk, md = j["neck"], j["mid_spine"]
+        sh = (nk[0] * 0.72 + md[0] * 0.28, nk[1] * 0.72 + md[1] * 0.28)
+        el_r, hn_r = j["el_R"], j["hand_R"]
+        hr = pose.head_rx
+
+        ctx.save()
+        if style == "avm_orange":
+            _stroke_limb_curve(ctx, sh, el_r, hn_r, STROKE_W, COL_ORANGE)
+            ctx.restore()
+            return
+
+        # Dark separation outline makes the gripping hand visibly clasp OVER the white '+' handle!
+        _stroke_limb_curve(ctx, sh, el_r, hn_r, STROKE_W * 1.38, COL_SEP)
+        _stroke_limb_curve(ctx, sh, el_r, hn_r, STROKE_W, COL_WHITE)
+        _draw_radial_halo(ctx, hn_r[0], hn_r[1], hr * 0.42, COL_GOLD[:3], 0.22)
+        ctx.set_source_rgba(*COL_SEP)
+        ctx.new_path(); ctx.arc(hn_r[0], hn_r[1], STROKE_W * 0.56, 0.0, math.tau); ctx.fill()
+        ctx.set_source_rgba(*COL_GOLD)
+        ctx.new_path(); ctx.arc(hn_r[0], hn_r[1], STROKE_W * 0.45, 0.0, math.tau); ctx.fill()
+        ctx.restore()
+
     def _draw_vfx(self, ctx: cairo.Context, st: FrameState) -> None:
-        # 1. Shockwave rings
         for rg in st.rings:
             u = rg["u"]
             ease_u = 1.0 - (1.0 - u) ** 2.6
@@ -492,34 +572,31 @@ class CairoSceneRenderer:
             ctx.arc(rg["pos"][0], rg["pos"][1], rad, 0.0, math.tau)
             ctx.stroke()
 
-        # 2. Forge flash (crisp localized star/ring when Astrolabe fuses '+' and '1' into +1 Sword!)
         if st.forge_flash is not None:
             ff = st.forge_flash
             u = ff["u"]
             fade = (1.0 - u) ** 1.6
             px, py = ff["pos"]
-            _draw_radial_halo(ctx, px, py, 140.0 * (0.7 + u * 0.5), (1.0, 0.96, 0.84), 0.42 * fade)
+            _draw_radial_halo(ctx, px, py, 128.0 * (0.7 + u * 0.5), (1.0, 0.96, 0.84), 0.42 * fade)
             ctx.set_source_rgba(1.0, 1.0, 1.0, 0.92 * fade)
-            ctx.set_line_width(2.5)
-            arm_l = 88.0 * (1.0 - u * 0.4)
+            ctx.set_line_width(2.4)
+            arm_l = 78.0 * (1.0 - u * 0.4)
             ctx.move_to(px - arm_l, py); ctx.line_to(px + arm_l, py); ctx.stroke()
             ctx.move_to(px, py - arm_l); ctx.line_to(px, py + arm_l); ctx.stroke()
 
-        # 3. Localized organic white clash puffs + velvety cairo.RadialGradient glow (duel/f_030.png!)
         for pf in st.clash_puffs:
             u = pf["u"]
             fade = (1.0 - u) ** 1.55
             px, py = pf["pos"]
             gr = pf["glow_r"] * (0.90 + u * 0.28)
             _draw_radial_halo(ctx, px, py, gr, (1.0, 1.0, 1.0), 0.34 * fade)
-            pr = 24.0 * (1.0 - u * 0.30)
+            pr = 22.0 * (1.0 - u * 0.30)
             ctx.set_source_rgba(1.0, 1.0, 1.0, 0.96 * fade)
-            for ox, oy, sc in ((0.0, 0.0, 1.0), (-13.0, -9.0, 0.74), (13.0, 8.0, 0.66), (9.0, -12.0, 0.58)):
+            for ox, oy, sc in ((0.0, 0.0, 1.0), (-12.0, -8.0, 0.74), (12.0, 7.0, 0.66), (8.0, -11.0, 0.58)):
                 ctx.new_path()
                 ctx.arc(px + ox, py + oy, pr * sc, 0.0, math.tau)
                 ctx.fill()
 
-        # 4. Crisp thin white radial spark ticks
         ctx.set_line_cap(cairo.LINE_CAP_ROUND)
         for sp in st.sparks:
             u = sp["u"]
@@ -543,7 +620,6 @@ class CairoSceneRenderer:
 
         self._draw_floor(ctx, st)
 
-        # World-space camera transform
         ctx.save()
         ctx.translate(self.width * 0.5, self.height * 0.5)
         ctx.scale(st.cam_zoom, st.cam_zoom)
@@ -560,7 +636,6 @@ class CairoSceneRenderer:
                     rot_rad=eq.rot_rad, scale=eq.scale,
                 )
 
-        # Giant translucent clash cancellation glyphs ('0' for e^(iπ)+1=0, '1' for e^(iπ)+2=1)
         for zg in st.zero_glyphs:
             if zg["alpha"] > 0.004:
                 draw_math_text(
@@ -576,20 +651,26 @@ class CairoSceneRenderer:
         if st.euler is not None:
             self.euler_actor.draw_cairo(ctx, st.euler, draw_sweep_fan_fn=draw_sweep_fan)
 
-        if st.offhand_sword is not None:
+        # True 2.5D depth layering:
+        #   Back leg -> Offhand sword -> Back arm -> Spine/Head/Front leg -> Main sword / 2x2 Bow -> Front gripping arm!
+        if st.hero is not None:
+            self._draw_hero_back_and_body(ctx, st.hero, prev_hero, st.hero_style, offhand_sword=st.offhand_sword)
+        elif st.offhand_sword is not None:
             self._draw_sword(ctx, st.offhand_sword)
 
         if st.sword is not None:
             self._draw_sword(ctx, st.sword)
 
+        if st.bow_2x2 is not None:
+            self._draw_bow_2x2(ctx, st.bow_2x2)
+
         if st.hero is not None:
-            self._draw_hero(ctx, st.hero, prev_hero, st.hero_style)
+            self._draw_hero_front_arm(ctx, st.hero, st.hero_style)
 
         self._draw_vfx(ctx, st)
         ctx.restore()
 
     def render_to_mp4(self, frames: list[FrameState], out_mp4: Path, audio_wav: Path | None = None) -> dict[str, Any]:
-        """Pipe pure PyCairo BGRA frames directly to FFmpeg H.264 BT.709 (+ optional AAC audio)."""
         out_mp4.parent.mkdir(parents=True, exist_ok=True)
         surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, self.width, self.height)
         stride = surf.get_stride()
@@ -627,7 +708,6 @@ class CairoSceneRenderer:
                 self.render_frame(surf, st, prev_hero)
                 surf.flush()
                 draw_accum += time.perf_counter() - td0
-                # Fast vectorized +0/+1 dithering in lower charcoal floor zone (zero banding!)
                 arr = np.frombuffer(surf.get_data(), dtype=np.uint8).reshape((self.height, self.width, 4))
                 fb = arr[400:, :, :3]
                 np.add(fb, dither, out=fb, where=(fb >= 4) & (fb <= 44))

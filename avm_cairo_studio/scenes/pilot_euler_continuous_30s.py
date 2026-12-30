@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""pilot_euler_continuous_30s.py — Jalon 2 (v2): 30-second Continuous Single-Take AvM Film!
+"""pilot_euler_continuous_30s.py — Jalon 2 (v3): 30-second Continuous First-Principles AvM Film!
 
-ZERO hard camera jump cuts across all 720 frames (30.000 s @ 24 FPS), upgraded with v2
-typographic weapons (`+1`, dual `+1`, `+2`), giant `0`/`1` clash cancellations, `e^(iπ)`
-`3 -> 2` tail-number spring morphs, sleek proportions, and zero IK pole jumps:
-  Act 1 (0.0-5.4 s)   : Foot-locked walk, native 1.0x idle_breathe + think_chin + reach_tap
-                        on `1 + 1 = 2`, e^(iπ) spring-tail ambush shatters equation, Astrolabe
-                        catches flying `+` & `1` mid-air and forges the typographic `+1` Sword.
-  Act 2 (5.4-15.2 s)  : Continuous algebraic sword duel featuring giant `0` clash glyphs,
-                        parry-slides, `e^(iπ)` `3 -> 2` tail-number morphs, aerial clash, and
-                        dual `+1` catch -> `+1 + +1 = +2` Greatsword heavy cleave (giant `1`)!
-  Act 3 (15.2-21.6 s) : Analytical Unit Circle `1 × i × i = −1` whip -> native 1.0x knockdown
-                        onto floor -> hands push up -> grab `+1` -> defiant parry + counter!
-  Act 4 (21.6-26.8 s) : Sprint slicing `−i`, `π` & `i^(2)` mid-stride -> crouch jump parabolic
-                        vault -> aerial finisher slam -> `e^(iπ) + 1 = 0` annihilation!
-  Act 5 (26.8-30.0 s) : Continuous reconciliation: walk, native 1.0x reach_tap, e^(iπ) springs
-                        upright on tail with happy chirps, Astrolabe upright hands_hips finale.
+ZERO hard camera jump cuts across all 720 frames (30.000 s @ 24 FPS), fully upgraded with v3
+welded lower-stem handle grip, 0 head-blade collisions, coiled-tail e^(iπ), Newtonian knockback &
+knockdown, strict algebraic matter conservation (`+1 - 1 = 0` -> bare `+`, `4->3->2->1`), and
+the `2 × 2` Bow firing horizontal `'4'` arrows:
+  Act 1 (0.0-5.2 s)   : Walk, breathe, think, tap `1 + 1 = 2`, e^(iπ) ambush shatters equation;
+                        Astrolabe catches bare `+` first by its lower handle, then snaps `1` -> `+1`.
+  Act 2 (5.2-15.6 s)  : Full v3 Newtonian & conservative duel (`45 deg` lunge + airborne knockback
+                        disarming `+1 -> +`, `e^(iπ)` pumps `4` & parabolic heavy smash knocking Hero
+                        down while `4 -> 3`, roll-up re-arm, `3 -> 2` slash, overhead two-handed load
+                        block `2 -> 1`, parallel dual `+1` -> `+2` -> `×` -> `2 × 2` Bow firing `'4'`!).
+  Act 3 (15.6-21.6 s) : Analytical Unit Circle `1 × i × i = −1` whip -> native 1.0x knockdown ->
+                        snatch `+1` off floor (welded handle!) -> defiant parry & rising counter!
+  Act 4 (21.6-26.8 s) : Sprint slicing `−i`, `π`, `i^(2)` arms clear of head -> parabolic vault ->
+                        finisher slam -> `e^(iπ) + 1 = 0` annihilation!
+  Act 5 (26.8-30.0 s) : Continuous reconciliation walk, `reach_tap`, happy chirps, `hands_hips` finale.
 """
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ from avm_cairo_studio.kinematics_physics import (
     lerp_angle,
     lerp_v2,
     solve_hero_from_weapon,
+    welded_hilt,
 )
 from avm_cairo_studio.motion_db import (
     CROUCH_HIP_H,
@@ -71,17 +72,16 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
     gy = sc.ground_y
 
     sc.add_music(0.0, 5.8, "amb_origin_void.ogg", gain=0.26)
-    sc.add_music(5.2, 15.6, "amb_duel_pulse.ogg", gain=0.28)
-    sc.add_music(15.0, 22.0, "music_boss_tension.ogg", gain=0.27)
+    sc.add_music(5.2, 16.0, "amb_duel_pulse.ogg", gain=0.28)
+    sc.add_music(15.4, 22.0, "music_boss_tension.ogg", gain=0.27)
     sc.add_music(21.4, 27.0, "music_boss_phase2.ogg", gain=0.29)
     sc.add_music(26.4, 30.2, "amb_origin_void.ogg", gain=0.26)
 
     # =========================================================================
-    # ACT 1 (0.0 -> ~5.3 s) : Walk -> Breathe -> Think -> Tap -> Ambush & Forge `+1` Sword!
+    # ACT 1 (0.0 -> ~5.1 s) : Walk -> Breathe -> Think -> Tap -> Ambush & 2-Step Forge (`+` then `+1`!)
     # =========================================================================
     eq_pos = (785.0, 456.0)
 
-    # 1a. Foot-locked walk in
     walk_in, w_steps = plan_foot_locked_locomotion(235.0, 430.0, gy, mode="walk")
     n_walk = len(walk_in)
     for sf in w_steps:
@@ -95,9 +95,8 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
         stitch_frames=0,
     )
 
-    # 1b. Native 1.0x `idle_breathe` (14f) + `think_chin` (16f)
     hx = sc.hero_track[-1].joints["hip"][0]
-    idle_p = play_root_motion_clip("idle_breathe", hx, gy, facing=1.0)[:14]
+    idle_p = play_root_motion_clip("idle_breathe", hx, gy, facing=1.0)[:12]
     sc._append_chunk(
         idle_p,
         [SwordState(active=False)] * len(idle_p),
@@ -119,7 +118,6 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
         stitch_frames=3,
     )
 
-    # 1c. Native 1.0x `reach_tap` (21f) while e^(iπ) hops in on its spring-tail + cheeky standoff (14f)
     hx = sc.hero_track[-1].joints["hip"][0]
     reach_p = play_root_motion_clip("reach_tap", hx, gy, facing=1.0)
     nr = len(reach_p)
@@ -136,7 +134,7 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
         eulers_r.append(EulerState(
             pos=(ex, ey), facing=-1.0,
             squash_x=1.14 - arc * 0.28, squash_y=0.88 + arc * 0.30,
-            lean_rad=-0.18 * arc + 0.12 * (1.0 - arc),
+            lean_rad=-0.18 * arc + 0.12 * (1.0 - arc), body_rot=-0.22 * arc,
             w_leg=0.80 * arc + 0.15, leg_lift=14.0 * arc,
             alpha=min(1.0, u * 4.5),
             chirp_u=(i - 14) / 10.0 if i >= 14 else -1.0,
@@ -151,28 +149,28 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
     )
 
     hx_s = sc.hero_track[-1].joints["hip"][0]
-    taunt_h = play_root_motion_clip("idle_breathe", hx_s, gy, facing=1.0)[:14]
+    taunt_h = play_root_motion_clip("idle_breathe", hx_s, gy, facing=1.0)[:12]
     base_taunt = sc.n_frames
     sc.add_sfx(base_taunt + 4, "chirp_hi", 0.62)
     taunt_e: list[EulerState] = []
-    for i in range(14):
-        hop = abs(math.sin(i * 0.50))
+    for i in range(12):
+        hop = abs(math.sin(i * 0.55))
         taunt_e.append(EulerState(
-            pos=(lerp(895.0, 865.0, i / 13.0), gy - hop * 24.0), facing=-1.0,
+            pos=(lerp(895.0, 865.0, i / 11.0), gy - hop * 24.0), facing=-1.0,
             squash_x=1.0 - hop * 0.12, squash_y=1.0 + hop * 0.14,
-            lean_rad=math.sin(i * 0.50) * 0.14, w_leg=hop * 0.65, leg_lift=hop * 10.0,
-            chirp_u=(i - 4) / 10.0 if i >= 4 else -1.0,
+            lean_rad=math.sin(i * 0.55) * 0.14, w_leg=hop * 0.65, leg_lift=hop * 10.0,
+            chirp_u=(i - 4) / 9.0 if i >= 4 else -1.0,
         ))
     sc._append_chunk(
         taunt_h,
-        [SwordState(active=False)] * 14,
+        [SwordState(active=False)] * 12,
         taunt_e,
-        [(678.0, 432.0, 1.06) for _ in range(14)],
-        eqs=[[EquationVisual("1 + 1 = 2", eq_pos, 108.0)] for _ in range(14)],
+        [(678.0, 432.0, 1.06) for _ in range(12)],
+        eqs=[[EquationVisual("1 + 1 = 2", eq_pos, 108.0)] for _ in range(12)],
         stitch_frames=3,
     )
 
-    # 1d. Shatter `1 + 1 = 2` + Astrolabe catches flying `+` & `1` and FORGES typographic `+1` Sword! (30f)
+    # 1d. Shatter `1 + 1 = 2` -> Astrolabe grabs bare `+` first (f=12..19), then clips `1` -> `+1` (f=20..29)!
     base_sh = sc.n_frames
     n_sh = 30
     hx0 = sc.hero_track[-1].joints["hip"][0]
@@ -180,9 +178,9 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
 
     sc.add_sfx(base_sh + 3, "formula_snap", 0.90)
     sc.raw_events.append({"frame": base_sh + 3, "type": "clash", "pos": (785.0, 456.0), "power": 0.85})
-    sc.raw_events.append({"frame": base_sh + 19, "type": "forge_flash", "pos": (488.0, 478.0)})
-    sc.add_sfx(base_sh + 19, "formula_snap", 0.86)
-    sc.add_sfx(base_sh + 20, "parry", 0.74)
+    sc.add_sfx(base_sh + 12, "parry", 0.64)
+    sc.raw_events.append({"frame": base_sh + 20, "type": "forge_flash", "pos": (525.0, 456.0)})
+    sc.add_sfx(base_sh + 20, "formula_snap", 0.88)
 
     tok_init = {
         "1a": (610.0, 456.0),
@@ -193,7 +191,7 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
     }
 
     prev_p = sc.hero_track[-1]
-    prev_sa = -1.25
+    prev_sa = -0.82
     for i in range(n_sh):
         if i < 4:
             u = (i + 1) / 4.0
@@ -202,7 +200,8 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
             eu = EulerState(
                 pos=(ex, ey), facing=-1.0,
                 squash_x=lerp(0.86, 1.22, u), squash_y=lerp(1.16, 0.82, u),
-                lean_rad=-0.28 * u, whip_bend=0.75 * u, w_leg=0.25 * (1.0 - u),
+                lean_rad=-0.28 * u, whip_bend=0.75 * u, body_rot=-0.45 * u,
+                w_leg=0.25 * (1.0 - u),
             )
         else:
             u = (i - 3) / float(n_sh - 4)
@@ -213,41 +212,59 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
                 pos=(ex, gy - arc), facing=-1.0,
                 squash_x=lerp(1.22, 1.0, min(1.0, u * 1.5)), squash_y=lerp(0.82, 1.0, min(1.0, u * 1.5)),
                 lean_rad=lerp(-0.28, -0.06, u), whip_bend=lerp(0.75, 0.0, u),
+                body_rot=lerp(-0.45, 0.0, u),
                 w_arm=deploy, w_leg=0.35 * (1.0 - deploy),
                 blade_active=deploy, blade_angle=lerp(-1.30, -2.02, deploy),
                 blade_len=EULER_BLADE_LEN, blade_prev_angle=-2.02,
             )
         sh_eulers.append(eu)
 
-        if i < 19:
-            u = i / 18.0
-            hx_cur = lerp(hx0, 450.0, u)
-            hop = 4.0 * max(0.0, (u - 0.35) / 0.65) * (1.0 - max(0.0, (u - 0.35) / 0.65)) * 36.0 if u > 0.35 else 0.0
-            hy_cur = gy - GUARD_HIP_H - 4.0 - hop
-            hilt = (hx_cur + lerp(26.0, 38.0, u), hy_cur - lerp(22.0, 32.0, u))
+        if i < 12:
+            u = i / 11.0
+            hx_cur = lerp(hx0, 445.0, u)
+            hy_cur = gy - GUARD_HIP_H - 4.0
+            hilt_tgt = (hx_cur + 46.0, hy_cur - 26.0)
             hp = solve_hero_from_weapon(
-                hip=(hx_cur, hy_cur), foot_L=(hx_cur - 32.0, gy - hop * 0.60), foot_R=(hx_cur + 28.0, gy - hop * 0.45),
-                hilt=hilt, blade_angle=-1.25, spine_lean_rad=lerp(-0.14, 0.22, u), spine_bow=lerp(-0.4, 0.30, u),
+                hip=(hx_cur, hy_cur), foot_L=(hx_cur - 38.0, gy), foot_R=(hx_cur + 34.0, gy),
+                hilt=hilt_tgt, blade_angle=-0.82, spine_lean_rad=lerp(-0.10, 0.22, u), spine_bow=0.20,
                 two_handed=True, contact_L=False, contact_R=False, prev_pose=prev_p,
+                avoid_head_blade_len=14.0,
             )
             sw = SwordState(active=False)
-        else:
-            u = (i - 19) / float(n_sh - 19)
-            hx_cur = lerp(450.0, 470.0, u)
-            hy_cur = gy - lerp(64.0, GUARD_HIP_H, u)
-            hilt = (hx_cur + 36.0, hy_cur - 22.0)
-            sa = lerp_angle(-1.45, -1.08, u)
+        elif i < 20:
+            # Step 1 of real forge: Hero holds bare `+` by its lower handle stem while catching `1`!
+            u = (i - 12) / 7.0
+            hx_cur = lerp(445.0, 460.0, u)
+            hy_cur = gy - GUARD_HIP_H - 4.0 * math.sin(u * math.pi)
+            sa = lerp_angle(-0.82, -0.78, u)
+            hilt_tgt = (hx_cur + 48.0, hy_cur - 28.0)
             hp = solve_hero_from_weapon(
-                hip=(hx_cur, hy_cur), foot_L=(428.0, gy), foot_R=(506.0, gy),
-                hilt=hilt, blade_angle=sa, spine_lean_rad=0.20, spine_bow=0.22,
+                hip=(hx_cur, hy_cur), foot_L=(423.0, gy), foot_R=(501.0, gy),
+                hilt=hilt_tgt, blade_angle=sa, spine_lean_rad=0.24, spine_bow=0.24,
                 two_handed=True, contact_L=(u >= 0.4), contact_R=(u >= 0.4), prev_pose=prev_p,
+                avoid_head_blade_len=14.0,
             )
-            sw = SwordState(active=True, hilt=hilt, angle=sa, prev_angle=prev_sa, length=SWORD_LEN, kind="+1")
+            sw = SwordState(active=True, hilt=welded_hilt(hp, sa), angle=sa, prev_angle=prev_sa, length=14.0, kind="+")
+            prev_sa = sa
+        else:
+            # Step 2 of real forge: `1` snaps cleanly onto top of `+` -> `+1` Sword!
+            u = (i - 20) / float(n_sh - 20)
+            hx_cur = lerp(460.0, 465.0, u)
+            hy_cur = gy - GUARD_HIP_H
+            sa = lerp_angle(-0.78, -0.84, u)
+            hilt_tgt = (hx_cur + 48.0, hy_cur - 26.0)
+            hp = solve_hero_from_weapon(
+                hip=(hx_cur, hy_cur), foot_L=(423.0, gy), foot_R=(501.0, gy),
+                hilt=hilt_tgt, blade_angle=sa, spine_lean_rad=0.22, spine_bow=0.22,
+                two_handed=True, contact_L=True, contact_R=True, prev_pose=prev_p,
+                avoid_head_blade_len=SWORD_LEN,
+            )
+            sw = SwordState(active=True, hilt=welded_hilt(hp, sa), angle=sa, prev_angle=prev_sa, length=SWORD_LEN, kind="+1")
             prev_sa = sa
 
         prev_p = hp
         sh_heroes.append(hp); sh_swords.append(sw)
-        sh_cams.append((lerp(660.0, 620.0, i / float(n_sh)), 432.0, 1.06))
+        sh_cams.append((lerp(660.0, 615.0, i / float(n_sh)), 432.0, 1.06))
 
         if i < 3:
             sh_eqs.append([EquationVisual("1 + 1 = 2", eq_pos, 108.0)])
@@ -265,60 +282,72 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
                 al = max(0.0, 1.0 - dt_sh * 1.45)
                 if al > 0.02:
                     eq_list.append(EquationVisual(txt, (tx, ty), 102.0, rot_rad=rv * dt_sh, alpha=al))
-            if i < 19:
-                u_f = (i - 2) / 17.0
-                u_e = u_f * u_f * (3.0 - 2.0 * u_f)
-                tgt_hilt = (488.0, 478.0)
-                p_plus = lerp_v2(tok_init["+"], tgt_hilt, u_e)
-                p_plus = (p_plus[0], p_plus[1] - 4.0 * u_f * (1.0 - u_f) * 76.0)
-                p_one = lerp_v2(tok_init["1b"], (tgt_hilt[0] + 8.0, tgt_hilt[1] - 42.0), u_e)
-                p_one = (p_one[0], p_one[1] - 4.0 * u_f * (1.0 - u_f) * 112.0)
-                eq_list.append(EquationVisual("+", p_plus, lerp(102.0, 74.0, u_e), rot_rad=(1.0 - u_e) * 1.8))
-                eq_list.append(EquationVisual("1", p_one, lerp(102.0, 96.0, u_e), rot_rad=(1.0 - u_e) * -2.2))
+            if i < 12:
+                u_p = (i - 2) / 10.0
+                p_plus = lerp_v2(tok_init["+"], (493.0, 480.0), u_p)
+                p_plus = (p_plus[0], p_plus[1] - 4.0 * u_p * (1.0 - u_p) * 65.0)
+                eq_list.append(EquationVisual("+", p_plus, lerp(102.0, 74.0, u_p), rot_rad=(1.0 - u_p) * 1.6))
+            if i < 20:
+                u_f = (i - 2) / 18.0
+                p_one = lerp_v2(tok_init["1b"], (530.0, 444.0), u_f)
+                p_one = (p_one[0], p_one[1] - 4.0 * u_f * (1.0 - u_f) * 105.0)
+                eq_list.append(EquationVisual("1", p_one, lerp(102.0, 88.0, u_f), rot_rad=(1.0 - u_f) * -2.0))
             sh_eqs.append(eq_list)
 
     sc._append_chunk(sh_heroes, sh_swords, sh_eulers, sh_cams, eqs=sh_eqs, stitch_frames=2)
 
     # =========================================================================
-    # ACT 2 (~5.0 -> 15.2 s) : Continuous Algebraic Duel (`0` clashes, `3->2` tail morph, `+1 + +1 = +2`!)
+    # ACT 2 (~5.0 -> 15.6 s) : Full v3 Newtonian & Algebraically Conservative Duel + 2x2 Bow Shot!
     # =========================================================================
-    sc.add_guard_beat(8, hero_x=470.0, euler_x=765.0, zoom=1.08)
-    sc.add_duel_exchange("overhead_cleave", clash_y=450.0, power=0.92, zoom=1.14, n_rec_override=4)
-    sc.add_duel_exchange("rapid_thrust", clash_y=462.0, power=0.88, zoom=1.18, n_rec_override=4)
-    hx, ex = sc.add_duel_exchange("parry_slide", clash_y=458.0, power=0.96, zoom=1.12)
+    sc.add_guard_beat(6, hero_x=465.0, euler_x=765.0, hero_sword_ang=-0.82, zoom=1.06, sword_kind="+1")
 
-    # e^(iπ) tail-number morph (`3` -> detaches `1` -> `2` spring-leg) + counter exchanges!
-    hx, ex = sc.add_euler_number_morph_hop(
-        euler_to_x=ex + 60.0, hero_advance_to_x=hx + 78.0,
-        from_digit="3", to_digit="2", spawn_flying_one=True, zoom=1.06,
+    # 2a. Full 45 deg straight-line lunge -> (+1)+(-1)=0 DISARM to bare `+` + airborne knockback skid!
+    hx, ex = sc.add_duel_exchange(
+        "lunge_45_rebound", clash_y=456.0, power=1.0, zoom=1.12,
+        sword_kind="+1", post_clash_hero_kind="+", post_clash_euler_blade=0.0,
     )
-    sc.add_duel_exchange("rising_uppercut", clash_y=432.0, power=0.95, zoom=1.16, euler_tail_glyph="2")
-    hx, ex = sc.add_duel_exchange("duck_spin_counter", clash_y=452.0, power=1.0, zoom=1.16, euler_tail_glyph="2")
 
-    sc.add_euler_tail_hop_retreat(12, euler_to_x=ex - 20.0, hero_advance_to_x=hx + 60.0, zoom=1.08)
-    sc.add_duel_exchange("aerial_clash", clash_y=416.0, power=1.0, zoom=1.14)
+    # 2b. e^(iπ) pumps `-1 -> 4` -> parabolic heavy `4` smash -> `4 -> 3` & Hero knocked flat on back -> roll-up & re-arm!
+    hx, ex = sc.add_euler_pump_4_and_heavy_smash_knockdown(zoom=1.08)
 
-    # Dual-wield `+1` & `+1` -> algebraic fusion `+2` Greatsword -> heavy cleave (giant `1`!)
-    hx, ex = sc.add_dual_catch_and_plus2_cleave(clash_y=446.0, zoom=1.12, keep_plus2=False)
+    # 2c. Wide forward slash `3 -> 2` (Hero disarmed to bare `+`!) -> pickup `1` -> overhead two-handed load block `2 -> 1`!
+    hx, ex = sc.add_duel_exchange(
+        "low_rearm_slash", clash_y=456.0, power=0.95, zoom=1.12,
+        sword_kind="+1", euler_tail_glyph="3",
+        post_clash_hero_kind="+", post_clash_euler_tail="2", post_clash_euler_blade=1.0,
+    )
+    hx, ex = sc.add_pickup_one_onto_plus(n_frames=10, hero_step_dx=28.0, euler_tail_glyph="2", euler_blade_active=1.0, zoom=1.06)
+    hx, ex = sc.add_duel_exchange(
+        "overhead_load_block", clash_y=412.0, power=1.0, zoom=1.10,
+        sword_kind="+1", euler_tail_glyph="2",
+        post_clash_hero_kind="+", post_clash_euler_tail=None, post_clash_euler_blade=1.0,
+    )
 
-    hx, ex = sc.add_duel_exchange("parry_slide", clash_y=456.0, power=0.98, zoom=1.12)
-    sc.add_euler_tail_hop_retreat(12, euler_to_x=ex + 40.0, hero_advance_to_x=hx + 55.0, zoom=1.08)
-    hx, ex = sc.add_duel_exchange("duck_spin_counter", clash_y=452.0, power=1.0, zoom=1.16)
+    # 2d. Quick re-arm + high aerial clash -> bare `+` -> Parallel Dual `+1` -> `+2` -> `2 × 2` Bow shooting `'4'`!
+    hx, ex = sc.add_pickup_one_onto_plus(n_frames=9, hero_step_dx=26.0, euler_tail_glyph=None, euler_blade_active=1.0, zoom=1.06)
+    hx, ex = sc.add_duel_exchange(
+        "aerial_clash", clash_y=424.0, power=0.98, zoom=1.12,
+        sword_kind="+1", post_clash_hero_kind="+", post_clash_euler_blade=1.0, n_rec_override=6,
+    )
+    hx, ex = sc.add_parallel_dual_plus1_to_bow_2x2_shot(zoom=1.04, hold_archer_end=False)
+
+    # Transition smoothly back to `+1` guard before Act 3 Unit Circle!
+    sc.add_guard_beat(10, hero_x=hx, euler_x=min(940.0, ex), hero_sword_ang=-0.86, zoom=1.02, sword_kind="+1")
 
     # =========================================================================
-    # ACT 3 (~15.2 -> 21.6 s) : Unit Circle `1 × i × i = −1` -> 1.0x Knockdown -> Grab + Counter!
+    # ACT 3 (~15.6 -> 21.6 s) : Unit Circle `1 × i × i = −1` -> Knockdown -> Grab + Counter!
     # =========================================================================
     base_uc = sc.n_frames
     uc_ctr = (640.0, 412.0)
     uc_r = 165.0
-    n_uc_build = 72
+    n_uc_build = 66
     sc.add_sfx(base_uc + 2, "portal_whoosh", 0.74)
-    sc.add_sfx(base_uc + 24, "complex_rot", 0.80)
-    sc.add_sfx(base_uc + 60, "complex_rot", 0.94)
-    sc.add_sfx(base_uc + 71, "impact_frame", 0.96)
-    sc.raw_events.append({"frame": base_uc + 71, "type": "clash", "pos": (475.0, 412.0), "power": 1.0})
+    sc.add_sfx(base_uc + 22, "complex_rot", 0.80)
+    sc.add_sfx(base_uc + 55, "complex_rot", 0.94)
+    sc.add_sfx(base_uc + 65, "impact_frame", 0.96)
+    sc.raw_events.append({"frame": base_uc + 65, "type": "clash", "pos": (475.0, 412.0), "power": 1.0})
     sc.raw_events.append({
-        "frame": base_uc + 71, "type": "shock_ring", "pos": (475.0, 412.0),
+        "frame": base_uc + 65, "type": "shock_ring", "pos": (475.0, 412.0),
         "max_r": 210.0, "dur": 0.44, "camera_punch": (-440.0, 95.0, 0.58),
     })
 
@@ -327,24 +356,24 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
     ex_start = sc.euler_track[-1].pos[0]
     prev_ra = 0.0
     prev_p = sc.hero_track[-1]
-    prev_sa = sc.sword_track[-1].angle if sc.sword_track[-1].active else -1.08
+    prev_sa = sc.sword_track[-1].angle if sc.sword_track[-1].active else -0.86
 
     for i in range(n_uc_build):
         u_pos = min(1.0, i / 16.0)
         hx_c = lerp(hx_start, 465.0, u_pos * u_pos * (3.0 - 2.0 * u_pos))
         ex_c = lerp(ex_start, 935.0, u_pos * u_pos * (3.0 - 2.0 * u_pos))
 
-        draw_p = min(1.0, (i + 1) / 18.0)
-        g_alpha = max(0.0, min(0.84, (i - 10) / 14.0 * 0.84))
-        if i < 24:
+        draw_p = min(1.0, (i + 1) / 16.0)
+        g_alpha = max(0.0, min(0.84, (i - 8) / 14.0 * 0.84))
+        if i < 22:
             ra = 0.0
-        elif i < 44:
-            t1 = (i - 24) / 20.0
+        elif i < 40:
+            t1 = (i - 22) / 18.0
             ra = -math.pi * 0.5 * (1.0 - (1.0 - t1) ** 3)
-        elif i < 62:
+        elif i < 56:
             ra = -math.pi * 0.5
         else:
-            t2 = (i - 62) / 10.0
+            t2 = (i - 56) / 10.0
             ra = lerp(-math.pi * 0.5, -math.pi, t2 ** 2.6)
 
         uc_circ.append(UnitCircleState(
@@ -355,7 +384,7 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
         ))
         prev_ra = ra
 
-        eq_a = max(0.0, min(1.0, (i - 26) / 10.0))
+        eq_a = max(0.0, min(1.0, (i - 24) / 10.0))
         uc_eqs.append([EquationVisual("1 × i × i = −1", (640.0, 152.0), 52.0, alpha=eq_a)] if eq_a > 0.01 else [])
 
         locked = (i >= 18)
@@ -363,26 +392,27 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
         fR = (500.0, gy) if locked else (hx_c + 34.0, gy)
         br = math.sin(i * 0.25)
         hip = (hx_c, gy - GUARD_HIP_H - br * 2.2)
-        hilt = (hx_c + 35.0, hip[1] - 22.0)
-        sw_a = -1.08 + br * 0.05
+        hilt_tgt = (hx_c + 46.0, hip[1] - 26.0)
+        sw_a = -0.84 + br * 0.05
         hp = solve_hero_from_weapon(
-            hip=hip, foot_L=fL, foot_R=fR, hilt=hilt, blade_angle=sw_a,
-            spine_lean_rad=0.16, spine_bow=0.18, two_handed=True,
+            hip=hip, foot_L=fL, foot_R=fR, hilt=hilt_tgt, blade_angle=sw_a,
+            spine_lean_rad=0.18, spine_bow=0.18, two_handed=True,
             contact_L=locked, contact_R=locked, is_hitstop=(i == n_uc_build - 1),
-            prev_pose=prev_p,
+            prev_pose=prev_p, avoid_head_blade_len=SWORD_LEN,
         )
         prev_p = hp
         uc_h.append(hp)
-        uc_sw.append(SwordState(active=True, hilt=hilt, angle=sw_a, prev_angle=prev_sa, length=SWORD_LEN))
+        uc_sw.append(SwordState(active=True, hilt=welded_hilt(hp, sw_a), angle=sw_a, prev_angle=prev_sa, length=SWORD_LEN))
         prev_sa = sw_a
 
-        whip_t = max(0.0, (i - 54) / 17.0)
+        whip_t = max(0.0, (i - 48) / 17.0)
         esx = 1.0 + 0.22 * math.sin(whip_t * math.pi)
         e_ang = lerp(-1.88, -3.00, whip_t ** 2.2)
         uc_eu.append(EulerState(
             pos=(ex_c, gy), facing=-1.0, squash_x=esx, squash_y=1.0 / esx,
             lean_rad=0.26 * math.sin(whip_t * math.pi) - 0.14,
-            whip_bend=-0.65 * (1.0 - whip_t) + 0.75 * whip_t if i >= 54 else 0.0,
+            whip_bend=-0.65 * (1.0 - whip_t) + 0.75 * whip_t if i >= 48 else 0.0,
+            body_rot=-0.42 * whip_t,
             w_arm=1.0, blade_active=1.0, blade_angle=e_ang, blade_len=EULER_BLADE_LEN,
             blade_prev_angle=e_ang,
         ))
@@ -390,7 +420,7 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
 
     sc._append_chunk(uc_h, uc_sw, uc_eu, uc_cam, ucs=uc_circ, eqs=uc_eqs, stitch_frames=3)
 
-    # 3b. Native 1.0x `knockdown_prone_rise` (22f = 0.92s!)
+    # 3b. Native 1.0x `knockdown_prone_rise` (22f = 0.92s!) — sword dropped (`held=False`)
     base_kd = sc.n_frames
     kd_poses = play_root_motion_clip("knockdown_prone_rise", start_hip_x=430.0, ground_y=gy, facing=1.0, lock_contacts=False)
     n_kd = len(kd_poses)
@@ -405,10 +435,10 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
     kd_sw, kd_eu, kd_cam, kd_uc, kd_eq = [], [], [], [], []
     for i in range(n_kd):
         u_sw = min(1.0, i / 10.0)
-        sw_p = lerp_v2((460.0, 465.0), (240.0, gy - 8.0), 1.0 - (1.0 - u_sw) ** 2)
-        sw_p = (sw_p[0], sw_p[1] - 4.0 * u_sw * (1.0 - u_sw) * 74.0)
-        sw_a = lerp(-1.08, math.pi, u_sw)
-        kd_sw.append(SwordState(active=True, hilt=sw_p, angle=sw_a, prev_angle=sw_a, length=SWORD_LEN))
+        sw_p = lerp_v2((460.0, 465.0), (195.0, gy - 8.0), 1.0 - (1.0 - u_sw) ** 2)
+        sw_p = (sw_p[0], sw_p[1] - 4.0 * u_sw * (1.0 - u_sw) * 148.0)
+        sw_a = lerp(-0.84, math.pi, u_sw)
+        kd_sw.append(SwordState(active=True, hilt=sw_p, angle=sw_a, prev_angle=sw_a, length=SWORD_LEN, held=False))
         kd_eu.append(EulerState(
             pos=(935.0, gy - abs(math.sin(i * 0.4)) * 10.0), facing=-1.0,
             squash_x=1.0 - abs(math.sin(i * 0.4)) * 0.08, squash_y=1.0 + abs(math.sin(i * 0.4)) * 0.09,
@@ -434,26 +464,33 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
     prev_sa = math.pi
     for i in range(n_grab):
         u = (i + 1) / float(n_grab)
-        hx_c = lerp(hx_g0, 270.0, u)
-        hy_c = gy - 60.0 + 12.0 * math.sin(u * math.pi)
+        hx_c = lerp(hx_g0, 235.0, u)
+        hy_c = gy - 60.0 + 10.0 * math.sin(u * math.pi)
         if i < 9:
-            sw_p = (240.0, gy - 8.0)
+            sw_p = (195.0, gy - 8.0)
             sw_a = math.pi
-            hilt_tgt = lerp_v2((hx_c, hy_c - 22.0), sw_p, (i + 1) / 9.0)
+            hilt_tgt = lerp_v2((hx_c + 20.0, hy_c - 18.0), sw_p, (i + 1) / 9.0)
+            is_held = False
         else:
             u2 = (i - 8) / float(n_grab - 8)
-            sw_p = lerp_v2((240.0, gy - 8.0), (hx_c + 34.0, hy_c - 22.0), 1.0 - (1.0 - u2) ** 2.5)
-            sw_a = lerp_angle(math.pi, -1.20, 1.0 - (1.0 - u2) ** 2.5)
-            hilt_tgt = sw_p
+            sw_a = lerp_angle(math.pi, -0.82, 1.0 - (1.0 - u2) ** 2.4)
+            hilt_tgt = lerp_v2((195.0, gy - 8.0), (hx_c + 46.0, hy_c - 26.0), 1.0 - (1.0 - u2) ** 2.4)
+            is_held = True
         hp = solve_hero_from_weapon(
             hip=(hx_c, hy_c), foot_L=(hx_c - 32.0, gy), foot_R=(hx_c + 32.0, gy),
-            hilt=hilt_tgt, blade_angle=sw_a if i >= 9 else -1.5,
-            spine_lean_rad=0.22 if i >= 9 else -0.22, spine_bow=0.26,
-            two_handed=True, contact_L=False, contact_R=False, prev_pose=prev_p,
+            hilt=hilt_tgt, blade_angle=sw_a if is_held else -0.85,
+            spine_lean_rad=0.22 if is_held else -0.18, spine_bow=0.22,
+            two_handed=is_held, offhand_target=None if is_held else hilt_tgt,
+            contact_L=False, contact_R=False, prev_pose=prev_p,
+            avoid_head_blade_len=SWORD_LEN if is_held else 0.0,
+            strict_handle_grip=is_held,
         )
         prev_p = hp
         g_h.append(hp)
-        g_sw.append(SwordState(active=True, hilt=sw_p, angle=sw_a, prev_angle=prev_sa, length=SWORD_LEN))
+        g_sw.append(SwordState(
+            active=True, hilt=welded_hilt(hp, sw_a) if is_held else sw_p,
+            angle=sw_a, prev_angle=prev_sa, length=SWORD_LEN, held=is_held,
+        ))
         prev_sa = sw_a
         g_eu.append(EulerState(
             pos=(lerp(935.0, 955.0, u), gy), facing=-1.0,
@@ -469,19 +506,18 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
         g_cam.append((lerp(585.0, 610.0, u), lerp(404.0, 428.0, u), lerp(0.99, 1.04, u)))
     sc._append_chunk(g_h, g_sw, g_eu, g_cam, ucs=g_uc, eqs=g_eq, stitch_frames=3)
 
-    # 3d. Defiant close-in parry-slide + rising counter pushing e^(iπ) far right before sprint barrage!
+    # 3d. Defiant close-in parry-slide + rising counter pushing e^(iπ) right!
     sc.add_euler_tail_hop_retreat(12, euler_to_x=790.0, hero_advance_to_x=435.0, zoom=1.08)
-    sc.add_duel_exchange("parry_slide", clash_y=456.0, power=0.96, zoom=1.14)
-    hx_c3, ex_c3 = sc.add_duel_exchange("rising_uppercut", clash_y=436.0, power=0.98, zoom=1.16)
-    # Keep hero facing right while e^(iπ) springs far right to x=965 to unleash math projectiles!
-    sc.add_guard_beat(8, hero_x=hx_c3, euler_x=min(965.0, ex_c3 + 95.0), zoom=1.04)
+    sc.add_duel_exchange("parry_slide", clash_y=456.0, power=0.96, zoom=1.14, post_clash_hero_kind="+1")
+    hx_c3, ex_c3 = sc.add_duel_exchange("rising_uppercut", clash_y=436.0, power=0.98, zoom=1.16, post_clash_hero_kind="+1")
+    sc.add_guard_beat(8, hero_x=hx_c3, euler_x=min(965.0, ex_c3 + 95.0), zoom=1.04, sword_kind="+1")
 
     # =========================================================================
     # ACT 4 (~21.4 -> 26.8 s) : Sprint Slicing `−i`, `π`, `i^(2)` -> Parabolic Vault -> `e^(iπ) + 1 = 0`!
     # =========================================================================
     base_sp = sc.n_frames
     hx_sp0 = sc.hero_track[-1].joints["hip"][0]
-    sp_poses, sp_steps = plan_foot_locked_locomotion(hx_sp0, 725.0, gy, mode="sprint", armed_angle=-2.15)
+    sp_poses, sp_steps = plan_foot_locked_locomotion(hx_sp0, 725.0, gy, mode="sprint", armed_angle=-0.68)
     n_sp = len(sp_poses)
     for sf in sp_steps:
         sc.add_sfx(base_sp + sf, "foot", 0.48)
@@ -494,7 +530,7 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
         sc.add_sfx(base_sp + sf, "parry", 0.89)
 
     sp_h, sp_sw, sp_eu, sp_cam, sp_eq = [], [], [], [], []
-    prev_sa = sc.sword_track[-1].angle if sc.sword_track[-1].active else -2.15
+    prev_sa = sc.sword_track[-1].angle if sc.sword_track[-1].active else -0.68
     prev_p = sc.hero_track[-1]
     slice_set = (slice1_f, slice2_f, slice3_f)
 
@@ -505,40 +541,39 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
 
         in_sl = any(sf - 1 <= i <= sf + 1 for sf in slice_set)
         if any(i == sf - 1 for sf in slice_set):
-            sa = -1.10
-            hilt = (hx_c + 34.0, hy_c - 26.0)
+            sa = -0.82
+            hilt_tgt = (hx_c + 46.0, hy_c - 30.0)
             sm = True
         elif any(i == sf for sf in slice_set):
-            sa = 0.20
-            hilt = (hx_c + 44.0, hy_c - 14.0)
+            sa = 0.18
+            hilt_tgt = (hx_c + 52.0, hy_c - 16.0)
             sm = True
             sc.raw_events.append({
-                "frame": base_sp + i, "type": "clash", "pos": (hilt[0] + 84.0, hilt[1] + 12.0), "power": 0.78
+                "frame": base_sp + i, "type": "clash", "pos": (hilt_tgt[0] + 84.0, hilt_tgt[1] + 12.0), "power": 0.78
             })
         elif any(i == sf + 1 for sf in slice_set):
-            sa = 0.34
-            hilt = (hx_c + 38.0, hy_c - 12.0)
+            sa = 0.30
+            hilt_tgt = (hx_c + 46.0, hy_c - 14.0)
             sm = False
         else:
-            sa = -2.12
-            ax, ay = math.cos(sa), math.sin(sa)
-            hr = hp_base.joints["hand_R"]
-            hilt = (hr[0] - ax * 4.5, hr[1] - ay * 4.5)
+            # Forward-low sprint carry strictly CLEAR of head!
+            sa = -0.68
+            hilt_tgt = (hx_c + 44.0, hy_c - 22.0)
             sm = False
 
         if in_sl:
             hp_cur = solve_hero_from_weapon(
                 hip=(hx_c, hy_c), foot_L=hp_base.joints["foot_L"], foot_R=hp_base.joints["foot_R"],
-                hilt=hilt, blade_angle=sa, spine_lean_rad=0.42, spine_bow=0.72,
+                hilt=hilt_tgt, blade_angle=sa, spine_lean_rad=0.42, spine_bow=0.68,
                 two_handed=True, contact_L=hp_base.contact_L, contact_R=hp_base.contact_R,
-                prev_pose=prev_p,
+                prev_pose=prev_p, avoid_head_blade_len=SWORD_LEN,
             )
         else:
             hp_cur = hp_base
 
         prev_p = hp_cur
         sp_h.append(hp_cur)
-        sp_sw.append(SwordState(active=True, hilt=hilt, angle=sa, prev_angle=prev_sa, length=SWORD_LEN, smear_active=sm))
+        sp_sw.append(SwordState(active=True, hilt=welded_hilt(hp_cur, sa), angle=sa, prev_angle=prev_sa, length=SWORD_LEN, smear_active=sm))
         prev_sa = sa
 
         th = max(
@@ -549,7 +584,7 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
         esx = 1.0 + 0.22 * th
         sp_eu.append(EulerState(
             pos=(965.0, gy), facing=-1.0, squash_x=esx, squash_y=1.0 / esx,
-            lean_rad=-0.22 * th, whip_bend=0.72 * th,
+            lean_rad=-0.22 * th, whip_bend=0.72 * th, body_rot=-0.35 * th,
             w_arm=1.0, blade_active=1.0, blade_angle=-2.82 if th > 0.3 else -2.04,
             blade_len=EULER_BLADE_LEN, blade_prev_angle=-2.04,
         ))
@@ -570,8 +605,8 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
 
     sc._append_chunk(sp_h, sp_sw, sp_eu, sp_cam, eqs=sp_eq, stitch_frames=2)
 
-    # 4a2. Final close-quarters clash before the parabolic aerial finisher (3f stitch for smooth sprint->coil)
-    sc.add_duel_exchange("overhead_cleave", clash_y=448.0, power=0.96, zoom=1.16, stitch_frames=3, n_rec_override=4)
+    # 4a2. Close-quarters clash before parabolic vault finisher
+    sc.add_duel_exchange("overhead_cleave", clash_y=448.0, power=0.96, zoom=1.16, stitch_frames=3, n_rec_override=4, post_clash_hero_kind="+1")
 
     # 4b. Crouch Anticipation (4f) -> Parabolic Vault (15f) -> Overhead Finisher Slam -> `e^(iπ) + 1 = 0`!
     base_fin = sc.n_frames
@@ -602,84 +637,88 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
     hx_f0 = sc.hero_track[-1].joints["hip"][0]
     fL_crouch = (hx_f0 - 30.0, gy)
     fR_crouch = (hx_f0 + 30.0, gy)
-    prev_fa = sc.sword_track[-1].angle if sc.sword_track[-1].active else -1.85
+    prev_fa = sc.sword_track[-1].angle if sc.sword_track[-1].active else -0.82
     prev_p = sc.hero_track[-1]
-    crouch_end_hilt = (hx_f0 + 22.0, gy - CROUCH_HIP_H - 18.0)
     air_end_hip = (772.0, gy - 68.0)
-    air_end_hilt = (786.0, gy - 110.0)
+    air_end_hilt = (812.0, gy - 118.0)
 
     for i in range(n_fin):
         if i < n_crouch:
             u = (i + 1) / float(n_crouch)
             hx_c, hy_c = hx_f0, gy - lerp(GUARD_HIP_H, CROUCH_HIP_H, u)
-            hilt = (hx_c + 22.0, hy_c - 18.0)
-            sa = lerp_angle(prev_fa, -2.15, 0.50)
+            hilt_tgt = (hx_c + 44.0, hy_c - 24.0)
+            sa = lerp_angle(prev_fa, -1.12, 0.50)
             hp = solve_hero_from_weapon(
                 hip=(hx_c, hy_c), foot_L=fL_crouch, foot_R=fR_crouch,
-                hilt=hilt, blade_angle=sa, spine_lean_rad=lerp(0.16, 0.34, u), spine_bow=lerp(0.16, 0.52, u),
+                hilt=hilt_tgt, blade_angle=sa, spine_lean_rad=lerp(0.16, 0.34, u), spine_bow=lerp(0.16, 0.50, u),
                 two_handed=True, contact_L=True, contact_R=True, prev_pose=prev_p,
+                avoid_head_blade_len=SWORD_LEN,
             )
-            sw = SwordState(active=True, hilt=hilt, angle=sa, prev_angle=prev_fa, length=SWORD_LEN)
+            sw = SwordState(active=True, hilt=welded_hilt(hp, sa), angle=sa, prev_angle=prev_fa, length=SWORD_LEN)
             eu = EulerState(pos=(955.0, gy), facing=-1.0, w_arm=1.0, blade_active=1.0, blade_angle=-2.05, blade_len=EULER_BLADE_LEN, blade_prev_angle=-2.05)
         elif i < n_crouch + n_air:
             u = (i - n_crouch + 1) / float(n_air)
             hx_c = lerp(hx_f0, air_end_hip[0], u)
-            # Continuous parabolic vault starting seamlessly from CROUCH_HIP_H -> apex -> air_end_hip!
             hy_c = gy - lerp(CROUCH_HIP_H, 68.0, u) - (math.sin(u * math.pi) ** 1.15) * 128.0
             u_pose = min(1.0, u * 2.2)
-            sa = lerp_angle(-2.15, -2.42, u)
-            hilt = (hx_c + lerp(22.0, 14.0, u_pose), hy_c - lerp(18.0, 42.0, u_pose))
+            sa = lerp_angle(-1.12, -1.35, u)
+            hilt_tgt = (hx_c + lerp(44.0, 40.0, u_pose), hy_c - lerp(24.0, 50.0, u_pose))
             hp = solve_hero_from_weapon(
                 hip=(hx_c, hy_c),
                 foot_L=(hx_c - lerp(30.0, 26.0, u_pose), min(gy, hy_c + 44.0)),
                 foot_R=(hx_c + lerp(30.0, 20.0, u_pose), min(gy, hy_c + 38.0)),
-                hilt=hilt, blade_angle=sa,
-                spine_lean_rad=lerp(0.34, -0.10, u_pose),
-                spine_bow=lerp(0.52, -0.52, u_pose),
+                hilt=hilt_tgt, blade_angle=sa,
+                spine_lean_rad=lerp(0.34, -0.06, u_pose),
+                spine_bow=lerp(0.50, -0.42, u_pose),
                 two_handed=True, contact_L=False, contact_R=False, prev_pose=prev_p,
+                avoid_head_blade_len=SWORD_LEN,
             )
-            sw = SwordState(active=True, hilt=hilt, angle=sa, prev_angle=prev_fa, length=SWORD_LEN)
+            sw = SwordState(active=True, hilt=welded_hilt(hp, sa), angle=sa, prev_angle=prev_fa, length=SWORD_LEN)
             eu = EulerState(
                 pos=(lerp(955.0, 940.0, u), gy), facing=-1.0,
                 squash_x=1.0 - 0.12 * u, squash_y=1.0 + 0.14 * u,
-                lean_rad=-0.16, w_arm=1.0, blade_active=1.0, blade_angle=lerp(-2.05, -2.52, u),
-                blade_len=EULER_BLADE_LEN, blade_prev_angle=-2.05,
+                lean_rad=-0.16, body_rot=0.20 * u, w_arm=1.0, blade_active=1.0,
+                blade_angle=lerp(-2.05, -2.52, u), blade_len=EULER_BLADE_LEN, blade_prev_angle=-2.05,
             )
         elif i < n_crouch + n_air + n_slam_snap:
             si = i - (n_crouch + n_air)
             p = (0.28, 0.66, 1.0)[si]
             hx_c = lerp(air_end_hip[0], 790.0, p)
             hy_c = lerp(air_end_hip[1], gy - 54.0, p)
-            sa = lerp_angle(-2.42, 0.16, p)
-            hilt = lerp_v2(air_end_hilt, (790.0 + 44.0, gy - 54.0 - 16.0), p)
+            sa = lerp_angle(-1.35, 0.14, p)
+            hilt_tgt = lerp_v2(air_end_hilt, (790.0 + 52.0, gy - 54.0 - 18.0), p)
             hp = solve_hero_from_weapon(
                 hip=(hx_c, hy_c),
                 foot_L=lerp_v2((air_end_hip[0] - 26.0, air_end_hip[1] + 44.0), (790.0 - 38.0, gy), p),
                 foot_R=lerp_v2((air_end_hip[0] + 20.0, air_end_hip[1] + 38.0), (790.0 + 40.0, gy), p),
-                hilt=hilt, blade_angle=sa, spine_lean_rad=lerp(-0.10, 0.44, p), spine_bow=lerp(-0.52, 0.72, p),
+                hilt=hilt_tgt, blade_angle=sa, spine_lean_rad=lerp(-0.06, 0.44, p), spine_bow=lerp(-0.42, 0.70, p),
                 two_handed=True, contact_L=(si == n_slam_snap - 1), contact_R=(si == n_slam_snap - 1), prev_pose=prev_p,
+                avoid_head_blade_len=SWORD_LEN,
             )
-            sw = SwordState(active=True, hilt=hilt, angle=sa, prev_angle=prev_fa, length=SWORD_LEN, smear_active=True)
+            sw = SwordState(active=True, hilt=welded_hilt(hp, sa), angle=sa, prev_angle=prev_fa, length=SWORD_LEN, smear_active=True)
             eu = EulerState(
                 pos=(940.0, gy), facing=-1.0, squash_x=lerp(0.92, 1.22, p), squash_y=lerp(1.10, 0.82, p),
-                lean_rad=0.38 * p, whip_bend=-0.85 * p, w_arm=1.0 - p * 0.4,
-                blade_active=1.0 - p * 0.5, blade_angle=-2.52, blade_len=EULER_BLADE_LEN, blade_prev_angle=-2.52,
+                lean_rad=0.38 * p, whip_bend=-0.85 * p, body_rot=lerp(0.20, 0.65, p),
+                w_arm=1.0 - p * 0.4, blade_active=1.0 - p * 0.5, blade_angle=-2.52,
+                blade_len=EULER_BLADE_LEN, blade_prev_angle=-2.52,
             )
         elif i < n_crouch + n_air + n_slam_snap + n_slam_hs:
             trem = 1.6 if (i % 2 == 0) else -1.6
             hx_c, hy_c = 790.0 + trem * 0.45, gy - 54.0
-            sa = 0.16
-            hilt = (hx_c + 44.0, hy_c - 16.0)
+            sa = 0.14
+            hilt_tgt = (hx_c + 52.0, hy_c - 18.0)
             hp = solve_hero_from_weapon(
                 hip=(hx_c, hy_c), foot_L=(752.0, gy), foot_R=(830.0, gy),
-                hilt=hilt, blade_angle=sa, spine_lean_rad=0.44, spine_bow=0.72,
+                hilt=hilt_tgt, blade_angle=sa, spine_lean_rad=0.44, spine_bow=0.70,
                 two_handed=True, contact_L=True, contact_R=True, is_hitstop=True, prev_pose=prev_p,
+                avoid_head_blade_len=14.0,
             )
-            sw = SwordState(active=True, hilt=hilt, angle=sa, prev_angle=sa, length=SWORD_LEN, smear_active=False)
+            # True e^(iπ)+1=0 annihilation: blade '1' is consumed into the identity!
+            sw = SwordState(active=True, hilt=welded_hilt(hp, sa), angle=sa, prev_angle=sa, length=14.0, kind="+", smear_active=False)
             eu = EulerState(
                 pos=(940.0 - trem, gy), facing=-1.0, squash_x=1.22, squash_y=0.82,
-                lean_rad=0.38, whip_bend=-0.85, w_arm=0.3, blade_active=0.35, blade_angle=-2.52,
-                blade_len=EULER_BLADE_LEN, blade_prev_angle=-2.52,
+                lean_rad=0.38, whip_bend=-0.85, body_rot=0.65, w_arm=0.0, blade_active=0.0,
+                blade_angle=-2.52, blade_len=EULER_BLADE_LEN, blade_prev_angle=-2.52,
             )
         else:
             u = (i - (n_crouch + n_air + n_slam_snap + n_slam_hs) + 1) / float(n_settle)
@@ -687,18 +726,22 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
             hx_c = lerp(790.0, 705.0, u_e)
             hy_c = gy - lerp(54.0, STANDING_HIP_H, u_e)
             sw_fade = max(0.0, 1.0 - u * 4.0)
-            hilt = (hx_c + lerp(44.0, 22.0, u_e), hy_c - 16.0)
+            hilt_tgt = (hx_c + lerp(52.0, 32.0, u_e), hy_c - 18.0)
             hp = solve_hero_from_weapon(
                 hip=(hx_c, hy_c), foot_L=(hx_c - 24.0, gy), foot_R=(hx_c + 24.0, gy),
-                hilt=hilt, blade_angle=0.16, spine_lean_rad=lerp(0.44, 0.08, u_e), spine_bow=lerp(0.72, 0.05, u_e),
+                hilt=hilt_tgt, blade_angle=0.14, spine_lean_rad=lerp(0.44, 0.08, u_e), spine_bow=lerp(0.70, 0.05, u_e),
                 two_handed=(sw_fade > 0.05), contact_L=False, contact_R=False, prev_pose=prev_p,
+                avoid_head_blade_len=14.0,
             )
-            sw = SwordState(active=(sw_fade > 0.02), hilt=hilt, angle=0.16, prev_angle=0.16, length=SWORD_LEN, alpha=sw_fade)
+            sw = SwordState(
+                active=(sw_fade > 0.02), hilt=welded_hilt(hp, 0.14), angle=0.14, prev_angle=0.14,
+                length=14.0, kind="+", alpha=sw_fade,
+            )
             u_t = min(1.0, u * 1.8)
             eu = EulerState(
                 pos=(lerp(940.0, 995.0, u_t), gy - 4.0 * u_t * (1.0 - u_t) * 42.0), facing=-1.0,
                 squash_x=lerp(1.22, 1.12, u_t), squash_y=lerp(0.82, 0.88, u_t),
-                body_rot=lerp(0.0, 0.78, u_t),
+                body_rot=lerp(0.65, 0.78, u_t),
             )
 
         prev_p = hp
@@ -799,8 +842,8 @@ def build_pilot_30s(hero_style: str = "astrolabe") -> tuple[SceneChoreographer, 
 
 def main() -> int:
     sc, frames = build_pilot_30s("astrolabe")
-    audit = audit_timeline(frames, sc.clash_log)
-    print("=== PILOT 30S CONTINUOUS FLUIDITY AUDIT ===")
+    audit = audit_timeline(frames, sc.clash_log, sc.conservation_log)
+    print("=== PILOT 30S CONTINUOUS FLUIDITY & PHYSICS AUDIT (v3) ===")
     print(json.dumps(audit, indent=2))
 
     wav_path = OUT_DIR / "pilot_euler_continuous_30s_audio.wav"

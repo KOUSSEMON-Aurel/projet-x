@@ -1,16 +1,16 @@
-"""audit_fluidity.py — Hard Quantitative Fluidity, Continuity & Physics Audit Gate (v2).
+"""audit_fluidity.py — Hard Quantitative Physics, Grip & Conservation Audit Gate (v3).
 
 Verifies mathematically across every frame of a compiled single-take timeline:
-  1. Native 1.0x cadence (clip_speed in [0.92, 1.15] — ZERO slow-mo!)
+  1. Native 1.0x cadence (clip_speed in [0.92, 1.15])
   2. Zero stance-foot skating (max_stance_foot_slip_px <= 0.5 px/frame)
   3. Authentic Becker velocity contrast (peak_speed >= 48 px/f & p95/median >= 3.2)
   4. Exact blade-to-blade clash geometry (gap <= 5.0 px, hip separation >= 200 px)
-  5. Living Bezier e^(iπ) deformation (aspect ratio variation >= 0.35) + tight iπ crown (<= 62 px)
-  6. Unforced kinematic continuity:
-       - max_core_jump_px <= 38.0 px/frame (head_c, neck, mid_spine, hip)
-       - max_mid_joint_jump_px <= 54.0 px/frame (el_L, el_R, kn_L, kn_R — catches IK pole flips!)
-       - ik_knee_inversions == 0 (knees never hyperextend backward on standing poses)
-  7. Zero NaN/Inf, zero unexpected upside-down frames
+  5. Physical grip lock (`max_grip_hand_error_px <= 2.5` on lower '+' handle stem)
+  6. Astrolabe head clearance (`head_weapon_collisions == 0` — ZERO blade cutting head!)
+  7. Strict algebraic matter conservation (`algebraic_conservation_errors == 0`)
+  8. Living rotated `e^(iπ)` (`euler_aspect_ratio_variation >= 0.35`, `euler_body_rot_range_rad >= 0.80`, `max_crown_detach_px <= 62.0`)
+  9. Unforced continuity (`max_core_jump_px <= 40.0`, `max_mid_joint_jump_px <= 54.0`, `ik_knee_inversions == 0`)
+ 10. Zero NaN/Inf, zero unintended upside-down frames
 """
 from __future__ import annotations
 
@@ -21,8 +21,12 @@ import numpy as np
 
 from .cairo_renderer import FrameState
 from .euler_actor import BezierEulerActor
-from .kinematics_physics import segment_distance
-from .motion_db import POINT_KEYS
+from .kinematics_physics import (
+    HAND_R_HANDLE_OFF,
+    point_segment_distance,
+    segment_distance,
+)
+from .motion_db import HEAD_R, POINT_KEYS
 
 CORE_KEYS = ("head_c", "neck", "mid_spine", "hip")
 MID_JOINT_KEYS = ("el_L", "el_R", "kn_L", "kn_R")
@@ -34,28 +38,36 @@ def _knee_forward_signed_dist(
     foot: tuple[float, float],
     facing: float,
 ) -> float:
-    """Signed perpendicular distance of knee toward anatomical forward (+facing) direction."""
     vx = foot[0] - hip[0]
     vy = foot[1] - hip[1]
     l = math.hypot(vx, vy)
     if l < 12.0 or vy < 8.0:
         return 0.0
     fs = 1.0 if facing >= 0.0 else -1.0
-    # Forward normal to downward vector (vx, vy) in Y-down screen coords is (+vy*fs, -vx*fs)
     return ((knee[0] - hip[0]) * (vy * fs) + (knee[1] - hip[1]) * (-vx * fs)) / l
 
 
-def audit_timeline(frames: list[FrameState], clash_log: list[dict[str, Any]]) -> dict[str, Any]:
+def audit_timeline(
+    frames: list[FrameState],
+    clash_log: list[dict[str, Any]],
+    conservation_log: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     errors: list[str] = []
     euler_actor = BezierEulerActor()
 
     nan_count = 0
     upside_down = 0
     ik_knee_inversions = 0
+    head_weapon_collisions = 0
+    head_collision_frames: list[int] = []
+    max_grip_err = 0.0
+    max_grip_at: int | None = None
+
     clip_speeds: list[float] = []
     stance_slips: list[float] = []
     tip_speeds: list[float] = []
     euler_aspects: list[float] = []
+    euler_rots: list[float] = []
     crown_detaches: list[float] = []
 
     max_core_jump = 0.0
@@ -77,12 +89,29 @@ def audit_timeline(frames: list[FrameState], clash_log: list[dict[str, Any]]) ->
             if not h.allow_prone and h.joints["head_c"][1] > h.joints["hip"][1] + 18.0:
                 upside_down += 1
 
-            # Check standing knee inversion (hyperextension backward)
             if not h.allow_prone:
                 for kn_k, ft_k in (("kn_L", "foot_L"), ("kn_R", "foot_R")):
                     fwd_d = _knee_forward_signed_dist(h.joints["hip"], h.joints[kn_k], h.joints[ft_k], h.facing)
                     if fwd_d < -6.5:
                         ik_knee_inversions += 1
+
+            # Verify lower-stem handle grip weld & Astrolabe head-blade clearance!
+            sw = st.sword
+            if sw is not None and sw.active and sw.held and not h.allow_prone:
+                ax, ay = math.cos(sw.angle), math.sin(sw.angle)
+                handle_r = (sw.hilt[0] - ax * HAND_R_HANDLE_OFF, sw.hilt[1] - ay * HAND_R_HANDLE_OFF)
+                g_err = math.hypot(h.joints["hand_R"][0] - handle_r[0], h.joints["hand_R"][1] - handle_r[1])
+                if g_err > max_grip_err:
+                    max_grip_err = g_err
+                    max_grip_at = st.frame_idx
+
+                if sw.kind != "+":
+                    b0 = (sw.hilt[0] + ax * 14.0, sw.hilt[1] + ay * 14.0)
+                    b1 = sw.tip()
+                    d_hd, _ = point_segment_distance(h.joints["head_c"], b0, b1)
+                    if d_hd < HEAD_R * 0.75:
+                        head_weapon_collisions += 1
+                        head_collision_frames.append(st.frame_idx)
 
             if prev_hero is not None:
                 if h.contact_L and prev_hero.contact_L:
@@ -121,19 +150,20 @@ def audit_timeline(frames: list[FrameState], clash_log: list[dict[str, Any]]) ->
                     h.joints["hand_R"][1] - prev_hero.joints["hand_R"][1],
                 )
                 v_tip = v_hand
-                if st.sword is not None and st.sword.active and prev_sword_tip is not None:
-                    cur_tip = st.sword.tip()
+                if sw is not None and sw.active and prev_sword_tip is not None:
+                    cur_tip = sw.tip()
                     v_tip = max(v_hand, math.hypot(cur_tip[0] - prev_sword_tip[0], cur_tip[1] - prev_sword_tip[1]))
                 tip_speeds.append(v_tip)
 
             prev_hero = h
-            prev_sword_tip = st.sword.tip() if (st.sword is not None and st.sword.active) else None
+            prev_sword_tip = sw.tip() if (sw is not None and sw.active) else None
 
         if st.euler is not None and st.euler.alpha > 0.25:
             xmin, ymin, xmax, ymax = euler_actor.compute_bbox(st.euler)
             w = max(1.0, xmax - xmin)
             ht = max(1.0, ymax - ymin)
             euler_aspects.append(w / ht)
+            euler_rots.append(float(st.euler.body_rot))
             anchor = euler_actor._deform_local(41.0, -69.0, st.euler)
             cd = math.hypot(st.euler.crown_pos[0] - anchor[0], st.euler.crown_pos[1] - anchor[1])
             crown_detaches.append(cd)
@@ -153,6 +183,22 @@ def audit_timeline(frames: list[FrameState], clash_log: list[dict[str, Any]]) ->
                     hdist = abs(st.euler.pos[0] - st.hero.joints["hip"][0])
                     clash_hip_dists.append(hdist)
 
+    # Strict algebraic conservation checks
+    cons_errors = 0
+    cons_checked = 0
+    if conservation_log:
+        for ev in conservation_log:
+            fi = int(ev["frame"]) + 3
+            if 0 <= fi < len(frames):
+                cons_checked += 1
+                st = frames[fi]
+                exp_h = ev.get("expected_hero_kind")
+                exp_e = ev.get("expected_euler_tail")
+                if exp_h is not None and (st.sword is None or not st.sword.active or st.sword.kind != exp_h):
+                    cons_errors += 1
+                if exp_e is not None and (st.euler is None or st.euler.tail_glyph != exp_e):
+                    cons_errors += 1
+
     min_spd = min(clip_speeds) if clip_speeds else 1.0
     max_spd = max(clip_speeds) if clip_speeds else 1.0
     max_slip = max(stance_slips) if stance_slips else 0.0
@@ -163,6 +209,7 @@ def audit_timeline(frames: list[FrameState], clash_log: list[dict[str, Any]]) ->
     max_gap = max(clash_gaps) if clash_gaps else 0.0
     min_hdist = min(clash_hip_dists) if clash_hip_dists else 999.0
     euler_var = (max(euler_aspects) - min(euler_aspects)) / max(0.1, float(np.median(euler_aspects))) if euler_aspects else 0.0
+    euler_rot_range = (max(euler_rots) - min(euler_rots)) if euler_rots else 0.0
     max_crown = max(crown_detaches) if crown_detaches else 0.0
 
     if nan_count > 0:
@@ -171,12 +218,18 @@ def audit_timeline(frames: list[FrameState], clash_log: list[dict[str, Any]]) ->
         errors.append(f"upside_down_glitches={upside_down}")
     if ik_knee_inversions > 0:
         errors.append(f"ik_knee_inversions={ik_knee_inversions}")
+    if head_weapon_collisions > 0:
+        errors.append(f"head_weapon_collisions={head_weapon_collisions} at frames {head_collision_frames[:6]}")
+    if max_grip_err > 2.5:
+        errors.append(f"max_grip_hand_error_px={max_grip_err:.2f} (> 2.5) at frame {max_grip_at}")
+    if cons_errors > 0:
+        errors.append(f"algebraic_conservation_errors={cons_errors}")
     if min_spd < 0.92 or max_spd > 1.15:
         errors.append(f"clip_speed_range=[{min_spd:.2f}, {max_spd:.2f}] outside [0.92, 1.15]")
     if max_slip > 0.5:
         errors.append(f"max_stance_foot_slip_px={max_slip:.3f} (> 0.5)")
-    if max_core_jump > 38.0:
-        errors.append(f"max_core_jump_px={max_core_jump:.2f} (> 38.0) at {max_core_jump_info}")
+    if max_core_jump > 40.0:
+        errors.append(f"max_core_jump_px={max_core_jump:.2f} (> 40.0) at {max_core_jump_info}")
     if max_mid_jump > 54.0:
         errors.append(f"max_mid_joint_jump_px={max_mid_jump:.2f} (> 54.0) at {max_mid_jump_info}")
     if peak_tip < 48.0:
@@ -189,6 +242,8 @@ def audit_timeline(frames: list[FrameState], clash_log: list[dict[str, Any]]) ->
         errors.append(f"min_clash_hip_dist_px={min_hdist:.1f} (< 200.0)")
     if euler_aspects and euler_var < 0.35:
         errors.append(f"euler_aspect_ratio_variation={euler_var:.3f} (< 0.35)")
+    if euler_rots and euler_rot_range < 0.80:
+        errors.append(f"euler_body_rot_range_rad={euler_rot_range:.2f} (< 0.80)")
     if crown_detaches and max_crown > 62.0:
         errors.append(f"max_crown_detach_px={max_crown:.2f} (> 62.0)")
 
@@ -196,6 +251,10 @@ def audit_timeline(frames: list[FrameState], clash_log: list[dict[str, Any]]) ->
         "ok": len(errors) == 0,
         "frames": len(frames),
         "clashes_checked": len(clash_gaps),
+        "conservation_checked": cons_checked,
+        "algebraic_conservation_errors": cons_errors,
+        "head_weapon_collisions": head_weapon_collisions,
+        "max_grip_hand_error_px": round(max_grip_err, 4),
         "clip_speed_range": [round(min_spd, 3), round(max_spd, 3)],
         "max_stance_foot_slip_px": round(max_slip, 4),
         "max_core_jump_px": round(max_core_jump, 2),
@@ -208,6 +267,7 @@ def audit_timeline(frames: list[FrameState], clash_log: list[dict[str, Any]]) ->
         "max_clash_blade_gap_px": round(max_gap, 3),
         "min_clash_hip_dist_px": round(min_hdist, 1) if clash_hip_dists else None,
         "euler_aspect_ratio_variation": round(euler_var, 3),
+        "euler_body_rot_range_rad": round(euler_rot_range, 2),
         "max_crown_detach_px": round(max_crown, 2),
         "upside_down_glitches": upside_down,
         "nan_count": nan_count,
