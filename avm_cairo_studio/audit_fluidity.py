@@ -25,6 +25,7 @@ from .kinematics_physics import (
     HAND_R_HANDLE_OFF,
     point_segment_distance,
     segment_distance,
+    wrap_angle,
 )
 from .motion_db import HEAD_R, POINT_KEYS
 
@@ -51,6 +52,7 @@ def audit_timeline(
     frames: list[FrameState],
     clash_log: list[dict[str, Any]],
     conservation_log: list[dict[str, Any]] | None = None,
+    boss_impacts: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     euler_actor = BezierEulerActor()
@@ -62,6 +64,19 @@ def audit_timeline(
     head_collision_frames: list[int] = []
     max_grip_err = 0.0
     max_grip_at: int | None = None
+    max_gear_grip_err = 0.0
+    max_gear_grip_at: int | None = None
+    has_hero_gear = False
+
+    has_titan = False
+    titan_nan_count = 0
+    titan_non_whip_arm_jump_max = 0.0
+    titan_non_whip_arm_jump_at: dict[str, Any] | None = None
+    titan_peak_tip_speed = 0.0
+    titan_staff_grip_max = 0.0
+    titan_staff_grip_at: int | None = None
+    titan_pelvis_leans: list[float] = []
+    prev_titan = None
 
     clip_speeds: list[float] = []
     stance_slips: list[float] = []
@@ -108,6 +123,22 @@ def audit_timeline(
                 if sw.kind != "+":
                     b0 = (sw.hilt[0] + ax * 14.0, sw.hilt[1] + ay * 14.0)
                     b1 = sw.tip()
+                    d_hd, _ = point_segment_distance(h.joints["head_c"], b0, b1)
+                    if d_hd < HEAD_R * 0.75:
+                        head_weapon_collisions += 1
+                        head_collision_frames.append(st.frame_idx)
+
+            # Verify HeroGear (`= f(∞)`, `[`, `i` Rotor) welded grip & Astrolabe head clearance!
+            hg = st.hero_gear
+            if hg is not None and hg.active and hg.held and not h.allow_prone:
+                has_hero_gear = True
+                hr_tgt, _ = hg.compute_hand_targets(h.facing)
+                g_err = math.hypot(h.joints["hand_R"][0] - hr_tgt[0], h.joints["hand_R"][1] - hr_tgt[1])
+                if g_err > max_gear_grip_err:
+                    max_gear_grip_err = g_err
+                    max_gear_grip_at = st.frame_idx
+                if hg.kind in ("func_cannon", "bracket_shield"):
+                    b0, b1 = hg.body_segment()
                     d_hd, _ = point_segment_distance(h.joints["head_c"], b0, b1)
                     if d_hd < HEAD_R * 0.75:
                         head_weapon_collisions += 1
@@ -167,6 +198,55 @@ def audit_timeline(
             anchor = euler_actor._deform_local(41.0, -69.0, st.euler)
             cd = math.hypot(st.euler.crown_pos[0] - anchor[0], st.euler.crown_pos[1] - anchor[1])
             crown_detaches.append(cd)
+
+        tb = st.titan_boss
+        if tb is not None and tb.active and tb.phase in ("rising", "assembled"):
+            has_titan = True
+            t_pts = [
+                tb.torso_center, tb.crown_center,
+                tb.shoulder_L, tb.elbow_L, tb.wrist_L,
+                tb.shoulder_R, tb.elbow_R, tb.wrist_R,
+                tb.staff_p0, tb.staff_p1,
+            ] + list(tb.tier_centers)
+            for tx, ty in t_pts:
+                if not (math.isfinite(tx) and math.isfinite(ty)):
+                    titan_nan_count += 1
+            if tb.phase == "assembled":
+                titan_pelvis_leans.append(float(tb.pelvis_lean_px))
+                if prev_titan is not None and prev_titan.phase == "assembled":
+                    if tb.staff_active and prev_titan.staff_active:
+                        tip_v = math.hypot(
+                            tb.staff_p1[0] - prev_titan.staff_p1[0],
+                            tb.staff_p1[1] - prev_titan.staff_p1[1],
+                        )
+                        if tip_v > titan_peak_tip_speed:
+                            titan_peak_tip_speed = tip_v
+                    is_whip = (
+                        tb.staff_active and prev_titan.staff_active
+                        and abs(wrap_angle(tb.staff_angle - prev_titan.staff_angle)) >= 0.35
+                    )
+                    if not is_whip:
+                        for attr in ("elbow_L", "wrist_L", "elbow_R", "wrist_R"):
+                            p0 = getattr(prev_titan, attr)
+                            p1 = getattr(tb, attr)
+                            jd = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+                            if jd > titan_non_whip_arm_jump_max:
+                                titan_non_whip_arm_jump_max = jd
+                                titan_non_whip_arm_jump_at = {"frame": st.frame_idx, "joint": attr, "px": round(jd, 2)}
+                if tb.staff_active:
+                    if tb.staff_held_L:
+                        gd, _ = point_segment_distance(tb.wrist_L, tb.staff_p0, tb.staff_p1)
+                        if gd > titan_staff_grip_max:
+                            titan_staff_grip_max = gd
+                            titan_staff_grip_at = st.frame_idx
+                    if tb.staff_held_R:
+                        gd, _ = point_segment_distance(tb.wrist_R, tb.staff_p0, tb.staff_p1)
+                        if gd > titan_staff_grip_max:
+                            titan_staff_grip_max = gd
+                            titan_staff_grip_at = st.frame_idx
+            prev_titan = tb
+        else:
+            prev_titan = None
 
     # Clash geometric checks
     clash_gaps: list[float] = []
@@ -247,7 +327,39 @@ def audit_timeline(
     if crown_detaches and max_crown > 62.0:
         errors.append(f"max_crown_detach_px={max_crown:.2f} (> 62.0)")
 
-    return {
+    # Boss impact physical contact check (zero ghost telepathy hits!)
+    boss_impact_gaps: list[float] = []
+    if boss_impacts:
+        for bi in boss_impacts:
+            fi = int(bi["frame"])
+            tgt = bi["target"]
+            if 0 <= fi < len(frames):
+                tb_f = frames[fi].titan_boss
+                if tb_f is not None and tb_f.active and tb_f.staff_active:
+                    gd, _ = point_segment_distance(tgt, tb_f.staff_p0, tb_f.staff_p1)
+                    boss_impact_gaps.append(gd)
+                else:
+                    boss_impact_gaps.append(999.0)
+    titan_impact_gap_max = max(boss_impact_gaps) if boss_impact_gaps else 0.0
+
+    titan_shear_range = (max(titan_pelvis_leans) - min(titan_pelvis_leans)) if titan_pelvis_leans else 0.0
+    if has_hero_gear and max_gear_grip_err > 2.5:
+        errors.append(f"hero_gear_grip_error_px={max_gear_grip_err:.2f} (> 2.5) at frame {max_gear_grip_at}")
+    if has_titan:
+        if titan_nan_count > 0:
+            errors.append(f"titan_nan_count={titan_nan_count}")
+        if titan_non_whip_arm_jump_max > 165.0:
+            errors.append(f"titan_non_whip_arm_jump_px={titan_non_whip_arm_jump_max:.2f} (> 165.0) at {titan_non_whip_arm_jump_at}")
+        if titan_staff_grip_max > 6.0:
+            errors.append(f"titan_staff_grip_error_px={titan_staff_grip_max:.2f} (> 6.0) at frame {titan_staff_grip_at}")
+        if titan_pelvis_leans and titan_shear_range < 90.0:
+            errors.append(f"titan_spine_shear_range_px={titan_shear_range:.1f} (< 90.0)")
+        if titan_peak_tip_speed < 500.0:
+            errors.append(f"titan_peak_tip_speed_px_f={titan_peak_tip_speed:.1f} (< 500.0 — mushy slow swing!)")
+        if boss_impact_gaps and titan_impact_gap_max > 32.0:
+            errors.append(f"titan_impact_gap_max_px={titan_impact_gap_max:.2f} (> 32.0 — ghost impact!)")
+
+    res: dict[str, Any] = {
         "ok": len(errors) == 0,
         "frames": len(frames),
         "clashes_checked": len(clash_gaps),
@@ -273,3 +385,16 @@ def audit_timeline(
         "nan_count": nan_count,
         "errors": errors,
     }
+    if has_hero_gear:
+        res["hero_gear_grip_error_px"] = round(max_gear_grip_err, 4)
+    if has_titan:
+        res["titan_nan_count"] = titan_nan_count
+        res["titan_non_whip_arm_jump_px"] = round(titan_non_whip_arm_jump_max, 2)
+        res["titan_non_whip_arm_jump_at"] = titan_non_whip_arm_jump_at
+        res["titan_peak_tip_speed_px_f"] = round(titan_peak_tip_speed, 1)
+        res["titan_staff_grip_error_px"] = round(titan_staff_grip_max, 4)
+        res["titan_spine_shear_range_px"] = round(titan_shear_range, 2)
+        if boss_impact_gaps:
+            res["boss_impacts_checked"] = len(boss_impact_gaps)
+            res["titan_impact_gap_max_px"] = round(titan_impact_gap_max, 2)
+    return res

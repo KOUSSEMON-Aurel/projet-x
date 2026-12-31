@@ -68,6 +68,26 @@ def export_baked_timeline_json(
                 "blade_active": round(st.euler.blade_active, 3),
                 "crown": [round(st.euler.crown_pos[0], 2), round(st.euler.crown_pos[1], 2)],
             }
+        if st.hero_gear is not None and st.hero_gear.active:
+            entry["hero_gear"] = {
+                "kind": st.hero_gear.kind,
+                "held": st.hero_gear.held,
+                "pos": [round(st.hero_gear.pos[0], 2), round(st.hero_gear.pos[1], 2)],
+                "angle": round(st.hero_gear.angle, 4),
+                "pump_offset": round(st.hero_gear.pump_offset, 2),
+            }
+        if st.titan_boss is not None and st.titan_boss.active:
+            entry["titan_boss"] = {
+                "phase": st.titan_boss.phase,
+                "morph_u": round(st.titan_boss.morph_u, 3),
+                "pelvis_lean_px": round(st.titan_boss.pelvis_lean_px, 2),
+                "crown_center": [round(st.titan_boss.crown_center[0], 2), round(st.titan_boss.crown_center[1], 2)],
+                "wrist_L": [round(st.titan_boss.wrist_L[0], 2), round(st.titan_boss.wrist_L[1], 2)],
+                "wrist_R": [round(st.titan_boss.wrist_R[0], 2), round(st.titan_boss.wrist_R[1], 2)],
+                "staff_active": st.titan_boss.staff_active,
+                "staff_center": [round(st.titan_boss.staff_center[0], 2), round(st.titan_boss.staff_center[1], 2)],
+                "staff_angle": round(st.titan_boss.staff_angle, 4),
+            }
         if st.zero_glyphs:
             entry["zero_glyphs"] = [
                 {"glyph": z["glyph"], "pos": [round(z["pos"][0], 1), round(z["pos"][1], 1)], "alpha": round(z["alpha"], 3)}

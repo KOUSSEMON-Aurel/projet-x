@@ -23,6 +23,7 @@ from .euler_actor import BezierEulerActor, EulerState
 from .glyph_bezier import draw_glyphs_cairo, draw_math_text, get_font_bank
 from .kinematics_physics import SwordState, wrap_angle
 from .motion_db import STROKE_W, HeroPose
+from .titan_boss_actor import HeroGearState, TitanBossActor, TitanBossState
 
 WIDTH = 1280
 HEIGHT = 720
@@ -86,6 +87,9 @@ class FrameState:
     offhand_sword: SwordState | None = None
     bow_2x2: Bow2x2State | None = None
     euler: EulerState | None = None
+    titan_boss: TitanBossState | None = None
+    hero_gear: HeroGearState | None = None
+    math_rays: list[dict[str, Any]] = field(default_factory=list)
     unit_circle: UnitCircleState | None = None
     equations: list[EquationVisual] = field(default_factory=list)
     zero_glyphs: list[dict[str, Any]] = field(default_factory=list)
@@ -185,11 +189,12 @@ class CairoSceneRenderer:
         self.height = height
         self.fps = fps
         self.euler_actor = BezierEulerActor()
+        self.titan_actor = TitanBossActor()
         bank = get_font_bank()
         self._plus2_glyphs, _ = bank.layout_math_string("2", 92.0)
         self._bow2_glyphs, _ = bank.layout_math_string("2", 76.0)
         rng = np.random.default_rng(42)
-        self._dither = rng.integers(0, 2, size=(height - 400, width, 1), dtype=np.uint8)
+        self._dither = rng.integers(0, 2, size=(height, width, 1), dtype=np.uint8)
 
     def _draw_floor(self, ctx: cairo.Context, st: FrameState) -> None:
         ctx.set_source_rgb(0.0, 0.0, 0.0)
@@ -651,8 +656,14 @@ class CairoSceneRenderer:
         if st.euler is not None:
             self.euler_actor.draw_cairo(ctx, st.euler, draw_sweep_fan_fn=draw_sweep_fan)
 
+        if st.titan_boss is not None:
+            self.titan_actor.draw_titan(ctx, st.titan_boss)
+
+        if st.math_rays:
+            self.titan_actor.draw_math_rays(ctx, st.math_rays)
+
         # True 2.5D depth layering:
-        #   Back leg -> Offhand sword -> Back arm -> Spine/Head/Front leg -> Main sword / 2x2 Bow -> Front gripping arm!
+        #   Back leg -> Offhand sword -> Back arm -> Spine/Head/Front leg -> Main sword / 2x2 Bow / HeroGear -> Front gripping arm!
         if st.hero is not None:
             self._draw_hero_back_and_body(ctx, st.hero, prev_hero, st.hero_style, offhand_sword=st.offhand_sword)
         elif st.offhand_sword is not None:
@@ -663,6 +674,9 @@ class CairoSceneRenderer:
 
         if st.bow_2x2 is not None:
             self._draw_bow_2x2(ctx, st.bow_2x2)
+
+        if st.hero_gear is not None:
+            self.titan_actor.draw_hero_gear(ctx, st.hero_gear)
 
         if st.hero is not None:
             self._draw_hero_front_arm(ctx, st.hero, st.hero_style)
@@ -709,7 +723,7 @@ class CairoSceneRenderer:
                 surf.flush()
                 draw_accum += time.perf_counter() - td0
                 arr = np.frombuffer(surf.get_data(), dtype=np.uint8).reshape((self.height, self.width, 4))
-                fb = arr[400:, :, :3]
+                fb = arr[:, :, :3]
                 np.add(fb, dither, out=fb, where=(fb >= 4) & (fb <= 44))
                 proc.stdin.write(memoryview(surf.get_data()))
                 prev_hero = st.hero
